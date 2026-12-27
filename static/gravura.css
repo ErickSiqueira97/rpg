@@ -2071,12 +2071,13 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 /* Cartão do pacote (QA do Erick, 22/12): arte grande com cantos arredondados e respiro em volta, nome, quantidade
    e o botão que É o preço. 2 colunas já no 360 (antes 1, com a arte de 44 px); auto-fit: no computador os 4 lado a lado. */
 .gravura .dia-pacotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: var(--espaco); margin: 0; padding: 0; list-style: none; }
-.gravura .dia-pacote { display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: var(--espaco-minimo); padding: var(--espaco); border-radius: var(--raio); text-align: center; }
+.gravura .dia-pacote { display: grid; grid-template-rows: auto auto auto auto 1fr; justify-items: center; gap: var(--espaco-minimo); padding: var(--espaco); border-radius: var(--raio); text-align: center; }
 .gravura .dia-pacote p { margin: 0; }
 .gravura .dia-arte { display: block; width: 100%; max-width: 10rem; height: auto; aspect-ratio: 1; margin: 0 0 var(--espaco-grupo); border-radius: var(--raio); object-fit: cover; }
 .gravura .dia-nome { font-family: var(--titulo); font-size: var(--fs-lg); line-height: 1.2; }
 /* A quantidade numa linha só (no 360 "1.200 Diamantes" quebrava e desalinhava o botão do vizinho). */
 .gravura .dia-qtd { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-base); white-space: nowrap; }
+.gravura .dia-vantagem { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-sm); }
 .gravura .dia-pacote > .dia-preco { align-self: end; width: 100%; margin-top: var(--espaco-grupo); padding-inline: var(--espaco-grupo); font-size: var(--fs-lg); letter-spacing: 0.02em; white-space: nowrap; }
 .gravura .dia-letra { margin: 0; font-size: var(--fs-min); color: var(--sepia, var(--fixo-sepia)); }
 .gravura .dia-campo { display: grid; gap: var(--espaco-minimo); }
