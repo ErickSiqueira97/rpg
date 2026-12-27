@@ -1,6 +1,6 @@
 # Cartão 290, parte 2 — o estado visível de recuperação (absorve o cartão 158) (frente Sasa)
 
-Branch `caju/cartao290-parte2-estado`, empilhada em `caju/cartao290-narrador` (PR #634, parte 1, head 802ef4eb).
+Branch `caju/cartao290-parte2-estado`, empilhada em `caju/cartao290-narrador` (PR #634, parte 1, head e02a5f61; era 802ef4eb antes do rebase).
 PR em draft contra a branch do 290. Este documento é o checkpoint vivo da frente.
 
 ## O pedido
@@ -63,6 +63,15 @@ sintoma do 158 de travar os controles é a Causa B que a parte 1 já corrigiu no
   Capturas e saída: `~/workspace/orquestracao-claude/provas-cartao290-parte2/` (`turno-troca-*`, `turno-cena-nova-*`).
 - [x] Passo 5 — mapa do que falta (parte 2 `[x]`, 158 fecha junto); op `push-pr-cartao290-parte2-estado` na fila,
   corpo em `~/workspace/orquestracao-claude/pr-cartao290-parte2-corpo.md`.
+- [x] Passo 6 — rebase sobre o head novo da parte 1 (`e02a5f61`, gateway enxuto) e provas refeitas no head
+  rebaseado `357bee02` (27/12, depois de a VM reiniciar antes do push), tudo fora do tmpfs (`~/c290p2-rebase/`):
+  - `checar-narrador-status.mjs` (cópia idêntica, `cmp`), servidor falso próprio na porta 8791 com banco próprio:
+    **115 OK, 0 falha, "Tudo certo."** nos 3 tamanhos.
+  - JS (`node --test tests/js/*.test.mjs`): **485/485**; `narrador-recuperacao.test.mjs` 7/7.
+  - pytest dos 164 arquivos que leem `app.js`/`gravura.css`/`acao.js`/narrador/gateway + peso + módulos:
+    **2545 passaram, 3 pulados, 0 falha**. O bloqueio herdado (gateway com 802 linhas) sumiu com o rebase.
+  - `ruff check .`: ok. `python scripts/catraca.py`: exit 0 (os mesmos 3 itens melhorados; sem `--gravar`).
+  - Push por SSH com `--force-with-lease` sobre o head antigo publicado (`a03f7d8f`, de antes do rebase).
 
 ## Divergência do plano
 
@@ -71,5 +80,6 @@ sintoma do 158 de travar os controles é a Causa B que a parte 1 já corrigiu no
    com prazo ("retomando a cena: nova tentativa, até N segundos"), o campo `retomada` em `app/narrator.py` e o
    "orçamento único da mesa" (`app/grupo_narracao.py`, outra frente). A branch do 158 não é publicada.
 3. Sem `console.info` na tela: não cabia no teto da primeira tela (240 KB); o log do servidor já registra o reset.
-4. **Bloqueio herdado da parte 1:** `app/llm_gateway.py` com 802 linhas faz o `test_modulos_divididos` falhar no
-   #634 (e, por herança, aqui). A correção é na branch da parte 1, não nesta.
+4. ~~Bloqueio herdado da parte 1~~ resolvido: a parte 1 enxugou o gateway (head `e02a5f61`) e esta branch foi
+   rebaseada sobre ele; `test_modulos_divididos` passa aqui.
+5. Branch empilhada: a base registrada mudou de `802ef4eb` para `e02a5f61` (head novo do #634).
