@@ -68,4 +68,6 @@ P1–P8 feitos. PR #639 aberto em draft.
   `docs/mapa-do-que-falta.md`, com duas linhas novas de lados diferentes. As duas ficam, e a dos 281/282 ganha o número
   do PR. A main não mexeu em nenhum arquivo do `app/` ou do `static/` desta frente. `ruff check` limpo, a catraca
   passa, JS 491/491.
-- [ ] Vizinhança (156 arquivos + `test_peso_do_front`) no head rebaseado, push e CI do PR.
+- [x] Vizinhança (156 arquivos + `test_peso_do_front`) sobre a f5facf28: 3902 passaram, 48 pulados (PostgreSQL), 0
+  falharam (24 min).
+- [ ] Push e CI do PR.
