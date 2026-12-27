@@ -91,7 +91,7 @@ O dono não entendeu "Ação ✓ / Bônus ○ / Reação ○". Correção sem al
   `combate-<régua>-dica-{acao,bonus,reacao}.png` com o balão aberto (toque no celular, hover no desktop); a caixa fica
   com a mesma altura (49 px no celular, 33 px no desktop, igual às provas antes do adendo) e o toque não rola a coluna.
 
-### Checkpoint do destrave do CI (27/12)
+### Checkpoint do destrave do CI (26/12 noite)
 
 - [x] Causa do vermelho no head `66e96024`: só o job "padrão anti-IA" falhou (o "portão do CI" só agrega). O balão do
   adendo nasceu com `margin-top: 0.35rem` cru em `static/gravura.css`, e a catraca por arquivo subiu de 1 para 2.
