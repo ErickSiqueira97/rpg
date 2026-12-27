@@ -506,8 +506,10 @@ def _contornar_se_liberado(world: dict, progress: dict, accepted: dict, updates:
     updates["marcosPulados"] = list(pulados)
 
 
-def _pistas_do_turno(clues: list, progresso: dict) -> list[str]:
-    limpas = [pista_texto.tirar_selos(_clip_text(item, 160)) for item in clues[:3] if str(item or "").strip()]
+def _pistas_do_turno(clues: list, progresso: dict, world: dict) -> list[str]:
+    nomes = nomes_da_cena(world)  # cartão 293: a pista vai ao Diário como o narrador escreveu, nomes grudados também
+    limpas = [separar_nomes_colados(pista_texto.tirar_selos(_clip_text(item, 160)), nomes)
+              for item in clues[:3] if str(item or "").strip()]
     pistas = [p for p in limpas if p]
     if progresso.get("falhou") and not progresso.get("inimigoCaiu"):
         # Bug 14 (decisão da Sasa, 15/12): falha nunca entrega a pista do marco; no máximo uma parcial, com custo.
@@ -560,7 +562,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         updates["local"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
-        updates["pistas"] = _pistas_do_turno(clues, progresso or {})
+        updates["pistas"] = _pistas_do_turno(clues, progresso or {}, world)
     dangers = patch.pop("perigos", None)
     if isinstance(dangers, list):
         # Só perigo avisado antes pode levar a 0 PV (app/engine/testes.py).
@@ -1310,6 +1312,8 @@ def separar_frases_coladas(text: str) -> str:
 def nomes_da_cena(*mundos: dict, extras: tuple = ()) -> list[str]:
     """Nomes que o narrador costuma pôr em destaque (e às vezes grudar): NPCs, inimigos e o lugar, antes e depois
     do turno (bug 13, 15/12: "atéGaleria da lanterna" era o lugar novo, que só existia no mundo de depois)."""
+    from app.engine.apresentacao import _pessoas
+
     nomes = [str(x) for x in extras if x]
     for mundo in mundos:
         mundo = mundo or {}
@@ -1319,6 +1323,9 @@ def nomes_da_cena(*mundos: dict, extras: tuple = ()) -> list[str]:
         # Playtest do Farol (21/12): "caixa deMaíra". Maíra ainda não estava no painel; estava na caixa.
         nomes.extend(str(o.get(k)) for o in mundo.get("objetos") or [] if isinstance(o, dict)
                      for k in ("nome", "portador") if o.get(k) and o.get(k) != "protagonista")
+        # Cartão 293 (Horto, 27/12): "verDalvaGamboge". O elenco da missão (atores, quem a escolha e os pontos nomeiam)
+        # ainda não está nos NPCs antes de entrar em cena.
+        nomes.extend(_pessoas(mundo))
     return list(dict.fromkeys(nomes))
 
 
