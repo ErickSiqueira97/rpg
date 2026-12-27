@@ -30,17 +30,21 @@ compartimento falso", "examino as pegadas no chão", "procuro por armadilhas na 
   duas famílias ("convenço o guarda a me deixar examinar a carroça") mantém o árbitro. `acao_declarada` passou a ler
   convencer/negociar (Persuasão) e mentir (Enganação).
   Bateria exploratória (`280-tmp/bateria.py`, 6 cenas × 15 frases × 8 saídas do árbitro): todas na família declarada.
-- [x] P4 — testes: `tests/test_cartao280_acao_declarada.py` (123): leitura das grafias, o relato (6 frases × 8
+- [x] P4 — testes: `tests/test_cartao280_acao_declarada.py` (130): leitura das grafias, o relato (6 frases × 8
   árbitros tortos), a bateria de cenas (6 missões de `random.Random(280)` × observar, falar, investigar, afastar,
   negociar, fugir, item criativo × 10 saídas do árbitro), o árbitro que acerta continua valendo, e a API pela chamada
-  única. Com o `app/` da `main`: 97 de 123 falham (API 2/2, relato 42, bateria 24).
-- [x] P5 — vizinhança do motor de ações (147 arquivos que tocam `intencao`, `acao_fontes`, `parse_intent`,
-  `resolve_action`, `narrador_unico`, `combate_vivo` ou `/turnos`): 3978 passaram, 0 falhas. `ruff check .` e
-  `python scripts/catraca.py` verdes. `test_guilda_jornada` à parte: EM ANDAMENTO.
-- [ ] P6 — mapa do que falta, corpo do PR e op `push+pr` na fila com o head final.
+  única; mais 7 de guarda (palavra ambígua — "pressiono o tijolo", "confronto as cartas" — não vira conversa; conversa
+  clara vence o Vigor). Com o `app/` da `main`: 97 dos 123 primeiros falham (API 2/2, relato 42, bateria 24).
+- [x] P5 — vizinhança do motor de ações no head final (148 arquivos que tocam `intencao`, `acao_fontes`,
+  `parse_intent`, `resolve_action`, `narrador_unico`, `combate_vivo` ou `/turnos`, com o `test_guilda_jornada`):
+  3988 passaram, 0 falhas, em 14 min 28 s. `ruff check .` e `python scripts/catraca.py` verdes (mypy do motor 0).
+- [x] P6 — mapa do que falta, corpo do PR (`~/workspace/orquestracao-claude/pr-cartao280-investigar-corpo.md`) e
+  op `push-pr-cartao280-investigar` na fila com o head final. **ENTREGUE — draft, sem merge (merge é do vigia).**
 
 ## Limites nomeados
 
+- A família de conversa só conta com palavra clara (perguntar, interrogar, falar com, convencer, negociar, ameaçar,
+  mentir; "pressionar … por respostas"). "Pressiono", "confronto" e "aponto" sozinhos mantêm o teste do árbitro.
 - Dentro da família de busca, Investigação × Percepção segue o árbitro (as duas leem a cena).
 - Negociar na luta rola a melhor perícia social do herói (Persuasão ou Intimidação), como já era
   (`combate_vivo._negociar`); a ação executada é a Negociação.
