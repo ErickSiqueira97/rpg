@@ -72,6 +72,16 @@ sintoma do 158 de travar os controles é a Causa B que a parte 1 já corrigiu no
     **2545 passaram, 3 pulados, 0 falha**. O bloqueio herdado (gateway com 802 linhas) sumiu com o rebase.
   - `ruff check .`: ok. `python scripts/catraca.py`: exit 0 (os mesmos 3 itens melhorados; sem `--gravar`).
   - Push por SSH com `--force-with-lease` sobre o head antigo publicado (`a03f7d8f`, de antes do rebase).
+- [x] Passo 7 — destravar o #636 (27/12, ordem do Caju): DIRTY e CI vermelho no head `6ca5255d`.
+  - Rebase sobre a `main` `2c9c0c40` só com os 5 commits da parte 2 (`git rebase --onto origin/main e02a5f61`): os
+    6 da parte 1 já estão na `main` pelo squash do #634 (conteúdo conferido). Conflito único no mapa: o item
+    `[ ]` da parte 2 que a `main` abriu virou o `[x]` desta branch (com PR #636); os cartões 269, 281/282, 280 e
+    279 da `main` ficaram.
+  - CI: o "portão do CI" só agrega; a falha real era o "padrão anti-IA" (catraca do stylelint): `gap: 0.6em` cru
+    em `.narrador-pensando` (`static/gravura.css`). Reproduzido com stylelint 16.26.1/Vale 3.9.5 do CI; agora usa
+    `var(--espaco-grupo)` (8 px). Catraca: `gravura.css` base 1, agora 1, "igual".
+  - Gates no head rebaseado: 1ª tela **240.287 B** gzip (teto 245.760; folga 5.473 B), `test_peso_do_front` 5/5;
+    JS **506/506**; `ruff check .` ok; `scripts/catraca.py` exit 0; pytest da vizinhança: ver HANDOFF.md.
 
 ## Divergência do plano
 
