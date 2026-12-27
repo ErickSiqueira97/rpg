@@ -2788,16 +2788,25 @@ function falhaTecnicas(erro) {
 }
 
 // O tecnicas.js só baixa quando o hub de técnicas abre (plano de 14/12, Fase B: a primeira tela não o usa).
+// O CSS do hub (static/tecnicas.css) baixa junto e o hub só monta com os dois (docs/fases/fase-folga-primeira-tela.md).
 let tecnicasJsCarregando = null;
+let tecnicasCssCarregando = null;
 function carregarTecnicasJs() {
+  const falha = () => new Error("Não deu para abrir a Árvore agora. Tente de novo.");
   tecnicasJsCarregando = tecnicasJsCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
     script.src = "/static/tecnicas.js?v=7";
     script.onload = pronto;
-    script.onerror = () => { tecnicasJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a Árvore agora. Tente de novo.")); };
+    script.onerror = () => { tecnicasJsCarregando = null; script.remove(); falhou(falha()); };
     document.head.append(script);
   });
-  return tecnicasJsCarregando;
+  tecnicasCssCarregando = tecnicasCssCarregando || new Promise((pronto, falhou) => {
+    const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/static/tecnicas.css?v=1" });
+    css.onload = pronto;
+    css.onerror = () => { tecnicasCssCarregando = null; css.remove(); falhou(falha()); };
+    document.head.append(css);
+  });
+  return Promise.all([tecnicasJsCarregando, tecnicasCssCarregando]);
 }
 
 async function carregarTecnicas() {
