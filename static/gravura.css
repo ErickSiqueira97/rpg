@@ -449,7 +449,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 #jogo #log .narrando { color: var(--tinta-suave); font-style: italic; }
 /* Cartão 290, parte 2: o narrador refaz a cena (a tentativa que escrevia caiu). Terceiro estado, distinto da prosa e
    da espera comum: texto reto (não itálico, sem o "…" animado) com um ponto de ouro que pulsa. Plano, sem caixa. */
-#jogo #log .narrador-pensando { display: flex; align-items: center; gap: 0.6em; margin: 0 0 var(--espaco-amplo); color: var(--tinta-suave); }
+#jogo #log .narrador-pensando { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 var(--espaco-amplo); color: var(--tinta-suave); }
 #jogo #log .pulso-narrador { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--ouro); }
 #jogo #log .jogador {
   margin: 0 0 var(--espaco-amplo);
