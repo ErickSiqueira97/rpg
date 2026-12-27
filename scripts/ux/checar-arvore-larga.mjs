@@ -1,13 +1,13 @@
-// Cartão 287 (Erick, 26/12 ~16:18, print no desktop): "Ainda tem muito espaçamento preto em volta, teria que preencher
-// tudo". A teia da Árvore usa a largura real do palco: deitada (computador, celular girado) ela se espalha de lado a lado;
-// em pé (celular 360×640 e 412×892) fica como era. Em cada régua, na tela do herói em tela cheia:
-//   (a) o palco cobre a janela abaixo da faixa fina (sem faixa preta sobrando nas laterais);
-//   (b) afastada ao máximo (botão −), a teia enche o palco: os anéis vão de perto de uma borda à outra na largura E na
-//       altura (≥ COBRE da medida do palco nos dois eixos); em pé, na largura (como já era);
+// Cartão 287 (Erick, 26/12 ~16:18): o palco da Árvore cobre a tela larga. Ajuste do 287 (Erick jogando, 27/12 02:18): a
+// teia NÃO estica — esticar o x pela proporção do palco (#637) afastava os ícones vizinhos. Em toda régua a teia é a do
+// servidor (um círculo) e os vizinhos ficam à distância de sempre. Em cada régua, na tela do herói em tela cheia:
+//   (a) o palco cobre a janela abaixo da faixa fina;
+//   (b) afastada ao máximo (botão −), a teia enche o lado menor do palco (em pé, a largura; deitada, a altura) e os
+//       anéis são círculos (a caixa deles na tela é tão larga quanto alta);
 //   (c) a vista inicial continua com a foto do herói no meio do palco;
-//   (d) o espaço mínimo entre dois nós (em unidades de mundo) nunca fica abaixo do do servidor (108): esticar só afasta;
-//   (e) em pé, cada nó fica exatamente onde o servidor pôs (x e y de mundo iguais aos da API);
-//   (f) girar com um nó escolhido (412×892 → 892×412 → 412×892): a teia estica e desestica, a seleção fica.
+//   (d) o espaço mínimo entre dois nós (em unidades de mundo) é exatamente o do servidor;
+//   (e) cada nó fica exatamente onde o servidor pôs (x e y de mundo iguais aos da API), em pé E deitada;
+//   (f) girar com um nó escolhido (412×892 → 892×412 → 412×892): os nós não saem do lugar, a seleção fica.
 // Grava o JSON das medidas e as capturas na pasta dada (base × correção se comparam pelas capturas e pelo JSON).
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite python scripts/ux/semear_arvore.py http://127.0.0.1:8765 ux_larga > /tmp/ux-arvore-larga.json
@@ -114,14 +114,16 @@ for (const r of REGUAS) {
   ok(inicial.palco.x0 <= 0.5 && inicial.palco.x1 >= r.w - 0.5 && inicial.palco.y1 >= r.h - 0.5, `${tag}: o palco vai de borda a borda e até o pé (${JSON.stringify(inicial.palco)})`);
   ok(Math.hypot(inicial.foto[0] - cx, inicial.foto[1] - cy) <= TOLERANCIA_CENTRO_PX, `${tag}: vista inicial com a foto do herói no meio do palco (${inicial.foto.map((v) => v.toFixed(0))} × ${cx.toFixed(0)},${cy.toFixed(0)})`);
   // Em pé a teia é a do servidor (um círculo): enche a largura, e a altura sobra por desenho (o celular em pé não muda).
-  ok(largura >= COBRE && (r.emPe || altura >= COBRE), `${tag}: afastada ao máximo, a teia enche o palco${r.emPe ? " na largura" : ""} (anéis em ${(largura * 100).toFixed(0)}% da largura e ${(altura * 100).toFixed(0)}% da altura; nós em ${(larguraNos * 100).toFixed(0)}% da largura)`);
-  ok(minimo >= Math.min(ESPACO_MINIMO, minimoServidor) - 0.5, `${tag}: o espaço mínimo entre nós não diminui (${minimo.toFixed(1)} ≥ ${Math.min(ESPACO_MINIMO, minimoServidor).toFixed(1)} do servidor)`);
-  if (r.emPe) ok(iguais, `${tag}: em pé, cada nó fica onde o servidor pôs`);
+  const redondo = longe.aneis ? (longe.aneis.x1 - longe.aneis.x0) / (longe.aneis.y1 - longe.aneis.y0) : 0;
+  ok((r.emPe ? largura : altura) >= COBRE, `${tag}: afastada ao máximo, a teia enche o palco ${r.emPe ? "na largura" : "na altura"} (anéis em ${(largura * 100).toFixed(0)}% da largura e ${(altura * 100).toFixed(0)}% da altura; nós em ${(larguraNos * 100).toFixed(0)}% da largura)`);
+  ok(Math.abs(redondo - 1) <= 0.02, `${tag}: os anéis são círculos, não elipses (largura/altura na tela = ${redondo.toFixed(3)})`);
+  ok(Math.abs(minimo - minimoServidor) <= 0.06 && minimoServidor >= ESPACO_MINIMO - 0.5, `${tag}: o espaço mínimo entre nós é o do servidor (${minimo.toFixed(1)} = ${minimoServidor.toFixed(1)})`);
+  ok(iguais, `${tag}: cada nó fica onde o servidor pôs (vizinhos à distância de sempre)`);
   ok(!erros.length, `${tag}: sem erro de página${erros.length ? " — " + erros.join(" | ") : ""}`);
   await ctx.close();
 }
-// (f) Girar com um nó escolhido: em pé → deitado → em pé. Deitado, a teia estica pela proporção nova; de volta em pé,
-// cada nó volta para onde o servidor pôs. A seleção, o pergaminho aberto e o ponto do meio da câmera ficam.
+// (f) Girar com um nó escolhido: em pé → deitado → em pé. Os nós não saem do lugar do servidor; a seleção, a trilha e o
+// pergaminho aberto ficam.
 {
   const ctx = await b.newContext({ viewport: { width: 412, height: 892 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (x) => x.abort());
@@ -156,9 +158,8 @@ for (const r of REGUAS) {
       carta: !painel.querySelector(".arv-carta").hasAttribute("data-vazia"), quantos: painel.querySelectorAll(".arv-no[data-no]").length };
   }, alvo);
   const confere = (st, rotulo) => {
-    const e = Math.round(Math.min(2.2, Math.max(1, st.w / st.h)) * 100) / 100;
-    const certos = Object.entries(st.nos).every(([id, [x, y]]) => Math.abs(x - doServidor[id][0] * e) < 0.11 && Math.abs(y - doServidor[id][1]) < 0.06);
-    ok(certos && st.quantos === api.nos.length, `giro, ${rotulo}: ${st.quantos} nós no x do servidor × ${e} (palco ${st.w.toFixed(0)}×${st.h.toFixed(0)})`);
+    const certos = Object.entries(st.nos).every(([id, [x, y]]) => Math.abs(x - doServidor[id][0]) < 0.06 && Math.abs(y - doServidor[id][1]) < 0.06);
+    ok(certos && st.quantos === api.nos.length, `giro, ${rotulo}: ${st.quantos} nós no lugar do servidor (palco ${st.w.toFixed(0)}×${st.h.toFixed(0)})`);
     ok(st.selecionado && st.trilha && st.carta, `giro, ${rotulo}: o nó escolhido segue escolhido, com a trilha acesa e o pergaminho aberto`);
   };
   confere(await estado(), "em pé");
