@@ -132,14 +132,21 @@ def corrigir(intent: dict, folded: str, cita_tecnica: bool) -> dict:
 # não declara ("procuro armadilhas" com Persuasão, "me afasto da porta" com Investigação) não é a ação do jogador.
 FAMILIA_DA_PERICIA = {"investigacao": "busca", "percepcao": "busca",
                       "persuasao": "conversa", "intimidacao": "conversa", "enganacao": "conversa", "atuacao": "conversa"}
-CONVENCER = r"\b(conven\w*|persuad\w*|negoci\w*|suborn\w*|barganh\w*|implor\w*)\b"
+INFLUENCIAR = r"\b(conven\w*|persuad\w*|negoci\w*|suborn\w*|barganh\w*|implor\w*|ameac\w*|intimid\w*)\b"
+# Só palavras que não têm outro sentido: "pressiono o tijolo", "confronto as duas cartas" e "aponto a lanterna" não
+# são conversa (SOCIAL e AMEACA têm essas palavras porque, contra um ataque do árbitro, valem como conversa).
+CONVERSA_CLARA = (
+    r"\b(interrog\w*|pergunt\w*|indag\w*|convers\w*|falo com|falar com|digo a|digo ao|peco a|peco ao)\b"
+    r"|\bpression\w*\b.{0,40}\b(por respostas|a falar|a contar|a dizer|a confessar)\b"
+)
 
 
 def familias_do_texto(folded: str) -> set[str]:
+    """As famílias de ação que o texto declara sem ambiguidade: busca (investigar, observar) e conversa."""
     familias = set()
     if re.search(INVESTIGAR, folded) or re.search(PERCEBER, folded):
         familias.add("busca")
-    if any(re.search(regra, folded) for regra in (SOCIAL, CONVENCER, AMEACA, MENTIRA)):
+    if any(re.search(regra, folded) for regra in (CONVERSA_CLARA, INFLUENCIAR, MENTIRA)):
         familias.add("conversa")
     return familias
 
@@ -165,7 +172,7 @@ def teste_da_acao(intent: dict, folded: str) -> dict | None:
     não declara nada disso, ou o teste do árbitro serve à ação (vale o dele)."""
     if not _pericia_fora_da_acao(intent, folded):
         return None
-    declarada = acao_declarada(intent, folded)
+    declarada = acao_declarada(intent, folded) if familias_do_texto(folded) else None
     if declarada is not None:
         return {**declarada, "corrigido": "teste_da_acao_declarada"}
     return _deslocar_sem_teste(intent, folded, "teste_da_acao_declarada")
@@ -189,7 +196,7 @@ def acao_declarada(intent: dict, folded: str) -> dict | None:
         return _para_pericia(intent, "percepcao", "observar_nao_e_ataque")
     if re.search(MENTIRA, folded):
         return _para_pericia(intent, "enganacao", "conversa_nao_e_ataque")
-    if re.search(SOCIAL, folded) or re.search(CONVENCER, folded):
+    if re.search(SOCIAL, folded) or re.search(INFLUENCIAR, folded):
         return _para_pericia(intent, "intimidacao" if re.search(AMEACA, folded) else "persuasao", "conversa_nao_e_ataque")
     return None
 

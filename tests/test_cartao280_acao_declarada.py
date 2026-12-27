@@ -188,6 +188,30 @@ def test_pericia_do_arbitro_que_serve_a_acao_fica(acao, escrito, pericia):
     assert checado["tipo"] == "pericia" and checado["pericia"] == pericia, checado
 
 
+@pytest.mark.parametrize("acao, atributo", [
+    ("pressiono o tijolo solto da parede", "forca"),
+    ("confronto as duas cartas sobre a mesa", "intelecto"),
+    ("aponto a lanterna para o fundo do poço", "agilidade"),
+])
+def test_palavra_ambigua_nao_vira_conversa(acao, atributo):
+    """"Pressionar", "confrontar" e "apontar" também são gestos: sem conversa clara no texto, vale o árbitro."""
+    checado = _sanity_intent(parse_intent(json.dumps(_teste("atributo", atributo=atributo))), _fold(acao),
+                             _heroi().sheet)
+    assert (checado["tipo"], checado["atributo"], checado.get("pericia")) == ("atributo", atributo, ""), checado
+
+
+@pytest.mark.parametrize("acao, pericia", [
+    ("pressiono o guarda por respostas sobre a noite do roubo", "intimidacao"),
+    ("ameaço o contrabandista para ele abrir o jogo", "intimidacao"),
+    ("tento convencer a guarda a abrir o portão lateral", "persuasao"),
+    ("minto para o porteiro dizendo que sou da Guilda", "enganacao"),
+])
+def test_conversa_clara_vence_o_vigor_do_arbitro(acao, pericia):
+    checado = _sanity_intent(parse_intent(json.dumps(_teste("atributo", atributo="vigor"))), _fold(acao),
+                             _heroi().sheet)
+    assert checado["tipo"] == "pericia" and checado["pericia"] == pericia, checado
+
+
 def test_salvaguarda_de_vigor_sem_acao_declarada_fica():
     """Fora das famílias declaradas, o teste do árbitro vale: segurar o fôlego na água é Vigor mesmo."""
     checado = _sanity_intent(parse_intent(json.dumps(_teste("salvaguarda", atributo="vigor"))),
