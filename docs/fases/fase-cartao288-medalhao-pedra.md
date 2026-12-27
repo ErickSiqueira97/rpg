@@ -102,6 +102,23 @@ Quando o 287 entrar na main, retargetar para `main`.
 - [x] Push por SSH (main conferida de novo antes do push: `9536ecdf`) e op `merge-645-cartao288-medalhao` em
   `pronto_para_merge`. Sem merge: é do vigia
 
+## Diagnóstico do CI vermelho (27/12, Sasa)
+
+- [x] CI do head `34af7be2` (run 52065950912, 06:00Z, merge com a main `9536ecdf`): vermelhos `python 3.13` (passo
+  pytest) e `testes de tela (paineis)` (passo "painel Aventuras (4.1)", 5 min); o "portão do CI" só agrega. A 3.12
+  (g1 e g2) passou. Os logs pedem login (API 403), então a causa se buscou reproduzindo
+- [x] Reprodução local no mesmo head, fora do tmpfs: `checar-aventuras` 345 OK (rc 0); suíte inteira 3.12 7093 passed
+  (só o `test_carga` de tempo, padrão conhecido da máquina dividida); suíte inteira 3.13 com a receita do CI verde.
+  Nada no diff do 288 toca o painel Aventuras: sem defeito reproduzível no código do 288
+- [x] Achado real: depois do run, a main andou (`032b8ece` #646 e `57a8a88b` #638) e o PR ficou **em conflito** nos
+  pins do `arvore.js` (v=10 aqui × v=11 do #646) em `app.js`, `tela-jogo.js` e `tests/test_arvore_cor_sangue.py`
+- [x] Correção: a main entrou por merge (commits novos em cima, sem reescrever os da Conta 3): `a0965be3` (pin do
+  `arvore.js` em **v=12**, os dois lados mudaram o arquivo; `arvore.css` segue v=9) e `538a0e6a` (#638, sem conflito)
+- [x] Gates no merge final: `ruff check` limpo; `catraca` exit 0; JS 485/485; peso da 1ª tela **245 730 B (folga 30)**;
+  vizinhança (158 arquivos) **2538 passed**; `checar-aventuras` 345 OK, `checar-saguao-link` 99 OK,
+  `checar-herois-tecnicas` 108 OK (no merge com `032b8ece`)
+- [ ] CI do head novo verde → merge pelo vigia (PR segue draft)
+
 ## Divergências e observações
 
 1. **Halo do aceso tirado dos nós com pintura.** O 268 manteve o `.arv-brilho` (disco na cor da Via a 22%, raio r+11)
