@@ -34,7 +34,7 @@ joga a Torre. A interface foi escrita uma vez no "PR 11" (branch local `caju/tor
 ## Andamento
 
 - [x] Leitura do brief, da fila, da main e da branch do PR 11.
-- [ ] Serviço + rotas + testes (solo).
+- [x] Serviço + rotas + testes (solo): `tests/test_torre_servico.py` 7 casos; vizinhança `tests/test_torre_*.py` 169 ok. PR #655 (draft).
 - [ ] Aba Torre + tela solo com o HUD.
 - [ ] Provas em 360×640, 412×892 e 1366×768.
 - [ ] Peso da 1ª tela no merge simulado com a main (teto 245.760 B).
