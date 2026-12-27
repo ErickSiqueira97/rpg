@@ -85,3 +85,10 @@ um d20 diferente — o atalho que deixava a ação extra passar. Com a correçã
 3. **Solo e mesa sem mudança**: a ação nova com oferta aberta é rodada nova por desenho (Fase 2, desvios 1 e 2);
    os testes travam que lá ela gasta a Ação uma vez só e o inimigo age.
 4. Nada de tela/JS/CSS mudou: o chip "Manter o resultado" já existia; sem prova visual nova além do duelo ao vivo.
+- 27/12 (CI do head `e8ed9ad0`): 2 vermelhos, `testes de tela (paineis)` no passo `painel Aventuras (4.1)` e o
+  `portão do CI`, que só repete o outro. O log do job exige login, então a linha que falhou não está à vista. O PR só
+  muda `app/pvp.py` (duelo) e o `checar-aventuras` não passa por duelo. O grupo `duelo` das telas passou. No merge
+  exato que o CI testou (`e8ed9ad0` + `6d825263`), com servidor próprio em modo falso, o `checar-aventuras` deu
+  345/345 três vezes (uma livre e duas presas em 2 núcleos). A leitura é intermitência do runner, não do PR. Rebase
+  na main `88bf7aaf` (o CI roda de novo) com ruff e catraca ok e 144/144 nos testes de duelo, inspiração e liga. Se
+  o passo voltar a cair no mesmo lugar, o próximo passo é pedir o log ao vigia antes de mexer em código.
