@@ -62,4 +62,10 @@ depois a Prova, depois o Farol de novo):
 
 ## Checkpoint
 
-P1–P8 feitos. Entregue: aguardando o vigia abrir o PR (draft) e o CI 16/16. Merge é do vigia.
+P1–P8 feitos. PR #639 aberto em draft.
+
+- [x] 27/12: rebase sobre a main f5facf28 (depois de #645, #647, #643 e #642). O único conflito foi no
+  `docs/mapa-do-que-falta.md`, com duas linhas novas de lados diferentes. As duas ficam, e a dos 281/282 ganha o número
+  do PR. A main não mexeu em nenhum arquivo do `app/` ou do `static/` desta frente. `ruff check` limpo, a catraca
+  passa, JS 491/491.
+- [ ] Vizinhança (156 arquivos + `test_peso_do_front`) no head rebaseado, push e CI do PR.
