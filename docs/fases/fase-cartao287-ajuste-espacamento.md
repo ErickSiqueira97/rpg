@@ -30,10 +30,23 @@ no ponto certo, e o defeito que ele de fato apontou era a borda preta da imagem 
 - [x] Branch publicada por SSH; PR: conector GitHub sem permissão nesta sessão → op `push-pr-cartao287-ajuste-espacamento` na fila de publicação
 - [x] `arvore.js` sem o esticar (byte a byte igual ao de antes do #637, `456160f5`) + pin `v=11` (ver divergências)
 - [x] Teste JS focado reescrito: na main 0/2, aqui 2/2
-- [ ] Checador adaptado + prints nas 3 réguas (+ 1920×1080)
-- [ ] ruff + catraca + `node --test` + vizinhança pytest (fora do tmpfs)
-- [ ] Peso da 1ª tela medido
-- [ ] Publicado (push + PR)
+- [x] Checador adaptado + prints nas 3 réguas (+ 640×360 e 1920×1080): correção TUDO OK, main 10 FALHAS
+- [x] ruff ok + catraca exit 0 + `node --test` 480/480 + vizinhança pytest 513 passed (21 arquivos, fora do tmpfs)
+- [x] Peso da 1ª tela: merge com a main `9536ecdf` = 245.702 B (teto 245.760, folga 58 B; +3 B da troca do pin)
+- [x] Push por SSH; abertura do PR registrada na fila (`push-pr-cartao287-ajuste-espacamento`)
+
+## Resultado (checar-arvore-larga, servidor próprio, contas semeadas novas)
+
+| Régua | Vizinho mais próximo (média, mundo): main | Correção | Anéis (largura/altura na tela): main → correção |
+|---|---|---|---|
+| 360×640 | 121,4 | 121,4 | 1,00 → 1,00 |
+| 412×892 | 121,4 | 121,4 | 1,00 → 1,00 |
+| 640×360 | 175,7 | 121,4 | 2,08 → 1,00 |
+| 1366×768 | 167,8 | 121,4 | 1,91 → 1,00 |
+| 1920×1080 | 166,0 | 121,4 | 1,87 → 1,00 |
+
+Na vista inicial do 1366×768 a teia já ocupa a largura toda com os ícones próximos; só afastada ao máximo sobram as
+laterais. Provas: `~/workspace/orquestracao-claude/provas-cartao287-ajuste/{main,depois}/`.
 
 ## Divergências e observações
 
@@ -44,3 +57,4 @@ no ponto certo, e o defeito que ele de fato apontou era a borda preta da imagem 
 - **A tela larga não enche na largura.** Uma teia redonda não preenche 16:9 sem afastar vizinhos (o #637) ou cortar em
   cima e embaixo. Ficou como antes do #637: afastada ao máximo, o círculo enche a altura; o palco segue cobrindo a tela
   e o jogador aproxima com o zoom/arraste.
+- A catraca avisa que 3 itens melhoraram (vêm da main, não deste PR); não rodei `--gravar` para não misturar frentes.
