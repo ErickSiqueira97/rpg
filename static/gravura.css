@@ -2308,6 +2308,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 #jogo .turno-recursos .cena-condicao { margin: 0; border-color: var(--sepia); color: var(--sepia); font-style: normal; }
 #jogo .turno-recursos .turno-recurso[data-usada="true"] { border-color: var(--tinta); color: var(--tinta, inherit); }
 #jogo .turno-recursos .turno-concentracao { border-color: var(--tinta); }
+/* Cartão 212: o balão da dica do recurso (Ação/Bônus/Reação) mora no hud-missao.css, fora da primeira tela. */
 @media (prefers-reduced-motion: no-preference) {
   :is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .barra-pequena { animation: hud-pulso 1.6s ease-in-out infinite; }
 }
@@ -2327,8 +2328,6 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
   margin: 0 !important; padding: var(--espaco-grupo) var(--espaco-grupo); border: 1px solid var(--filete); background: color-mix(in srgb, var(--carmim) 5%, var(--papel));
 }
 #jogo .cena-inimigo-nome { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--tinta); }
-#jogo .cena-inimigo-estado { font: italic var(--fs-sm)/1.3 var(--titulo-italico); color: var(--tinta-suave); }
-#jogo .cena-inimigo[data-estado="muito-ferido"] .cena-inimigo-estado, #jogo .cena-inimigo[data-estado="a-beira"] .cena-inimigo-estado { color: var(--carmim); }
 #jogo .cena-inimigo .barra-pequena { grid-column: 1 / -1; display: block; width: 100%; height: 0.55rem; }
 #jogo .cena-inimigo-numeros, #jogo .cena-inimigo-condicoes { grid-column: 1 / -1; margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); font-variant-numeric: lining-nums; }
 

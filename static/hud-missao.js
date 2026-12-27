@@ -275,7 +275,7 @@
     return el("span", { classe: "hud-npc-retrato", "aria-hidden": "true", texto: letra });
   }
 
-  // info = null | { tipo: "combate", alvo: { nome, vida, vidaMax }, ordem: [{ nome, voce }], atual, rodada, ordemCompleta }
+  // info = null | { tipo: "combate", alvo: { nome, vida, vidaMax, ca, ataques, condicoes }, ordem: [{ nome, voce }], atual, rodada, ordemCompleta }
   //            | { tipo: "dialogo", npc: { nome, ocupacao } }
   function mostrarContexto(info) {
     montar();
@@ -302,10 +302,14 @@
       const barra = el("span", { classe: "hud-alvo-trilho", role: "meter", "aria-label": "Vida de " + a.nome, "aria-valuemin": "0",
         "aria-valuemax": String(max), "aria-valuenow": String(vida) }, [el("span", { classe: "hud-alvo-cheio" })]);
       barra.firstChild.style.width = Math.max(0, Math.min(100, (100 * vida) / max)) + "%";
+      // Cartão 212: o bloco único do alvo. A defesa (a CA do servidor, o mesmo número do antigo cartão) vem compacta.
+      const defesa = a.ca != null ? el("span", { classe: "hud-alvo-defesa", texto: "Def " + a.ca, title: "Defesa " + a.ca }) : null;
+      const extras = [Number(a.ataques) > 1 ? a.ataques + " ataques" : "", ...(a.condicoes || [])].filter(Boolean);
       partes.push(el("div", { classe: "hud-alvo" }, [
         el("p", { classe: "hud-alvo-linha" }, [el("span", { classe: "hud-alvo-rotulo", texto: "Alvo" }), el("strong", { classe: "hud-alvo-nome", texto: a.nome }),
-          el("span", { classe: "hud-alvo-num", texto: vida + "/" + max + " PV" })]),
+          el("span", { classe: "hud-alvo-num", texto: vida + "/" + max + " PV" }), defesa]),
         barra,
+        extras.length ? el("p", { classe: "hud-alvo-extra", texto: extras.join(" · ") }) : null,
       ]));
     }
     const janela = janelaIniciativa(info.ordem, info.atual);
