@@ -51,9 +51,12 @@ Prova do lote do Caju (27/12, produção, contrato "Os coelhos-de-tinta do Horto
 3. [x] Reforço: `memory.reforco_inventado` (chamado em `memory.validar` em todo turno com inimigo de pé),
    `REGRA_INIMIGOS` reescrita no mesmo tamanho (o teto de 2.800 tokens do contexto segue valendo) e
    `tests/test_cartao296_reforco_narrado.py`.
-4. [ ] ruff + `scripts/catraca.py` + testes focados e vizinhança.
+4. [x] ruff + `scripts/catraca.py` verdes; vizinhança (86 arquivos de teste: combate, memória, narrador, story, motor,
+   bugs, ajustes, fases) 3.406 passaram, 22 pulados. `test_carga.py::test_cem_jogadores_simultaneos` (p95 por
+   tempo) falhou só em paralelo com a máquina cheia; sozinho passa.
 5. [ ] CI 16/16 → pronto para revisão.
 
 ## Checkpoint
 
-- 27/12: PR #658 aberto (draft). Itens 1 e 2 corrigidos com teste; ruff e catraca verdes; vizinhança rodando.
+- 27/12: PR #658 aberto (draft). Itens 1 e 2 corrigidos com teste; ruff, catraca e vizinhança verdes. Falta: CI 16/16
+  no head e tirar de draft.
