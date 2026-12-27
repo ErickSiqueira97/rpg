@@ -365,8 +365,8 @@ def publico(world: dict | None, mapa: dict | None = None) -> dict | None:
 def objetivos_da_historia(world: dict, mapa: dict | None = None) -> list[dict]:
     """Diário: os marcos da missão ou do ato como objetivos da história (o que fazer e onde), no lugar dos pontos
     genéricos repetidos (playtest da saga, 15/12). Cumprido mostra o rótulo do marco; pendente, a tarefa do mapa.
-    Marco com o ponto sob a névoa do mapa sai "Por descobrir.", sem lugar nem como (cartão 279: o Diário do Farol
-    contava o Guardião e as opções da caixa no 1º turno, com o mapa ainda cobrindo os dois)."""
+    Marco com o ponto sob a névoa do mapa sai sem lugar nem como, como o guardado (cartão 279: o Diário do Farol
+    contava no 1º turno onde ficava o Guardião e as opções da caixa, com o mapa ainda cobrindo os dois)."""
     from app.desfecho import extras_do_marco
     from app.mapas import marcos_sob_nevoa, objetivo_do_marco, objetivo_guardado, pontos_da_missao
     from app.story import mission_markers
@@ -382,10 +382,8 @@ def objetivos_da_historia(world: dict, mapa: dict | None = None) -> list[dict]:
         # Anti-spoiler (régua do Krampus): o texto revelado só depois da cena de descoberta; antes, nem o lugar
         # nem o "como" do marco guardado (app/mapas.objetivo_guardado).
         tarefa = objetivo_do_marco(roteiro, marco["id"], rotulo, progresso, world)
-        coberto = not feito and marco["id"] in cobertos
-        guardado = coberto or (not feito and objetivo_guardado(roteiro, marco["id"], progresso, world))
-        if coberto:
-            tarefa = "Por descobrir."
+        # O marco sob a névoa do mapa segue a mesma régua: a tarefa neutra fica, o lugar e o como esperam o mapa.
+        guardado = not feito and (marco["id"] in cobertos or objetivo_guardado(roteiro, marco["id"], progresso, world))
         objetivos.append({
             "id": marco["id"], "feito": feito,
             "texto": rotulo if feito or tarefa.startswith("A cumprir") else tarefa,

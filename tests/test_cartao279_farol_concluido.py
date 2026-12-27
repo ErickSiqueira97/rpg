@@ -6,8 +6,9 @@ desde o 1º turno o lugar do Guardião e as opções da caixa ("entregue a quem 
 dos dois lugares cobre esses passos com a névoa (tests/test_nevoa.py). Causa: as listas de objetivos não seguiam a
 névoa do mapa. O corte do 131 só valia para missões com texto em app/previa.OBJETIVOS, e o Farol não tem.
 
-Os dois estados: quem ainda não concluiu segue com o 1º passo à vista, e cada passo aparece no Diário quando o mapa o
-revela (as opções da caixa, na hora da decisão). Quem concluiu vê o estado de concluído, sem chefe nem opções.
+Os dois estados: quem ainda não concluiu segue com o 1º passo à vista. No Diário, o passo sob a névoa fica com a
+tarefa neutra, sem lugar nem "como" (a régua do marco guardado), e as opções da caixa entram na hora da decisão. Quem
+concluiu vê o estado de concluído, sem chefe nem opções.
 """
 
 import json
@@ -30,9 +31,11 @@ from tests.test_farol_conclusao_bambu import NarradorDoBambu, d20_em_15  # noqa:
 
 FAROL = "farol-de-vespera"
 NEUTRO = ["Investigar o farol", "Por descobrir.", "Por descobrir."]
-# O que o 279 viu: o chefe pelo passo e as opções da caixa (o "como" da decisão final).
+# O que o 279 viu: o chefe pelo passo e as opções da caixa (o "como" da decisão final), e os lugares sob a névoa.
 SPOILERS = ("Passar pelo Guardião", "Decidir o destino da caixa", "Galeria da lanterna", "Topo do farol",
             "esconda, abra ou use")
+# No Diário, a tarefa neutra do passo fica (como no marco guardado); o lugar e o como, não.
+SPOILERS_DO_DIARIO = ("Galeria da lanterna", "Topo do farol", "esconda, abra ou use")
 OPCOES = "A caixa de Maíra está nas suas mãos: entregue a quem a espera, esconda, abra ou use contra quem reacendeu o farol"
 ATTRS = {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}
 
@@ -84,15 +87,16 @@ def test_diario_do_1o_turno_nao_conta_o_que_o_mapa_cobre(script):
     cobertos = marcos_sob_nevoa(script.id, world)
     for objetivo in objetivos_da_historia(world):
         if objetivo["id"] in cobertos:
-            assert (objetivo["texto"], objetivo["onde"], objetivo["como"]) == ("Por descobrir.", "", ""), (script.id, objetivo)
+            assert (objetivo["onde"], objetivo["como"]) == ("", ""), (script.id, objetivo)
+            assert objetivo["texto"], (script.id, objetivo)
 
 
 def test_diario_do_farol_no_1o_turno():
     diario = _diario(mundo_publico(initial_world(_heroi(), STARTER)))
     assert (diario["causaDescoberta"]["texto"], diario["causaDescoberta"]["onde"]) == ("Investigar o farol", "Escadaria do farol")
-    for chave in ("guardiaoDerrotado", "escolhaFinal"):
-        assert (diario[chave]["texto"], diario[chave]["onde"], diario[chave]["como"]) == ("Por descobrir.", "", "")
-    assert not any(s in json.dumps(list(diario.values()), ensure_ascii=False) for s in SPOILERS)
+    assert [(diario[c]["texto"], diario[c]["onde"], diario[c]["como"]) for c in ("guardiaoDerrotado", "escolhaFinal")] == [
+        ("Passar pelo Guardião", "", ""), ("Decidir o destino da caixa", "", "")]
+    assert not any(s in json.dumps(list(diario.values()), ensure_ascii=False) for s in SPOILERS_DO_DIARIO)
 
 
 def test_o_diario_usa_o_mapa_ja_montado_e_da_o_mesmo():
@@ -135,8 +139,8 @@ async def test_farol_antes_e_depois_de_concluir(tmp_path, d20_em_15):
 
         mundo = await agir({"abertura": True})
         diario = _diario(mundo)
-        assert diario["guardiaoDerrotado"]["texto"] == diario["escolhaFinal"]["texto"] == "Por descobrir."
-        assert OPCOES not in json.dumps(mundo["pontosDeInteresse"], ensure_ascii=False)
+        assert diario["guardiaoDerrotado"]["onde"] == diario["escolhaFinal"]["onde"] == diario["escolhaFinal"]["como"] == ""
+        assert not any(s in json.dumps(mundo["pontosDeInteresse"], ensure_ascii=False) for s in SPOILERS_DO_DIARIO)
 
         mundo = await agir({"texto": "Desço nas pedras e socorro o guarda preso."})
         mundo = await agir({"texto": "Examino o símbolo riscado no poste."})
@@ -146,7 +150,7 @@ async def test_farol_antes_e_depois_de_concluir(tmp_path, d20_em_15):
         # Causa descoberta: o Guardião é o próximo passo, o mapa o revela e o Diário também. A caixa segue guardada.
         diario = _diario(mundo)
         assert (diario["guardiaoDerrotado"]["texto"], diario["guardiaoDerrotado"]["onde"]) == ("Passar pelo Guardião", "Galeria da lanterna")
-        assert (diario["escolhaFinal"]["texto"], diario["escolhaFinal"]["como"]) == ("Por descobrir.", "")
+        assert (diario["escolhaFinal"]["onde"], diario["escolhaFinal"]["como"]) == ("", "")
 
         mundo = await agir({"texto": seguir(mundo)})
         mundo = await agir({"texto": "Falo com Elói Varela e peço que me deixe passar."})

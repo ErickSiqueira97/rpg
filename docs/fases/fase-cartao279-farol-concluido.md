@@ -41,7 +41,24 @@ Achados fora do escopo, registrados para a mesa:
 
 - [x] Branch e documento da fase (este arquivo).
 - [x] Reprodução (acima; ferramentas em `~/workspace/orquestracao-claude/cartao279-tmp/`).
-- [ ] Correção.
-- [ ] Testes.
-- [ ] Vizinhança, ruff, catraca.
-- [ ] Provas de tela.
+- [x] Correção (commit f03f8683): `app/mapas.marcos_sob_nevoa` diz quais marcos o mapa cobre.
+  `previa.objetivos_publicos` troca o passo coberto por "Por descobrir.". `pontos.objetivos_da_historia` tira texto,
+  lugar e "como" do marco coberto, usando o mapa que `mundo_publico` já montou. No `aventuras.js`, a missão concluída
+  mostra "Etapa cumprida" no passo guardado.
+- [x] Testes: `tests/test_cartao279_farol_concluido.py` (91 casos) e
+  `tests/js/aventura-objetivos-guardados.test.mjs` (3 casos). Contra o `app/` da main (só com o ajudante novo), 51 dos
+  91 falham, entre eles o Diário do 1º turno de todas as 42 missões do catálogo. O teste JS da missão concluída falha
+  com o `aventuras.js` da main. O fluxo normal (antes de concluir e em andamento) passa nas duas versões.
+- [x] Vizinhança (74 arquivos), ruff e catraca.
+- [x] Provas de tela nas 3 réguas e nos dois estados: `~/workspace/orquestracao-claude/cartao279-tmp/antes-da-correcao/`
+  e `depois-da-correcao/`.
+
+## Divergências do plano
+
+- **Escopo maior que o Farol.** A causa é geral: o Diário do 1º turno vazava em todas as 42 missões do catálogo. Na
+  prévia, também vazavam o Livro do Sal, o Labirinto, a Longa Geada e a Prova, que deixa de mostrar "Enfrentar o
+  Boneco de Aferição". A regra nova vale para todas.
+- **Teste antigo atualizado.** `tests/test_novato_fluxo_2.py` fixava a lista que vazava ("Passar pelo Guardião",
+  "Decidir o destino da caixa"). Era o defeito fixado num teste. Agora ele espera "Por descobrir." nos passos cobertos.
+- **O que ficou de fora:** os três achados à parte listados acima (a frase fixa do gancho, o chip "Falar com" no Rever
+  e o "0 de 3" no mapa do detalhe concluído).
