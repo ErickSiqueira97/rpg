@@ -138,7 +138,8 @@ def test_preparacao_e_mundo_mostram_objetivos():
             return (await http.get("/api/missoes")).json()["missoes"]
 
     farol = asyncio.run(missoes())[0]
-    assert [o["objetivo"] for o in farol["objetivos"]] == ["Investigar o farol", "Passar pelo Guardião", "Decidir o destino da caixa"]
+    # Cartão 279: o passo que o mapa da prévia cobre com a névoa (o chefe, a decisão da caixa) sai "Por descobrir.".
+    assert [o["objetivo"] for o in farol["objetivos"]] == ["Investigar o farol", "Por descobrir.", "Por descobrir."]
     assert all("titulo" not in o for o in farol["objetivos"])
     antigo = {"roteiroId": "farol-de-vespera", "marcosConclusao": [{"id": "causaDescoberta", "rotulo": "Causa do farol descoberta", "tipo": "narrativo"}]}
     assert mundo_publico(antigo)["marcosConclusao"][0]["objetivo"] == "Investigar o farol"

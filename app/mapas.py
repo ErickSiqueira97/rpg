@@ -745,6 +745,15 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
     return _filtrar_segredos(mapa)
 
 
+def marcos_sob_nevoa(roteiro_id: str, world: dict | None = None, mapa: dict | None = None) -> set[str]:
+    """Os marcos cujo ponto o mapa da missão ainda cobre com a névoa (sem world: a prévia). As listas de objetivos
+    (a prévia de Aventuras e o Diário) escondem o mesmo que o mapa: nem o passo, nem o lugar, nem o como (cartão
+    279: o Farol listava o Guardião e as opções da caixa com o ponto deles sob a névoa). Sem mapa, nada."""
+    mapa = mapa if mapa is not None else mapa_da_missao(roteiro_id, world)
+    return {str(n["id"])[4:] for n in (mapa or {}).get("nos") or []
+            if n.get("tipo") == "objetivo" and n.get("icone") == nevoa.ICONE and str(n.get("id", "")).startswith("obj-")}
+
+
 # --------------------------------------------------------------------------- cena atual e movimento
 
 
