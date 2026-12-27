@@ -163,8 +163,11 @@ def test_changelog_em_linha_do_tempo_com_sumario_e_nada_perdido():
     sumario = _bloco(html, '<nav class="changelog-sumario"', "</nav>")
     assert re.findall(r'href="#(v[\d-]+)"', sumario) == versoes
     assert html.count('<article class="gravura versao-cartao">') == len(versoes)
-    assert re.findall(r'<time datetime="(\d{4}-\d{2}-\d{2})">', html)[0] == "2026-12-15"  # a mais nova: a Robustez do rochoso (plano de 15/12, item 7)
-    assert html.count("<p>") >= 39, "nenhuma novidade some na troca de layout"
+    datas = re.findall(r'<time datetime="(\d{4}-\d{2}-\d{2})">', html)
+    assert datas == sorted(set(datas), reverse=True)
+    assert versoes == [f"v{data}" for data in datas]
+    assert "2026-12-26" in datas
+    assert html.count("<p>") >= 41, "nenhuma novidade some na troca de layout"
     assert "/static/ux.css" in html
 
 
