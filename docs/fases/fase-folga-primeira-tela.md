@@ -103,3 +103,11 @@ As ferramentas ficaram fora do repo, na pasta da orquestração. São só de pro
   `docs/desempenho.md`. Divergência com o costume do `desempenho.md` ("baixe o teto quando o front ficar mais leve"):
   o teto **não** baixou, porque o pedido da frente era justamente abrir folga para as próximas telas. Op push+pr
   atualizada na fila.
+- 27/12 (Conta 3, diagnóstico realocado pela mesa): CI do head `a4570fa3` com 2 vermelhos, `padrão anti-IA` e
+  `portão do CI`. O portão só repete o padrão. Reproduzido local com `scripts/anti-ia/trava_padrao.py --base b1a51055`:
+  `static/tecnicas.css 0 → 23 PIOROU`. Causa: a exceção da trava de tokens vale por arquivo (overrides
+  `**/gravura.css` e `**/ux.css`). As regras `.tec-*` levaram os valores registrados para uma folha nova, e a régua
+  da folha nova não tem exceção nenhuma. Nenhum valor novo. Correção: override `**/tecnicas.css` (bloco
+  `excecoesTecnicas`) que nomeia só os valores que vieram, cada um com a seção de origem (B1, B7, B8–B11, B13, B14,
+  U2, U7), e registro em `scripts/anti-ia/excecoes-tecnicas.md`. Local: `tecnicas.css 0 → 0`. O CSS servido ao
+  jogador não mudou.

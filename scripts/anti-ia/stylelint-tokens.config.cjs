@@ -450,6 +450,47 @@ const excecoesAdmin = [
   },
 ];
 
+// ---------------------------------------------------------------------------------------------
+// Exceções registradas do static/tecnicas.css (folha do hub de Técnicas, PR #643). Não há valor
+// novo: as regras .tec-* saíram do gravura.css e do ux.css para baixar com o tecnicas.js, e cada
+// valor abaixo é um que já estava registrado lá, no seletor .tec-* que se mudou. Lista, seletores
+// e a seção de origem: scripts/anti-ia/excecoes-tecnicas.md. Só os valores que vieram, nomeados
+// por propriedade; o resto das listas do gravura/ux NÃO vale aqui.
+// ---------------------------------------------------------------------------------------------
+const excecoesTecnicas = [
+  // do gravura.css § B1 micro-espaço de gravura
+  { padding: ["0.1rem"], margin: ["0.1rem"], gap: ["0.1rem"] },
+  // do gravura.css § B7 / ux.css § U7 token composto (só tokens e área segura)
+  {
+    padding: [
+      "calc(var(--espaco-amplo) + env(safe-area-inset-bottom))",
+      "calc(var(--espaco-minimo) + env(safe-area-inset-bottom))",
+      "calc(var(--espaco-amplo) + var(--espaco-minimo))",
+    ],
+    margin: [
+      "calc(-1 * var(--espaco-minimo))",
+      "calc(-1 * var(--espaco-compacto))",
+      "calc(-1 * var(--espaco-grupo))",
+    ],
+    "margin-left": ["calc(-1 * var(--espaco-grupo))"],
+    gap: ["calc(var(--espaco-amplo) + var(--espaco-minimo))"],
+  },
+  // do gravura.css § B8 respiro da gravura dentro do medalhão (14% da medalha)
+  { padding: ["14%"] },
+  // do gravura.css § B9 círculo
+  { "border-radius": ["50%"] },
+  // do gravura.css § B10 arco do retrato do mestre (50% 50% 4px 4px / 38% 38% 4px 4px)
+  { "border-radius": ["/", "38%", "4px"] },
+  // do gravura.css § B11 pílula residual (alça da folha)
+  { "border-radius": ["99px"] },
+  // do gravura.css § B13 face do dado
+  { fill: ["color-mix(in srgb, #fff 30%, var(--papel))"] },
+  // do gravura.css § B14 cor de texto sem token (cadeado)
+  { color: ["#4e3620"] },
+  // do ux.css § U2 1,25rem de componente (vão das colunas no desktop)
+  { gap: ["1.25rem"] },
+];
+
 // O override troca as opções da regra inteiras e casa o hash de ignoreValues pela entrada exata
 // da lista de propriedades; entradas que se sobrepõem checam a declaração duas vezes. Por isso a
 // lista do override é a mesma cobertura da global expandida em nomes concretos (disjuntos).
@@ -480,6 +521,7 @@ const ignoradosUx = ignorados(excecoesUx);
 const ignoradosRankings = ignorados(excecoesRankings);
 const ignoradosStyles = ignorados(excecoesStyles);
 const ignoradosAdmin = ignorados(excecoesAdmin);
+const ignoradosTecnicas = ignorados(excecoesTecnicas);
 
 module.exports = {
   plugins: ["stylelint-declaration-strict-value"],
@@ -515,6 +557,12 @@ module.exports = {
       files: ["**/admin.css"],
       rules: {
         "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosAdmin)],
+      },
+    },
+    {
+      files: ["**/tecnicas.css"],
+      rules: {
+        "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosTecnicas)],
       },
     },
   ],
