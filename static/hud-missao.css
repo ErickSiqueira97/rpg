@@ -155,6 +155,8 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 /* Missão solo (pedido do Erick, 27/12): a faixa mora na coluna, logo abaixo de Missão · Mochila · Árvore · Diário
    (hud-missao.js, posicionarContexto). No celular a coluna rola: ela gruda embaixo da fileira, que gruda no topo. */
 #jogo .hud-contexto { position: static; margin: 0; padding: var(--espaco-minimo) 0 var(--espaco-compacto); }
+/* Dentro da coluna, o alvo usa a largura dela: alinhado à fileira e à narração, sem o recuo do centro de 720 px. */
+#jogo .hud-contexto-conteudo { max-width: none; }
 @media (max-width: 59.99rem) {
   #jogo .coluna-log > .hud-contexto { position: sticky; top: var(--folhas-altura, 3.5rem); z-index: 13; }
   #jogo .coluna-log { scroll-padding-top: calc(var(--topo-coluna, 3.5rem) + 0.5rem); }
