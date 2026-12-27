@@ -2211,9 +2211,10 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 /* Pressionado e foco: a mesma regra nos três. */
 :is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno, .botao-icone, .botao-marca):active:not(:disabled) { box-shadow: var(--sombra-pressionado); }
 :is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno, .botao-icone, .botao-marca):focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 2px; }
-/* Desabilitado: textura apagada; o motivo fica escrito ao lado (aria-describedby), nunca só a cor. */
+/* Desabilitado: o mesmo botão, apagado e liso (cartão 204: sem estampa zebrada); o motivo fica escrito ao lado
+   (aria-describedby), nunca só a cor. */
 :is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno):disabled {
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tinta) 9%, var(--papel)) 0 6px, color-mix(in srgb, var(--tinta) 4%, var(--papel)) 6px 12px);
+  background: color-mix(in srgb, var(--tinta) 6%, var(--papel));
   color: color-mix(in srgb, var(--tinta) 55%, var(--papel)); border-color: color-mix(in srgb, var(--tinta) 30%, var(--papel));
   box-shadow: none; text-shadow: none; filter: none; opacity: 1; cursor: not-allowed;
 }
