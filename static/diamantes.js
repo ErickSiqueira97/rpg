@@ -166,7 +166,7 @@
       icone.decoding = "async";
       li.append(icone, h("p", "dia-nome", p.nome), h("p", "dia-qtd", p.diamantes.toLocaleString("pt-BR") + " Diamantes"));
       // Cartão 204 (decisão do Erick, 27/12): a vantagem real do preço, contada pelo servidor, sem promessa extra.
-      if (p.centsPor100) li.append(h("p", "dia-vantagem", reais(p.centsPor100) + " a cada 100" + (p.economiaPct > 0 ? " · " + p.economiaPct + "% a menos que o Punhado" : "")));
+      if (p.centsPor100) li.append(h("p", "dia-vantagem", reais(p.centsPor100) + " a cada 100" + (p.economiaPct > 0 ? "\n" + p.economiaPct + "% abaixo do Punhado" : "")));
       const b = botao(reais(p.precoCents), "botao-contorno dia-preco", () => escolher(host, est, p));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado

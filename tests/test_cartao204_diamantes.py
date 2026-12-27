@@ -77,5 +77,5 @@ def test_vitrine_mostra_vantagem_e_nao_fala_em_bonus():
     js = _ler("diamantes.js")
     assert "bonus" not in js.lower() and "bônus" not in js.lower()
     assert 'h("p", "dia-vantagem", reais(p.centsPor100) + " a cada 100"' in js
-    assert '"% a menos que o Punhado"' in js
-    assert ".gravura .dia-vantagem {" in _ler("gravura.css")
+    assert '"\\n" + p.economiaPct + "% abaixo do Punhado"' in js
+    assert "white-space: pre-line;" in _ler("gravura.css").split(".gravura .dia-vantagem {", 1)[1].split("}", 1)[0]

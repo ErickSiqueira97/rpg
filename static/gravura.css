@@ -2077,7 +2077,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .dia-nome { font-family: var(--titulo); font-size: var(--fs-lg); line-height: 1.2; }
 /* A quantidade numa linha só (no 360 "1.200 Diamantes" quebrava e desalinhava o botão do vizinho). */
 .gravura .dia-qtd { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-base); white-space: nowrap; }
-.gravura .dia-vantagem { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-sm); }
+.gravura .dia-vantagem { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-sm); white-space: pre-line; }
 .gravura .dia-pacote > .dia-preco { align-self: end; width: 100%; margin-top: var(--espaco-grupo); padding-inline: var(--espaco-grupo); font-size: var(--fs-lg); letter-spacing: 0.02em; white-space: nowrap; }
 .gravura .dia-letra { margin: 0; font-size: var(--fs-min); color: var(--sepia, var(--fixo-sepia)); }
 .gravura .dia-campo { display: grid; gap: var(--espaco-minimo); }
