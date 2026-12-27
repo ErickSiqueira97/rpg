@@ -2290,15 +2290,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 #jogo .turno-recursos .cena-condicao { margin: 0; border-color: var(--sepia); color: var(--sepia); font-style: normal; }
 #jogo .turno-recursos .turno-recurso[data-usada="true"] { border-color: var(--tinta); color: var(--tinta, inherit); }
 #jogo .turno-recursos .turno-concentracao { border-color: var(--tinta); }
-/* Cartão 212: dica do recurso no balão da mochila, logo abaixo do chip, sem somar altura. Absoluto com o chip e o
-   #cena-combate sem posição: o bloco de contenção é a .coluna-log (relative, a que rola), então o balão escapa do
-   overflow do #cena-combate (ux.css) e rola junto. No celular ocupa a largura da coluna, sem estourar a borda. */
-#jogo .turno-recurso::after { content: attr(data-dica); position: absolute; z-index: 6; display: none; margin-top: var(--espaco-compacto);
-  width: max-content; max-width: 15rem; padding: var(--espaco-compacto) var(--espaco-grupo); pointer-events: none;
-  background: var(--fixo-breu); color: var(--fixo-pergaminho); border: 1px solid var(--fixo-bronze); font: 400 var(--fs-sm)/1.3 var(--texto); }
-@media (max-width: 40rem) { #jogo .turno-recurso::after { left: var(--espaco); right: var(--espaco); width: auto; max-width: none; } }
-@media (hover: hover) { #jogo .turno-recurso:hover::after { display: block; } }
-#jogo .turno-recurso:focus::after { display: block; }
+/* Cartão 212: o balão da dica do recurso (Ação/Bônus/Reação) mora no hud-missao.css, fora da primeira tela. */
 @media (prefers-reduced-motion: no-preference) {
   :is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .barra-pequena { animation: hud-pulso 1.6s ease-in-out infinite; }
 }

@@ -38,6 +38,17 @@ body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #g
 body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate) .cena-inimigos:not(:has(> .cena-inimigo:not([data-alvo]))) { display: none; }
 body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate) > .turno-recursos:last-child { margin-bottom: 0; }
 body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate):not(:has(> :is(.turno-recursos, .cena-sombras, .cena-inimigos:has(> .cena-inimigo:not([data-alvo]))))) { display: none !important; }
+/* Cartão 212: dica do recurso no balão da mochila, logo abaixo do chip, sem somar altura. Absoluto com o chip e o
+   #cena-combate sem posição: o bloco de contenção é a .coluna-log (relative, a que rola), então o balão escapa do
+   overflow do #cena-combate (ux.css) e rola junto. No celular ocupa a largura da coluna, sem estourar a borda.
+   Mora aqui, e não no gravura.css, porque as caixinhas só existem no combate da missão: este CSS já baixou com a
+   saga (carregarHudMissao) e a primeira tela fica sem esse peso (teto de test_peso_do_front). */
+#jogo .turno-recurso::after { content: attr(data-dica); position: absolute; z-index: 6; display: none; margin-top: var(--espaco-compacto);
+  width: max-content; max-width: 15rem; padding: var(--espaco-compacto) var(--espaco-grupo); pointer-events: none;
+  background: var(--fixo-breu); color: var(--fixo-pergaminho); border: 1px solid var(--fixo-bronze); font: 400 var(--fs-sm)/1.3 var(--texto); }
+@media (max-width: 40rem) { #jogo .turno-recurso::after { left: var(--espaco); right: var(--espaco); width: auto; max-width: none; } }
+@media (hover: hover) { #jogo .turno-recurso:hover::after { display: block; } }
+#jogo .turno-recurso:focus::after { display: block; }
 /* Mesa: a página rola; o HUD gruda no alto e a faixa logo abaixo. */
 body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-top: 0; }
 
@@ -139,6 +150,9 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 body:has(#jogo:not([hidden])) > .hud-contexto { position: static; }
 .hud-contexto-conteudo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-minimo) var(--espaco-amplo); max-width: 720px; margin: 0 auto; }
 .hud-alvo { position: relative; flex: 1 1 12rem; min-width: 0; }
+/* Cartão 212: com o cartão do alvo escondido, o dano flutuante (static/animar.js) sobe da faixa; mesmo desenho do
+   .cena-inimigo > .dano-flutuante (ux.css), aqui para não pesar a primeira tela. */
+.hud-alvo > .dano-flutuante { position: absolute; inset: 0 0 auto; z-index: 2; pointer-events: none; text-align: center; font: 600 var(--fs-xl)/1 var(--texto); color: var(--carmim); font-variant-numeric: lining-nums; }
 .hud-alvo-linha { display: flex; align-items: baseline; gap: 0 var(--espaco-compacto); margin: 0 0 var(--espaco-minimo); min-width: 0; font-size: 0.9375rem; line-height: 1.2; }
 .hud-alvo-rotulo { font: 700 0.75rem/1 var(--titulo); letter-spacing: 0.05em; color: var(--tinta-suave); }
 .hud-alvo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

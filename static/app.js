@@ -1736,7 +1736,7 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=3";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=4";
 const HUD_MISSAO_JS = "/static/hud-missao.js?v=1";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {

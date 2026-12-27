@@ -101,3 +101,22 @@ O dono não entendeu "Ação ✓ / Bônus ○ / Reação ○". Correção sem al
   conferida com `diff -r`) vivem fora do repo, em `orquestracao-claude/combate-alvo-provas/`.
 - [x] Gates: `ruff check .` limpo; `scripts/catraca.py` exit 0 (sem `--gravar`); 122 testes focados (inclui
   `test_peso_do_front.py` e `test_combate_alvo_unico.py`) verdes, com `TMPDIR` fora do tmpfs.
+
+### Checkpoint do CI vermelho no head `a8bc6b75` (27/12)
+
+- [x] Falharam "python 3.12 · grupo 2", "python 3.13" e o "portão do CI" (este só agrega). Sem log do GitHub aqui
+  (`gh` sem login, API de logs 403); reproduzido local montando o que o CI roda: o merge do PR sobre a main `b1a51055`.
+- [x] Causa: `tests/test_peso_do_front.py::test_primeira_tela_nao_engorda`. A main andou 18 commits depois do head
+  anterior (que passou no python) e ficou com 245.512 B na primeira tela (248 B de folga). O PR soma ~391 B e o merge
+  dava 245.903 B, acima do teto de 245.760 B. Sozinha, a branch media 245.730 B e passava, por isso não apareceu antes.
+- [x] Correção na causa, sem mexer no teto: o que só existe no combate da missão saiu da primeira tela para o
+  `static/hud-missao.css` (tardio, baixa com a saga em `carregarHudMissao`, que já guarda as regras do cartão 212):
+  o balão da dica das caixinhas (antes em `gravura.css`) e o `.hud-alvo > .dano-flutuante` (antes junto do
+  `.cena-inimigo > .dano-flutuante` em `ux.css`). Regras com o texto igual; nenhuma outra `::after` disputa o chip.
+  Merge com a main: 245.752 B (8 B de folga).
+- [x] Pin: o PR mexia no `hud-missao.css` sem subir o `?v=` (cache de 1 ano). `HUD_MISSAO_CSS` vai de `?v=3` para `?v=4`.
+- [x] Teste de guarda acompanha a mudança e fica mais rígido: o balão é procurado no `hud-missao.css`, é proibido no
+  `gravura.css` e o pin `?v=3` é proibido.
+- [x] Gates: trava anti-IA (stylelint 16.26.1 + Vale 3.9.5) no merge, nenhum arquivo piorou; `ruff check .` limpo;
+  `scripts/catraca.py` exit 0 (sem `--gravar`); JS 470/470; testes focados 25/25.
+- [ ] Grupos 2 e 1 do pytest (`--splits 2`, `-n 4`, `TMPDIR` fora do tmpfs) no merge com a main.

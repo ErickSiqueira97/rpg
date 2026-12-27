@@ -68,11 +68,17 @@ def test_caixinhas_do_turno_dizem_o_estado_em_palavra_e_o_que_sao():
     dicas = re.search(r"const DICAS_DO_TURNO = \{[\s\S]+?\n\};", app).group(0)
     assert "ação principal da rodada" in dicas and "ação bônus da rodada" in dicas
     assert "Dispara sozinha no turno do inimigo" in dicas
-    css = _ler("gravura.css")
+    # O balão mora no hud-missao.css (tardio, baixa com a saga): as caixinhas só existem no combate da missão e a
+    # primeira tela não tem folga para ele (test_peso_do_front). Não pode voltar para o gravura.css.
+    gravura = _ler("gravura.css")
+    assert "turno-recurso::after" not in gravura and "turno-recurso:focus" not in gravura
+    css = _ler("hud-missao.css")
     balao = re.search(r"#jogo \.turno-recurso::after \{([^}]+)\}", css).group(1)
     assert "content: attr(data-dica)" in balao and "position: absolute" in balao
     # O chip não pode ser posicionado: o balão se ancora na .coluna-log e escapa do overflow do #cena-combate.
-    assert "#jogo .turno-recurso { position: relative" not in css
+    assert "#jogo .turno-recurso { position: relative" not in css + gravura
     assert "#jogo .turno-recurso:focus::after { display: block; }" in css
+    # Mexeu no hud-missao.css, sobe o pin (cache de 1 ano): o v=3 é o de antes do cartão 212.
+    assert 'HUD_MISSAO_CSS = "/static/hud-missao.css?v=3"' not in app
     # O toque foca o chip; o focusin do teclado (colunaAteOFim) não pode rolar a coluna para o fim debaixo do dedo.
     assert "jogoEl.hidden || document.activeElement.dataset.dica) return;" in _trecho(app, "colunaAteOFim")
