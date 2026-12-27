@@ -17,7 +17,14 @@ Arquivos: `static/ux.css` (só o bloco `:disabled`, ~:2215), `static/diamantes.j
 - [x] **2. Um padrão de compra**: o Pacote Inicial passa de `botao-selo` para `botao-contorno`, como o Pro e os
   pacotes; o destaque vira a etiqueta de canto "Inicial" (`.dia-etiqueta`, carmim cheio, sobre o canto superior
   direito do cartão, 1 px para dentro da borda nas 3 réguas). Nenhum `botao-selo` sobra na vitrine.
-- [ ] **3. Bônus da API no cartão**: ver "Divergência" abaixo. Não entra sem a mesa responder.
+- [x] **3. Bônus da API no cartão → vantagem real por preço** (decisão (d) do Erick, 27/12 09:09): o campo `bonus`
+  sai de `PACOTES` e da API (`app/pagamentos.py`); a compra nunca o creditou. Cada pacote avulso passa a trazer
+  `centsPor100` (preço a cada 100 Diamantes, arredondado para cima) e `economiaPct` (quanto o Diamante sai mais barato
+  que no Punhado, arredondado para baixo), calculados da tabela: Punhado R$ 4,90 / Bolsa R$ 4,76 (2 %) / Baú R$ 4,53
+  (7 %) / Tesouro R$ 4,16 (15 %). A vitrine mostra a linha `.dia-vantagem` sob a quantidade, em duas linhas curtas
+  ("R$ 4,16 a cada 100" / "15% abaixo do Punhado"; em frase única o Tesouro quebrava em 3 linhas no 360).
+  Preços, quantidades e crédito iguais (teste pina a tabela). `checar-loja-diamantes` confere a ordem nova e o texto
+  exato de cada pacote. Os arredondamentos são para o lado do jogador: nunca mais barato nem mais econômico que o real.
 - [x] **4. Tira vazia sob as abas no computador**: não se reproduz. Medido no build deste PR: do pé da barra de abas
   ao primeiro bloco da vitrine são 20 px em 360, 412 e 1366, com a venda fechada e aberta (o respiro do painel,
   igual nas 3 réguas). Nada a remover; se a mesa tiver um print do vão, ele é de um build anterior.
@@ -27,10 +34,16 @@ Arquivos: `static/ux.css` (só o bloco `:disabled`, ~:2215), `static/diamantes.j
   (159 OK) e aberta (164 OK, gateway falso); `checar-termo-a1` 0 FALHA. Prints em
   `~/workspace/orquestracao-claude/204-tmp/` (`depois-fechada/`, `depois-aberta/`, `depois-paginas/`,
   `depois-termo/`; o antes é `cartao200-tmp/d204-antes/`). Captura: `204-tmp/ferramentas/capturar.mjs`.
+- [x] Rebase sobre a main `9536ecdf` (com a F6 #629), sem conflito (27/12).
+- [x] CI vermelho do head `5efc3af6`: era o `test_peso_do_front` no merge com a main da época (`6d825263`, folga 8 B;
+  o merge dava 245 770 B, 10 B acima do teto). Com a main de agora (folga 61 B, aberta pela F6) a frente inteira,
+  decisão (d) incluída, fica em 245 732 B (folga 28 B): cabe sem compensação e sem esperar o #643.
+- [x] Gates da decisão (d): `ruff check` e `catraca.py` limpos; JS 483/483; `checar-loja-diamantes` 184 OK (venda
+  aberta) e 179 OK (fechada), 0 FALHA; prints em `204-tmp/decisao-d/`.
 - [x] Junta com a família Loja: a branch somada às F3, F4, F5, F6, F7 e F8 junta sem conflito de código (o mapa
   só conflita entre as fases da família); no tronco combinado, testes da Loja/`ux.css` 23/23 e JS 483/483.
 
-## Divergência: o item 3 (bônus)
+## Divergência: o item 3 (bônus) — resolvida em 27/12 com a opção (d)
 
 O brief manda renderizar "+N de bônus" quando `bonus > 0` (Bolsa 10, Baú 20, Tesouro 30). Mas esse número **não
 é creditado**: o pedido congela e credita só `diamantes` (`app/pagamentos.py:165`, `diamonds: pacote["diamantes"]`;
