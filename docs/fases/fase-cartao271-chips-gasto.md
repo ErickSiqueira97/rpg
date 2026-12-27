@@ -14,25 +14,31 @@ O estado final (chip gasto) tem que ficar óbvio depois da animação: a animaç
 1. **Quando é um gasto novo.** O motor zera os três recursos no começo de cada rodada (`turno.zerar`), e cada
    mensagem é uma rodada. Duas mensagens seguidas de ataque deixam `acao.usada = true` nas duas: comparar só
    "livre → usada" no cliente perde o segundo gasto. Por isso o servidor passa a contar as rodadas
-   (`world["rodadaDoTurno"]`, +1 em `turno.zerar`). Esse número já chega ao cliente pelo `mundo_publico`. Um chip anima quando
-   está usado **e** a rodada mudou desde o último desenho, ou quando passou de livre para usado na mesma rodada.
-   Primeiro desenho (recarga, volta à missão, sondagem da mesa sem rodada nova) não anima. Ação repetida
-   (`semRodada`) não abre rodada e não anima.
-2. **Estado primeiro.** O chip já nasce com `data-usada="true"`, a palavra "usada" e o visual de gasto. A animação é
-   só um enfeite por cima (`data-gasto-agora`), um pulso de transform/opacity que termina em `transform: none;
-   opacity: 1`.
-3. **Gasto legível sem a animação.** Hoje o chip usado só troca a cor sépia pela tinta, e isso o deixa *mais* forte que o
-   livre. O usado passa a ser borda tracejada e texto em tinta suave; o livre fica sólido. A palavra "· usada" continua.
-4. **Toque pula.** Um toque (pointerdown) em qualquer lugar tira `data-gasto-agora` dos chips: a animação para e
-   fica o estado final. `animationend` também limpa o atributo.
-5. **Movimento reduzido.** O keyframe só existe dentro de `@media (prefers-reduced-motion: no-preference)`.
+   (`world["rodadaDoTurno"]`, +1 em `turno.zerar`), e o número chega ao cliente pelo `mundo_publico` sem mudar o
+   formato de `turno`. Um chip carimba quando está usado na rodada **seguinte** à do último desenho, ou quando passou de
+   livre para usado na mesma rodada. Primeiro desenho (recarga, volta à missão), redesenho, recusa sem rodada
+   (`semRodada`) e salto de rodada (outra missão) não carimbam. Save antigo sem o contador cai no "livre → usado".
+2. **Estado primeiro.** O chip já nasce com `data-usada="true"`, a palavra "usada" e o visual de gasto. O carimbo é só
+   enfeite por cima: começa em `scale 1.15 / opacity 0.35` e assenta no CSS normal (420 ms, 70 ms entre chips, teto
+   560 ms).
+3. **Gasto legível sem a animação.** Antes, o chip usado só trocava a sépia pela tinta e ficava *mais* forte que o livre.
+   Agora o usado tem borda tracejada (na cor do texto) e tom claro da sépia (`--sepia-claro`, #765a3d sobre #eee2c6,
+   contraste AA); o livre segue sólido. A palavra "· usada" continua.
+4. **Onde mora.** O teto da primeira tela (240 KB gzip) tinha **30 B** de folga na base. Um keyframe CSS mais o diff no
+   `app.js` somavam +421 B e estouravam o teto. A lógica foi para o `static/animar.js` (`rpgAnimar.gasto`), que baixa quando a missão
+   abre, no molde do `vez` da Onda 4: Anime.js, toque pula (`encerrarTodas` no pointerdown), movimento reduzido
+   (`quieto`), rede de segurança. O `app.js` ganha uma linha em `desenharCombate`, antes do retorno sem inimigos (o
+   retrato anda também fora da luta, e o primeiro golpe de uma luta carimba). Peso final: +12 B (sobram 18 B).
+   Sem o `animar.js` (carga falhou, ainda baixando), nada se move e o chip mostra o estado do servidor.
+5. **Pins.** `animar.js?v=4`, `app.js?v=128`, `gravura.css?v=126` (as 5 páginas que o carregam).
 
 ## Checkpoint
 
-- [x] Worktree `rpg-271-chips` a partir de `a8bc6b75`; documento da fase (este arquivo).
-- [ ] Teste de guarda vermelho na base (`tests/test_cartao271_chips_gasto.py` + teste JS do diff de gasto).
-- [ ] Motor: `rodadaDoTurno` em `turno.zerar`.
-- [ ] Cliente: diff de gasto em `recursosDoTurno`, CSS do pulso e do estado gasto, toque pula.
-- [ ] Gates: testes focados + vizinhança do combate, `ruff check`, `scripts/catraca.py`, peso da 1ª tela.
+- [x] Worktree `rpg-271-chips` a partir de `a8bc6b75`; documento da fase; branch publicada; op na fila.
+- [x] Testes de guarda vermelhos na base: `tests/test_cartao271_chips_gasto.py` (motor, estado, peso) e
+  `tests/js/cartao271-chips-gasto.test.mjs` (diff, carimbo, toque, movimento reduzido).
+- [x] Motor: `rodadaDoTurno` em `turno.zerar`.
+- [x] Cliente: `rpgAnimar.gasto` (animar.js), chamada em `desenharCombate`, CSS do estado gasto, pins.
+- [ ] Gates: vizinhança do combate, suíte JS, `ruff check`, `scripts/catraca.py`, peso da 1ª tela.
 - [ ] Provas nas 3 réguas (antes e depois do gasto), fora do repo.
-- [ ] Op push+pr na `fila-publicacao.json` com corpo em arquivo próprio; item no mapa do que falta.
+- [ ] Op push+pr atualizada na `fila-publicacao.json`, corpo do PR em arquivo próprio, item no mapa do que falta.

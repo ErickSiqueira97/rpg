@@ -5,6 +5,7 @@
 // - Um toque em qualquer ponto leva toda animação em curso ao fim; o toque segue para onde foi dado.
 // - Onda 1: contagem de número (contar) e sequência numa linha do tempo só (sequencia), com as mesmas regras.
 // - Onda 4: descoberta no mapa (descobrir), luz no ramo da Árvore (acenderRamo) e a vez na mesa (vez).
+// - Cartão 271: o carimbo no chip de Ação/Bônus/Reação gasto nesta resposta (gasto).
 // - Este arquivo e o Anime.js (static/vendor/, sem CDN) baixam só quando Aventuras ou a missão abrem
 //   (app.js, prepararAnimacao), fora da primeira tela. Sem eles (falhou a carga), nada se anima e a tela fica
 //   no CSS normal.
@@ -267,6 +268,48 @@
     ], 560);
   }
 
+  // Cartão 271: o chip de Ação/Bônus/Reação gasto NESTA resposta (app.js, desenharCombate, chama a cada desenho, com
+  // e sem luta). O chip já nasce com o estado do servidor (data-usada, "· usada", tracejado no CSS); aqui só o carimbo
+  // por cima: começa um pouco maior e apagado e assenta (scale + opacity). O motor zera os recursos a cada mensagem e
+  // conta as rodadas (mundo.rodadaDoTurno, app/engine/turno.py): dois ataques seguidos deixam a Ação "usada" nas duas
+  // respostas. Carimba o que está usado na rodada seguinte à do último desenho, ou o que passou de livre para usado na
+  // mesma rodada. Primeiro desenho, redesenho, recusa sem rodada e salto de rodada (outra missão) não carimbam.
+  const RECURSOS = ["acao", "bonus", "reacao"];
+  const turnos = new WeakMap();
+  function retratoDoTurno(mundo) {
+    const turno = (mundo && mundo.turno) || {};
+    const rodada = Number.isInteger(mundo && mundo.rodadaDoTurno) ? mundo.rodadaDoTurno : null;
+    const usadas = {};
+    RECURSOS.forEach((id) => { if (turno[id]) usadas[id] = Boolean(turno[id].usada); });
+    return { rodada, usadas };
+  }
+  function gastosNoTurno(antes, agora) {
+    const gastos = new Set();
+    if (!antes) return gastos;
+    const comRodada = antes.rodada !== null && agora.rodada !== null;
+    if (comRodada && agora.rodada !== antes.rodada && agora.rodada !== antes.rodada + 1) return gastos;
+    const rodadaNova = comRodada && agora.rodada === antes.rodada + 1;
+    Object.keys(agora.usadas).forEach((id) => { if (agora.usadas[id] && (rodadaNova || !antes.usadas[id])) gastos.add(id); });
+    return gastos;
+  }
+  function gasto(combate, mundo) {
+    if (!combate) return Promise.resolve(false);
+    const agora = retratoDoTurno(mundo);
+    const novos = gastosNoTurno(turnos.get(combate), agora);
+    turnos.set(combate, agora);
+    if (!novos.size) return Promise.resolve(false);
+    // O desenho do bloco é síncrono: os chips existem quando a microtarefa roda, antes da pintura.
+    return Promise.resolve().then(() => {
+      const ids = Object.keys(agora.usadas);
+      const chips = [...combate.querySelectorAll(".turno-recurso")];
+      if (chips.length !== ids.length || !motor() || quieto()) return false;
+      const alvos = chips.filter((chip, i) => novos.has(ids[i]) && chip.dataset.usada === "true" && chip.getClientRects().length);
+      return alvos.length > 0 && Boolean(animar(alvos, {
+        scale: { from: 1.15 }, opacity: { from: 0.35 }, duration: 420, ease: "out(2)", delay: (_el, i) => i * 70,
+      }, 560));
+    });
+  }
+
   // Narração se revelando (Onda 3): a prosa já está inteira no DOM (voz e leitor de tela leem tudo); cada frase ganha um
   // <span> e surge por opacity, 110 ms entre frases, teto de 2,4 s. Um relógio por lance: o rascunho (token) começa; o
   // texto trocado (troca) e o final (done) continuam de onde estava, sem piscar nem reencenar; frase cujo horário passou
@@ -327,5 +370,5 @@
   document.addEventListener("keydown", encerrarTodas, true);
   document.addEventListener("visibilitychange", () => { if (document.hidden) encerrarTodas(); });
 
-  window.rpgAnimar = { preparar, cascata, danoFlutuante, contar, sequencia, revelar, descobrir, acenderRamo, vez, encerrarTodas };
+  window.rpgAnimar = { preparar, cascata, danoFlutuante, contar, sequencia, revelar, descobrir, acenderRamo, vez, gasto, encerrarTodas };
 })();

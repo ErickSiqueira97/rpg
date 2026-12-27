@@ -1711,7 +1711,7 @@ window.rpgCarregarTardio = carregarTardio;
 
 // Anime.js PR 1 (cartão 135): o ajudante das animações (static/animar.js) e o Anime.js baixam só quando Aventuras
 // ou a missão abrem; a primeira tela (Heróis) não paga por eles. Falhou a carga: nada se anima, a tela é a mesma.
-const ANIMAR_JS = "/static/animar.js?v=3";
+const ANIMAR_JS = "/static/animar.js?v=4";
 function prepararAnimacao() {
   return carregarTardio(ANIMAR_JS).then(() => window.rpgAnimar.preparar()).catch(() => null);
 }
@@ -6134,6 +6134,7 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
   combate.replaceChildren();
   const inimigos = [...vivos, ...caidosNestaAcao(mundo).filter((i) => !vivos.includes(i))];
   const danos = danosDoDesenho(combate, inimigos);
+  if (window.rpgAnimar) rpgAnimar.gasto(combate, mundo); // cartão 271: carimbo no chip gasto agora (antes do retorno)
   combate.hidden = !inimigos.length;
   if (!inimigos.length) return;
   const titulo = document.createElement("p");
