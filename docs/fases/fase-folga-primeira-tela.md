@@ -37,11 +37,12 @@ mudar o comportamento é alto, e o próprio `app.js` engordaria.
 
 ## Plano
 
-1. [ ] Extrair para `static/tecnicas.css` toda regra em que **todo** seletor depende de uma classe `.tec-*` (menos
+1. [x] Extrair para `static/tecnicas.css` toda regra em que **todo** seletor depende de uma classe `.tec-*` (menos
    `tec-voltar`), tirada do `gravura.css` e depois do `ux.css`, na ordem original e com o mesmo `@media`/`@container`.
    Regra com seletor misto (ex.: `dialog:is(.folha-baixo, .confirmar, .tec-folha)`) fica onde está.
-2. [ ] `carregarTecnicasJs` baixa `tecnicas.css` junto com o `tecnicas.js` e só libera a montagem quando os dois
-   chegarem. Subir o `?v=` de `gravura.css`, `ux.css` e `tecnicas.js` e ajustar os testes de pin.
+2. [x] `carregarTecnicasJs` baixa `tecnicas.css` junto com o `tecnicas.js` e só libera a montagem quando os dois
+   chegarem. Os `?v=` **não** sobem: são só marcas, e o servidor troca cada um pelo hash do conteúdo (`app/estaticos.py`).
+   Mexer no pin só criaria conflito com outras frentes no `index.html`.
 3. [ ] Teste que impede o CSS de Técnicas de voltar para a primeira tela.
 4. [ ] Provas: estilos calculados de cada elemento do hub (antes × depois) e capturas em 360×640, 412×892 e
    1366×768; suíte de telas; checadores de peso; `ruff check`; `python scripts/catraca.py`; pytest fora do tmpfs.
@@ -50,3 +51,8 @@ mudar o comportamento é alto, e o próprio `app.js` engordaria.
 ## Checkpoint
 
 - 27/12: worktree e branch criadas, auditoria feita, documento da fase aberto (este commit).
+- 27/12: passos 1 e 2 feitos. 293 regras movidas (214 do gravura.css, 78 do ux.css e o `@keyframes tec-folha-sobe`),
+  separadas por um analisador de blocos (`folga-tmp/extrair_tec.py`, fora do repo). A conferência
+  (`folga-tmp/conferir.py`) dá o mesmo multiconjunto de regras antes e depois: 3.415 regras, nada perdido nem duplicado.
+  Os comentários que ficaram sem regra saíram (`folga-tmp/limpar_orfaos.py`). Peso: 245.512 → **240.230 B (folga
+  5.530 B)**. O `tecnicas.css` pesa 6.067 B gzip e baixa com o hub. Próximo passo: provas de estilo calculado e capturas.

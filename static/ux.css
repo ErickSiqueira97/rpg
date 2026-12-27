@@ -681,9 +681,6 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 /* Mochila: sem a caixa "Escolha um espaço…" vazia no celular. */
 @media (max-width: 47.99rem) { #lobby .inv-detalhes[data-vazio="true"] { display: none; } }
 
-/* Técnicas: um aviso de Runas para todos os mestres. */
-.gravura .tec-aviso-runas { margin: var(--espaco-compacto) 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-left: 3px solid var(--filete); background: color-mix(in srgb, var(--tinta) 4%, transparent); font-size: var(--fs-base); }
-.gravura .tec-aviso-runas .tec-ver-loja { min-height: var(--toque); padding: 0 var(--espaco-minimo); }
 /* Celular: a linha de "Seus heróis" tem a altura de um toque (2,75rem) e o título não quebra, com "Novo personagem"
    no mesmo eixo. (A Ficha e o ⋯ que dividiam essa linha saíram: a Ficha foi para a barra do herói e apagar virou a
    lixeira do cartão — limpeza do herói, 21/12.) */
@@ -1980,30 +1977,6 @@ dialog.folha-tabuleiro .loja-folha-mesa .loja-cartao-selo {
   position: absolute; top: var(--espaco); left: var(--espaco-amplo); z-index: 1; padding: var(--espaco-minimo) var(--espaco-grupo);
   border-radius: var(--raio); background: var(--papel); color: var(--tinta); font: 600 var(--fs-xs)/1.3 var(--texto);
 }
-/* Técnicas (L4): a mão fica no topo, em cartas; a biblioteca vira grade densa (3 colunas no celular) com nome,
-   medalha e estado; o resumo e a regra ficam na folha (celular) ou no painel ao lado (computador). Mestres em carrossel. */
-.gravura .tecnicas-hub .tec-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-compacto); }
-.gravura .tecnicas-hub .tec-carta { padding: var(--espaco-grupo) var(--espaco-compacto); gap: var(--espaco-minimo); }
-.gravura .tecnicas-hub .tec-carta .tec-carta-resumo, .gravura .tecnicas-hub .tec-carta .tec-chips { display: none; }
-.gravura .tecnicas-hub .tec-carta-topo { flex-direction: column; align-items: center; gap: var(--espaco-minimo); }
-.gravura .tecnicas-hub .tec-carta-topo > .tec-medalha { width: 2.8rem; height: 2.8rem; }
-.gravura .tecnicas-hub .tec-carta-selos { position: absolute; top: 0.3rem; right: 0.3rem; justify-items: end; }
-.gravura .tecnicas-hub .tec-carta-selos .tec-estado { display: none; }
-.gravura .tecnicas-hub .tec-carta.tec-carta { position: relative; min-height: 0; }
-.gravura .tecnicas-hub .tec-carta-corpo { text-align: center; }
-.gravura .tecnicas-hub .tec-carta-nome { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--fs-sm); overflow-wrap: normal; hyphens: auto; }
-.gravura .tecnicas-hub .tec-carta-corpo::after { content: attr(data-estado); font: 600 var(--fs-xs)/1.1 var(--texto); letter-spacing: 0.03em; color: var(--tinta-suave); }
-.gravura .tecnicas-hub .tec-mao > .tec-dica { display: none; }
-.gravura .tecnicas-hub .tec-mao-fila { grid-template-columns: repeat(auto-fill, minmax(5.2rem, 6.5rem)); }
-.gravura .tecnicas-hub .tec-mao-carta .tec-medalha { width: 2.6rem; height: 2.6rem; }
-.gravura .tecnicas-hub .tec-mao-carta .tec-mao-tipo { display: none; }
-@media (min-width: 40rem) { .gravura .tecnicas-hub .tec-grade { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); } }
-.gravura .tecnicas-hub .tec-mestres-lista { display: grid; grid-auto-flow: column; grid-auto-columns: min(86%, 20rem); gap: var(--espaco-grupo); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: var(--espaco-compacto); }
-.gravura .tecnicas-hub .tec-mestre { scroll-snap-align: start; align-self: start; }
-.gravura .tecnicas-hub .tec-col-mao .tec-mestres-lista { grid-auto-columns: 100%; }
-.gravura .tecnicas-hub .tec-aula-regra { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.gravura .tecnicas-hub .tec-mestres-conta { font: 600 var(--fs-xs)/1 var(--texto); color: var(--tinta-suave); }
-
 /* =====================================================================
    UX5-05 — layout do desktop e espaços (auditoria de UX de 09/12/2026)
    ===================================================================== */
@@ -2342,7 +2315,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #lobby .vazio-cta-texto { font-family: var(--texto); font-size: var(--fs-lg); }
 #lobby .carta-capa > .carta-rank { font-family: var(--texto); font-weight: 700; }
 :is(#grupo-mesa, body) .saguao-estado { font-family: var(--texto); letter-spacing: 0; }
-.gravura .tec-fatos dd { font-family: var(--texto); font-variant-caps: normal; }
+
 #duelo .aviso-turno strong { font-family: var(--texto); font-weight: 700; font-size: var(--fs-lg); }
 /* Sala de espera (21/12): no lugar do código, uma linha só com Copiar link, WhatsApp e Discord, iguais e em contorno
    (o anfitrião vê os três; o convidado, só o Discord, na linha inteira). "Começar" é o único botão cheio e o maior. */
@@ -2464,16 +2437,8 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 /* 7. Técnicas no celular: o voltar leva o nome do herói ao lado da seta ("‹ Taro"), nunca uma seta solta. */
 @media (max-width: 40rem) {
   .gravura .tec-topo .tec-voltar { display: inline-flex; align-items: center; gap: var(--espaco-minimo); width: auto; margin: 0 0 0 calc(-1 * var(--espaco-grupo)); padding: 0 var(--espaco-grupo) 0 var(--espaco-minimo); grid-column: 1 / -1; justify-self: start; }
-  .gravura .tec-voltar-nome { font: 400 var(--fs-md)/1.1 var(--titulo); color: var(--tinta); text-align: left; overflow-wrap: break-word; }
 }
-.gravura .tec-voltar-nome:empty { display: none; }
-/* 8. Mão de técnicas no celular: uma linha só que rola para o lado (antes 4 cartas quebravam 3+1). */
-@media (max-width: 40rem) {
-  .gravura .tecnicas-hub .tec-mao-fila { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(5.6rem, 30%);
-    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: var(--espaco-grupo) var(--espaco-minimo) var(--espaco-compacto); }
-  .gravura .tecnicas-hub .tec-mao-fila::-webkit-scrollbar { display: none; }
-  .gravura .tecnicas-hub .tec-mao-fila > * { scroll-snap-align: start; }
-}
+
 /* 3. Treino contra bot: a diferença entre os dois botões, numa linha. */
 #duelos .treino-diferenca { margin: var(--espaco-compacto) 0 0; font-size: var(--fs-sm); }
 
@@ -2492,55 +2457,9 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens > .card-personagem { flex: none; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > p { margin: revert; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub { padding-left: var(--espaco-largo); border-top: 0; padding-top: 0; }
-  .gravura .tecnicas-hub .tec-colunas {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(16rem, 19rem);
-    grid-template-areas: "mao trilha det" "poderes arq det" "grade grade det" "mestres mestres mestres";
-    grid-template-rows: auto auto 1fr auto; gap: var(--espaco-amplo) 1.25rem;
-  }
-  .gravura .tecnicas-hub :is(.tec-col-mao, .tec-col-centro) { display: contents; }
-  .gravura .tecnicas-hub .tec-mao { grid-area: mao; }
-  .gravura .tecnicas-hub .tec-trilha-sec { grid-area: trilha; }
-  .gravura .tecnicas-hub .tec-arquetipo { grid-area: arq; }
-  .gravura .tecnicas-hub :is(.tec-grade-sec, .tec-sem) { grid-area: grade; }
-  .gravura .tecnicas-hub .tec-mestres { grid-area: mestres; }
-  .gravura .tecnicas-hub .tec-poderes { grid-area: poderes; }
-  .gravura .tecnicas-hub .tec-col-detalhe { grid-area: det; align-self: start; }
-  .gravura .tecnicas-hub .tec-mao-fila { grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: var(--espaco-compacto); }
-  /* Ajuste pós-298: no leque do deck o nome comprido ("Impacto Concentrado") perdia a última letra sob a
-     carta seguinte. Fonte um ponto menor e quebra por palavra: o nome usa a carta toda e quebra na palavra,
-     sem cortar letra no meio. */
-  .gravura .tecnicas-hub .tec-mao-nome { font-size: var(--fs-sm); overflow-wrap: break-word; max-width: 100%; }
-  /* Aulas dos mestres em linhas curtas: nome e regra (1 linha, o resto no title) à esquerda, botão à direita. */
-  .gravura .tecnicas-hub .tec-mestres .tec-aula { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--espaco-grupo); }
-  .gravura .tecnicas-hub .tec-mestres .tec-aula-textos { display: flex; align-items: baseline; gap: var(--espaco-compacto); min-width: 0; }
-  .gravura .tecnicas-hub .tec-mestres .tec-aula-nome { flex: none; max-width: 100%; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gravura .tecnicas-hub .tec-mestres .tec-aula-regra { flex: 1 1 0; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gravura .tecnicas-hub .tec-mestres .tec-aula { padding-block: var(--espaco-minimo); }
-  .gravura .tecnicas-hub .tec-mestres .tec-aula > .tec-treinar.tec-treinar { --botao-altura: 2.25rem; width: auto; min-width: 6.5rem; min-height: 2.25rem; margin: 0; padding-inline: var(--espaco-grupo); }
-  .gravura .tecnicas-hub .tec-mestres .tec-mestre-topo { margin-bottom: var(--espaco-minimo); }
-  .gravura .tecnicas-hub .tec-mestres .tec-retrato { width: 2.6rem; height: 3rem; }
-  .gravura .tecnicas-hub .tec-aulas-mais > summary { display: flex; align-items: center; min-height: 2.25rem; padding-top: var(--espaco-minimo); border-top: 1px dotted var(--filete); color: var(--carmim); cursor: pointer; font-size: var(--fs-base); }
-  .gravura .tecnicas-hub .tec-aulas-mais > .tec-aulas { margin-top: 0; }
-  .gravura .tecnicas-hub .tec-col-mao .tec-mestres-lista { grid-auto-columns: calc((100cqi - 1.2rem) / 3); }
-  .gravura .tecnicas-hub .tec-poderes { align-self: start; }
-  .gravura .tecnicas-hub .tec-grade { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
-  /* Busca e filtros numa linha só, em cima da grade. */
-  .gravura .tecnicas-hub .tec-grade-sec { grid-template-columns: minmax(10rem, 1fr) auto; align-items: center; column-gap: var(--espaco); }
-  .gravura .tecnicas-hub .tec-grade-sec > :not(.tec-busca, .tec-filtros) { grid-column: 1 / -1; }
-  .gravura .tecnicas-hub .tec-grade-sec > :is(.tec-busca, .tec-filtros) { margin-block: 0; min-width: 0; }
+
   /* Menos ar no topo: ajuda, círculo e nível numa faixa curta, e o aviso das Runas numa linha só. */
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .tecnicas-ajuda { margin: var(--espaco-minimo) 0 0; }
-  .gravura .tecnicas-hub .tec-hub { gap: var(--espaco-grupo); }
-  .gravura .tecnicas-hub .tec-hub > .tec-resumo { margin: 0; }
-  .gravura .tecnicas-hub .tec-aviso-runas { margin: var(--espaco-minimo) 0 var(--espaco-compacto); padding: var(--espaco-minimo) var(--espaco-grupo); }
-  .gravura .tecnicas-hub .tec-aviso-runas .tec-ver-loja { --botao-altura: 1.9rem; min-height: 1.9rem; margin: 0 0 0 var(--espaco-minimo); }
-  /* Cabeçalho dos mestres e aviso das Runas na mesma linha. */
-  .gravura .tecnicas-hub .tec-mestres { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--espaco-compacto) var(--espaco-amplo); }
-  .gravura .tecnicas-hub .tec-mestres > .tec-cab { gap: var(--espaco-amplo); margin: 0; }
-  .gravura .tecnicas-hub .tec-mestres > :not(.tec-cab, .tec-aviso-runas) { grid-column: 1 / -1; }
-  .gravura .tecnicas-hub .tec-mestres > .tec-aviso-runas { margin: 0; }
-  .gravura .tecnicas-hub .tec-mestres .tec-mestre { padding: var(--espaco-grupo); }
-  .gravura .tecnicas-hub .tec-mestres .tec-aulas { margin-top: var(--espaco-minimo); }
 }
 /* Celular: uma seta de voltar só. Desde o redesenho de 19/12 é o "‹ Heróis" da tela do herói (ver o fim do arquivo). */
 
@@ -2653,7 +2572,6 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 
 /* Pastor de Sombras: a linha "Sombras: ..." no painel de combate e as guardadas na aba Técnicas. */
 #jogo .cena-sombras { margin: var(--espaco-grupo) 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
-.tec-poder-sombras { margin: var(--espaco-minimo) 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
 /* Chamado do Poço: linha discreta no HUD e o card da aba Técnicas (static/chamado.js). */
 /* Chamado do Poço na grade das barras (item 12 do Erick, 21/12): era uma linha inteira sozinha
@@ -2662,8 +2580,6 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
    ("1358 /2700 · até o nível 9") cabe inteiro, sem cortar na borda. */
 :is(#jogo, #grupo-mesa) .hud-chamado { margin: 0; align-self: center; font-size: var(--fs-sm); color: var(--tinta-suave); }
 @media (min-width: 32.01rem) { :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] { grid-column: span 2; } }
-.tec-chamado-titulo { margin: var(--espaco-minimo) 0 0; font-weight: 600; }
-.tec-chamado-carga, .tec-chamado-extra { margin: var(--espaco-minimo) 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
 /* "O que vem depois" no fim da missão e as perguntas do Diário (app/ganchos.py). No celular o
    cartão fica abaixo do resultado; no computador, ao lado. */
@@ -2758,7 +2674,6 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 .voz-ajustes #voz-fonte, .voz-ajustes #voz-escolha, .voz-ajustes #voz-falas { min-height: var(--toque); }
 /* A voz dos personagens só existe nas vozes do servidor. */
 .voz-ajustes[data-fonte="navegador"] > .voz-so-servidor { display: none; }
-
 
 /* =====================================================================
    Aparência em abas (pedido do Erick, 13/12/2026): Visual, Dados e som, Voz. Antes era uma lista de ~1000 px.
@@ -2914,20 +2829,6 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   #lobby #tela-herois #cidade-inventario .inv-mochila-cab h3 { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; white-space: normal; }
 }
 
-/* Técnicas. Regra 10: o detalhe é uma coluna com filete à esquerda, não uma caixa; as peças dentro dele (selo, fatos
-   e regra) ficam sem caixa em volta. Busca e filtros não cortam mais: a busca tem a linha dela e os filtros quebram
-   linha no computador (no celular seguem na pílula que rola para o lado). */
-.gravura .tecnicas-hub .tec-retrato { border: 0; }
-@media (min-width: 75rem) {
-  /* Ajuste pós-298: o detalhe preso não pode descer sobre a faixa dos Mestres. A altura fica limitada à
-     própria área da grade (linhas 1–3) e à janela, o que passar disso rola dentro da coluna — sem caixa nova,
-     só o filete à esquerda, e os Mestres ficam sempre livres embaixo. */
-  .gravura .tecnicas-hub .tec-col-detalhe { position: sticky; top: 1rem; max-height: min(100%, calc(100vh - 2rem)); overflow-y: auto; padding: 0 0 0 calc(var(--espaco-amplo) + var(--espaco-minimo));
-    border: 0; border-left: 1px solid var(--filete); background: none; box-shadow: none; }
-  .gravura .tecnicas-hub .tec-grade-sec { grid-template-columns: minmax(0, 1fr); row-gap: var(--espaco-grupo); }
-  .gravura .tecnicas-hub .tec-grade-sec > :is(.tec-busca, .tec-filtros) { grid-column: 1; }
-  .gravura .tecnicas-hub .tec-filtros { flex-wrap: wrap; overflow: visible; }
-}
 /* Técnicas no celular: a mesma tela do herói da Mochila, sem uma tela própria por cima. Fica o topo do herói
    ("‹ Heróis", nome, Ficha e ⋯) e as abas Mochila e Técnicas; sai o "‹ nome do herói" do topo das Técnicas, que era
    uma segunda seta de voltar (o vão grande entre a faixa da Guilda e as abas internas vinha dele). A faixa da Guilda
@@ -2935,8 +2836,6 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 @media (max-width: 40rem) {
   #lobby #tela-herois[data-vista="heroi"]:has(#hub-tab-tecnicas[aria-selected="true"]) #hub > .hub-barra { display: flex; }
   #lobby #tela-herois[data-vista="heroi"]:has(#hub-tab-tecnicas[aria-selected="true"]) #hub .hub-voltar { display: inline-flex; }
-  .gravura .tecnicas-hub .tec-topo { display: none; }
-  .gravura .tecnicas-hub .tec-hub[data-com-topo="true"] > .tec-resumo { display: flex; }
 }
 
 /* Evento sazonal no ar (app/eventos.py, docs/fases/fase-eventos-sininho.md): sem faixa na tela — o sininho do
@@ -3062,8 +2961,6 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   /* Lore: a história do herói na ficha e o texto da criatura no Bestiário. */
   #ficha-aventura #ficha-aventura-objetivo,
   .bestiario-lore { max-width: 68ch; line-height: 1.55; }
-  .gravura .tec-carta-resumo { max-width: 70ch; line-height: 1.5; }
-  .gravura .tec-det-descricao { line-height: 1.5; }
 }
 
 /* A história do herói em partes (item 19 do Samuel): o mesmo corpo da narração (#log .narrador: --fs-lg/1.65,
