@@ -67,3 +67,14 @@ passed, 15 skipped**; peso da primeira tela 245.347 → 245.316 B (teto 245.760)
 A suíte inteira de uma vez estourou o limite de 10 min da sessão e foi parada; fica com o CI.
 Op `push-pr-cartao269-narracao-largura` em `fila-publicacao.json`; relatório em
 `~/workspace/orquestracao-claude/cartao269-resultado.md`.
+
+## Destravar o CI do PR #627 (Conta 3, 26/12)
+
+O PR abriu (#627) com CI vermelho em `testes de tela (duelo)`, passo `duelo ao vivo` (o `portão do CI` só repete
+esse vermelho), e ficou `dirty` contra a main.
+
+- [x] 7. Rebase sobre a main `456160f5` (#635). Único conflito: `docs/mapa-do-que-falta.md`, linhas vizinhas dos
+  cartões 268/273 e 269; ficaram as três, a do 269 com "PR #627".
+- [ ] 8. Reproduzir o `duelo ao vivo` local e achar a causa
+- [ ] 9. Gates locais (ruff, catraca, pytest focado, grupo duelo)
+- [ ] 10. Push SSH e op `merge-627` com o head novo
