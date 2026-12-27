@@ -47,7 +47,7 @@ iguais.
 
 ## Checkpoint
 
-- [x] Documento da fase (este arquivo) e PR em draft. Push feito, e o PR está na fila do vigia (`push-pr-294-progressao`).
+- [x] Documento da fase (este arquivo) e PR em draft. Push feito, e o vigia abriu o PR #659 em draft.
 - [x] Causa registrada aqui.
 - [x] Testes novos falhando antes (`tests/test_cartao294_falha_repetida.py`: 3 de 4, com 6 → 2 PV).
 - [x] Correção (commit "só a primeira falha arriscada cobra PV").
@@ -55,7 +55,7 @@ iguais.
   para `_fechar_teste`.
 - [x] Vizinhança: os 137 arquivos que tocam `resolve_action`, o turno e as opções passaram inteiros (3744 testes,
   14 min), sem a jornada da Guilda. JS `node --test tests/js/*.test.mjs`: 491 de 491.
-- [x] Linha no `docs/mapa-do-que-falta.md`. Trocar pelo número do PR quando o vigia abrir.
+- [x] Linha no `docs/mapa-do-que-falta.md`, com o PR #659.
 - [ ] CI 16/16 no PR (ele roda quando o PR abre). Revisão e merge ficam com o Caju e o vigia.
 
 ## Divergências
