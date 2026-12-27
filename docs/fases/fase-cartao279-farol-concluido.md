@@ -53,7 +53,7 @@ Achados fora do escopo, registrados para a mesa:
   (antes de concluir e em andamento) passa nas duas versões.
 - [x] Vizinhança: 74 arquivos, 2921 passaram e 0 falharam no head b5bd119c. JS 481/481. `ruff check` limpo. A catraca
   passa (0 erros de mypy no motor). `checar-aventuras.mjs` contra um servidor com banco novo: 345 OK e 0 FALHA.
-- [ ] `tests/test_guilda_jornada.py` rodando à parte (40+ min).
+- [x] `tests/test_guilda_jornada.py` à parte: 3/3 passaram (4 min).
 - [x] Provas de tela nas 3 réguas e nos dois estados: `~/workspace/orquestracao-claude/cartao279-tmp/antes-da-correcao/`
   e `depois-da-correcao/` (cartão, detalhe e Diário).
 
