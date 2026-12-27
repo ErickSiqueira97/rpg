@@ -50,3 +50,41 @@ def test_a_tela_da_arvore_manda_o_icone_de_cada_no():
     sem = sorted(IDS - {p.stem for p in ICONES})  # hoje 126 (energia_barreira entre eles); a arte nova só os encolhe
     assert sem and all(por_id[i]["icone"] is None for i in sem)
     assert sum(1 for n in estado["nos"] if n["icone"]) == len(ICONES)
+
+
+# Cartão 288: a borda de pedra da arte é a borda do ícone. A medida de cada arte (raio da pedra e da ponta das gemas)
+# mora em static/img/tecnicas/bordas.json; arte nova sem medida cairia no círculo inscrito, com o fundo escuro em volta.
+def _medidor():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("medir_borda_icones", RAIZ / "scripts/arte/medir_borda_icones.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def test_toda_arte_tem_a_borda_de_pedra_medida_e_igual_a_medida_de_hoje():
+    bordas = json.loads((PASTA / "bordas.json").read_text(encoding="utf-8"))["icones"]
+    assert set(bordas) == {p.stem for p in ICONES}, "rode scripts/arte/medir_borda_icones.py depois de trocar arte"
+    medidor = _medidor()
+    for arquivo in ICONES:
+        b = bordas[arquivo.stem]
+        # A pedra fica dentro do quadrado e as gemas passam dela (ou encostam), sem chegar na borda do quadrado.
+        assert 0.33 <= b["pedra"] <= 0.45, arquivo.name
+        assert b["pedra"] <= b["gemas"] <= 0.48, arquivo.name
+        assert medidor.medir(arquivo) == b, arquivo.name
+
+
+def test_a_tela_da_arvore_manda_a_borda_de_cada_icone():
+    from app.arvore import arvore_nova
+
+    bordas = json.loads((PASTA / "bordas.json").read_text(encoding="utf-8"))["icones"]
+    sheet = {"classeId": "grimorista", "nivel": 1, "reserva": "plena", "viaId": "grimorio", "arvore": arvore_nova(),
+             "peMax": 14}
+    estado = arvore_tela.estado_arvore(sheet, None, 0)
+    for n in estado["nos"]:
+        if n["icone"]:
+            assert n["iconeBorda"] == bordas[n["id"]], n["id"]
+        else:
+            assert n["iconeBorda"] is None, n["id"]
+    assert arvore_tela.borda_icone("nao_existe") is None

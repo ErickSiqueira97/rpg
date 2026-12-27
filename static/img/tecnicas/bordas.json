@@ -1,0 +1,337 @@
+{
+ "nota": "Gerado por scripts/arte/medir_borda_icones.py (cartão 288): raio da pedra e da ponta das gemas, em fração da largura.",
+ "icones": {
+  "energia_explosao": {
+   "pedra": 0.355,
+   "gemas": 0.402
+  },
+  "energia_golpe": {
+   "pedra": 0.374,
+   "gemas": 0.429
+  },
+  "energia_rajada": {
+   "pedra": 0.378,
+   "gemas": 0.433
+  },
+  "energia_torrente": {
+   "pedra": 0.359,
+   "gemas": 0.417
+  },
+  "fe_arma_lume": {
+   "pedra": 0.362,
+   "gemas": 0.417
+  },
+  "fe_bencao_lume": {
+   "pedra": 0.362,
+   "gemas": 0.429
+  },
+  "fe_bencao_restauradora": {
+   "pedra": 0.394,
+   "gemas": 0.445
+  },
+  "fe_chama_sagrada": {
+   "pedra": 0.39,
+   "gemas": 0.448
+  },
+  "fe_coluna_luz": {
+   "pedra": 0.347,
+   "gemas": 0.441
+  },
+  "fe_guardas_lume": {
+   "pedra": 0.374,
+   "gemas": 0.456
+  },
+  "fe_juizo": {
+   "pedra": 0.39,
+   "gemas": 0.452
+  },
+  "fe_lanca_aurora": {
+   "pedra": 0.355,
+   "gemas": 0.417
+  },
+  "fe_lanca_luz": {
+   "pedra": 0.355,
+   "gemas": 0.421
+  },
+  "fe_maos_curam": {
+   "pedra": 0.37,
+   "gemas": 0.413
+  },
+  "fe_milagre": {
+   "pedra": 0.355,
+   "gemas": 0.398
+  },
+  "fe_palavra_rumo": {
+   "pedra": 0.359,
+   "gemas": 0.398
+  },
+  "fe_sol_julgador": {
+   "pedra": 0.359,
+   "gemas": 0.394
+  },
+  "folego_lamina_vento": {
+   "pedra": 0.386,
+   "gemas": 0.448
+  },
+  "grimorio_areia_relogio": {
+   "pedra": 0.382,
+   "gemas": 0.437
+  },
+  "grimorio_bola_brasa": {
+   "pedra": 0.374,
+   "gemas": 0.429
+  },
+  "grimorio_cadeia_relampagos": {
+   "pedra": 0.355,
+   "gemas": 0.355
+  },
+  "grimorio_centelha": {
+   "pedra": 0.366,
+   "gemas": 0.409
+  },
+  "grimorio_dardos_tinta": {
+   "pedra": 0.359,
+   "gemas": 0.445
+  },
+  "grimorio_muralha_gelo": {
+   "pedra": 0.405,
+   "gemas": 0.405
+  },
+  "grimorio_raio_gelo": {
+   "pedra": 0.362,
+   "gemas": 0.405
+  },
+  "grimorio_relampago": {
+   "pedra": 0.374,
+   "gemas": 0.433
+  },
+  "grimorio_riscos_brasa": {
+   "pedra": 0.394,
+   "gemas": 0.413
+  },
+  "grimorio_sopro_geada": {
+   "pedra": 0.394,
+   "gemas": 0.452
+  },
+  "grimorio_vida_falsa": {
+   "pedra": 0.374,
+   "gemas": 0.433
+  },
+  "magia_agulha_mente": {
+   "pedra": 0.359,
+   "gemas": 0.433
+  },
+  "magia_amparo": {
+   "pedra": 0.355,
+   "gemas": 0.425
+  },
+  "magia_animo_sereno": {
+   "pedra": 0.39,
+   "gemas": 0.452
+  },
+  "magia_area_fogo": {
+   "pedra": 0.37,
+   "gemas": 0.437
+  },
+  "magia_barreira": {
+   "pedra": 0.374,
+   "gemas": 0.429
+  },
+  "magia_bicho_companheiro": {
+   "pedra": 0.386,
+   "gemas": 0.445
+  },
+  "magia_brasa_rolante": {
+   "pedra": 0.39,
+   "gemas": 0.429
+  },
+  "magia_cancao_ninar": {
+   "pedra": 0.366,
+   "gemas": 0.409
+  },
+  "magia_casaca_tinta": {
+   "pedra": 0.359,
+   "gemas": 0.417
+  },
+  "magia_circulo_cinza": {
+   "pedra": 0.413,
+   "gemas": 0.452
+  },
+  "magia_clarao": {
+   "pedra": 0.382,
+   "gemas": 0.425
+  },
+  "magia_copias_tinta": {
+   "pedra": 0.359,
+   "gemas": 0.421
+  },
+  "magia_cura_basica": {
+   "pedra": 0.386,
+   "gemas": 0.433
+  },
+  "magia_desfazer_no": {
+   "pedra": 0.37,
+   "gemas": 0.429
+  },
+  "magia_eco_dos_mortos": {
+   "pedra": 0.394,
+   "gemas": 0.445
+  },
+  "magia_esfera_furta_cor": {
+   "pedra": 0.362,
+   "gemas": 0.437
+  },
+  "magia_espiral_prende": {
+   "pedra": 0.402,
+   "gemas": 0.445
+  },
+  "magia_facho_palido": {
+   "pedra": 0.39,
+   "gemas": 0.452
+  },
+  "magia_fagulha_vigilia": {
+   "pedra": 0.355,
+   "gemas": 0.437
+  },
+  "magia_fio_esperanca": {
+   "pedra": 0.347,
+   "gemas": 0.425
+  },
+  "magia_golpe_aceso": {
+   "pedra": 0.382,
+   "gemas": 0.46
+  },
+  "magia_golpe_consagrado": {
+   "pedra": 0.382,
+   "gemas": 0.445
+  },
+  "magia_halo_guarda": {
+   "pedra": 0.362,
+   "gemas": 0.402
+  },
+  "magia_ilusao": {
+   "pedra": 0.366,
+   "gemas": 0.421
+  },
+  "magia_nevasca_curta": {
+   "pedra": 0.347,
+   "gemas": 0.437
+  },
+  "magia_ordem_mental": {
+   "pedra": 0.409,
+   "gemas": 0.448
+  },
+  "magia_palavra_engolida": {
+   "pedra": 0.382,
+   "gemas": 0.452
+  },
+  "magia_palavra_ergue": {
+   "pedra": 0.37,
+   "gemas": 0.433
+  },
+  "magia_palavra_mansa": {
+   "pedra": 0.359,
+   "gemas": 0.409
+  },
+  "magia_parar_tempo": {
+   "pedra": 0.37,
+   "gemas": 0.429
+  },
+  "magia_peso_ombro": {
+   "pedra": 0.374,
+   "gemas": 0.445
+  },
+  "magia_prender": {
+   "pedra": 0.382,
+   "gemas": 0.448
+  },
+  "magia_raio_linha": {
+   "pedra": 0.351,
+   "gemas": 0.433
+  },
+  "magia_revide_rancor": {
+   "pedra": 0.366,
+   "gemas": 0.409
+  },
+  "magia_roda_cura": {
+   "pedra": 0.362,
+   "gemas": 0.409
+  },
+  "magia_selamento": {
+   "pedra": 0.37,
+   "gemas": 0.394
+  },
+  "magia_sopro_volta": {
+   "pedra": 0.386,
+   "gemas": 0.413
+  },
+  "magia_sussurro_torto": {
+   "pedra": 0.382,
+   "gemas": 0.433
+  },
+  "magia_tregua": {
+   "pedra": 0.378,
+   "gemas": 0.429
+  },
+  "magia_veu_olhos": {
+   "pedra": 0.347,
+   "gemas": 0.402
+  },
+  "magia_voz_doce": {
+   "pedra": 0.394,
+   "gemas": 0.394
+  },
+  "magia_zona_muda": {
+   "pedra": 0.374,
+   "gemas": 0.425
+  },
+  "rancor_casca": {
+   "pedra": 0.362,
+   "gemas": 0.413
+  },
+  "rancor_coro_lamentos": {
+   "pedra": 0.386,
+   "gemas": 0.433
+  },
+  "rancor_escarnio": {
+   "pedra": 0.366,
+   "gemas": 0.382
+  },
+  "rancor_grito": {
+   "pedra": 0.347,
+   "gemas": 0.378
+  },
+  "rancor_maldicao": {
+   "pedra": 0.378,
+   "gemas": 0.445
+  },
+  "rancor_mao_ressentimento": {
+   "pedra": 0.39,
+   "gemas": 0.429
+  },
+  "rancor_mau_olhado": {
+   "pedra": 0.413,
+   "gemas": 0.46
+  },
+  "rancor_no_garganta": {
+   "pedra": 0.39,
+   "gemas": 0.433
+  },
+  "rancor_peso_culpa": {
+   "pedra": 0.394,
+   "gemas": 0.445
+  },
+  "rancor_praga_rogada": {
+   "pedra": 0.386,
+   "gemas": 0.429
+  },
+  "rancor_sentenca": {
+   "pedra": 0.362,
+   "gemas": 0.402
+  },
+  "rancor_toque": {
+   "pedra": 0.417,
+   "gemas": 0.472
+  }
+ }
+}
