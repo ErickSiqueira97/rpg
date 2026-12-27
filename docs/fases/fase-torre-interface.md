@@ -49,3 +49,8 @@ joga a Torre. A interface foi escrita uma vez no "PR 11" (branch local `caju/tor
 - `tests/test_hud_missao.py`: o seletor do modo HUD inclui `#torre:not([hidden])`.
 - O campo de ação da Torre copia as regras do `#jogo .acao-campo` no `torre.css` (sob demanda), em vez de mexer no
   `ux.css` (que `tests/test_ux1_jogo.py` prende e pesa na 1ª tela).
+
+## Fechamento (27/12)
+
+- PR #655 (draft), head `cb005deb`. Suíte inteira: 7.268 ok, 1 falha `test_carga::test_cem_jogadores_simultaneos`
+  (p95 79 s sob carga da VM, a falha conhecida desta máquina; o CI decide). Resultado: `cartao215-resultado.md`.
