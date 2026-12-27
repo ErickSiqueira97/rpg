@@ -91,6 +91,15 @@ O tamanho do nó não muda: a pedra agora fica onde antes ficava a borda do disc
 Empurrada por SSH, sem merge. **PR em DRAFT: a mesa só mergeia depois do ok do Erick no chat sobre a amostra.**
 Quando o 287 entrar na main, retargetar para `main`.
 
+## Rebase pra main (27/12, após o ok do Erick)
+
+- [x] Amostra aprovada pelo Erick em 27/12 02:19 ("A amostra tá certa, libera o merge do 288"); mapa em `[x]` (PR #645)
+- [x] `rebase --onto` da main `9536ecdf` (o 287 entrou por squash no #637), só os 4 commits do 288, sem conflito;
+  o diff contra a main tem só os 12 arquivos do 288 (pins `arvore.js` v=9→10 e `arvore.css` v=8→9)
+- [x] Peso da 1ª tela: main 245 699 B (folga 61) → aqui 245 692 B (folga 68; o 288 tira 7 B)
+- [ ] Gates no head rebaseado (ruff, catraca, JS, vizinhança pytest fora do tmpfs)
+- [ ] Push por SSH e op `merge-645-cartao288-medalhao` em `pronto_para_merge`
+
 ## Divergências e observações
 
 1. **Halo do aceso tirado dos nós com pintura.** O 268 manteve o `.arv-brilho` (disco na cor da Via a 22%, raio r+11)
