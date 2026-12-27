@@ -262,6 +262,9 @@ function ultimasVD(ultimas) {
 export function jogarRanqueada() {
   // A fila ranqueada mora em Duelos; a partida ranqueada de mesa se liga no saguão.
   if (typeof window.irParaTela === "function") window.irParaTela("duelos");
+  // A fila fica dentro da sanfona. Repetir o atalho com o cartão aberto deve mantê-lo aberto.
+  const modo = document.getElementById("duelo-modo-ranqueada");
+  if (modo?.getAttribute("aria-expanded") === "false") modo.click();
   setTimeout(() => {
     const alvo = document.getElementById("ranqueada");
     if (!alvo) return;
