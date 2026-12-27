@@ -10,7 +10,7 @@ Achados do Caju jogando "Os coelhos-de-tinta do Horto Borrado" em produção (27
 | 1 | "verDalvaGamboge", "Lebre Borrãovai" | `app/story.py::nomes_da_cena` só junta NPCs/inimigos/lugar do mundo. A Dalva Gamboge não está em `npcs` (só no rótulo do ponto "Dalva Gamboge: uma conversa"), então `separar_nomes_colados` não a conhece. E as pistas do narrador (`_pistas_do_turno`, Diário "Pistas achadas" e "Nova pista: …") não passam pelo separador. |
 | 2 | "Você perdeu 3 PV" quando quem perdeu foi o inimigo | `static/hud-missao.js::atualizar`: o anúncio `#hud-anuncio` só é escrito quando o PV/XP do herói muda e nunca é limpo. O turno seguinte, que só fere o inimigo, deixa à vista o "Você perdeu 3 PV." de um turno antigo. |
 | 3 | "O narrador perdeu o fio e recomeça", "A voz do servidor não respondeu" | `static/app.js` (evento `troca` com rascunho) escreve o reset do gateway como texto. `static/voz.js::naReserva` avisa a falha do servidor mesmo quando a voz do aparelho leu no lugar. |
-| 4 | "Objetivos da história3 feitos"; borda da folha sobre a fileira de botões | O "3 feitos" é um `<span>` com `margin-left` e sem espaço no texto. A borda: em investigação. |
+| 4 | "Objetivos da história3 feitos"; borda da folha sobre a fileira de botões | O "3 feitos" é um `<span>` com `margin-left` e sem espaço no texto. A borda: no celular a folha de baixo (`.tela-jogo .coluna-painel`, `static/ux.css`) tinha `max-height: 85dvh` em content-box (o padding ficava fora da conta); em 360×640 ela subia até 71 px e cobria a fileira Poço · Missão · Mochila · Árvore · Diário (64–118 px). Em 412×700 também (102 < 126). |
 
 ## Passos
 
@@ -23,9 +23,15 @@ Achados do Caju jogando "Os coelhos-de-tinta do Horto Borrado" em produção (27
   voz do aparelho lê, e sem ela diz "A voz não leu esta cena. A narração segue em texto." (nunca a mensagem do
   servidor). O teste antigo do voz.test.mjs que fixava o aviso de bastidor passou a fixar o contrário. Checadores
   `checar-narrador-status`/`checar-pontos` (fora do CI) acompanham os textos novos. Commit 908c1d06.
-- [ ] Passo 4 — Diário: espaço no título no texto (`append(" ", span)`; a `margin-left` saiu) — feito em 908c1d06;
-  borda da folha sobre a fileira de botões: em investigação (tela).
-- [ ] Passo 5 — gates: focados + vizinhança, `ruff check`, `scripts/catraca.py`, peso no merge simulado com a main.
+- [x] Passo 4 — Diário: espaço no título no texto (`append(" ", span)`; a `margin-left` saiu), commit 908c1d06. Folha:
+  `hud-missao.js` (o `medirRolagem` que já mede a fileira) grava `--folhas-fim` (fundo da fileira) na `.mesa` do
+  `#jogo`; a folha usa `box-sizing: border-box; max-height: calc(100dvh - var(--folhas-fim, 15dvh))`. Sem a
+  variável (mesa em grupo, duelo) vale o 85dvh de antes. Medido: 360×640 folha em 118 px (= fim da fileira);
+  412×892 igual a antes (294 px); 1366×768 sem folha (aba lateral), igual. Prints em
+  `~/workspace/orquestracao-claude/texto-293-tmp/provas/` (antes e depois). Teste em
+  `tests/js/cartao293-texto.test.mjs`. Commit 71d6ccb7.
+- [ ] Passo 5 — gates (ruff ok; catraca exit 0, 3 itens melhoraram, sem `--gravar`; peso 240 085 B, folga
+  5 675 B, main = base 2c9c0c40; JS 504/504; pytest da vizinhança rodando): focados + vizinhança, `ruff check`, `scripts/catraca.py`, peso no merge simulado com a main.
 
 ## Divergências
 
