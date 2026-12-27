@@ -119,4 +119,11 @@ O dono não entendeu "Ação ✓ / Bônus ○ / Reação ○". Correção sem al
   `gravura.css` e o pin `?v=3` é proibido.
 - [x] Gates: trava anti-IA (stylelint 16.26.1 + Vale 3.9.5) no merge, nenhum arquivo piorou; `ruff check .` limpo;
   `scripts/catraca.py` exit 0 (sem `--gravar`); JS 470/470; testes focados 25/25.
-- [ ] Grupos 2 e 1 do pytest (`--splits 2`, `-n 4`, `TMPDIR` fora do tmpfs) no merge com a main.
+- [x] Prova da causa: `a8bc6b75` + main `b1a51055` reprova `test_peso_do_front` (240,14 KB, teto 240). O merge
+  corrigido (`3c8f4446` + main) passa.
+- [x] Grupos do pytest no merge corrigido (`--splits 2`, `-n 4 --dist loadfile`, `TMPDIR` fora do tmpfs): grupo 2 com
+  4006 passed e 124 skipped. Grupo 1 com 3077 passed e 1 falha que vem desta máquina, não do PR:
+  `test_carga::test_cem_jogadores_simultaneos` (p95 30.003 ms, teto 30.000). O `app/` e o teste são idênticos aos da
+  main. Num A/B intercalado de `app.carga.simular`, a main deu p95 de 41,2 a 41,6 s e o merge deu 39,6 a 42,8 s, com
+  pressão de IO da máquina em ~40%. No CI, o grupo 1 do `a8bc6b75` passou. O teste não foi afrouxado. JS 478/478,
+  `ruff check .` limpo, catraca exit 0. Diário: `orquestracao-claude/diag-614-g2.log`.
