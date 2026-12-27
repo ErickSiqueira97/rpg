@@ -38,3 +38,14 @@ abas no computador.
   da Loja põe a sua linha logo abaixo da F2). União; o código juntou sem conflito.
 - [x] Python que lê a Loja/`ux.css`/`gravura.css` (93 arquivos) 1234/1234; JS 478/478; `ruff check` limpo; catraca rc=0.
 - [ ] CI do head novo: resultado na op de merge da fila.
+
+## Terceiro rebase, sobre a main d8395308 (27/12, Conta 3)
+
+- [x] O #626 (F4) entrou e o PR voltou a conflitar só em `docs/mapa-do-que-falta.md` (linha da F4 no mesmo ponto).
+  União, F4 antes da F6. O #626 também mexeu em `static/gravura.css`, mas no bloco `.loja-runas`; o da F6 é o `.dia-*`,
+  sem seletor em comum. Diff contra a main igual ao original (4 arquivos).
+- [x] Python que lê a Loja/`ux.css`/`gravura.css`/Diamantes + peso (111 arquivos) 1395 ok + 1 skip; JS 478/478;
+  `ruff check` limpo; catraca rc=0.
+- [x] Primeira tela: 245 491 B (main 245 512 B; folga 269 B). A família inteira junta (F5+F6+F7+F8 sobre a main) dá
+  245 748 B, folga de 12 B.
+- [ ] CI do head novo: resultado na op de merge da fila.
