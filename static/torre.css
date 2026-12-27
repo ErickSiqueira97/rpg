@@ -10,7 +10,7 @@
 #tela-torre .torre-fim { margin: var(--espaco) 0; padding-left: var(--espaco); border-left: 2px solid var(--ouro); }
 #tela-torre .torre-fim-titulo { margin: 0 0 var(--espaco-minimo); font: 400 var(--fs-lg)/1.3 var(--titulo); }
 #tela-torre .torre-fim p { margin: 0; }
-.torre-lista { margin: 0 0 var(--espaco); padding-left: 1.1rem; color: var(--tinta-suave); }
+.torre-lista { margin: 0 0 var(--espaco); padding-left: var(--espaco-amplo); color: var(--tinta-suave); }
 .torre-lista li + li { margin-top: var(--espaco-minimo); }
 .torre-aviso { margin: 0; color: var(--tinta); }
 .torre-nota { margin: 0 0 var(--espaco-grupo); color: var(--tinta-suave); font-size: var(--fs-base); }
