@@ -298,7 +298,7 @@ export class Mesa3D {
     this._desenhar();
   }
 
-  _ajustar(qtd = this.dados.length || 1) {
+  _ajustar(qtd = this.dados.length || 1, lim = null) {
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
     // Redimensionar o canvas realoca o buffer da GPU: só quando o tamanho muda de fato.
     if (w !== this._w || h !== this._h) {
@@ -308,7 +308,9 @@ export class Mesa3D {
     }
     this.camera.aspect = w / h;
     // Enquadra a área da mesa inteira, em qualquer proporção de tela.
-    const lim = limitesDaMesa(qtd);
+    // No lance, a bandeja da simulação (a física leu a mesma tela); com dados parados nela, a mesma, em qualquer tela.
+    if (lim) this._lim = lim;
+    else lim = (this.dados.length && this._lim) || limitesDaMesa(qtd, w / h);
     const meiaAltura = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const d0 = Math.max((lim.x + 1.2) / (meiaAltura * this.camera.aspect), (lim.z + 1.6) / meiaAltura) * 1.02;
     let dist = d0, alvo = 0.3;
@@ -506,7 +508,7 @@ export class Mesa3D {
     if (this._finalizar) this._finalizar();
     this.aquecer(); // se o lance veio antes do ocioso, o custo fica antes da animação, não no meio
     this._limpar();
-    this._ajustar(dados.length);
+    this._ajustar(dados.length, sim.limites);
     this.dados = dados.map((d, i) => {
       const { geo, mat } = this._recursos(d.tipo, d.papel, d.destaque, d.lado);
       const mesh = new THREE.Mesh(geo, mat);
