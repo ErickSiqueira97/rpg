@@ -30,7 +30,7 @@ O estado final (chip gasto) tem que ficar óbvio depois da animação: a animaç
    (`quieto`), rede de segurança. O `app.js` ganha uma linha em `desenharCombate`, antes do retorno sem inimigos (o
    retrato anda também fora da luta, e o primeiro golpe de uma luta carimba). Peso final: +12 B (sobram 18 B).
    Sem o `animar.js` (carga falhou, ainda baixando), nada se move e o chip mostra o estado do servidor.
-5. **Pins.** `animar.js?v=4`, `app.js?v=128`, `gravura.css?v=126` (as 5 páginas que o carregam).
+5. **Pins.** `animar.js?v=4`, `app.js?v=129`, `gravura.css?v=127` (as 5 páginas que o carregam). A main já usa `app.js?v=128` e `gravura.css?v=126` de outros PRs: no rebase, subir para o maior número da main mais um.
 6. **Achado da prova no app real, 1: o ajudante chega depois do primeiro desenho.** A missão abre e desenha o bloco
    antes do `animar.js` terminar de baixar; sem lembrança, o primeiro ataque depois de abrir a missão não carimbava (só
    do segundo em diante). Correção: o `app.js` chama `gasto` **antes** de `combate.replaceChildren()`, e, sem lembrança,
@@ -66,4 +66,6 @@ mexe nos arquivos do #614, então fica como sugestão de cartão novo, sem entra
   os chips à vista), ataque seguido de ataque carimba de novo, toque pula, só transform/opacity, movimento reduzido
   com 0 quadros. Para a prova, o Boneco da Prova da Guilda ganha 30 PV, ataque que não acerta e o contador de
   rodadas da prova volta para trás (no jogo ele trava em 3 rodadas e o teste precisa de 4).
-- [ ] Op push+pr atualizada na `fila-publicacao.json`, corpo do PR em arquivo próprio, item no mapa do que falta.
+- [x] Item no mapa do que falta; corpo do PR em `pr-cartao271-chips-gasto-corpo.md` (pasta da orquestração); op
+  `push-pr-cartao271-chips-gasto` na `fila-publicacao.json` (PR em draft, base `caju/combate-alvo-unico`). Não mergeado
+  pela sessão: o merge é do vigia, com CI 16/16 no head relido.
