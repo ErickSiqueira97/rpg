@@ -3,7 +3,7 @@
 A faixa "Alvo" (static/hud-missao.js) é o bloco único e completo do alvo: nome, barra, PV e a defesa (a mesma CA do
 servidor que o cartão mostrava). O texto de estado ("Muito ferido") sai. O cartão do alvo some da caixa "Em combate"
 enquanto a faixa está à vista, e a caixa fica com o que é dela (Ação/Bônus/Reação). "Ordem" é um botão baixo na linha da
-rodada. O desenho nas 3 réguas é provado por combate-alvo-provas/ (scripts/ux/checar-combate-alvo.mjs).
+rodada. O desenho nas 3 réguas foi provado fora do repositório (combate-alvo-provas/ na pasta da orquestração).
 """
 
 import re

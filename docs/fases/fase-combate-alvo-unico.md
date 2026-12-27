@@ -31,7 +31,7 @@ PV/XP, e o cartão dentro da caixa "Em combate" com o mesmo nome, barra e PV, ma
   `scripts/catraca.py` verde (2 itens melhoraram, sem `--gravar` para não mexer na linha de base de outras frentes).
 - [x] Checadores no app real (servidor falso, porta 8812, banco próprio): `checar-combate-celular.mjs` 175 OK;
   `checar-hud-missao.mjs` 229 OK (a 1ª rodada pegou o HUD-24, toque de 17 px no "Ordem"; corrigido na causa).
-- [x] Provas nas 3 réguas em `combate-alvo-provas/` (36 OK): `combate-360x640.png`, `combate-412x892.png`,
+- [x] Provas nas 3 réguas em `combate-alvo-provas/` (fora do repo, na pasta da orquestração; 36 OK): `combate-360x640.png`, `combate-412x892.png`,
   `combate-1366x768.png`, e `*-caixa.png` no celular com a caixa à vista. A defesa da faixa ("Def 11") bate com o
   `ca` que o servidor devolve no GET da missão.
 - [x] Push SSH (receita da casa) e remoto relido; op `push-pr-combate-alvo-unico` na `fila-publicacao.json`
@@ -87,6 +87,17 @@ O dono não entendeu "Ação ✓ / Bônus ○ / Reação ○". Correção sem al
 - [x] Checadores no app real (servidor falso, porta 8813, banco próprio no TMPDIR da casa): `checar-combate-celular`
   175 OK (a 1ª corrida teve 6 FALHA só em 360×740 "fora": a missão não abriu na espera de 8 s, tudo em cascata; a 2ª
   corrida, sem mudança de código, 175/175); `checar-hud-missao` 229 OK.
-- [x] Provas em `combate-alvo-provas/` (57 OK): as 3 réguas com "Ação · usada / Bônus · livre / Reação · livre", e
+- [x] Provas em `combate-alvo-provas/` (fora do repo, na pasta da orquestração; 57 OK): as 3 réguas com "Ação · usada / Bônus · livre / Reação · livre", e
   `combate-<régua>-dica-{acao,bonus,reacao}.png` com o balão aberto (toque no celular, hover no desktop); a caixa fica
   com a mesma altura (49 px no celular, 33 px no desktop, igual às provas antes do adendo) e o toque não rola a coluna.
+
+### Checkpoint do destrave do CI (27/12)
+
+- [x] Causa do vermelho no head `66e96024`: só o job "padrão anti-IA" falhou (o "portão do CI" só agrega). O balão do
+  adendo nasceu com `margin-top: 0.35rem` cru em `static/gravura.css`, e a catraca por arquivo subiu de 1 para 2.
+  Correção na causa: `margin-top: var(--espaco-compacto)` (0.375rem = 6 px, o passo da escala mais perto; 0,4 px de
+  diferença). Trava local com stylelint 16.26.1 e Vale: `gravura.css` 1 → 1, nenhum arquivo piorou.
+- [x] Condição de pré-merge da mesa: a pasta `combate-alvo-provas/` saiu da branch. As provas (16 arquivos, cópia
+  conferida com `diff -r`) vivem fora do repo, em `orquestracao-claude/combate-alvo-provas/`.
+- [x] Gates: `ruff check .` limpo; `scripts/catraca.py` exit 0 (sem `--gravar`); 122 testes focados (inclui
+  `test_peso_do_front.py` e `test_combate_alvo_unico.py`) verdes, com `TMPDIR` fora do tmpfs.

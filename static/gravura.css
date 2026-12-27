@@ -2293,7 +2293,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 /* Cartão 212: dica do recurso no balão da mochila, logo abaixo do chip, sem somar altura. Absoluto com o chip e o
    #cena-combate sem posição: o bloco de contenção é a .coluna-log (relative, a que rola), então o balão escapa do
    overflow do #cena-combate (ux.css) e rola junto. No celular ocupa a largura da coluna, sem estourar a borda. */
-#jogo .turno-recurso::after { content: attr(data-dica); position: absolute; z-index: 6; display: none; margin-top: 0.35rem;
+#jogo .turno-recurso::after { content: attr(data-dica); position: absolute; z-index: 6; display: none; margin-top: var(--espaco-compacto);
   width: max-content; max-width: 15rem; padding: var(--espaco-compacto) var(--espaco-grupo); pointer-events: none;
   background: var(--fixo-breu); color: var(--fixo-pergaminho); border: 1px solid var(--fixo-bronze); font: 400 var(--fs-sm)/1.3 var(--texto); }
 @media (max-width: 40rem) { #jogo .turno-recurso::after { left: var(--espaco); right: var(--espaco); width: auto; max-width: none; } }
