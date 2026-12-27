@@ -36,3 +36,11 @@ test("o reset do narrador volta à espera comum, sem 'perdeu o fio'", () => {
 test("o 'N feitos' do Diário entra com espaço no texto do título", () => {
   assert.ok(app.includes('tituloAbertos.append(" ", Object.assign(document.createElement("span"), { className: "diario-feitos"'));
 });
+
+test("a folha de baixo do celular para embaixo da fileira Missão · Mochila · Árvore · Diário", () => {
+  // Em 360×640 a folha (85dvh + padding fora da conta) subia até 71 px e cobria a fileira (64–118 px).
+  const css = readFileSync(new URL("../../static/ux.css", import.meta.url), "utf8");
+  const hud = readFileSync(new URL("../../static/hud-missao.js", import.meta.url), "utf8");
+  assert.match(css, /\.tela-jogo \.coluna-painel \{\s*position: fixed;[^}]*box-sizing: border-box; max-height: calc\(100dvh - var\(--folhas-fim, 15dvh\)\);/);
+  assert.ok(hud.includes('coluna.parentElement.style.setProperty("--folhas-fim", Math.round(folhas.getBoundingClientRect().bottom) + "px")'));
+});

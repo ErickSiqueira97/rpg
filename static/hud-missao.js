@@ -187,6 +187,8 @@
       const naColuna = contexto.parentElement === coluna && !contexto.hidden ? contexto.offsetHeight : 0;
       coluna.style.setProperty("--folhas-altura", alturaFolhas + "px");
       coluna.style.setProperty("--topo-coluna", alturaFolhas + naColuna + "px");
+      // Cartão 293: a folha de baixo (celular) para embaixo da fileira, sem cobrir os botões em telas baixas.
+      coluna.parentElement.style.setProperty("--folhas-fim", Math.round(folhas.getBoundingClientRect().bottom) + "px");
     };
     if (typeof ResizeObserver === "function") {
       const obs = new ResizeObserver(medirRolagem);
