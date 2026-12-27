@@ -4791,7 +4791,8 @@ function preencherPainel(mundo, resumo, ficha) {
   });
   const tituloAbertos = document.querySelector("#painel-abertos-titulo");
   tituloAbertos.textContent = abertos.titulo;
-  if (abertos.contagem) tituloAbertos.append(Object.assign(document.createElement("span"), { className: "diario-feitos", textContent: abertos.contagem }));
+  // O espaço vai no texto (cartão 293): só a margem deixava "Objetivos da história3 feitos" para quem lê o texto.
+  if (abertos.contagem) tituloAbertos.append(" ", Object.assign(document.createElement("span"), { className: "diario-feitos", textContent: abertos.contagem }));
   tituloAbertos.hidden = !abertos.titulo;
   abertosLista.hidden = !abertos.itens.length;
   desenharDiarioDaGuilda(mundo.diarioGuilda || []);
@@ -6875,10 +6876,11 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         mundoAtual = data.mundo || mundoAtual;
         contexto.mundoAntes = data.mundo ? JSON.parse(JSON.stringify(data.mundo)) : contexto.mundoAntes;
       } else if (event === "troca" && data.rascunho) {
-        // A tentativa que já escrevia falhou e o servidor tenta de novo: o rascunho some da tela.
+        // A tentativa que já escrevia falhou e o servidor tenta de novo: o rascunho some da tela. O reset é bastidor
+        // (cartão 293): volta a espera comum do turno.
         voz("parar");
         atual.className = "narrando";
-        atual.textContent = "O narrador perdeu o fio e recomeça";
+        atual.textContent = "O narrador está pensando";
       } else if (event === "troca") {
         atual.textContent = semEmoji(data.texto || ""); // rascunho reescrito: parado, como o do token
       } else if (event === "erro" || event === "cota") {

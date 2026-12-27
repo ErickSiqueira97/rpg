@@ -411,10 +411,10 @@ export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtter
   }
   function naReserva(f, erro, minha) {
     if (minha !== geracao) return;
-    const codigo = (erro && erro.codigo) || "voz_falhou";
-    if (!avisados.has(codigo)) {
-      avisados.add(codigo);
-      aviso((erro && erro.mensagem) || "A voz do servidor não respondeu. A voz do aparelho leu no lugar.");
+    // Cartão 293: a falha do servidor é bastidor. Com a voz do aparelho no lugar, o jogador só ouve; sem ela, um aviso.
+    if (!(reserva && ReservaUtterance && f.reserva) && !avisados.has("sem_voz")) {
+      avisados.add("sem_voz");
+      aviso("A voz não leu esta cena. A narração segue em texto.");
     }
     if (reserva && ReservaUtterance && f.reserva) {
       try {

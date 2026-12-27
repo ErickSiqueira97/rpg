@@ -3,7 +3,7 @@
 // "O narrador perdeu o fio e recomeça" e uma caixa de narração vazia e gigante. Este checador abre a missão solo
 // e PROVA, em cada estado do turno, que:
 //   1. aparece UM status do narrador por vez (nunca dois empilhados), e ele diz o estado real do turno
-//      (pensando → escrevendo → "perdeu o fio" quando a troca acontece de verdade → texto);
+//      (pensando → escrevendo → de novo pensando quando a troca acontece de verdade → texto);
 //   2. a caixa de narração não reserva altura vazia: o espaço sem texto dentro da moldura fica abaixo de um teto.
 // O turno não vai ao servidor: o fetch do POST /turnos devolve um fluxo SSE controlado pelo checador, então cada
 // estado (antes do primeiro evento, "pensando" do árbitro, "pensando" do narrador, "troca" com rascunho, tokens,
@@ -149,7 +149,7 @@ for (const [w, h] of TAMANHOS) {
   await abrindo;
   await conferirFim(p, `${tam} abertura`);
 
-  // ---- 2. Turno comum, com a troca de modelo no meio ("perdeu o fio").
+  // ---- 2. Turno comum, com a troca de modelo no meio (volta a espera comum, cartão 293).
   await p.fill("#texto", "Olho em volta do cais.");
   await p.click("#acao button[type=submit]");
   await p.waitForFunction(() => window.__fluxo && document.querySelector("#log .lance[data-estado=pendente]"));
@@ -161,7 +161,7 @@ for (const [w, h] of TAMANHOS) {
   await conferir(p, `${tam} turno, narrador escrevendo`, /escrevendo/i);
   await p.screenshot({ path: `${out}/turno-escrevendo-${w}.png` });
   await p.evaluate(() => { window.__fluxo.evento("token", { texto: "Você olha o cais e " }); window.__fluxo.evento("troca", { rascunho: true }); });
-  await conferir(p, `${tam} turno, troca de modelo com rascunho`, /perdeu o fio/i);
+  await conferir(p, `${tam} turno, troca de modelo com rascunho`, /pensando/i);
   await p.screenshot({ path: `${out}/turno-troca-${w}.png` });
   await p.evaluate(() => window.__fluxo.evento("token", { texto: "Você olha o cais vazio. As tábuas rangem." }));
   await p.waitForTimeout(250);

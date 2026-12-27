@@ -274,7 +274,13 @@
       delta(hud.querySelector(".hud-linha-xp"), "+" + abreviar(xp - antes.xp) + " XP", "xp");
       falas.push("Você ganhou " + numeroBr(xp - antes.xp) + " XP.");
     }
-    if (falas.length) hud.querySelector("#hud-anuncio").textContent = falas.join(" ");
+    if (falas.length) {
+      // Cartão 293: a frase vale só para este turno; parada ali, o turno seguinte (que só feriu o inimigo) a herdava.
+      const anuncio = hud.querySelector("#hud-anuncio");
+      anuncio.textContent = falas.join(" ");
+      clearTimeout(anuncio._t);
+      anuncio._t = setTimeout(() => { anuncio.textContent = ""; }, 5000);
+    }
     anterior.vida = vida;
     anterior.xp = xp;
   }

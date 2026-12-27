@@ -239,7 +239,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 :is(#jogo, #grupo-mesa, #duelo) .diario-folha > p { margin: 0 0 var(--espaco-compacto); line-height: 1.6; overflow-wrap: anywhere; text-wrap: pretty; }
 #jogo .diario-folha[hidden] { display: none; }
 #jogo .diario-folha > p[data-estado="feito"], #jogo .diario-folha > p[data-estado="oculto"] { color: var(--tinta-suave); }
-#jogo .diario-feitos { margin-left: var(--espaco-compacto); font: 400 var(--fs-sm)/1.2 var(--texto); color: var(--tinta-suave); }
+#jogo .diario-feitos { font: 400 var(--fs-sm)/1.2 var(--texto); color: var(--tinta-suave); }
 
 /* Mapa: botão de viagem no card do ponto. */
 .mp-ir { min-height: var(--toque); }
