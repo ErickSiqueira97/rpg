@@ -19,15 +19,37 @@ Meta: a narração ganha o espaço; simetria; 360×640, 412×892 e 1366×768.
 
 ## Checkpoint
 
-- [x] Branch a partir da main 57a8a88b; este documento; PR draft.
-- [ ] Item 1: ordem fileira → alvo.
-- [ ] Item 2: botão Poço.
-- [ ] Item 3: chips na linha do PE.
-- [ ] Testes/checadores do HUD atualizados; pins `?v=`.
-- [ ] ruff + catraca + testes focados e vizinhança.
-- [ ] Peso da 1ª tela no merge simulado com a main (teto 245.760 B).
-- [ ] Prova visual nas 3 réguas.
+- [x] Branch a partir da main 57a8a88b; este documento (4b424310); branch publicada por SSH. O `create_pull_request` do
+  conector foi negado nesta sessão: op `pr-sasa-hud-layout` na `fila-publicacao.json` (corpo em
+  `~/workspace/orquestracao-claude/pr-sasa-hud-layout-corpo.md`).
+- [x] Item 1 (3b0c06ca): `hud-missao.js` põe a faixa do alvo (`#hud-contexto`) logo depois de `#jogo .jogo-folhas` na
+  missão solo (`posicionarContexto`; na mesa ela volta para baixo do HUD). No celular a fileira gruda no topo da
+  coluna e o alvo gruda embaixo dela (`--folhas-altura`, medida por ResizeObserver).
+- [x] Item 2 (3b0c06ca): a linha "Chamado do Poço 1/3" do `#cena-estado` sai do `app.js`; o botão "Poço 1/3" nasce no
+  `hud-missao.js` como 1º da fileira, só com chamado ativo (no computador a fileira aparece só com ele). O toque abre
+  o card do Chamado (`rpgChamado.card` com os dados de `/api/personagens/{id}/tecnicas`) na folha de detalhe.
+- [x] Item 3 (3b0c06ca, d4fb54c0): `hud.turno` copia Ação/Bônus/Reação do bloco de combate para a linha do PE
+  (`.hud-pe-linha`), "Ação" + "usada" menor, sem borda; as da caixa saem de vista e a caixa some se ficar vazia.
+- [x] Testes: `tests/test_hud_layout_erick.py` (8); checadores `checar-hud-missao.mjs` e `checar-chamado.mjs`
+  atualizados; pins app.js 129, ux.css 32, hud-missao.css 5, hud-missao.js 2.
+- [x] `ruff check` limpo; `python scripts/catraca.py` passa (3 itens melhoraram; catraca NÃO regravada).
+- [x] Peso da 1ª tela: main 245.736 B (folga 24); branch e merge simulado com a main 57a8a88b: 245.703 B (folga 57).
+  A lógica nova foi toda para o `hud-missao.*` (tardio); o `app.js` emagreceu.
+- [x] Prova visual (servidor falso 8931 × main 8932, sonda fora do repo): ordem HUD → fileira → alvo nas 3 réguas;
+  "Poço 1/3" cabe sem crescer (63 px em 360); chips na linha do PE; fileira e alvo presos com a coluna rolada; 0 erro.
+  Narração visível com texto longo: 360×640 256→257 px; 412×892 425→478 px; 1366×768 344→373 px.
+- [ ] Vizinhança dos testes e checadores inteiros (em andamento).
 
 ## Divergências do plano
 
-(nenhuma até aqui)
+- **Vista do Chamado:** o card existente (`rpgChamado.card`) só aparecia no hub antigo de Técnicas, que não é desenhado
+  com a Árvore ligada (produção). O Poço abre esse MESMO card (mesma função, mesmos dados, mesmas classes
+  `.tec-chamado*`) na folha de detalhe da casa (`rpgFolha`), em vez de mandar para a Árvore, onde ele não existe.
+- **Computador:** a fileira Missão · Mochila · Árvore · Diário não existe no computador (abas no painel ao lado). Lá a
+  fileira aparece só com o botão Poço, alinhado à esquerda, logo abaixo do HUD; o alvo vem embaixo dele.
+- **Só a missão solo:** a mesa em grupo segue com o alvo logo abaixo do HUD e as caixinhas na caixa do combate (outra
+  tela, `grupo.js`, na 1ª tela sem folga). O PE da mesa ganha o mesmo wrapper `.hud-pe-linha`, sem mudança visual.
+- **360×640 em combate:** a narração visível fica igual (256→257 px): ali a moldura já tinha o mínimo de 45dvh e a
+  linha do Chamado e a caixa dos chips ficavam roladas por baixo da fileira. O ganho aparece em 412×892 e no computador.
+- **checar-chamado:** já falhava na main antes desta frente (a semente não aceitava o termo e o diálogo de consentimento
+  bloqueava o clique); a semente agora manda `termo: true`.
