@@ -111,18 +111,74 @@ function h(tag, props, filhos) {
 function defs() {
   return s("defs", {}, [...Object.entries(GRAVURAS).map(([nome, d]) => s("symbol", { id: "arv-g-" + nome, viewBox: "0 0 24 24" }, [
     s("path", { d, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" }),
-  ])), s("clipPath", { id: "arv-recorte-icone", clipPathUnits: "objectBoundingBox" }, [s("circle", { cx: 0.5, cy: 0.5, r: 0.5 })])]);
+  ]))]);
 }
 
 // Cartão 268 (Erick, 26/12: "o círculo em si da imagem já seria a borda"): a pintura já é um medalhão, então ela é o
-// nó inteiro, no tamanho da moldura (raio r+4,5), sem anel do nó por cima. O círculo do recorte é o da própria
-// arte (o quadrado de 256 px inscrito), não um menor: some só o fundo escuro dos cantos. O anel só aparece na
-// seleção e no foco, por fora da arte. Se o arquivo falhar, a pintura sai e o selo desenhado de sempre entra no lugar.
+// nó inteiro, no tamanho da moldura (raio r+4,5), sem anel do nó por cima. O anel só aparece na seleção e no foco, por
+// fora da arte. Se o arquivo falhar, a pintura sai e o selo desenhado de sempre entra no lugar.
+// Cartão 288 (Erick, 26/12 ~16:24: "a borda de pedra É a borda da imagem"): o recorte é a borda de fora da pedra da
+// própria arte, mais as pontas das 4 gemas dos pontos cardeais, sem o anel do fundo escuro da pintura entre a pedra e
+// o quadrado (o "círculo preto" em volta). A pedra varia de arte para arte (0,35 a 0,42 da largura): o servidor manda
+// a medida de cada uma (`iconeBorda`, scripts/arte/medir_borda_icones.py). A pedra fica no raio r+4,5 de sempre.
 const RAIO_ICONE = (r) => r + 4.5;
-function iconeNoNo(n, r) {
-  const lado = 2 * RAIO_ICONE(r);
-  const img = s("image", { class: "arv-icone", href: n.icone, x: (-lado / 2).toFixed(1), y: (-lado / 2).toFixed(1),
-    width: lado.toFixed(1), height: lado.toFixed(1), "clip-path": "url(#arv-recorte-icone)", preserveAspectRatio: "xMidYMid meet" });
+const BORDA_INSCRITA = { pedra: 0.5, gemas: 0.5 }; // sem medida: o círculo inscrito da arte, como no cartão 268
+const GEMA_MEIA_BASE = 0.05;  // meia largura da gema onde ela nasce, em fração da largura da arte
+const GEMA_RECUO = 0.03;      // a base do triângulo da gema fica um pouco para dentro da pedra
+const LADOS_CIRCULO = 120;
+
+function bordaDoIcone(n) {
+  const b = n && n.iconeBorda;
+  return b && b.pedra > 0 && b.gemas >= b.pedra ? b : BORDA_INSCRITA;
+}
+
+// O contorno do medalhão em fração da largura da arte, com o centro em (0, 0): o círculo da pedra e, se as gemas
+// passam dela, a ponta de cada uma (um triângulo que nasce dentro da pedra). Pontos em sentido horário.
+function contornoMedalhao(borda) {
+  const { pedra, gemas } = borda;
+  const pontos = [];
+  if (gemas - pedra < 0.004) {
+    for (let i = 0; i < LADOS_CIRCULO; i++) {
+      const a = (i / LADOS_CIRCULO) * Math.PI * 2;
+      pontos.push([pedra * Math.cos(a), pedra * Math.sin(a)]);
+    }
+    return pontos;
+  }
+  // Onde o lado da gema (da base, recuada e com meia largura, até a ponta) cruza o círculo da pedra.
+  const bx = pedra - GEMA_RECUO;
+  const by = GEMA_MEIA_BASE;
+  const dx = gemas - bx;
+  const dy = -by;
+  const qa = dx * dx + dy * dy;
+  const qb = 2 * (bx * dx + by * dy);
+  const qc = bx * bx + by * by - pedra * pedra;
+  const t = (-qb + Math.sqrt(Math.max(0, qb * qb - 4 * qa * qc))) / (2 * qa);
+  const meio = Math.atan2(by + t * dy, bx + t * dx); // meio ângulo que a gema ocupa na pedra
+  const passos = Math.ceil(LADOS_CIRCULO / 4);
+  for (let k = 0; k < 4; k++) {
+    const base = (k * Math.PI) / 2;
+    pontos.push([gemas * Math.cos(base), gemas * Math.sin(base)]);
+    const de = base + meio;
+    const ate = base + Math.PI / 2 - meio;
+    for (let i = 0; i <= passos; i++) {
+      const a = de + ((ate - de) * i) / passos;
+      pontos.push([pedra * Math.cos(a), pedra * Math.sin(a)]);
+    }
+  }
+  return pontos;
+}
+
+// O raio de fora do medalhão (as pontas das gemas) quando a pedra fica no raio do nó.
+const raioDasGemas = (n, r) => (RAIO_ICONE(r) * bordaDoIcone(n).gemas) / bordaDoIcone(n).pedra;
+
+function iconeNoNo(n, r, idRecorte) {
+  const borda = bordaDoIcone(n);
+  const lado = RAIO_ICONE(r) / borda.pedra; // a arte inteira, na escala em que a pedra cai no raio do nó
+  const d = "M" + contornoMedalhao(borda).map(([x, y]) => (x * lado).toFixed(2) + " " + (y * lado).toFixed(2)).join("L") + "z";
+  // O recorte mora no próprio nó, em coordenadas dele (centro em 0,0): cada arte tem a sua pedra.
+  const recorte = s("clipPath", { id: idRecorte, clipPathUnits: "userSpaceOnUse" }, [s("path", { d })]);
+  const img = s("image", { class: "arv-icone", href: n.icone, x: (-lado / 2).toFixed(2), y: (-lado / 2).toFixed(2),
+    width: lado.toFixed(2), height: lado.toFixed(2), "clip-path": `url(#${idRecorte})`, preserveAspectRatio: "xMidYMid meet" });
   img.addEventListener("error", () => {
     const g = img.parentNode;
     if (!g) return;
@@ -132,10 +188,17 @@ function iconeNoNo(n, r) {
       [...selo.childNodes].forEach((filho) => g.insertBefore(filho, img));
     }
     img.remove();
+    recorte.remove();
     if (anel) anel.remove();
     delete g.dataset.icone;
   }, { once: true });
-  return img;
+  return [recorte, img];
+}
+
+// A mesma forma na carta, como clip-path da <img> (em % da própria imagem) e a escala em que a pedra e as gemas
+// enchem a caixa.
+function recorteCss(borda) {
+  return "polygon(" + contornoMedalhao(borda).map(([x, y]) => `${(50 + x * 100).toFixed(2)}% ${(50 + y * 100).toFixed(2)}%`).join(", ") + ")";
 }
 
 function gravura(familia, lado, x, y, extra) {
@@ -241,7 +304,7 @@ let cssPronto = null;
 function carregarCss() {
   if (document.querySelector('link[data-arvore-css]')) return Promise.resolve();
   cssPronto = cssPronto || new Promise((pronto) => {
-    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=8" });
+    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=9" });
     link.dataset.arvoreCss = "";
     link.onload = pronto;
     link.onerror = pronto;
@@ -514,7 +577,7 @@ class Teia {
         s("path", { class: "arv-marca-caminho", d: "M0 -4l4 4-4 4-4-4z" }));
     } else if (n.icone) {
       // O anel (classe arv-miolo, para a seleção e o foco) fica por fora da arte e só se acende nesses dois casos.
-      g.append(s("circle", { class: "arv-miolo", r: RAIO_ICONE(r) + 2 }), iconeNoNo(n, r));
+      g.append(s("circle", { class: "arv-miolo", r: (raioDasGemas(n, r) + 2).toFixed(2) }), ...iconeNoNo(n, r, `${this.uid}-pedra-${n.id}`));
       g.dataset.icone = "";
     } else if (n.selo) {
       g.append(...desenharSelo(n.selo, r).childNodes);
@@ -1020,6 +1083,10 @@ class Teia {
     if (n.icone && n.estado !== "caminho") {
       // A pintura grande na carta; se falhar, a carta volta ao selo desenhado (nunca imagem quebrada).
       const img = h("img", { src: n.icone, alt: "", decoding: "async", width: 256, height: 256 });
+      // Cartão 288: recortada na pedra e nas gemas da própria arte; a escala põe as pontas das gemas na borda da caixa.
+      const borda = bordaDoIcone(n);
+      img.style.setProperty("clip-path", recorteCss(borda)); // CSSOM (a CSP barra só o atributo style)
+      img.style.setProperty("transform", `scale(${(0.5 / borda.gemas).toFixed(4)})`);
       img.addEventListener("error", () => { delete caixa.dataset.icone; caixa.replaceChildren(this.seloDaCarta(n)); }, { once: true });
       caixa.dataset.icone = "";
       caixa.append(img);
