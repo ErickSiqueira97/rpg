@@ -16,8 +16,8 @@ Branch `caju/mesa-dados-voz-295`, base `main` em `d3ff9418` (#630). Brief:
 - [x] 3. Corrigir.
 - [x] 4. Provar em 360×640, 412×892 e 1366×768.
 - [x] 5. Gates: testes focados + vizinhança, `ruff check`, `python scripts/catraca.py`, peso da 1ª tela ≤ 245.760 B.
-- [ ] 6. CI (um ciclo) — o CI roda no push; daqui não dá para ler (sem `gh`). Próximo passo de quem continuar: abrir o
-  PR em draft com o título/corpo abaixo e conferir o 16/16.
+- [x] 6. CI: o 1º ciclo (6018ba5e) ficou vermelho só em "painel Aventuras (4.1)". Era instabilidade do runner: o mesmo passo
+  falhou na main pura 2c9c0c40 e passou no mesmo código depois. Fiz o merge da main d8d150bd → 7049f1d1: CI 16/16 (run 52182453983).
 
 ## Diário
 
