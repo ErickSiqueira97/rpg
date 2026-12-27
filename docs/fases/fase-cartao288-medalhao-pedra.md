@@ -78,8 +78,18 @@ O tamanho do nó não muda: a pedra agora fica onde antes ficava a borda do disc
 - [x] Testes focados: `tests/js/arvore-medalhao-pedra.test.mjs` (5; falha na base, passa aqui) e 2 novos em
   `tests/test_arvore_icones.py` (toda arte medida e igual à medida refeita; o servidor manda a borda certa)
 - [x] Capturas "depois" e a amostra montada para o Erick
-- [ ] ruff, catraca, `node --test`, vizinhança pytest (fora do tmpfs)
-- [ ] Op push+pr atualizada na fila com o head entregue
+- [x] Gates (fora do tmpfs): `ruff check` limpo; `scripts/catraca.py` exit 0 (nenhuma piora); `node --test
+  tests/js/*.test.mjs` 488/488; vizinhança pytest (137 arquivos: Árvore, `app.js`, `tela-jogo.js`, peso, catraca)
+  **2734 passed, 18 skipped**; trava anti-IA (`trava_padrao.py --base 5ec98991`) `arvore.css` 29 → 29.
+- [x] `scripts/ux/checar-arvore.mjs` (servidor próprio na 8881, base `5ec98991` na 8882, conta nova a cada rodada):
+  branch **102 OK, "Tudo certo"**, base 102 OK. As rodadas que caíram (nas duas) foram a intermitência conhecida do
+  hub ficar na Mochila (captura `arvore-360x640.png` mostra a aba Mochila) com a máquina carregada pelo pytest.
+- [x] Op push+pr atualizada na fila com o head entregue
+
+## Entregue
+
+Empurrada por SSH, sem merge. **PR em DRAFT: a mesa só mergeia depois do ok do Erick no chat sobre a amostra.**
+Quando o 287 entrar na main, retargetar para `main`.
 
 ## Divergências e observações
 
