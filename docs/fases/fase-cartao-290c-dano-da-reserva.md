@@ -29,7 +29,7 @@ não está em branco, é o servidor que o calcula diferente.
 - [x] Passo 1 — `tests/test_cartao290c_dano_da_reserva.py` (golpe de 8 no inimigo com 2 PV): falha na main.
 - [x] Passo 2 — correção; o teste novo e `test_ajustes_turno_v98.py` passam (22).
 - [x] Passo 3 — gates: `ruff check` ok; `python scripts/catraca.py` exit 0 (3 itens melhoraram, sem `--gravar`). Vizinhança: os arquivos de teste que citam reserva/"acerta:" (fora do tmpfs, `-n 2`): **1395 passaram**, 38 pulados.
-- [ ] Passo 4 — PR em draft e op na fila.
+- [x] Passo 4 — branch `conta3/290c-dano-reserva` no remoto (push SSH); PR em draft pela op `pr-merge-conta3-290c-dano-reserva` da fila de publicação (corpo em `~/workspace/orquestracao-claude/`), merge depois do CI 16/16. Resultado das três frentes em `conta3-290c-resultado.md`.
 
 ## Fora desta frente
 
