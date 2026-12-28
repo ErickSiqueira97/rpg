@@ -10,8 +10,10 @@
 // - A folha (rolagem-tela-cheia.css) liga quando este módulo chega, fora da primeira tela. Antes dela, o lance fica inline;
 //   a cena espera a folha um instante antes do primeiro lance (esperarFolha), senão o Rápido rolava inteiro na caixa.
 // - Cartão 270 (o Erick: "já em tela cheia, com o botão de lançar"): quando a cena espera o clique, o palco abre JÁ na
-//   espera (espera()), com a faixa, a mesa e os controles do próprio cartão (o "Lançar o d20"). Nessa hora o toque no
-//   palco não pula: só o botão (ou Enter/Espaço) lança. No clique o botão some e o dado rola no mesmo palco, sem botões.
+//   espera (espera()), com a faixa, a mesa e os controles do próprio cartão (o "Lançar o d20"). O botão (ou Enter/Espaço)
+//   lança e o dado rola no mesmo palco, sem botões.
+// - Cartão 295: o palco cobre o topo, o menu e os botões da mesa (Sair, Pular...). Toque fora do Lançar (ou Esc) é o
+//   Pular também na espera: a cena lança e resolve tudo e o palco fecha. Ninguém fica preso nele.
 
 const FOLHA = "/static/rolagem-tela-cheia.css?v=2";
 const BRASAS = 12;
@@ -84,14 +86,18 @@ export function criarTelaCheia({ caixa, faixa, area, controles, aoTocar, aoConfi
   let efeitos = [];
   const esperando = () => palco.dataset.esperando === "true";
 
-  // Na espera do clique o toque no palco não pula (o toque no botão chega aqui também): só o botão lança.
-  const tocou = () => { if (aberta && !esperando() && aoTocar) aoTocar(); };
+  // O toque no próprio Lançar chega aqui também: esse é o clique dele (o dado rola com animação), não o Pular.
+  const tocou = (evento) => {
+    if (!aberta || !aoTocar) return;
+    if (esperando() && evento && controles && controles.contains(evento.target)) return;
+    aoTocar();
+  };
   const tecla = (evento) => {
     if (!aberta || !["Enter", " ", "Escape"].includes(evento.key)) return;
     evento.preventDefault();
     evento.stopPropagation();
-    if (!esperando()) tocou();
-    else if (evento.key !== "Escape" && aoConfirmar) aoConfirmar(); // Esc não cancela o teste, como no cartão
+    if (esperando() && evento.key !== "Escape") { if (aoConfirmar) aoConfirmar(); }
+    else tocou(); // Esc é o Pular: resolve o teste (nunca o cancela), como o toque
   };
   palco.addEventListener("pointerdown", tocou);
 
