@@ -38,8 +38,8 @@ depois do deploy do #634 + #636: "deixando-o com / de vida", "Quati tem vida / e
   arquivo do Bug 22.
 - [x] Passo 3 — gates: `ruff check` ok; `python scripts/catraca.py` exit 0 ("3 item(ns) melhoraram", sem
   `--gravar`, arquivo compartilhado). Vizinhança: 51 arquivos que leem narração ou mesa (`parse_narration`, `<narrativa>`, `grupo_narracao`, narrar), fora do tmpfs, `-n 4 --dist loadfile`: **1728 passaram**.
-- [ ] Passo 4 — mapa do que falta (feito), PR, resultado.
+- [x] Passo 4 — mapa do que falta (feito); PR na fila (`push-pr-290b-numeros-mesa`, corpo em `~/workspace/orquestracao-claude/pr-cartao290b-corpo.md`); resultado em `sasa-290b-resultado.md`.
 
 ## Publicação
 
-- Push travado nesta sessão: HTTPS sem login; SSH `github-rpg` com a chave do root e o proxy derrubando a conexão.
+- Push travado nesta sessão: HTTPS sem login; SSH `github-rpg` com a chave do root e o proxy derrubando a conexão; conector GitHub pediu aprovação. Registrado na fila de publicação.
