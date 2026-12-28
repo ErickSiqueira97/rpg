@@ -111,6 +111,7 @@
 
   function modoAtivo() {
     if (document.querySelector("#jogo:not([hidden])")) return "solo";
+    if (document.querySelector("#torre:not([hidden])")) return "torre";
     if (document.querySelector("#grupo-mesa[data-em-jogo]:not([hidden])")) return "mesa";
     return "";
   }

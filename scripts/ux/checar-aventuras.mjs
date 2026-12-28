@@ -56,7 +56,9 @@ const LOBBY = () => document.querySelector("#lobby")?.hidden === false;
 // A janela do detalhe aberta com o conteúdo pedido (ou qualquer um) e já sem a espera do mapa.
 const JANELA = (id) => { const j = document.querySelector("#aventura-janela");
   return Boolean(j?.open) && (!id || j.dataset.conteudo === id) && !/Abrindo o mapa/.test(j.textContent); };
-const SEM_JANELA = () => !document.querySelector("#aventura-janela")?.open;
+// Fechada E com o passo do histórico já desfeito: o history.back() do fechar é assíncrono, e sob carga o popstate dele
+// chegava depois da janela seguinte abrir e a fechava (estouro de 45 s na prévia das Minas, 1366, CI do #655).
+const SEM_JANELA = () => !document.querySelector("#aventura-janela")?.open && !history.state?.rpgAventura;
 // Navegar sem esperar o "load" (todas as artes, que sob carga passava do prazo padrão): a prontidão é o LOBBY.
 const IR = { waitUntil: "domcontentloaded", timeout: PRAZO };
 async function api(caminho, corpo, token) {

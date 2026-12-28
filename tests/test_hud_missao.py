@@ -52,7 +52,7 @@ def test_voltar_e_opcoes_de_turnos_nao_abandonam():
 
 def test_topo_de_fora_e_cabecalho_antigo_saem_da_missao():
     css = _ler("hud-missao.css")
-    modo = "body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden])))"
+    modo = "body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden])))"
     assert modo + " > .barra-superior > :not(#status, .aparencia) { display: none !important; }" in css
     assert modo + " > footer { display: none !important; }" in css  # Licença SRD fora da missão (#427)
     assert "body:has(> #hud-missao):has(#jogo:not([hidden])) #jogo > .topo { display: none !important; }" in css
