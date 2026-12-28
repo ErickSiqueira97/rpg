@@ -38,6 +38,9 @@ seção da Torre (FAIL do 215, confirmado pelo trio QA).
   rodada teve 1 falha que não se repetiu (intermitente, não registrada a linha).
 - [x] Simetria das abas: no computador as 7 numa linha; no celular (3 colunas) a Torre ocupa a 3ª linha inteira.
 - [x] Peso da 1ª tela: nada muda (`index.html` intocado; `rankings.js`/`rankings.css` são sob demanda); `test_peso_do_front` verde.
+- [x] Retomada 28/12: rebase sobre a main `2c489ad2` (#653) sem conflito. `ruff` ok, `catraca.py` ok, pytest
+  Rankings/Torre/peso/CSP 191 ok (100 pulados = Postgres, rodam no CI), JS 529/529, `checar-rankings-torre.mjs`
+  33/33 e `checar-rankings.mjs` "Tudo certo" nos três tamanhos. Segue draft.
 
 ## Testes que mudaram (sem enfraquecer: a lista exata continua exata)
 
