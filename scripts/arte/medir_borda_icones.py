@@ -51,6 +51,13 @@ def medir(arquivo: Path) -> dict[str, float]:
     queda = perfil[:-1] - perfil[1:]
     valida = (faixas[:-1] > 0.34) & (faixas[:-1] < 0.48)
     pedra = float(faixas[int(np.argmax(np.where(valida, queda, -1e9)))] + passo)
+    # Cartão 268 (Bambu, 28/12: ícones cortados): a maior queda é o fim do aro claro, não a borda de fora. A pedra
+    # termina num contorno mais escuro que o fundo: se ele existe, o último raio desse vale (com o contorno) é a borda.
+    # Sem contorno, fica a queda (o "mais claro que o fundo" estoura no fundo com brilho e volta o anel preto do 288).
+    fundo = float(np.median(perfil[faixas >= 0.475]))
+    vales = faixas[(faixas >= 0.34) & (faixas < 0.47) & (perfil < fundo - max(5.0, 0.15 * fundo))]
+    if vales.size:
+        pedra = max(pedra, float(vales.max() + passo))
     # Gemas: em cada ponto cardeal, o último raio (até 0,475) mais claro que o fundo logo ali fora (0,475 a 0,5). A gema
     # tem facetas escuras, então vale o último claro, não o primeiro escuro. Fica a 2ª maior das 4: uma gema não é cortada
     # e um borrão claro do fundo num lado só não infla o recorte.
