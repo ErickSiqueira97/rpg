@@ -681,6 +681,7 @@
   }
 
   let telaCheia = null;
+  let voltaPendente = null; // o history.back() de um fechamento, até o popstate dele chegar
   function abrir(op) {
     fecharTelaCheia(true);
     const dialogo = document.createElement("dialog");
@@ -704,10 +705,18 @@
     // Os rótulos foram medidos com a carta ainda entrando (escala da animação): medidos de novo quando ela assenta.
     dialogo.addEventListener("animationend", () => { if (inst && instancias.get(corpo) === inst) escalarNos(inst); });
     // O voltar do celular fecha o mapa em vez de sair da página.
-    history.pushState({ rpgMapa: true }, "");
     const aoVoltar = () => fecharTelaCheia(false);
-    window.addEventListener("popstate", aoVoltar);
-    telaCheia = { dialogo, corpo, aoVoltar, aoFechar: op.aoFechar };
+    const t = { dialogo, corpo, aoVoltar, aoFechar: op.aoFechar };
+    telaCheia = t;
+    const empilhar = () => {
+      if (telaCheia !== t) return;
+      history.pushState({ rpgMapa: true }, "");
+      window.addEventListener("popstate", aoVoltar);
+      t.empilhado = true;
+    };
+    // O voltar do fechamento anterior ainda não chegou: empilhar agora deixaria o popstate dele fechar este mapa.
+    if (voltaPendente) voltaPendente.then(empilhar);
+    else empilhar();
     fechar.addEventListener("click", () => fecharTelaCheia(true));
     dialogo.addEventListener("cancel", (e) => {
       e.preventDefault();
@@ -726,7 +735,13 @@
     destruir(t.corpo);
     if (t.dialogo.open) t.dialogo.close();
     t.dialogo.remove();
-    if (voltarHistorico && history.state && history.state.rpgMapa) history.back();
+    if (voltarHistorico && t.empilhado && history.state && history.state.rpgMapa) {
+      // shortcut: 1 s de teto caso o popstate nunca venha; uma abertura nunca fica presa esperando por ele.
+      const volta = new Promise((pronto) => { window.addEventListener("popstate", pronto, { once: true }); setTimeout(pronto, 1000); })
+        .then(() => { if (voltaPendente === volta) voltaPendente = null; });
+      voltaPendente = volta;
+      history.back();
+    }
     if (t.aoFechar) t.aoFechar();
   }
   // Atualiza o mapa em tela cheia (ex.: a missão avançou com o mapa aberto).
