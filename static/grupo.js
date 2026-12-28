@@ -166,6 +166,12 @@
     // Mesma tela de carregamento da missão solo (static/carregando.js): só aparece se a espera passar de 300 ms.
     const pedido = api("/api/grupos/" + id);
     const d = await (window.rpgCarregando ? window.rpgCarregando.durante(pedido) : pedido);
+    // O campo é compartilhado entre mesas. Só preserve o rascunho ao reabrir a mesma.
+    if (mesaAtual?.id !== d.id) {
+      const campo = $("#grupo-texto");
+      delete campo.dataset.sujo;
+      campo.value = d.minhaAcao?.texto || "";
+    }
     mesaAtual = d;
     ultimoChat = -1;
     amigosPedidoEm = 0;

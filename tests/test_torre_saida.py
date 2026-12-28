@@ -383,3 +383,22 @@ def test_saida_do_grupo_nao_e_deste_passo(store):
         torre_saida.recuar(store, g["id"], herois[0]["personagem_id"], now=NOW + 1)
     with pytest.raises(AcaoRecusada, match="solo"):
         torre_saida.cair(store, g["id"], now=NOW + 1)
+
+
+def test_queda_encerrada_entre_leitura_da_subida_e_do_heroi(banco, store, monkeypatch):
+    _uid, pid, sid = queda_no_20(store, andar_maximo=19)
+    db = store._db
+    resultados = []
+
+    class BancoIntercalado:
+        def execute(self, sql, params):
+            if "FROM torre_participantes" in sql and not resultados:
+                with closing(Store(*banco)) as outro:
+                    resultados.append(torre_saida.cair(outro, sid, now=NOW + 500))
+            return db.execute(sql, params)
+
+    with monkeypatch.context() as m:
+        m.setattr(store, "_db", BancoIntercalado())
+        repetida = torre_saida.cair(store, sid, now=NOW + 501)
+    assert repetida["marcos"] == resultados[0]["marcos"]
+    assert runas(store, pid) == 75 and tipos(store, sid).count("encerramento") == 1

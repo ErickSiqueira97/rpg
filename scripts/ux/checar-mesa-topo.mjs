@@ -250,6 +250,18 @@ for (const [w, h, tag] of TELAS) {
     [...TOPO, "#avatar-conta"]);
   ok(!(await fotoNoTopo()) && await p.evaluate(() => document.querySelector("#avatar-conta").classList.contains("com-retrato")),
     `${tag}: ao sair da mesa, o topo volta ao herói ativo do lobby`);
+  // Cartão 160: a outra sala usa o mesmo cenário, mas tem uma ação própria no servidor.
+  const abrirSala = (id) => p.evaluate((chave) => window.rpgGrupo.abrir(chave), id);
+  await abrirSala(sala.id);
+  const campo = p.locator("#grupo-texto");
+  await campo.fill("Procuro pistas no cais");
+  await abrirSala(sala.id);
+  ok(await campo.inputValue() === "Procuro pistas no cais", `${tag}: reabrir a mesma mesa preserva o rascunho`);
+  const outra = { ...iniciada, id: "outra-mesa", minhaAcao: { ...iniciada.minhaAcao, texto: "Examino a torre" } };
+  await p.route("**/api/grupos/outra-mesa", (rota) => rota.fulfill({ json: outra }));
+  await abrirSala(outra.id);
+  ok(await campo.inputValue() === outra.minhaAcao.texto && !await campo.getAttribute("data-sujo"),
+    `${tag}: outra mesa mostra sua própria ação sem o rascunho anterior`);
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
   await ctx.close();
 }

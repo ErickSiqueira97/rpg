@@ -6795,6 +6795,23 @@ function momentosDoTurno(antes, depois, nivelAntes) {
   }).catch(() => {});
 }
 
+// Cartão 290, parte 2 (absorve o 158): a tentativa que escrevia caiu e o servidor tenta de novo. O rascunho sai e
+// entra um estado próprio — pulso discreto e "O narrador está pensando…" — que não é prosa (.narrador) nem a espera
+// comum (.narrando, com o "…" animado): diretiva do Erick, "tentar distinguir isso". O 1º token da nova tentativa
+// troca a linha pela cena nova, limpa. O aviso antigo, escrito como narração, saiu: o reset fica no log do servidor.
+// Animação: o pulso é o único loop (só opacity/transform, CSS); movimento reduzido o desliga; um toque o para.
+const TEXTO_RECUPERACAO = "O narrador está pensando…";
+function mostrarRecuperacao(atual) {
+  atual.className = "narrador-pensando";
+  delete atual.dataset.provisorio;
+  atual.removeAttribute("aria-busy");
+  const pulso = document.createElement("i");
+  pulso.className = "pulso-narrador";
+  pulso.setAttribute("aria-hidden", "true");
+  atual.replaceChildren(pulso, TEXTO_RECUPERACAO);
+  document.addEventListener("pointerdown", () => { atual.dataset.parado = ""; }, { once: true, capture: true });
+}
+
 async function lerEventos(response, atual, acao, contexto = {}) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -6835,7 +6852,8 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         voz("rascunho", atual.textContent);
       } else if (event === "done") {
         let fichaRefreshError = "";
-        const textoFinal = data.narrativa || atual.textContent;
+        // Sem token nenhum, o parágrafo ainda é um status ("pensando"): o texto dele nunca vira prosa.
+        const textoFinal = data.narrativa || (atual.className === "narrador" ? atual.textContent : "");
         mundoAtual = data.mundo || mundoAtual;
         const renderizado = renderizarNarracao(textoFinal, { semLinhaDoTeste: contexto.placarDoTeste });
         voz("final", linhasVisiveis(String(textoFinal).split("\n"), { semLinhaDoTeste: contexto.placarDoTeste }).join("\n"));
@@ -6892,13 +6910,15 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         mundoAtual = data.mundo || mundoAtual;
         contexto.mundoAntes = data.mundo ? JSON.parse(JSON.stringify(data.mundo)) : contexto.mundoAntes;
       } else if (event === "troca" && data.rascunho) {
-        // A tentativa que já escrevia falhou e o servidor tenta de novo: o rascunho some da tela. O reset é bastidor
-        // (cartão 293): volta a espera comum do turno.
+        // A tentativa que já escrevia falhou e o servidor tenta de novo: o rascunho some e entra o estado de
+        // recuperação (cartão 290, parte 2), nunca um aviso escrito como narração.
         voz("parar");
-        atual.className = "narrando";
-        atual.textContent = "O narrador está pensando";
+        mostrarRecuperacao(atual);
       } else if (event === "troca") {
-        atual.textContent = semEmoji(data.texto || ""); // rascunho reescrito: parado, como o do token
+        // O texto que fica (a cena revisada) é prosa, mesmo chegando sem token depois da recuperação; entra parado,
+        // como o rascunho do token (cartão 273): quem se revela é o texto final, no done.
+        atual.className = "narrador";
+        atual.textContent = semEmoji(data.texto || "");
       } else if (event === "erro" || event === "cota") {
         voz("parar");
         if (playerNode) playerNode.remove();
