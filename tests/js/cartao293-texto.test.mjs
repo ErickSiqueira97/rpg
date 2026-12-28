@@ -30,7 +30,9 @@ test("o 'Você perdeu 3 PV' sai da tela: o turno seguinte, que só fere o inimig
 
 test("o reset do narrador volta à espera comum, sem 'perdeu o fio'", () => {
   assert.ok(!app.includes("perdeu o fio e recomeça"));
-  assert.match(app, /event === "troca" && data\.rascunho\) \{[^}]*atual\.textContent = "O narrador está pensando";/);
+  // Cartão 290 (parte 2): o reset vira o estado de recuperação ("O narrador está pensando…"), não prosa.
+  assert.match(app, /event === "troca" && data\.rascunho\) \{[^}]*mostrarRecuperacao\(atual\);/);
+  assert.ok(app.includes('const TEXTO_RECUPERACAO = "O narrador está pensando…";'));
 });
 
 test("o 'N feitos' do Diário entra com espaço no texto do título", () => {

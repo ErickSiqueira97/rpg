@@ -447,6 +447,10 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 #jogo #log:focus-visible { outline: 2px solid var(--foco); }
 #jogo #log .narrador, #jogo #log .narrando { margin: 0 0 var(--espaco-amplo); font-size: var(--fs-lg); line-height: 1.65; hyphens: auto; }
 #jogo #log .narrando { color: var(--tinta-suave); font-style: italic; }
+/* Cartão 290, parte 2: o narrador refaz a cena (a tentativa que escrevia caiu). Terceiro estado, distinto da prosa e
+   da espera comum: texto reto (não itálico, sem o "…" animado) com um ponto de ouro que pulsa. Plano, sem caixa. */
+#jogo #log .narrador-pensando { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 var(--espaco-amplo); color: var(--tinta-suave); }
+#jogo #log .pulso-narrador { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--ouro); }
 #jogo #log .jogador {
   margin: 0 0 var(--espaco-amplo);
   padding: 0.1rem 0 0.1rem var(--espaco);
@@ -2420,6 +2424,11 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
   #jogo #log .narrando::after { content: "…"; display: inline-block; width: 0; overflow: hidden; vertical-align: bottom; white-space: nowrap; animation: pena 1.2s steps(4) infinite; }
 }
 @keyframes pena { to { width: 1.2em; } }
+/* O ponto do narrador que refaz a cena: o único loop do estado (só opacity/transform); um toque o para. */
+@media (prefers-reduced-motion: no-preference) {
+  #jogo #log .narrador-pensando:not([data-parado]) .pulso-narrador { animation: pulso-narrador 1.4s ease-in-out infinite; }
+}
+@keyframes pulso-narrador { 50% { opacity: 0.35; transform: scale(0.75); } }
 
 /* Tela abrindo (cartão 165): o mesmo aviso discreto do "Abrindo os rankings…" (texto .muted, sem caixa), no lugar
    onde o conteúdo vai entrar. Some quando a tela desenha o conteúdo por cima dele. */

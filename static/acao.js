@@ -2,7 +2,7 @@
 // Regras: um envio por vez; o campo só é limpo depois que o servidor confirma o turno;
 // com o d20 da mesa esperando o lance, nenhuma ação nova sai; em falha, o texto fica e
 // aparece um aviso com "Tentar de novo".
-// O estado do narrador (pensando, escrevendo, perdeu o fio) NÃO aparece aqui: ele tem um lugar só, a linha de
+// O estado do narrador (pensando, escrevendo, recuperando a cena) NÃO aparece aqui: ele tem um lugar só, a linha de
 // espera do lance no registro (app.js, .narrando), que segue os eventos do servidor. Um segundo aviso fixo acima do
 // campo empilhava dois status quase iguais (QA do Erick de 22/12).
 (function (raiz) {
