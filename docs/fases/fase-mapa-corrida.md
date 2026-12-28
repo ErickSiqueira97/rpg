@@ -27,7 +27,9 @@ o mapa novo. O histórico fica um passo atrás, então o próximo voltar sai da 
       - ramo: OK nas duas telas. O mapa reaberto fica, `history.state = {rpgMapa}` e o voltar o fecha sem sair da página.
 - [x] Gates locais (TMPDIR fora do tmpfs): `ruff check .` ok · `python scripts/catraca.py` exit 0 ·
       pytest focado (testes que citam `mapa.js`/`rpgMapa`, `?v=` e `test_csp_estilo`): 364 + 64 passed.
-- [x] Push e PR em draft (#?). A op de merge está na fila (`aguardando_ci`).
+- [x] Push feito. O PR não foi aberto: o conector GitHub negou permissão à Conta 2. Título e corpo estão em
+      `conta2-mapa-resultado.md`, e a op `merge-mapa-corrida` está na fila (`aguardando_ci`).
+- [ ] Abrir o PR em draft, esperar o CI 16/16 verde e fazer o merge (cabe à fila).
 
 ## Não feito
 - O `checar-mapa.mjs` (servidor + semente) não ganhou um caso novo. A prova de navegador é o repro acima.
