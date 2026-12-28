@@ -111,7 +111,7 @@ def test_item3_sem_caixa_ao_redor_regra_10():
 
 def test_pins_dos_arquivos_que_mudaram():
     app = _ler("app.js")
-    assert 'HUD_MISSAO_CSS = "/static/hud-missao.css?v=5"' in app
+    assert 'HUD_MISSAO_CSS = "/static/hud-missao.css?v=6"' in app
     assert 'HUD_MISSAO_JS = "/static/hud-missao.js?v=2"' in app
     html = _ler("index.html")
-    assert '/static/app.js?v=129"' in html and '/static/ux.css?v=32"' in html
+    assert '/static/app.js?v=130"' in html and '/static/ux.css?v=32"' in html

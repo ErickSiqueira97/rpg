@@ -2315,7 +2315,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 /* Fase 1: recursos do turno (ação, bônus, reação), concentração e posição, no cartão de combate. */
 #jogo .turno-recursos { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo); margin: 0 0 var(--espaco-grupo); padding: 0; list-style: none; }
 #jogo .turno-recursos .cena-condicao { margin: 0; border-color: var(--sepia); color: var(--sepia); font-style: normal; }
-#jogo .turno-recursos .turno-recurso[data-usada="true"] { border-color: var(--tinta); color: var(--tinta, inherit); }
+/* Cartão 271: o visual do chip gasto mora no hud-missao.css, fora da primeira tela. */
 #jogo .turno-recursos .turno-concentracao { border-color: var(--tinta); }
 /* Cartão 212: o balão da dica do recurso (Ação/Bônus/Reação) mora no hud-missao.css, fora da primeira tela. */
 @media (prefers-reduced-motion: no-preference) {

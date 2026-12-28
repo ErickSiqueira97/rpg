@@ -1711,7 +1711,7 @@ window.rpgCarregarTardio = carregarTardio;
 
 // Anime.js PR 1 (cartão 135): o ajudante das animações (static/animar.js) e o Anime.js baixam só quando Aventuras
 // ou a missão abrem; a primeira tela (Heróis) não paga por eles. Falhou a carga: nada se anima, a tela é a mesma.
-const ANIMAR_JS = "/static/animar.js?v=3";
+const ANIMAR_JS = "/static/animar.js?v=4";
 function prepararAnimacao() {
   return carregarTardio(ANIMAR_JS).then(() => window.rpgAnimar.preparar()).catch(() => null);
 }
@@ -1763,7 +1763,7 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=5";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=6";
 const HUD_MISSAO_JS = "/static/hud-missao.js?v=2";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
@@ -6132,6 +6132,8 @@ function danosDoDesenho(combate, inimigos) {
 }
 
 function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordemDaRodada = null) {
+  // Cartão 271: carimbo no chip gasto agora (static/animar.js). Antes de limpar: sem lembrança, valem os chips à vista.
+  if (window.rpgAnimar) rpgAnimar.gasto(combate, mundo);
   combate.replaceChildren();
   const inimigos = [...vivos, ...caidosNestaAcao(mundo).filter((i) => !vivos.includes(i))];
   const danos = danosDoDesenho(combate, inimigos);
