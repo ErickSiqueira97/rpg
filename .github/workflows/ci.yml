@@ -297,6 +297,11 @@ jobs:
       - name: Heróis e Técnicas
         if: matrix.grupo == 'paineis'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-herois-tecnicas.mjs /tmp/telas-ci/herois-tecnicas
+      # Cartão 74 (QA do Erick, 22/12): Loja → Visuais com o nome dentro da prévia, sem fileira de título, tipos numa
+      # régua, moldura da carta maior e a licença abraçando o texto, em 360, 412 e 1366.
+      - name: Loja → Visuais
+        if: matrix.grupo == 'paineis'
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-loja-visuais.mjs /tmp/telas-ci/loja-visuais
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log
