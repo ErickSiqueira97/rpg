@@ -27,8 +27,8 @@ Duas corridas em `static/aventuras.js`, as duas do fechamento anterior desfazend
 ## Checkpoint
 - [x] worktree de origin/main (`22e270df`), mapa do padrão, reprodução, correção
 - [x] JS da casa: 529/529
-- [ ] checador do painel Aventuras inteiro com a correção
-- [ ] PR em draft
+- [x] checador do painel Aventuras inteiro com a correção: 348 OK, 0 FALHA (o caso novo verde em 360, 412 e 1366)
+- [ ] PR em draft: branch no remoto; abertura na fila de publicação (`pr-aventuras-corrida`), o conector pediu cartão
 
 ## Fora do escopo (nomeado)
 - `static/mapa.js` tem o mesmo desenho (passo `rpgMapa` + `history.back()` ao fechar) para o mapa em tela cheia. Não tocado
