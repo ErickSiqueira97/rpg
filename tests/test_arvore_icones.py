@@ -75,6 +75,14 @@ def test_toda_arte_tem_a_borda_de_pedra_medida_e_igual_a_medida_de_hoje():
         assert medidor.medir(arquivo) == b, arquivo.name
 
 
+def test_a_borda_inclui_o_contorno_escuro_de_fora_da_pedra():
+    # Cartão 268 (Bambu, 28/12): a maior queda de brilho parava no aro claro; no Raio em Linha o recorte (0,351)
+    # tirava o anel de pedra inteiro e, nas outras, o contorno escuro de fora. A pedra vai até o fim desse contorno.
+    bordas = json.loads((PASTA / "bordas.json").read_text(encoding="utf-8"))["icones"]
+    assert bordas["magia_raio_linha"]["pedra"] >= 0.41
+    assert bordas["energia_golpe"]["pedra"] >= 0.395
+
+
 def test_a_tela_da_arvore_manda_a_borda_de_cada_icone():
     from app.arvore import arvore_nova
 
