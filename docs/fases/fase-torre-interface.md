@@ -63,3 +63,14 @@ joga a Torre. A interface foi escrita uma vez no "PR 11" (branch local `caju/tor
   `calc(var(--espaco-largo) + env(safe-area-inset-bottom))` do `#torre` mantido (área segura do iPhone) e registrado
   como exceção só do `torre.css` (`scripts/anti-ia/excecoes-torre.md`, origem gravura § B7).
 - Base atualizada com merge de `ssh/main` (`d8d150bd`, #659). Head `aaf3cd74` + este checkpoint.
+
+## Flake do "painel Aventuras (4.1)" (28/12, Conta 2) — causa achada e corrigida
+
+- Divergência nomeada: o conserto é em `scripts/ux/checar-aventuras.mjs` (checador da main, fora do escopo da Torre),
+  porque o flake derrubava o CI deste PR e não é da Torre.
+- Causa: `SEM_JANELA` dava a janela por fechada só pelo `dialog.open`. O fechar faz `history.back()` (assíncrono);
+  sob carga o `popstate` dele chegava depois da janela seguinte abrir e o `voltarDoHistorico` dela a fechava → a espera
+  `JANELA` estourava 45 s (pego 2× em 8 corridas sob contenção: prévia das Minas l.288 em 1366; farol l.353 em 412).
+- Correção: `SEM_JANELA` também espera `!history.state?.rpgAventura` (condição real, nenhuma asserção mexida).
+- Prova: reprodução determinística (back atrasado) falhava e passa; contenção 4× paralelo 4/4 verdes (679–731 s);
+  3× seguidas 3/3 verdes (233/259/290 s, máquina dividida com outras sessões).
