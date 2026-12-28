@@ -367,6 +367,19 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       `${tag} ${nome}: fechar pelo ${fechar} volta à lista igual, na mesma rolagem (${depois.y}), foco no cartão${extra.length ? " (pedidos: " + extra.join(", ") + ")" : ""}`);
   }
 
+  // Celular lento (28/12): fechar e tocar um cartão antes de o fechamento terminar. Na mesma tarefa, o "close" do <dialog>
+  // e o popstate do history.back() da janela anterior ainda estão por vir; nenhum dos dois fecha a janela nova.
+  {
+    const toque = (x) => `#aventuras-lista > li[data-conteudo="${x}"] .carta-detalhes`;
+    await p.evaluate((s) => document.querySelector(s).click(), toque(ids.campanha)); await esperar(p, JANELA, ids.campanha);
+    await p.evaluate((s) => { document.querySelector("#aventura-janela .fechar-x").click(); document.querySelector(s).click(); }, toque(ids.campanha));
+    await p.waitForTimeout(1500);
+    const ficou = await p.evaluate(JANELA, ids.campanha);
+    await p.goBack().catch(() => {});
+    const fechou = await esperar(p, SEM_JANELA);
+    ok(ficou && fechou && p.url().startsWith(BASE), `${tag}: fechar e tocar o cartão na hora deixa a janela nova aberta (${ficou}), e o voltar ainda a fecha (${fechou})`);
+  }
+
   // A janela nasce animada e completa (adendo do Erick, 20/12): com o movimento ligado, a janela e o fundo entram com a
   // animação da casa; o que importa (capa, mapa, objetivos, recompensa ou requisitos, a ação) já está visível ao abrir, sem
   // nada recolhido nem "ver mais"; e o foco, o Esc e a volta do foco seguem valendo no meio da animação. Com a redução de
