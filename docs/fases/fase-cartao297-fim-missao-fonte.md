@@ -38,4 +38,4 @@ fica para cartão próprio.
 - [x] Correção no CSS + teste (`tests/test_fim_missao_celular.py`)
 - [x] Conferência 360×640, 412×892, 1366×768
 - [x] Gates: ruff ok, catraca 0, 384 testes focados (47 arquivos que tocam ux.css/recompensa/fim-missao) verdes
-- [ ] PR em rascunho
+- [x] PR em rascunho: #666 (não mergear; CI a conferir)
