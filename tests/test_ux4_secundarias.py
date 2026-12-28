@@ -51,13 +51,18 @@ def test_botoes_da_comunidade_vao_para_o_fluxo_no_celular():
     assert re.search(r"@media \(max-width: 40rem\) \{\s*#auth \.auth-comunidade \{ position: static;", css)
 
 
-def test_rodape_srd_vira_link_licenca_srd_sem_perder_o_credito():
-    for pagina in ("index.html", "changelog.html"):
-        html = _ler(pagina)
-        rodape = _bloco(html, "<footer>\n    <details", "</footer>")
-        assert "<summary>Licença SRD</summary>" in rodape
-        assert "System Reference Document 5.2.1" in rodape and "Creative Commons Attribution 4.0" in rodape
-    assert 'a[href="#credito-srd"]' in _ler("app.js"), "o link 'créditos' de Técnicas abre a dobra"
+def test_credito_srd_mora_so_nos_creditos_e_changelog_mantem_a_dobra():
+    # Cartão 186: no app o crédito SRD é UM só, na folha de Créditos — nada de dobra solta
+    # no rodapé, na Loja ou no Bestiário, e nenhum link apontando pra dobra.
+    html = _ler("index.html")
+    assert "credito-srd" not in html, "index.html sem nenhuma dobra/cópia do crédito SRD"
+    assert 'href="#credito-srd"' not in _ler("app.js") and 'href="#credito-srd"' not in _ler("tecnicas.js")
+    creditos = _ler("creditos.js")
+    assert "System Reference Document 5.2.1" in creditos and "Creative Commons Attribution 4.0" in creditos
+    # As páginas avulsas são documentos: a dobra no fim da página continua lá.
+    rodape = _bloco(_ler("changelog.html"), "<footer>\n    <details", "</footer>")
+    assert "<summary>Licença SRD</summary>" in rodape
+    assert "System Reference Document 5.2.1" in rodape and "Creative Commons Attribution 4.0" in rodape
 
 
 # ------------------------------------------------------------------ Aparência e Feedback
