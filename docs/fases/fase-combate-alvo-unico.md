@@ -127,3 +127,17 @@ O dono não entendeu "Ação ✓ / Bônus ○ / Reação ○". Correção sem al
   main. Num A/B intercalado de `app.carga.simular`, a main deu p95 de 41,2 a 41,6 s e o merge deu 39,6 a 42,8 s, com
   pressão de IO da máquina em ~40%. No CI, o grupo 1 do `a8bc6b75` passou. O teste não foi afrouxado. JS 478/478,
   `ruff check .` limpo, catraca exit 0. Diário: `orquestracao-claude/diag-614-g2.log`.
+
+## Retoque: a faixa segue o inimigo atacado (veredito do Quati, 28/12)
+
+Defeito reproduzido na mesa: com dois inimigos na luta, o jogador passa a atacar o segundo e a faixa "Alvo" continua
+no primeiro, com o PV parado dele. Causa: `contextoDaCena` (`static/app.js`, usado pela missão e pela mesa) pegava
+sempre `inimigos[0]`; o servidor (`app/engine/acao_fontes._pick_target`) acerta o inimigo citado na ação.
+
+- [x] Prova: `tests/js/alvo-troca.test.mjs` reprova na main `073f53a3` (faixa em "Capanga 1" 7 PV; a ação atacou o
+  "Capanga 2" 3 PV).
+- [x] Correção: o alvo da faixa é o inimigo que a última ação cita (nome inteiro primeiro, depois a palavra do nome,
+  pela mesma regra do NPC em conversa); sem citação, o primeiro vivo, como no servidor.
+- [x] Gates: `ruff check .` limpo; `scripts/catraca.py` exit 0 (sem `--gravar`); JS 532/532; pytest focado 451 passed, 3 skipped (`test_peso_do_front` + os que leem `static/app.js`), com
+  `TMPDIR` fora do tmpfs.
+- [ ] CI verde no head do PR e prova na mesa depois do deploy.

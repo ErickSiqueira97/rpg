@@ -6045,7 +6045,11 @@ function contextoDaCena(mundo, acao, ordemDaMesa) {
   if (!hud || !mundo || missaoEncerrada(mundo)) return null;
   const inimigos = inimigosEmCombate(mundo);
   if (inimigos.length) {
-    const alvo = inimigos[0];
+    // Cartão 212: o alvo é o que a ação cita (nome inteiro antes da palavra solta), senão o primeiro vivo, como no
+    // servidor (app/engine/acao_fontes._pick_target). Antes era sempre o primeiro e o PV dele ficava parado na faixa.
+    const dobrar = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const alvo = inimigos.find((i) => i.nome && dobrar(acao).includes(dobrar(i.nome)))
+      || inimigos.find((i) => hud.npcEmConversa([{ nome: i.nome }], acao)) || inimigos[0];
     const ini = mundo.iniciativa && mundo.iniciativa.ativa && (mundo.iniciativa.ordem || []).length ? mundo.iniciativa : null;
     // Cartão 212: a faixa é o bloco ÚNICO do alvo (nome, barra, PV e a mesma defesa que o cartão mostrava); o cartão
     // dele sai da caixa "Em combate" (hud-missao.css). Ataques extras e condições vêm junto para nada se perder.
