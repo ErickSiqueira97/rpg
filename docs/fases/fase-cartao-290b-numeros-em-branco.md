@@ -31,7 +31,15 @@ depois do deploy do #634 + #636: "deixando-o com / de vida", "Quati tem vida / e
 ## Passos
 
 - [x] Passo 0 — diagnóstico e este documento.
-- [ ] Passo 1 — teste de regressão (falha na main) com os três fragmentos.
-- [ ] Passo 2 — correção.
-- [ ] Passo 3 — gates: testes focados + vizinhança, `ruff check`, `python scripts/catraca.py`.
-- [ ] Passo 4 — mapa do que falta, PR, resultado.
+- [x] Passo 1 — `tests/test_bug22_numeros_em_branco.py::test_cartao290_mesa_barra_sem_numero_sai` (os três
+  fragmentos pelo `parse_narration`, o mesmo da mesa) e `test_cartao290_barra_com_numero_e_e_ou_ficam` ("8/12",
+  "e/ou" ficam). Na main: o primeiro falha (as três frases chegam à tela).
+- [x] Passo 2 — `app/story.py::_LACUNA`: barra com espaço de um lado e "com/para/em" + "de vida/PV/PE". 8/8 no
+  arquivo do Bug 22.
+- [x] Passo 3 — gates: `ruff check` ok; `python scripts/catraca.py` exit 0 ("3 item(ns) melhoraram", sem
+  `--gravar`, arquivo compartilhado). Vizinhança: 51 arquivos que leem narração ou mesa (`parse_narration`, `<narrativa>`, `grupo_narracao`, narrar), fora do tmpfs, `-n 4 --dist loadfile`: **1728 passaram**.
+- [ ] Passo 4 — mapa do que falta (feito), PR, resultado.
+
+## Publicação
+
+- Push travado nesta sessão: HTTPS sem login; SSH `github-rpg` com a chave do root e o proxy derrubando a conexão.

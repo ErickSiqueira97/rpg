@@ -1668,7 +1668,11 @@ def contaminada(narrativa: str) -> bool:
 # conserto próprio (preencher_cd_vazia), por isso frase com "CD" fica.
 _LACUNA = re.compile(
     r"(?<![\w\d])d\s*\+|\+\s*=|=\s*(?:[.,;:!?]|$)|\btotal de\s*(?:[.,;:!?]|$)"
-    r"|\b(?:é de|máxima de|mínima de|restam|resta|sobram)\s+(?:PV|PE|pontos de vida)\b", re.IGNORECASE)
+    r"|\b(?:é de|máxima de|mínima de|restam|resta|sobram)\s+(?:PV|PE|pontos de vida)\b"
+    # Cartão 290 (mesa do Quati, 28/12): a moldura do número sem o número ("com / de vida", "tem vida / e",
+    # "reduzida para /", "com /24"). Barra com espaço de um lado não é "8/12" nem "e/ou".
+    r"|(?:^|\s)/|/(?=\s|[.,;:!?…]|$)"
+    r"|\b(?:com|para|em)\s+(?:de vida|PV|PE|pontos de vida)\b", re.IGNORECASE)
 # Lacuna fraca ("é ." ou "de ,"): só conta numa frase que fala de número (dano, rolagem, vida...).
 _LACUNA_FRACA = re.compile(r"\b(?:é|igual a|ficou em|de)\s*[.,;:]")
 _FALA_DE_NUMERO = re.compile(r"\b(?:dano|rolagem|resultado|total|vida|PV|PE|dados?)\b", re.IGNORECASE)
