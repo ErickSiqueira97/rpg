@@ -52,7 +52,7 @@ for (const [nome, width, height] of telas) {
     overflow: document.documentElement.scrollWidth > innerWidth + 1,
   }));
   ok(diario.pistas === 3 && seed.totalPistas > 3 && diario.todas === `Ver todas (${seed.totalPistas})`, `${nome}: 3 pistas + "${diario.todas}"`);
-  ok(/^Objetivos da história(\d+ feitos?)?$/.test(diario.titulo) && diario.abertos.length >= 2,
+  ok(/^Objetivos da história( \d+ feitos?)?$/.test(diario.titulo) && diario.abertos.length >= 2,
     `${nome}: "${diario.titulo}" ${JSON.stringify(diario.abertos)}`);
   ok(!diario.abertos.join(" ").includes("lacre"), `${nome}: objetivos sem entregar pista`);
   ok(!diario.listas, `${nome}: Diário em folha de livro, sem lista (cartão 141)`);

@@ -187,6 +187,8 @@
       const naColuna = contexto.parentElement === coluna && !contexto.hidden ? contexto.offsetHeight : 0;
       coluna.style.setProperty("--folhas-altura", alturaFolhas + "px");
       coluna.style.setProperty("--topo-coluna", alturaFolhas + naColuna + "px");
+      // Cartão 293: a folha de baixo (celular) para embaixo da fileira, sem cobrir os botões em telas baixas.
+      coluna.parentElement.style.setProperty("--folhas-fim", Math.round(folhas.getBoundingClientRect().bottom) + "px");
     };
     if (typeof ResizeObserver === "function") {
       const obs = new ResizeObserver(medirRolagem);
@@ -274,7 +276,13 @@
       delta(hud.querySelector(".hud-linha-xp"), "+" + abreviar(xp - antes.xp) + " XP", "xp");
       falas.push("Você ganhou " + numeroBr(xp - antes.xp) + " XP.");
     }
-    if (falas.length) hud.querySelector("#hud-anuncio").textContent = falas.join(" ");
+    if (falas.length) {
+      // Cartão 293: a frase vale só para este turno; parada ali, o turno seguinte (que só feriu o inimigo) a herdava.
+      const anuncio = hud.querySelector("#hud-anuncio");
+      anuncio.textContent = falas.join(" ");
+      clearTimeout(anuncio._t);
+      anuncio._t = setTimeout(() => { anuncio.textContent = ""; }, 5000);
+    }
     anterior.vida = vida;
     anterior.xp = xp;
   }

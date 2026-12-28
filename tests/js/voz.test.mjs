@@ -326,7 +326,7 @@ test("servidor: frase curta não espera a síntese da seguinte (janela de 3 já 
   assert.deepEqual(audio.tocados, ["blob:Um.", "blob:Dois."]);
 });
 
-test("servidor falhou (modelo baixando): a frase sai na voz do aparelho e avisa uma vez", async () => {
+test("servidor falhou (modelo baixando): a frase sai na voz do aparelho, sem aviso de bastidor (cartão 293)", async () => {
   const { n, audio, reserva, avisos } = narradorServidor({ falhar: () => true });
   n.final("Um. Dois.");
   await espera(); await espera();
@@ -334,7 +334,17 @@ test("servidor falhou (modelo baixando): a frase sai na voz do aparelho e avisa 
   assert.deepEqual(reserva.faladas, ["Um."]);
   reserva.terminar(); await espera(); await espera();
   assert.deepEqual(reserva.faladas, ["Um.", "Dois."]);
-  assert.deepEqual(avisos, ["A voz está sendo baixada."]);
+  assert.deepEqual(avisos, []);
+});
+
+test("servidor falhou sem voz no aparelho: um aviso de jogo, nunca a mensagem do servidor (cartão 293)", async () => {
+  const avisos = [];
+  const synth = criarServidorSynth({ buscar: async () => { const e = new Error("x"); e.mensagem = "A voz da Microsoft não respondeu."; throw e; },
+    audio: new AudioFalso(), aviso: (t) => avisos.push(t) });
+  synth.speak({ text: "Um." });
+  synth.speak({ text: "Dois." });
+  await espera(); await espera();
+  assert.deepEqual(avisos, ["A voz não leu esta cena. A narração segue em texto."]);
 });
 
 test("servidor: parar corta o áudio e ignora o que ainda estava chegando", async () => {
