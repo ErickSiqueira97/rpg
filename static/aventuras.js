@@ -673,7 +673,8 @@ function montarJanela() {
     if (evento.clientX < r.left || evento.clientX > r.right || evento.clientY < r.top || evento.clientY > r.bottom) fecharDetalhe();
   });
   dialogo.addEventListener("cancel", (evento) => { evento.preventDefault(); fecharDetalhe(); }); // Esc
-  dialogo.addEventListener("close", () => { if (aberto) fecharDetalhe(); });
+  // O "close" chega numa tarefa depois do close(): se outra janela já abriu nesse meio-tempo, ele é do fechamento anterior.
+  dialogo.addEventListener("close", () => { if (aberto && !dialogo.open) fecharDetalhe(); });
   $("#tela-aventuras").append(dialogo);
   // Um modal aberto numa tela escondida deixaria o resto do app inerte: se Aventuras sai de cena, a janela fecha.
   const vigia = new MutationObserver(() => { if (dialogo.open && !dialogo.checkVisibility()) fecharDetalhe({ semFoco: true }); });
@@ -707,20 +708,24 @@ const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id 
 // Abre a janela de um conteúdo da visão atual. Não toca na lista: nem redesenho, nem rolagem, nem pedido ao servidor (fora
 // o mapa de uma campanha, na primeira vez que ela abre).
 let voltarDoHistorico = null;
+let voltaPendente = null; // o history.back() de um fechamento, até o popstate dele chegar
 let abrindo = 0; // o último pedido de abertura: um toque em outro cartão durante a espera do mapa vence
 const ESPERA_DO_MAPA = 2500; // ms: depois disso a janela abre e o mapa entra quando chegar
 async function abrirDetalhe(id) {
+  if (!itemDaVista(id)) return;
+  const pedido = ++abrindo;
+  // O voltar do fechamento anterior ainda não chegou: abrir agora deixaria o popstate dele fechar esta janela.
+  if (voltaPendente) await voltaPendente;
   let item = itemDaVista(id);
-  if (!item) return;
+  if (pedido !== abrindo || !item) return;
   // A janela nasce completa (adendo do Erick): o mapa de uma campanha baixa na primeira vez e a janela espera por ele, em
   // vez de abrir com "Abrindo o mapa…" e crescer depois.
   if (item.mapas == null && !(janela && janela.dialogo.open)) {
-    const pedido = ++abrindo;
     await Promise.race([buscarMapas(id).catch(() => null), new Promise((pronto) => setTimeout(pronto, ESPERA_DO_MAPA))]);
     if (pedido !== abrindo) return;
     item = itemDaVista(id);
     if (!item) return;
-  } else abrindo++;
+  }
   aberto = id;
   preencherJanela(item, vistaAtual());
   if (!janela.dialogo.open) {
@@ -747,7 +752,12 @@ function fecharDetalhe(como = {}) {
   if (voltarDoHistorico) {
     window.removeEventListener("popstate", voltarDoHistorico);
     voltarDoHistorico = null;
-    if (!como.peloVoltar && history.state && history.state.rpgAventura) history.back();
+    if (!como.peloVoltar && history.state && history.state.rpgAventura) {
+      // shortcut: 1 s de teto caso o popstate nunca venha; uma abertura nunca fica presa esperando por ele.
+      voltaPendente = new Promise((pronto) => { window.addEventListener("popstate", pronto, { once: true }); setTimeout(pronto, 1000); })
+        .then(() => { voltaPendente = null; });
+      history.back();
+    }
   }
   if (!janela) return;
   if (janela.dialogo.open) janela.dialogo.close();
