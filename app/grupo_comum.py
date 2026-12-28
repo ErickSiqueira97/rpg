@@ -72,7 +72,9 @@ RECONVITE_SEGUNDOS = 60
 # herói: a cópia que mesas antigas guardaram no mundo comum não tem dono (era de quem agiu por último), não vaza
 # para a visão de ninguém e o primeiro _devolver a apaga.
 # Cartão 296: o acúmulo do Forjado na Luta também; no mundo comum a falha de um dava "forjado +N" ao ataque do outro.
-SO_DO_HEROI = ("concentracao", "_danoConcentracao", "aliadosDaMesa", "forjadoAcumulo")
+# Idem o bônus/vantagem do próximo teste (Bússola, Manual, Forja, tinta): o próximo teste de outro herói o consumia.
+SO_DO_HEROI = ("concentracao", "_danoConcentracao", "aliadosDaMesa", "forjadoAcumulo", "bonusProximoTeste",
+               "vantagemProximoTeste")
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
