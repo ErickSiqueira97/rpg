@@ -3441,7 +3441,7 @@ dialog :is(p, li, h2, h3, h4, strong, span) {
 .aviso-rapido { box-sizing: border-box; top: max(var(--aviso-topo, 1rem), calc(1rem + env(safe-area-inset-top, 0px))); }
 @media (max-width: 47.99rem) {
   .aviso-rapido { top: auto; bottom: max(var(--aviso-baixo, 4.75rem), calc(1rem + env(safe-area-inset-bottom, 0px))); }
-  .aviso-rapido[data-lado="oposto"] { top: max(var(--aviso-topo, 1rem), calc(1rem + env(safe-area-inset-top, 0px))); bottom: auto; }
+  .aviso-rapido[data-lado="oposto"] { top: max(var(--aviso-topo, 1rem), calc(1rem + env(safe-area-inset-top, 0px))); bottom: auto; left: 50%; right: auto; }
 }
 /* Recado do topo ("Missão abandonada…") no lobby: quebra a linha em vez de empurrar "Aparência" para fora. */
 body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }

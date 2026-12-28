@@ -518,6 +518,19 @@ async def _acao_de_mochila_na_missao(c, request: Request, saga_id: str, acao) ->
             character.sheet = sheet
             store.update_character_sheet(character)
             result["linhas"] = [*result["linhas"], *extra]
+    if character is not None and world.get("chamado"):
+        # O botão "Poço x/3" lê mundo.chamado, que o turno recalcula: aqui a poção já mudou a conta e os PV.
+        from app.engine.chamado import publico as chamado_publico
+
+        novo = chamado_publico(world, character.sheet or {}, _in_combat(world))
+        if novo != world["chamado"]:
+            world["chamado"] = novo
+
+            def _gravar_chamado(mundo):
+                mundo["chamado"] = novo
+                return {"ok": True}
+
+            store.mutate_saga_world(user.id, saga_id, _gravar_chamado)
     detail = _character_detail(
         character.attributes, character.sheet or {}, character.archetype,
         name=character.name, origin=character.origin, concept=character.concept, world=world,
