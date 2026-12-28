@@ -31,7 +31,8 @@ Duas corridas em `static/aventuras.js`, as duas do fechamento anterior desfazend
 - [x] 28/12 tarde: reaplicado limpo sobre a main `28b26a43` (branch `conta2/aventuras-janelas`, worktree `conta2-aventuras-wt`;
   a `conta2/aventuras-corrida` antiga fica parada). Refeito na base nova: ruff + catraca limpos, JS 529/529, pytest focado
   424 passaram, checador do painel Aventuras 348 OK / 0 FALHA
-- [ ] PR em draft pelo conector; op de merge na fila (`merge-aventuras-janelas`, aguardando CI)
+- [x] PR #668 em draft pelo conector; op de merge na fila (`merge-aventuras-janelas`, aguardando CI)
+- [ ] CI 16/16 verde no head (depois: sair do draft e merge pelo vigia)
 
 ## Fora do escopo (nomeado)
 - `static/mapa.js` tem o mesmo desenho (passo `rpgMapa` + `history.back()` ao fechar) para o mapa em tela cheia. Não tocado
