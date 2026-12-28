@@ -219,6 +219,8 @@ def _fonte_poco(character, world: dict, sheet: dict, folded: str, seed: str, mod
 
     if not re.search(chamado.RESTAURAR, folded):
         return _SEGUE
+    if world.get("torre"):
+        return ["Na Torre o Poço não responde: só se cura com poção levada ou técnica que gasta recurso."]
     lines, usou = chamado.restaurar(world, sheet)
     if usou and _in_combat(world):
         # Em combate, a restauração gasta a ação da rodada: os inimigos agem em seguida.

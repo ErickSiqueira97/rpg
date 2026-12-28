@@ -87,7 +87,7 @@ class ProfileService:
                 world = json.loads(row["world_json"])
             except (TypeError, ValueError):
                 continue
-            if world.get("objetivoStatus") != "concluida":
+            if world.get("objetivoStatus") != "concluida" or world.get("torre"):
                 continue
             done += 1
             if venceu_sem_lutar(world):

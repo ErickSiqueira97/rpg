@@ -221,7 +221,7 @@ def feitos_antigos(sheet: dict | None, aventuras: list[dict] | None = None) -> l
         world = aventura.get("mundo") if isinstance(aventura.get("mundo"), dict) else {}
         roteiro = str(aventura.get("roteiroId") or world.get("roteiroId") or "")
         script = mission_by_id(roteiro)
-        if script is None or str(world.get("objetivoStatus") or "") not in {"concluida", "concluída"}:
+        if script is None or world.get("torre") or str(world.get("objetivoStatus") or "") not in {"concluida", "concluída"}:
             continue
         if roteiro == ID_PROVA:
             continue  # a Prova conta pelo próprio feito ("prova"), não como missão
