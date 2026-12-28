@@ -172,6 +172,7 @@
       const campo = $("#grupo-texto");
       delete campo.dataset.sujo;
       campo.value = d.minhaAcao?.texto || "";
+      $("#saguao-chat-texto").value = "";
     }
     mesaAtual = d;
     ultimoChat = -1;
@@ -675,7 +676,7 @@
     return api("/api/grupos/" + mesaAtual.id + sufixo, { method: "POST", body: JSON.stringify(corpo || {}) });
   }
   function aplicar(d) {
-    if (!d) return;
+    if (!d || d.id !== mesaAtual?.id) return;
     mesaAtual = d;
     renderizar(d);
   }
@@ -704,7 +705,9 @@
     const texto = campo.value.trim();
     if (!texto || !mesaAtual) return;
     acao(async () => {
-      aplicar(await post("/chat", { texto }));
+      const resposta = await post("/chat", { texto });
+      if (mesaAtual?.id !== resposta.id) return;
+      aplicar(resposta);
       campo.value = "";
     });
   });
@@ -873,10 +876,10 @@
     try {
       const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
         body: JSON.stringify({ texto, pronto, frente: $("#grupo-frente-caixa").hidden ? "" : $("#grupo-frente").value }) });
+      if (d.id !== mesaAtual?.id) return;
       delete $("#grupo-texto").dataset.sujo;
       if (doCampo && d.rodada !== rodadaAntes) $("#grupo-texto").value = "";
-      mesaAtual = d;
-      renderizar(d);
+      aplicar(d);
     } catch (erro) {
       say(erro.message);
     } finally {
@@ -890,8 +893,7 @@
     if (!mesaAtual) return;
     const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
       body: JSON.stringify({ texto: $("#grupo-texto").value, pronto: false, frente: $("#grupo-frente").value }) });
-    mesaAtual = d;
-    renderizar(d);
+    aplicar(d);
   }));
   $("#grupo-acao").addEventListener("submit", (evento) => {
     evento.preventDefault();
@@ -910,8 +912,7 @@
     });
     if (!ok) return;
     const d = await api("/api/grupos/" + mesaAtual.id + "/narrar", { method: "POST", body: "{}" });
-    mesaAtual = d;
-    renderizar(d);
+    aplicar(d);
   }));
   $("#grupo-sozinho-continuar").addEventListener("click", () => acao(async () => aplicar(await post("/sozinho", { escolha: "continuar" }))));
   $("#grupo-sozinho-encerrar").addEventListener("click", () => acao(async () => {
@@ -927,8 +928,7 @@
     $("#grupo-iniciar").disabled = true;
     try {
       const d = await api("/api/grupos/" + mesaAtual.id + "/iniciar", { method: "POST", body: "{}" });
-      mesaAtual = d;
-      renderizar(d);
+      aplicar(d);
     } finally {
       $("#grupo-iniciar").disabled = false;
     }
