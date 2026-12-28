@@ -39,4 +39,4 @@ credita a decisão. Na main o jogador nem chega lá com o marco 1 travado (o des
 - [x] Passo 3 — gates: `ruff check` ok; `python scripts/catraca.py` exit 0 (3 itens melhoraram, sem `--gravar`).
   Vizinhança fora do tmpfs, 126 arquivos com marcos/desfecho/rotina (sem a jornada da Guilda), `-n 3`: **3604
   passaram**, 85 pulados, 1 falha de ambiente (`test_orcamento_valvula1` com `sqlite3 disk I/O error`; sozinho, 11/11).
-- [ ] Passo 4 — PR em draft e op na fila.
+- [x] Passo 4 — branch `conta3/290c-objetivos` no remoto (push SSH); PR em draft pela op `pr-merge-conta3-290c-objetivos` da fila de publicação (corpo em `~/workspace/orquestracao-claude/`), merge depois do CI 16/16. Resultado das três frentes em `conta3-290c-resultado.md`.
