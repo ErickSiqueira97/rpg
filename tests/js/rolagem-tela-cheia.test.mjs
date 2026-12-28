@@ -62,6 +62,7 @@ class No {
   remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); this.parent = null; }
   focus() { globalThis.document.activeElement = this; }
   scrollIntoView() {}
+  contains(n) { for (; n; n = n.parent) if (n === this) return true; return false; }
   closest(sel) {
     for (let n = this; n; n = n.parent) if (sel === "dialog[open]" && n.tagName === "DIALOG" && n.open) return n;
     return null;
@@ -188,7 +189,7 @@ test("toque, Enter, Espaço ou Esc no palco é o Pular da cena; com o palco fech
   caixa.remove();
 });
 
-test("cartão 270: na espera o palco já abre com o Lançar embaixo da mesa; o toque não pula, Enter lança, Esc nada", () => {
+test("cartão 270/295: na espera o palco já abre com o Lançar embaixo da mesa; Enter lança, toque fora do botão e Esc pulam", () => {
   const { caixa, faixa, area, controles } = cena();
   const lista = new No("ul");
   caixa.append(lista);
@@ -209,20 +210,26 @@ test("cartão 270: na espera o palco já abre com o Lançar embaixo da mesa; o t
   assert.ok(ordem.indexOf("mesa-faixa") < ordem.indexOf("rtc-mesa") && ordem.indexOf("rtc-mesa") < ordem.indexOf("mesa-jogo-controles"),
     "faixa, mesa e o Lançar embaixo: " + ordem.join(","));
   assert.equal(animacoes.length, 1, "a entrada anima uma vez");
-  palco.dispatch("pointerdown");
   lancar.dispatch("pointerdown");
-  assert.equal(pulos, 0, "na espera o toque (inclusive o do botão) não pula a cena");
+  assert.equal(pulos, 0, "o toque no próprio Lançar é o clique dele (o dado rola animado), não o Pular");
+  // Cartão 295: o palco cobre o topo e os botões da mesa; o toque fora do Lançar é o Pular também na espera.
+  palco.dispatch("pointerdown");
+  area.dispatch("pointerdown");
+  assert.equal(pulos, 2, "na espera, toque no palco ou na mesa pula (ninguém fica preso)");
   assert.equal(document.dispatch("keydown", { key: "Enter" }).defaultPrevented, true);
   document.dispatch("keydown", { key: " " });
   assert.equal(lances, 2, "Enter e Espaço lançam");
+  assert.equal(pulos, 2, "e não pulam");
   assert.equal(document.dispatch("keydown", { key: "Escape" }).defaultPrevented, true, "Esc não vaza para fechar nada");
-  assert.equal(lances, 2, "Esc não lança nem cancela");
-  // O clique virou lance: mesmo palco, sem reabrir; agora o toque é o Pular.
+  assert.equal(pulos, 3, "Esc é o Pular: resolve o teste, não o cancela");
+  assert.equal(lances, 2);
+  // O clique virou lance: mesmo palco, sem reabrir; o toque continua sendo o Pular, até no lugar do botão.
   assert.equal(tela.lance(), true);
   assert.equal(animacoes.length, 1, "do clique ao lance o palco não fecha nem reanima");
   assert.equal(palco.dataset.esperando, undefined);
   palco.dispatch("pointerdown");
-  assert.equal(pulos, 1);
+  lancar.dispatch("pointerdown");
+  assert.equal(pulos, 5);
   tela.espera(); // segundo clique da mesma cena (ex.: iniciativa e depois o ataque): continua aberto
   assert.equal(animacoes.length, 1);
   tela.fechar();
@@ -347,8 +354,8 @@ test("na cena (cartão 270): o Normal já espera o clique na tela cheia, com o L
   assert.equal(lancar.hidden, false, "Normal: espera o clique");
   assert.equal(host.achar("mesa-jogo-lancar"), null, "e não ficou nenhum Lançar no cartão");
   assert.equal(palco.achar("mesa-dados").parent.className, "rtc-mesa", "a mesa do jogo está no palco");
-  palco.dispatch("pointerdown");
-  assert.equal(registro.lances.length, 0, "na espera o toque no palco não lança nem pula");
+  lancar.dispatch("pointerdown");
+  assert.equal(registro.lances.length, 0, "o toque no Lançar não pula: o clique dele é que lança");
   assert.equal(lancar.hidden, false);
   lancar.click();
   const caixa = await fim;
@@ -357,6 +364,22 @@ test("na cena (cartão 270): o Normal já espera o clique na tela cheia, com o L
   assert.equal(body.todos("rtc-palco").length, 0, "no fim o palco sai");
   assert.ok(caixa.className.includes("mesa-jogo-fim"));
   assert.ok(caixa.achar("mesa-jogo-lista").children.length >= 2, "o cartão fica com os resultados");
+  host.remove();
+});
+
+test("na cena (cartão 295): na espera do Lançar, um toque fora do botão sai do palco com os números do servidor", async () => {
+  const host = new No("div");
+  body.append(host);
+  const { registro, abrirMesa } = mesaFalsa({ segurar: true });
+  const fim = jogarPedido(host, pedidoCritico, { abrirMesa, pausas: PAUSAS });
+  await tick();
+  const palco = body.achar("rtc-palco");
+  assert.equal(palco.dataset.esperando, "true", "o Normal espera o clique na tela cheia");
+  palco.dispatch("pointerdown");
+  const caixa = await fim;
+  assert.equal(body.todos("rtc-palco").length, 0, "o palco fechou: os botões da mesa voltam a ficar à mão");
+  assert.equal(registro.lances.length, 2, "o teste não foi cancelado: o d20 e o dano foram resolvidos");
+  assert.equal(caixa.achar("mesa-placar-numero").textContent, "20", "o número é o do servidor");
   host.remove();
 });
 
