@@ -773,7 +773,8 @@ def narrativa_de_reserva(resolved: dict, antes: dict, acao: str = "") -> str:
     if tipo in {"ataque", "tecnica"}:
         golpe = "Sua técnica" if tipo == "tecnica" else "Seu golpe"
         if resultado == "sucesso":
-            dano = dano or int(roll.get("dano") or 0)
+            # Cartão 290c: o dano que o motor mostrou, não os PV que restavam (golpe que mata: "dano 8" virava "2").
+            dano = int(roll.get("dano") or 0) or dano
             if alvo and dano:
                 frases.append(f"{golpe} acerta: {alvo} sofre {dano} de dano.")
             else:
