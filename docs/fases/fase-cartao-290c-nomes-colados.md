@@ -32,7 +32,7 @@ Reteste do Bambu (solo, Cinzário): "OEscavador de Ácidoemerge", "Maírasuspira
   falha na main ("OEscavador", "aMaíracomo").
 - [x] Passo 2 — correção; 115 testes dos arquivos de nomes colados/texto passam.
 - [x] Passo 3 — gates: `ruff check` ok; `python scripts/catraca.py` exit 0 (3 itens melhoraram, sem `--gravar`).
-- [ ] Passo 4 — PR em draft e op na fila.
+- [x] Passo 4 — branch `conta3/290c-nomes-colados` no remoto (push SSH); PR em draft pela op `pr-merge-conta3-290c-nomes-colados` da fila de publicação (corpo em `~/workspace/orquestracao-claude/`), merge depois do CI 16/16. Resultado das três frentes em `conta3-290c-resultado.md`.
 
 ## Fora desta frente (não provado)
 
