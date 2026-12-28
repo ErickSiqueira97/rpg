@@ -38,7 +38,8 @@ Duas corridas em `static/aventuras.js`, as duas do fechamento anterior desfazend
   3355 passaram, 1 falha = `test_carga::test_cem_jogadores_simultaneos` (p95 < 30 s), que falha também na main `3db30f12`
   nesta máquina (p95 60 s, carga 6,7 em 4 núcleos). Log do job não legível daqui (API pede admin, conector negado).
   Sem correção de código; este commit de checkpoint dispara um CI novo.
-- [ ] CI 16/16 verde no head (depois: sair do draft e merge pelo vigia)
+- [x] CI 16/16 verde no head `ca3a84ea` (15 success + `balanceamento` skipped, só roda na main), mesmo código do head vermelho
+- [ ] sair do draft e merge pelo vigia
 
 ## Fora do escopo (nomeado)
 - `static/mapa.js` tem o mesmo desenho (passo `rpgMapa` + `history.back()` ao fechar) para o mapa em tela cheia. Não tocado
