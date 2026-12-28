@@ -244,10 +244,10 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   // Cartão 147: o link é de quem está pronto, então o anfitrião entra pelo próprio convite antes de ter o dele.
   const outra = await api(`/api/grupos/${criada.id}/aceitar`, { personagemId: A.ficha }, A.token);
   await api(`/api/grupos/${outra.id}/sair`, {}, A.token);
-  // Cartão 147: sala fechada e mesa encerrada têm o mesmo texto ("Essa mesa já encerrou. Peça um link novo a alguém da mesa.").
-  const d2 = await abrir(D, tam, "/?sala=" + encodeURIComponent(outra.link), [AVISO_OU_SALA, "já encerrou"]);
+  // Sala fechada antes de começar: "Essa sala fechou. Peça um link novo para quem abriu a sala." (CB10 do Bambu).
+  const d2 = await abrir(D, tam, "/?sala=" + encodeURIComponent(outra.link), [AVISO_OU_SALA, "sala fechou"]);
   const fechou = await aviso(d2.p);
-  ok(outra.link && /já encerrou/.test(fechou) && !(await naSala(d2.p)), `${tag}: link de sala fechada avisa e não entra ("${fechou.trim().slice(0, 80)}")`);
+  ok(outra.link && /sala fechou/.test(fechou) && !(await naSala(d2.p)), `${tag}: link de sala fechada avisa e não entra ("${fechou.trim().slice(0, 80)}")`);
   await d2.p.screenshot({ path: `${out}/link-fechou-${tag}.png` });
 
   // 5) Aventuras › Em andamento: não há mais campo de código.

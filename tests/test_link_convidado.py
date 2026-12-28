@@ -14,7 +14,7 @@ import pytest
 from app.config import Settings
 from app.factory import create_app
 from app.grupo import LINK_SEGUNDOS
-from app.link_sala import LINK_FECHOU, LINK_NEUTRO, LINK_VENCIDO
+from app.link_sala import LINK_ENCERROU, LINK_FECHOU, LINK_NEUTRO, LINK_VENCIDO
 
 SHEET = {
     "nome": "", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
@@ -213,6 +213,26 @@ async def test_bot_do_discord_aceita_o_link_de_qualquer_pronto(mesa):
 
 
 @pytest.mark.asyncio
+async def test_bot_do_discord_recusa_o_link_de_quem_saiu(mesa):
+    """Veredito do Bambu (CB19, caso 8.2): o link morre com o dono também no !narrar, no saguão e em jogo."""
+    client, p, _clock, app = mesa
+    grupos = app.state.grupos
+    d = await _abrir(client, p)
+    gid = d["id"]
+    await _entrar(client, p, "sasa", d["link"])
+    link_sasa = (await _ver(client, p, "sasa", gid))["link"]
+    await _post(client, p, "sasa", f"/api/grupos/{gid}/sair")
+    assert grupos.resolver_mesa(link_sasa) is None
+    # Em jogo: quem saiu da partida também perde o link; o de quem segue na mesa continua valendo.
+    await _entrar(client, p, "teemo", d["link"])
+    link_teemo = (await _ver(client, p, "teemo", gid))["link"]
+    assert (await _post(client, p, "rizzo", f"/api/grupos/{gid}/iniciar")).status_code == 200
+    assert grupos.resolver_mesa(link_teemo) == gid
+    await _post(client, p, "teemo", f"/api/grupos/{gid}/sair")
+    assert grupos.resolver_mesa(link_teemo) is None and grupos.resolver_mesa(d["link"]) == gid
+
+
+@pytest.mark.asyncio
 async def test_textos_do_link_pedem_a_alguem_da_mesa_e_a_mesa_encerrada_tem_o_dela(mesa):
     client, p, clock, app = mesa
     inexistente = await _entrar(client, p, "teemo", "y" * 24)
@@ -235,7 +255,43 @@ async def test_textos_do_link_pedem_a_alguem_da_mesa_e_a_mesa_encerrada_tem_o_de
         app.state.store._db.execute("UPDATE grupos SET state = 'encerrado' WHERE id = ?", (gid,))
     encerrada = await _entrar(client, p, "teemo", novo)
     assert encerrada.status_code == 410 and encerrada.json()["codigo"] == "link_fechou"
-    assert encerrada.json()["mensagem"] == LINK_FECHOU and "encerrou" in LINK_FECHOU and "a alguém da mesa" in LINK_FECHOU
+    assert encerrada.json()["mensagem"] == LINK_ENCERROU and "encerrou" in LINK_ENCERROU and "a alguém da mesa" in LINK_ENCERROU
+
+
+@pytest.mark.asyncio
+async def test_sala_fechada_antes_de_comecar_tem_o_texto_do_roteiro(mesa):
+    """Veredito do Bambu (CB10): a sala que fechou no saguão diz "Essa sala fechou...", não o texto da mesa encerrada."""
+    client, p, _clock, _app = mesa
+    d = await _abrir(client, p)
+    await _entrar(client, p, "sasa", d["link"])
+    link_sasa = (await _ver(client, p, "sasa", d["id"]))["link"]
+    await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/sair")  # o anfitrião sai do saguão: a sala fecha
+    for token in (d["link"], link_sasa):
+        r = await _entrar(client, p, "teemo", token)
+        assert r.status_code == 410 and r.json()["codigo"] == "link_fechou"
+        assert r.json()["mensagem"] == LINK_FECHOU == "Essa sala fechou. Peça um link novo para quem abriu a sala."
+
+
+@pytest.mark.asyncio
+async def test_link_de_quem_saiu_e_foi_chamado_de_novo_so_vale_depois_que_ele_aceita(mesa):
+    """Veredito do Bambu (caso 3.2): o link de quem não está pronto na mesa não senta ninguém nem deixa recado."""
+    client, p, _clock, _app = mesa
+    d = await _abrir(client, p)
+    gid = d["id"]
+    await _entrar(client, p, "sasa", d["link"])
+    link_sasa = (await _ver(client, p, "sasa", gid))["link"]
+    await _post(client, p, "sasa", f"/api/grupos/{gid}/sair")
+    # Chamada de novo pelo nome, a Sasa volta como convidada (sem link): o token velho dela segue morto.
+    assert (await _post(client, p, "rizzo", f"/api/grupos/{gid}/convidar", {"usuario": "sasa"})).status_code == 200
+    assert (await _ver(client, p, "sasa", gid))["link"] == ""
+    assert _neutro(await _entrar(client, p, "teemo", link_sasa))
+    vista = await _ver(client, p, "rizzo", gid)
+    assert [j["usuario"] for j in vista["jogadores"]] == ["rizzo", "sasa"]
+    assert not any(m["sistema"] and "entrou pelo link" in m["texto"] and "Teemo" in m["texto"] for m in vista["chat"])
+    # Depois que ela aceita, o link dela volta a valer.
+    await _post(client, p, "sasa", f"/api/grupos/{gid}/aceitar", {"personagemId": p["sasa"]["c"]})
+    r = await _entrar(client, p, "teemo", (await _ver(client, p, "sasa", gid))["link"])
+    assert r.status_code == 200 and r.json()["meuEstado"] == "aceito"
 
 
 def test_tela_link_de_qualquer_pronto_sala_cheia_e_gerar_novo_link():

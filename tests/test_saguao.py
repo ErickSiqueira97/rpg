@@ -257,7 +257,7 @@ async def test_link_nao_entra_quando_a_sala_comeca_enche_ou_fecha(sala):
     d2 = await _abrir(client, p)
     await _post(client, p, "rizzo", f"/api/grupos/{d2['id']}/sair")
     fechou = await _entrar(client, p, "teemo", d2["link"])
-    assert fechou.status_code == 410 and fechou.json()["codigo"] == "link_fechou" and "encerrou" in fechou.json()["mensagem"]
+    assert fechou.status_code == 410 and fechou.json()["codigo"] == "link_fechou" and "fechou" in fechou.json()["mensagem"]
     # Cheia: 8 assentos ocupados.
     nomes = []
     for i in range(7):

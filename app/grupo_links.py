@@ -78,12 +78,19 @@ class LinksDaMesa:
         if grupo["state"] != "lobby":
             return
         estado = {m["user_id"]: m["state"] for m in membros}
-        # O link morre com o dono (saiu, recusou ou foi removido), e quem já saiu desta mesa não volta por link:
-        # o anfitrião pode chamar de novo pelo nome. "saidos" lembra quem saiu depois que o assento foi reusado.
+        # O link morre com o dono (saiu, recusou, foi removido ou voltou só como convidado), e quem já saiu desta
+        # mesa não volta por link: o anfitrião pode chamar de novo pelo nome. "saidos" lembra quem saiu depois que o
+        # assento foi reusado.
         saiu = estado.get(user.id) in {"saiu", "recusado"} or (
             estado.get(user.id) not in SENTADOS and user.id in (self._dados(grupo).get("saidos") or []))
-        if estado.get(dono) not in SENTADOS or saiu:
+        if not self._dono_pronto(membros, dono) or saiu:
             raise GrupoErro(404, "link", LINK_NEUTRO)
+
+    @staticmethod
+    def _dono_pronto(membros, dono: str) -> bool:
+        """O link só vale enquanto o dono está pronto na mesa (decisão 1: só o pronto compartilha). Quem saiu e foi
+        chamado de novo volta como convidado: o token velho dele não serve até ele aceitar de novo."""
+        return any(m["user_id"] == dono and m["state"] == "aceito" for m in membros)
 
     def _lembrar_saidos_sem_lock(self, grupo_id: str, seat: int) -> None:
         """Antes de reusar o assento de quem saiu ou recusou: guarda quem era, para o link não o trazer de volta."""

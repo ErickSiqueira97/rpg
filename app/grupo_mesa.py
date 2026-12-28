@@ -21,7 +21,7 @@ from app.grupo_comum import (
     _visao,
 )
 from app.grupo_historias import historia_por_id
-from app.link_sala import LINK_COMECOU, LINK_FECHOU, LINK_VENCIDO
+from app.link_sala import LINK_COMECOU, LINK_ENCERROU, LINK_FECHOU, LINK_VENCIDO
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.mesa_missoes import e_missao
 
@@ -242,21 +242,22 @@ class TelaDaMesa:
     def resolver_mesa(self, identificador: str) -> str | None:
         """O id da mesa que o bot do Discord pediu (app/rotas_bot.py): o próprio id, se a mesa existe, ou o
         código da sala — o token do link do saguão (o do anfitrião em ``grupos.codigo`` ou o de qualquer pronto),
-        ainda válido, com a mesa em lobby ou em jogo. Diferente da entrada pelo link (``entrar_link``), aqui a mesa em jogo vale: a narração é pedida
-        com a partida rolando. None: não é mesa nenhuma."""
+        ainda válido, com a mesa em lobby ou em jogo e o dono do token ainda pronto na mesa. Diferente da entrada pelo
+        link (``entrar_link``), aqui a mesa em jogo vale: a narração é pedida com a partida rolando. None: não é mesa
+        nenhuma."""
         identificador = (identificador or "").strip()
         if not identificador:
             return None
         if self._rows("SELECT id FROM grupos WHERE id = ?", (identificador,)):
             return identificador
-        rows = self._rows("SELECT id FROM grupos WHERE codigo = ? AND codigo_expira > ? AND state IN ('lobby', 'ativo')"
-                          " ORDER BY updated_at DESC LIMIT 1", (identificador, self.now()))
-        if rows:
-            return rows[0]["id"]
-        # Cartão 147 (parte 2): qualquer pronto cola o próprio link no !narrar (app/grupo_links.py).
+        # Cartão 147 (parte 2): qualquer pronto cola o próprio link no !narrar (app/grupo_links.py), e o link morre
+        # com o dono: o de quem saiu da mesa (ou voltou só como convidado) não aponta mais a narração.
         achado = self._sala_do_token(identificador)
-        if achado is not None and achado[0]["state"] in {"lobby", "ativo"} and achado[2] > self.now():
-            return achado[0]["id"]
+        if achado is None:
+            return None
+        grupo, dono, expira = achado
+        if grupo["state"] in {"lobby", "ativo"} and expira > self.now() and self._dono_pronto(self._membros(grupo["id"]), dono):
+            return grupo["id"]
         return None
 
     def _cota_da_mesa(self, user) -> dict:
@@ -581,8 +582,8 @@ class TelaDaMesa:
             return self._pelo_link(user, grupo["id"])  # já está na mesa: o link leva até ela
         if grupo["state"] == "ativo":
             raise GrupoErro(409, "link_comecou", LINK_COMECOU)
-        if grupo["state"] != "lobby":  # a mesa encerrada e a sala fechada antes de começar
-            raise GrupoErro(410, "link_fechou", LINK_FECHOU)
+        if grupo["state"] != "lobby":  # a mesa encerrada tem texto próprio; a sala fechada antes de começar, o do CB10
+            raise GrupoErro(410, "link_fechou", LINK_ENCERROU if grupo["state"] == "encerrado" else LINK_FECHOU)
         if expira <= self.now():
             raise GrupoErro(410, "link_vencido", LINK_VENCIDO)
         ativos = [m for m in self._membros(grupo["id"]) if m["state"] in {"convidado", "aceito"}]

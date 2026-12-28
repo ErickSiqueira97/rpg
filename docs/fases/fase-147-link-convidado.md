@@ -30,8 +30,9 @@ Branch `caju/147-link-convidado`, empilhada sobre a parte 1 (`68b30c99`). Brief:
 - **"Gerar novo link":** `POST /api/grupos/{id}/novo-link`, só o anfitrião e só em `lobby`. Apaga `links`,
   cunha um token novo para o anfitrião (também em `grupos.codigo`) e deixa um recado no chat.
 - **Bot:** `resolver_mesa` aceita os tokens pessoais (mesa em `lobby`/`ativo`, token válido).
-- **Textos:** os novos `LINK_NEUTRO`/`LINK_VENCIDO`/`LINK_FECHOU` terminam em "a alguém da mesa". A mesa
-  `encerrado` cai em `LINK_FECHOU`, e `LINK_COMECOU` fica só para a mesa `ativo`.
+- **Textos:** os novos `LINK_NEUTRO`/`LINK_VENCIDO` terminam em "a alguém da mesa". A mesa `encerrado` cai em
+  `LINK_ENCERROU`, a sala fechada antes de começar em `LINK_FECHOU` (texto do integral, CB10), e `LINK_COMECOU` fica
+  só para a mesa `ativo` (correção do veredito do Bambu, 28/12).
 - **Tela:** `linkDaSala` usa `d.link`. Com a sala cheia, o botão fica desabilitado com "Sala cheia" e o WhatsApp
   some. O anfitrião vê `#saguao-novo-link` ("Gerar novo link"), com confirmação.
 
@@ -58,8 +59,8 @@ Branch `caju/147-link-convidado`, empilhada sobre a parte 1 (`68b30c99`). Brief:
   `entrar_link`, `resolver_mesa` e `_saguao` continuam em `grupo_mesa.py` e chamam esse módulo.
 - `instalar_rotas` está na catraca com complexidade 32. A rota nova entra numa função própria (`_rota_novo_link`).
 - **Leituras nomeadas** (detalhe no relatório): o anfitrião com o próprio convite aberto não tem link (pronto = aceito);
-  a sala fechada antes de começar também cai em `LINK_FECHOU`; o link que renasce substitui o vencido, então o token
-  velho passa a responder `LINK_NEUTRO`; o `resolver_mesa` não confere se o dono do token segue sentado.
+  a sala fechada antes de começar cai em `LINK_FECHOU` (o texto do integral); o link que renasce substitui o vencido, então o token
+  velho passa a responder `LINK_NEUTRO`; o `resolver_mesa` agora confere se o dono do token segue pronto (correção de 28/12).
 - Fora das âncoras e necessário: `criar()` grava o token do anfitrião em `links`; `_sentar()` guarda em `saidos` quem
   saiu antes de reusar o assento; `iniciar()` leva `links` para a mesa em jogo; `rotas_bot.py` (só a docstring).
 
@@ -96,3 +97,25 @@ a main `d3ff9418`, na branch `caju/mesa-convite-aceite` (worktree `convite-aceit
       locais; é a falha de carga conhecida desta VM, que também falha na main).
 - [x] PR #657 (draft) + `cartao147-resultado.md` + op `push-pr-147-convite-aceite` na fila (e nota para o vigia na op
       da parte 1: `68b30c99` fica superada por este PR).
+
+## Correção do veredito do Bambu (Conta 3, 28/12) — `brief-conta3-657-correcao.md`
+
+O veredito (NÃO-MERGEAR, roteiro de 35 casos) não está nos comentários do PR; os bloqueios vêm do brief.
+
+- [x] Rebase sobre a main `origin/main` de 28/12 (3 commits atrás, sem conflito).
+- [x] 1. Bot (CB19 / caso 8.2): o `resolver_mesa` só aceita o token cujo dono segue pronto (`aceito`) na mesa.
+- [x] 2. Recado pelo link de membro ausente (caso 3.2): quem saiu e foi chamado de novo volta como `convidado`
+      e o token velho dele seguia valendo (o dono só precisava estar "sentado"). Agora o dono do token precisa estar
+      `aceito` (decisão 1: só o pronto compartilha), no `entrar_link` e no bot, pela mesma função.
+- [x] 3. Texto de sala fechada: a sala fechada antes de começar volta ao texto do integral ("Essa sala fechou. Peça
+      um link novo para quem abriu a sala."); a mesa encerrada mantém o texto próprio (decisão 7), `LINK_ENCERROU`.
+- [x] 4. Testes em `tests/test_link_convidado.py`: 3 novos (`test_bot_do_discord_recusa_o_link_de_quem_saiu`,
+      `test_link_de_quem_saiu_e_foi_chamado_de_novo_so_vale_depois_que_ele_aceita`,
+      `test_sala_fechada_antes_de_comecar_tem_o_texto_do_roteiro`) + o do texto da mesa encerrada ajustado. Sem a
+      correção, 3 falham (bot, recado, texto encerrado); com ela, 12/12. `test_saguao` e `checar-saguao-link.mjs` voltam
+      a esperar "fechou" (o texto da main). ruff limpo, catraca exit 0.
+- [x] 5. Verificação: vizinhança (55 arquivos: mesa/grupo/convite/link/saguão/sala/bot + os que a branch toca),
+      `-n 4`, 533 ok, 44 skip e 2 falhas, ambas do `test_bot_discord` (o fixture punha a mesa sem ninguém sentado, e o
+      código do anfitrião agora morre com ele). O fixture ganhou o anfitrião `aceito`, sem tocar em assert: 11/11.
+      ruff limpo; catraca exit 0; `checar-saguao-link` "Tudo certo" (120 OK) nas 3 telas, com "Essa sala fechou...".
+- [x] 6. Push na mesma branch (`caju/mesa-convite-aceite`); PR #657 segue draft.

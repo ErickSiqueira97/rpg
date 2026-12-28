@@ -30,7 +30,9 @@ _FORMATO = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
 LINK_NEUTRO = "Esse link de sala não vale. Peça um link novo a alguém da mesa."
 LINK_VENCIDO = "Esse link venceu (ele vale por 24 horas). Peça um link novo a alguém da mesa."
 LINK_COMECOU = "Essa sala já começou. O link vale só até a partida começar."
-LINK_FECHOU = "Essa mesa já encerrou. Peça um link novo a alguém da mesa."
+# A sala fechada antes de começar tem o texto do roteiro do Bambu (CB10); a mesa encerrada, o dela (decisão 7).
+LINK_FECHOU = "Essa sala fechou. Peça um link novo para quem abriu a sala."
+LINK_ENCERROU = "Essa mesa já encerrou. Peça um link novo a alguém da mesa."
 
 
 class LinkErro(Exception):
