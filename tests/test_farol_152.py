@@ -26,7 +26,7 @@ async def test_recompensa_farol(mesa, pagar_guardiao, poco):  # noqa: F811
     criada = await client.post(rota, headers=h, json={"historiaId": "farol-de-vespera", "personagemId": p["rizzo"]["c"], "convidados": ["sasa", "teemo"]})
     assert criada.status_code == 200, criada.text
     gid = criada.json()["id"]
-    for nome in ("sasa", "teemo"):
+    for nome in ("rizzo", "sasa", "teemo"):  # cartão 147: o anfitrião entra antes de começar
         await client.post(f"{rota}/{gid}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
     inicio = await client.post(f"{rota}/{gid}/iniciar", headers=h)
     assert inicio.status_code == 200, inicio.text
