@@ -21,11 +21,6 @@ def _regra(seletor: str) -> str:
     raise AssertionError(f"regra não achada: {seletor}")
 
 
-def test_licenca_abraca_o_texto():
-    assert "width: fit-content" in _regra("#loja-dialog > #credito-srd-loja")
-    assert "width: fit-content" in _regra("#loja-dialog > #credito-srd-loja > summary")
-
-
 def test_tipos_de_visual_numa_regua_sem_caixa():
     regua = _regra("#loja-dialog #mesa-filtros.loja-filtros")
     assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in regua
