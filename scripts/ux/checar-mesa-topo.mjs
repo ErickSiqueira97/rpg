@@ -74,6 +74,8 @@ const saga = await api("/api/sagas", { personagemId: daMesa.id }, A.token);
 await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, A.token);
 ok(Boolean(saga.id), "semente: missão solo aberta");
 const sala = await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: daMesa.id, convidados: [] }, A.token);
+// Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: daMesa.id }, A.token);
 const { link } = await api(`/api/grupos/${sala.id}`, null, A.token);
 await api("/api/salas/entrar", { token: link }, B.token);
 await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: daMesaB.id }, B.token);

@@ -63,6 +63,15 @@ def _rotas_da_votacao(app, servico: GrupoService, run, read_body) -> None:
         return await run(request, fn)
 
 
+def _rota_novo_link(app, servico: GrupoService, run) -> None:
+    """"Gerar novo link" (cartão 147, parte 2): o anfitrião invalida todos os links da sala e ganha um novo."""
+    @app.post("/api/grupos/{grupo_id}/novo-link")
+    async def grupos_novo_link(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.novo_link(user, grupo_id)
+        return await run(request, fn)
+
+
 def _rota_encerrar(app, servico: GrupoService, run) -> None:
     """A anfitriã encerra a campanha em jogo para todos (Bambu, cartões 140/11): sair no meio passa a mesa adiante."""
     @app.post("/api/grupos/{grupo_id}/encerrar")
@@ -186,6 +195,7 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
         return await run(request, fn)
 
     _rotas_da_pausa(app, servico, run)
+    _rota_novo_link(app, servico, run)
     _rota_encerrar(app, servico, run)
     _rotas_da_votacao(app, servico, run, read_body)
 

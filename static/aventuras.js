@@ -187,10 +187,14 @@ function partidas() {
   const peso = (p) => (p.urgente ? 2 : 0) - (p.solo && p.solo.vazia ? 1 : 0);
   return [...solo, ...mesas].sort((a, b) => peso(b) - peso(a) || b.quando - a.quando);
 }
+// Cartão 147: quem abre a sala nasce convidado dela e aceita o próprio convite no saguão. Essa sala já é a mesa dele
+// (Ir para a sala, Abandonar); convite, com escolha do herói aqui no detalhe, é só o de outra pessoa.
+const conviteDeOutro = (m) => m.meuEstado === "convidado" && !m.anfitriao;
+const naMesa = (m) => m.meuEstado === "aceito" || (m.meuEstado === "convidado" && Boolean(m.anfitriao));
 // As do herói escolhido, que valem para o estado do cartão em Para jogar e Todas (convite ainda não aceito não conta).
 // A mesa conta só para o herói que sentou nela: com dois heróis, a do outro deixava o Farol "Concluída" para quem
 // não o fez (cartões 153/156).
-const doHeroi = (p) => (p.mesa ? p.mesa.meuEstado === "aceito" && p.mesa.personagemId === cidadePersonagemId
+const doHeroi = (p) => (p.mesa ? naMesa(p.mesa) && p.mesa.personagemId === cidadePersonagemId
   : p.solo.personagemId === cidadePersonagemId);
 
 // ------------------------------------------------------------------ o catálogo, num formato só
@@ -334,7 +338,7 @@ function irAMesa(id) {
 function acaoDaPartida(p) {
   if (p.mesa) {
     const m = p.mesa;
-    if (m.meuEstado === "convidado") return null;
+    if (conviteDeOutro(m)) return null;
     return { texto: !p.aberta ? "Rever" : m.estado === "lobby" ? "Ir para a sala" : p.urgente ? "Sua ação" : "Entrar na mesa", aoClicar: () => irAMesa(m.id) };
   }
   const s = p.solo;
@@ -344,7 +348,7 @@ function acaoDaPartida(p) {
 
 // Abandonar: a faxina da lista. Só a partida aberta, e nunca um convite (esse se recusa na linha dele).
 function podeAbandonar(p) {
-  return Boolean(p && p.aberta && !(p.mesa && p.mesa.meuEstado === "convidado"));
+  return Boolean(p && p.aberta && !(p.mesa && p.mesa.meuEstado === "convidado" && !p.mesa.anfitriao));
 }
 async function abandonar(p) {
   if (p.mesa) { await rpgGrupo.abandonar(p.mesa); return; }
@@ -362,7 +366,7 @@ async function abandonar(p) {
 function seloDaPartida(p) {
   if (p.solo) return p.solo.vazia ? "Sem turnos" : ROTULO_PARTIDA[p.solo.objetivoStatus || "ativa"] || "Em andamento";
   const m = p.mesa;
-  if (m.meuEstado === "convidado") return "Convite de " + m.anfitriaoNome;
+  if (conviteDeOutro(m)) return "Convite de " + m.anfitriaoNome;
   if (m.estado === "lobby") return "Na sala de espera";
   // A anfitriã saiu no meio e a mesa passou para você: o aviso fica aqui até você abrir a mesa (Bambu, cartão 11).
   if (m.anfitriaoPassou) return "Agora você é o anfitrião";
@@ -520,7 +524,7 @@ function blocoDaRecompensa(item) {
 }
 
 // Com mais de uma partida (ou um convite), cada uma tem a sua linha com as ações dela: o rodapé não repete nenhuma.
-const listaDePartidas = (item) => item.partidas.length > 1 || Boolean(item.partidas[0] && item.partidas[0].mesa && item.partidas[0].mesa.meuEstado === "convidado");
+const listaDePartidas = (item) => item.partidas.length > 1 || Boolean(item.partidas[0] && item.partidas[0].mesa && conviteDeOutro(item.partidas[0].mesa));
 // O botão de sair diz o que acontece: a sala fecha, você sai da sala ou da mesa; a partida solo se abandona.
 const rotuloSair = (p) => (p.mesa ? rpgGrupo.rotuloSair(p.mesa) : "Abandonar");
 
@@ -961,7 +965,7 @@ export async function abrirGuilda() {
 // ------------------------------------------------------------------ abrir mesa
 // A mesa aberta (sala de espera ou em jogo) desta conta para um roteiro, se houver.
 function mesaAberta(id) {
-  return (mesasDaConta || []).find((m) => m.historiaId === id && m.meuEstado === "aceito" && (m.estado === "lobby" || m.estado === "ativo")) || null;
+  return (mesasDaConta || []).find((m) => m.historiaId === id && naMesa(m) && (m.estado === "lobby" || m.estado === "ativo")) || null;
 }
 
 // O erro aparece na página, no meio da tela: a linha de status do topo fica fora da vista de quem rolou.
@@ -1008,7 +1012,7 @@ async function abrirMesa(id, titulo) {
     if (erro.data && erro.data.codigo === "mesas_abertas") {
       // Uma mesa ativa por vez: em vez de travar, leva para a mesa atual (a sala dele, em jogo ou pausada).
       await rpgGrupo.carregar().catch(() => {});
-      const minha = mesasDaConta.find((m) => m.estado !== "encerrado" && m.meuEstado === "aceito");
+      const minha = mesasDaConta.find((m) => m.estado !== "encerrado" && (m.meuEstado === "aceito" || (m.meuEstado === "convidado" && m.anfitriao)));
       if (minha) atalho = { texto: minha.estado === "lobby" && minha.anfitriao ? "Ir para minha sala aberta" : "Ir para a mesa atual", aoClicar: () => irAMesa(minha.id) };
     }
     erroDaMesa(erro.message || "Não deu para abrir a mesa. Tente de novo.", atalho);
