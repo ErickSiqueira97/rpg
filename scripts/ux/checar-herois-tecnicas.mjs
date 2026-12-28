@@ -247,8 +247,10 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   const fichaAbriu = await p.evaluate(() => [...document.querySelectorAll("dialog[open]")].some((d) => d.checkVisibility()));
   await p.screenshot({ path: `${out}/ficha-${tag}.png` });
   ok(fichaAbriu, `${tag}: Ficha na barra abre a ficha do herói`);
-  await p.keyboard.press("Escape"); await p.waitForTimeout(400);
-  await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  await p.click("#ficha-abrir-inventario");
+  ok(await p.evaluate(() => document.querySelector("#hub-painel-mochila").checkVisibility()
+    && document.activeElement.id === "hub-tab-mochila" && !document.querySelector("#jogo").dataset.folha),
+    `${tag}: a ficha volta à Mochila do herói sem abrir a folha da missão`);
   const vazaMochila = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   const aninhadasLista = await p.evaluate(caixasAninhadas, ["#tela-herois .herois-fila", "#hub"]);
   ok(!aninhadasLista.length, `${tag}: nenhuma caixa dentro de caixa na lista e na Mochila${aninhadasLista.length ? " (" + aninhadasLista.slice(0, 4).join("; ") + ")" : ""}`);

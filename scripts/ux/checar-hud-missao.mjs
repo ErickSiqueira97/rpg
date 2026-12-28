@@ -362,7 +362,9 @@ for (const v of VISTAS) {
   await p.click("#missao-ficha");
   const fichaAberta = await p.waitForFunction(() => document.querySelector("#ficha-aventura[open]"), null, { timeout: 5000 }).then(() => true, () => false);
   ok(fichaAberta, `${tag} HUD-17/285: "Ficha do herói" da aba Missão abre a ficha do herói`);
-  await p.evaluate(() => document.querySelector("#ficha-aventura").close());
+  await p.click("#ficha-abrir-inventario");
+  ok(await p.evaluate(() => document.querySelector("#painel-inventario").checkVisibility()), `${tag} a ficha abre a Mochila solo`);
+  await p.evaluate(() => window.rpgFolhaJogo.fechar());
 
   // HUD-25: contraste e violeta no HUD, na faixa e no menu.
   const coresHud = await p.evaluate(medirCores, ["#hud-missao"]);
@@ -431,6 +433,13 @@ for (const v of VISTAS) {
   ok(tm.licenca === false && tm.vaza <= 0, `${tag} HUD-23/24: na mesa a Licença some e nada vaza (${tm.vaza})`);
   const peMesa = await m.p.evaluate(() => { const e = document.querySelector("#grupo-acao > .hud-pe-linha > .hud-pe"); return e ? e.checkVisibility() : null; });
   ok(peMesa !== false, `${tag} HUD-15: na mesa o PE (quando a ficha tem) mora no painel da ação`);
+  // Cartão 277: a ficha é compartilhada, mas a Mochila deve abrir na própria mesa.
+  await m.p.evaluate(() => document.querySelector("#grupo-ficha").click());
+  await m.p.click("#ficha-aventura[open] #ficha-abrir-inventario");
+  ok(await m.p.evaluate(() => document.querySelector("#grupo-painel-mochila").checkVisibility()
+    && document.querySelector("#grupo-tab-mochila").getAttribute("aria-selected") === "true"
+    && !document.querySelector("#jogo").dataset.folha), `${tag} a ficha abre a Mochila do grupo sem abrir a folha solo`);
+  await m.p.evaluate(() => window.rpgFolhaJogo.fechar(document.querySelector("#grupo-mesa")));
   await m.p.click("#hud-missao .hud-missao-mais");
   await m.p.waitForFunction(() => document.querySelector("#hud-menu[open]"));
   await m.p.waitForTimeout(250);
