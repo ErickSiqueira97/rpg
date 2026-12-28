@@ -159,6 +159,16 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768], [1440, 900]]) {
   ok(desafioVis && await personagemVisivel(p, "#desafio-personagem"), `${tam} formulário do Desafiar inteiro no cartão aberto`);
   ok(e.sw <= w && (await estado(p)).sw <= w, `${tam} sem rolagem horizontal com cartão aberto`);
   await p.screenshot({ path: `${out}/duelos-${w}x${h}.png`, fullPage: true });
+  // Cartão 275: o atalho dos Rankings abre a fila mesmo com outro modo aberto.
+  for (const origem of ["Desafiar", "Ranqueada"]) {
+    await p.evaluate(async () => {
+      const { jogarRanqueada } = await import("/static/rankings.js");
+      jogarRanqueada();
+    });
+    await p.waitForTimeout(700);
+    ok(await p.evaluate(() => document.activeElement.id === "ranqueada-entrar"
+      && document.activeElement.checkVisibility()), `${tam} atalho dos Rankings com ${origem} aberto mostra e foca a fila`);
+  }
   await ctx.close();
 }
 await b.close();
