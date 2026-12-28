@@ -15,7 +15,10 @@ solo do Caju o palco sumia ao tocar (parcial).
 - [x] 3. Corrigir na raiz (`static/rolagem-tela-cheia.js`, o módulo que solo, grupo e duelo usam).
 - [x] 4. Provar em 1366×768, 412×892 e 360×640.
 - [x] 5. Gates locais: ruff, catraca, JS, pytest focado, checadores de tela do CI.
-- [x] 6. Push + PR em draft + op de merge na fila.
+- [x] 6. Push (head `f6c81498`) + op `merge-cartao295-rolagem-nao-prende` na fila de publicação.
+- [ ] 6b. PR em draft: o conector do GitHub negou permissão à cadeira Sasa. Título e corpo prontos em
+  `~/workspace/orquestracao-claude/sasa-295-resultado.md`; quem tiver acesso abre (base `main`, head
+  `sasa/rolagem-nao-prende-295`).
 - [ ] 7. CI 16/16.
 
 ## Causa (provada)
