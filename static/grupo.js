@@ -431,13 +431,16 @@
     // assento livre leva ao "Chamar o grupo" (só o anfitrião convida).
     const porAssento = new Map(d.jogadores.map((j) => [j.assento, j]));
     const assentos = [];
+    // Todas as vagas levam à mesma lista. Só a primeira precisa oferecer o convite.
+    let podeConvidar = d.anfitriao;
     for (let i = 0; i < (d.maxJogadores || 8); i++) {
       const j = porAssento.get(i);
       if (!j) {
-        const livre = d.anfitriao
+        const livre = podeConvidar
           ? el("button", { type: "button", className: "saguao-assento-botao" }, [el("span", { className: "saguao-mais", textContent: "+" }), el("span", { className: "saguao-quem", textContent: "Convidar" })])
           : el("div", { className: "saguao-assento-botao" }, [el("span", { className: "saguao-mais saguao-mais-vazio" }), el("span", { className: "saguao-quem muted", textContent: "Livre" })]);
-        if (d.anfitriao) {
+        if (podeConvidar) {
+          podeConvidar = false;
           livre.setAttribute("aria-label", "Assento livre: convidar alguém");
           livre.addEventListener("click", () => {
             const caixa = $("#saguao-convidar");

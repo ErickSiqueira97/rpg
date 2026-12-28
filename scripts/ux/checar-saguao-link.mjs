@@ -148,6 +148,9 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   const copiado = await a.p.evaluate(() => navigator.clipboard.readText());
   ok(copiado === esperado && token.length >= 24, `${tag}: "Copiar link" copia o link da sala (${copiado.replace(token, "<token>")})`);
   ok((await pedeCodigoOuNome(a.p)).length === 0, `${tag}: a sala não pede código nem nome (${JSON.stringify(await pedeCodigoOuNome(a.p))})`);
+  const convites = a.p.locator("#saguao-assentos .vazio button");
+  const totalConvites = await convites.count();
+  ok(totalConvites === 1, `${tag}: uma única ação de convidar nas vagas (encontradas: ${totalConvites})`);
   const real = await grade(a.p, 0);
   ok(maxJogadores === 8 && real.total === 8 && real.fileiras.join() === "4,4" && real.cheia && real.iguais,
     `${tag}: a mesa de 8 mostra os 8 assentos em 4×2 (${JSON.stringify(real)})`);
@@ -157,6 +160,9 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   }
   ok(await semVazar(a.p), `${tag}: o saguão não vaza para o lado`);
   await a.p.screenshot({ path: `${out}/saguao-${tag}.png` });
+  await convites.first().click();
+  ok(await a.p.locator("#saguao-convidar").evaluate(e => e.contains(document.activeElement) || document.activeElement.id === "saguao-copiar-link"),
+    `${tag}: o convite da vaga leva o foco ao amigo ou ao link`);
 
   // 2) Segunda conta, sem login, abre o link: entra pela tela de login e cai direto na sala.
   const b = await abrir(null, tam, "/?sala=" + encodeURIComponent(token));
