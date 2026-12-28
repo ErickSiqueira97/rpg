@@ -158,7 +158,7 @@ jobs:
           cache-dependency-path: requirements.txt
       - run: pip install pytest-cov==7.1.0
       - name: baixar a cobertura dos grupos
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: cobertura-grupo-*
           merge-multiple: true
