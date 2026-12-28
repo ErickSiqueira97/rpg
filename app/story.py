@@ -1297,7 +1297,8 @@ def separar_nomes_colados(text: str, nomes: list[str]) -> str:
     for termo in sorted(termos, key=len, reverse=True):
         alvo = re.escape(termo)
         # Um nome pode ser o começo de outro na mesma cena (Maria e Mariana).
-        finais = [re.escape(t[len(termo):]) for t in termos if t != termo and t.startswith(termo)]
+        # Só o final colado (Maria|na); "Dalva Gamboge" é o mesmo nome e não pode bloquear "verDalva".
+        finais = [re.escape(t[len(termo):]) for t in termos if t != termo and t.startswith(termo) and t[len(termo)].isalpha()]
         if finais:
             alvo += "(?!" + "|".join(sorted(finais)) + ")"
         if termo[:1].isupper():
