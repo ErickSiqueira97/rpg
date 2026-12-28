@@ -1872,7 +1872,7 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
 #grupo-mesa .saguao-mais { display: grid; place-items: center; box-sizing: border-box; width: 2.75rem; height: 2.75rem; border: 1.5px dashed var(--filete); border-radius: 50%;
   color: var(--carmim); font: 400 var(--fs-3xl)/1 var(--titulo); }
 #grupo-mesa .saguao-mais-vazio { border-color: color-mix(in srgb, var(--filete) 55%, transparent); }
-#grupo-mesa .saguao-assento-botao .saguao-quem { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#grupo-mesa .saguao-assento-botao .saguao-quem { display: block; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
 #grupo-mesa .saguao-assento-botao .saguao-estado { color: var(--tinta-suave); font-size: var(--fs-xs); }
 #grupo-mesa .saguao-assento.pronto .saguao-estado { color: var(--fixo-verde-mata); }
 #grupo-mesa .saguao-assento.pronto .saguao-estado::before { content: "✓ "; }
@@ -2316,17 +2316,22 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 /* Sala de espera (21/12): no lugar do código, uma linha só com Copiar link, WhatsApp e Discord, iguais e em contorno
    (o anfitrião vê os três; o convidado, só o Discord, na linha inteira). "Começar" é o único botão cheio e o maior. */
 #grupo-preparo .saguao-convites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); margin: 0; }
-:is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) {
+:is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link, .botao-contorno.saguao-novo-link) {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-grupo); box-sizing: border-box; min-height: var(--botao-altura); margin: 0;
   padding: var(--espaco-minimo) var(--espaco-grupo); background: transparent; color: var(--tinta); border-color: var(--fixo-verde); box-shadow: none;
   font-size: var(--fs-base); line-height: 1.1; text-align: center; }
 :is(body, #_ #_ #_) .saguao-convites > .botao-marca.saguao-discord { border-color: var(--fixo-terra); }
-:is(body, #_ #_ #_) .saguao-convites > .botao-contorno.saguao-copiar-link { border-color: var(--tinta); font-family: var(--titulo); letter-spacing: 0.04em; text-transform: none; }
+:is(body, #_ #_ #_) .saguao-convites > .botao-contorno:is(.saguao-copiar-link, .saguao-novo-link) { border-color: var(--tinta); font-family: var(--titulo); letter-spacing: 0.04em; text-transform: none; }
 .saguao-convites > [hidden]:is(.botao-marca.botao-whatsapp, .botao-contorno.saguao-copiar-link) { display: none; }
 .saguao-convites > [hidden] + [hidden] + a { grid-column: 1 / -1; }
+/* Cartão 147: sala cheia (sem WhatsApp) fica em duas metades, com "Sala cheia" tracejado e apagado como os atalhos
+   desligados; "Gerar novo link", só do anfitrião, no mesmo contorno, na linha de baixo. */
+#grupo-preparo .saguao-convites:has(> .saguao-copiar-link:disabled) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is(body, #_ #_ #_) .saguao-convites > .saguao-copiar-link:disabled { border-style: dashed; opacity: 0.6; cursor: not-allowed; }
+.saguao-convites > .saguao-novo-link { grid-column: 1 / -1; }
 :is(body, #_ #_ #_) #grupo-preparo #grupo-iniciar { width: 100%; min-height: 3.5rem; margin: 0; font-size: var(--fs-2xl); }
 @media (max-width: 30rem) {
-  :is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) { gap: var(--espaco-compacto); padding-inline: var(--espaco-minimo); font-size: var(--fs-sm); letter-spacing: 0; }
+  :is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link, .botao-contorno.saguao-novo-link) { gap: var(--espaco-compacto); padding-inline: var(--espaco-minimo); font-size: var(--fs-sm); letter-spacing: 0; }
 }
 /* 360×640: a sala mais junta, para "Começar" aparecer sem rolar. */
 @media (max-width: 30rem) and (max-height: 42rem) {
@@ -2642,7 +2647,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 /* Mesa espelho (22/12): o "ao vivo" e a rodada da mesa moram na linha fina sob o título, no lugar do
    subtítulo do plano da missão (mesmo tamanho e respiro, sem caixa). */
 #grupo-mesa .topo > .grupo-meta-linha { display: flex; align-items: center; gap: 0 var(--espaco-grupo); min-width: 0; }
-#grupo-mesa .grupo-meta-linha > #grupo-meta { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#grupo-mesa .grupo-meta-linha > #grupo-meta { min-width: 0; margin: 0; white-space: normal; text-wrap: pretty; }
 /* A faixa flutua logo acima da ação, no canto direito: não rouba altura da narração no celular. */
 @media (min-width: 60rem) { #jogo #acao { position: relative; } }
 #jogo .voz-faixa {

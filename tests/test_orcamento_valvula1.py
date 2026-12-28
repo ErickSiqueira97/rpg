@@ -247,6 +247,9 @@ async def test_grupo_anfitriao_no_teto_nao_comeca_a_mesa_do_saguao(tmp_path):
         for nome in ("sasa", "teemo"):
             r = await client.post(f"/api/grupos/{gid}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
             assert r.status_code == 200, r.text[:300]
+        # Cartão 147: quem abre a sala aceita o próprio convite antes de começar.
+        r = await client.post(f"/api/grupos/{gid}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
+        assert r.status_code == 200, r.text[:300]
         _gastar(app, clock, "rizzo", 2)
         chamadas = len(roteiro.chamadas)
         r = await client.post(f"/api/grupos/{gid}/iniciar", headers=p["rizzo"]["h"])

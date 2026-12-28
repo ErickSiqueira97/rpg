@@ -1888,7 +1888,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
     background-color: var(--papel); background-image: var(--grao);
     border-top: 1px solid var(--filete); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem color-mix(in srgb, var(--fixo-breu) 22%, transparent);
   }
-  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
   #lobby .lobby-abas .lobby-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #lobby .lobby-abas [role="tab"] {
     flex-direction: column; justify-content: center; gap: var(--espaco-minimo); min-height: 3.6rem; padding: var(--espaco-minimo) 0.1rem;
@@ -3441,7 +3441,7 @@ dialog :is(p, li, h2, h3, h4, strong, span) {
 .aviso-rapido { box-sizing: border-box; top: max(var(--aviso-topo, 1rem), calc(1rem + env(safe-area-inset-top, 0px))); }
 @media (max-width: 47.99rem) {
   .aviso-rapido { top: auto; bottom: max(var(--aviso-baixo, 4.75rem), calc(1rem + env(safe-area-inset-bottom, 0px))); }
-  .aviso-rapido[data-lado="oposto"] { top: max(var(--aviso-topo, 1rem), calc(1rem + env(safe-area-inset-top, 0px))); bottom: auto; }
+  .aviso-rapido[data-lado="oposto"] { top: max(var(--aviso-topo, 1rem), calc(1rem + env(safe-area-inset-top, 0px))); bottom: auto; left: 50%; right: auto; }
 }
 /* Recado do topo ("Missão abandonada…") no lobby: quebra a linha em vez de empurrar "Aparência" para fora. */
 body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }

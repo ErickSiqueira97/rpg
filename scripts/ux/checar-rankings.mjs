@@ -63,6 +63,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
       rotulosOcultos: [...document.querySelectorAll("#lobby .lobby-abas [role=tab]:not([aria-selected=true]) .lobby-aba-rotulo")].every((r) => r.getBoundingClientRect().width <= 2),
       iconeAba: Math.round(document.querySelector("#lobby .lobby-abas .lobby-aba-icone").getBoundingClientRect().height),
       abasLobby: document.querySelectorAll("#lobby .lobby-abas [role=tab]").length,
+      // A aba Torre (Torre Infinita, PR-A da frente do cartão 215) é a 7ª do lobby quando está no ar.
+      abasLobbyEsperadas: document.getElementById("tela-tab-torre") ? 7 : 6,
       ligas: painel.querySelectorAll(".rk-liga-carta").length,
       minha: !!painel.querySelector(".rk-minha"),
       abas: painel.querySelectorAll(".rk-abas [role=tab]").length,
@@ -84,7 +86,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     };
   });
   ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
-  ok(m.abasLobby === 6 && !m.cortados.length, `${tag}: 6 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
+  ok(m.abasLobby === m.abasLobbyEsperadas && !m.cortados.length, `${tag}: ${m.abasLobby} abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
   if (w < 768) ok(m.rotulosOcultos && m.iconeAba >= 30, `${tag}: barra de baixo com ícones maiores (${m.iconeAba} px) e rótulo só na aba ativa`);
   ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
   ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);
@@ -101,7 +103,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   ok(m.guilda === "Sem rank · a Prova da Guilda abre os contratos" && !m.guildaBotao,
     `${tag}: bloco da Guilda com o herói sem rank e sem "Pedir reavaliação" (veio: "${m.guilda}")`);
   if (m.vazioLiga !== null) ok(m.vazioLiga, `${tag}: liga vazia com emblema apagado, "Seja o primeiro da liga" e "Jogar agora"`);
-  ok(m.abas === 6 && m.recortes === 4, `${tag}: 6 abas de ranking e 4 recortes`);
+  ok(m.abas === 7 && m.recortes === 4, `${tag}: 7 abas de ranking (a 7ª é a Torre) e 4 recortes`);
   ok(!m.proibido, `${tag}: sem select, tabela nem divisão antiga`);
   await p.screenshot({ path: `${out}/painel-${tag}.png` });
 

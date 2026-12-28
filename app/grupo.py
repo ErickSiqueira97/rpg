@@ -67,6 +67,7 @@ from app.grupo_comum import (  # noqa: F401  (importações antigas continuam va
     migrar_assentos,
 )
 from app.grupo_convites import ConvitesDaMesa
+from app.grupo_links import LinksDaMesa
 from app.grupo_mesa import TelaDaMesa
 from app.grupo_narracao import NarracaoDaMesa
 from app.grupo_rodada import RodadaDaMesa
@@ -76,7 +77,7 @@ from app.mesa_missoes import e_missao, recusa
 from app.plans import day_key
 
 
-class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, TelaDaMesa):
+class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, LinksDaMesa, TelaDaMesa):
     def __init__(self, store, narrator, settings, now):
         self.store, self.narrator, self.settings, self.now = store, narrator, settings, now
         self.db = store._db
@@ -200,6 +201,7 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
     def _expirar(self, grupo_id: str) -> None:
         limite = self.now() - CONVITE_SEGUNDOS
         with self.store._lock, self.db:
-            self.db.execute("UPDATE grupo_membros SET state = 'recusado' WHERE grupo_id = ? AND state = 'convidado' AND invited_at < ?",
-                            (grupo_id, limite))
+            # O próprio convite de quem abriu a sala não vence: a sala fecha antes, por inatividade (cartão 147).
+            self.db.execute("UPDATE grupo_membros SET state = 'recusado' WHERE grupo_id = ? AND state = 'convidado' AND invited_at < ? "
+                            "AND user_id != (SELECT host_user_id FROM grupos WHERE id = ?)", (grupo_id, limite, grupo_id))
 

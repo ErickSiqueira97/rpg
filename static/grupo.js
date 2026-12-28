@@ -104,7 +104,8 @@
     const fim = (m.resultado === "vitoria" ? "Concluída" : m.resultado === "derrota" ? "Derrota" : "Encerrada")
       + (m.atualizada ? " em " + new Date(m.atualizada * 1000).toLocaleDateString("pt-BR") : "");
     const estados = { lobby: "Na sala de espera", ativo: (m.pausada ? "Pausada · " : "Em jogo · ") + noite + "rodada " + m.rodada, encerrado: fim };
-    const convidado = m.meuEstado === "convidado";
+    // O próprio convite de quem abriu a sala mora no saguão (cartão 147): aqui ela é a sala dele, "Ir para a sala".
+    const convidado = m.meuEstado === "convidado" && !m.anfitriao;
     const info = el("div", { className: "mesa-linha-info" }, [
       el("strong", { textContent: m.titulo }),
       el("p", { className: "muted", textContent: (convidado ? "Convite de " + m.anfitriaoNome : estados[m.estado]) }),
@@ -171,6 +172,7 @@
       const campo = $("#grupo-texto");
       delete campo.dataset.sujo;
       campo.value = d.minhaAcao?.texto || "";
+      $("#saguao-chat-texto").value = "";
     }
     mesaAtual = d;
     ultimoChat = -1;
@@ -429,9 +431,11 @@
   function saguao(d) {
     const aceitos = d.jogadores.filter((j) => j.estado === "aceito");
     const eu = d.jogadores.find((j) => j.voce);
-    $("#grupo-preparo-texto").textContent = d.anfitriao
-      ? aceitos.length + " de " + d.jogadores.length + " prontos. Comece quando o grupo estiver na call (mínimo " + d.minimo + " prontos)."
-      : (eu && eu.estado === "convidado" ? "Escolha o herói que vai levar para entrar na mesa." : "Esperando o anfitrião começar a " + que(d) + ".");
+    // Cartão 147: quem abriu a sala também começa convidado dela e vê o mesmo convite dos outros.
+    const convite = Boolean(eu && eu.estado === "convidado");
+    $("#grupo-preparo-texto").textContent = convite ? "Escolha o herói que vai levar para entrar na mesa."
+      : d.anfitriao ? aceitos.length + " de " + d.jogadores.length + " prontos. Comece quando o grupo estiver na call (mínimo " + d.minimo + " prontos)."
+        : "Esperando o anfitrião começar a " + que(d) + ".";
     // Assentos (UX5-04, L6): grade 3×2 de avatares redondos com o nome e "Pronto" ou "Escolhendo". O toque no
     // assento abre a ficha do herói na folha, com as ações (passar anfitrião, remover, adicionar amigo); o "+" do
     // assento livre leva ao "Chamar o grupo" (só o anfitrião convida).
@@ -514,20 +518,27 @@
         sel.addEventListener("change", () => acao(async () => aplicar(await post("/heroi", { personagemId: sel.value }))));
         meu.replaceChildren(rotulo, sel);
       } else {
+        // O herói que o anfitrião escolheu ao abrir a sala vem guardado no convite: entrar só confirma (ou troca).
+        if (fichas.some((f) => f.id === eu.personagemId && !f.adormecido)) sel.value = eu.personagemId;
+        // Recusar o próprio convite é fechar a sala que acabou de abrir: o mesmo "Fechar a sala", com a mesma pergunta.
+        const recusar = d.anfitriao ? () => $("#grupo-sair").click() : () => acao(async () => { await post("/sair", {}); $("#grupo-voltar").click(); });
         meu.replaceChildren(rotulo, sel, botao("Entrar com este herói", () => acao(async () => aplicar(await post("/aceitar", { personagemId: sel.value }))), "botao-selo"),
-          botao("Recusar", () => acao(async () => { await post("/sair", {}); $("#grupo-voltar").click(); }), "botao-contorno"));
+          botao("Recusar", recusar, "botao-contorno"));
       }
     }
     liga(d);
     const iniciar = $("#grupo-iniciar");
     iniciar.hidden = !d.anfitriao;
     iniciar.textContent = "Começar " + que(d);
-    iniciar.disabled = aceitos.length < (d.minimo || 2);
-    iniciar.title = iniciar.disabled ? "Precisa de pelo menos " + (d.minimo || 2) + " prontos" : "";
+    // Sem o anfitrião dentro, a partida não começa (o servidor confere de novo).
+    iniciar.disabled = convite || aceitos.length < (d.minimo || 2);
+    const motivo = convite ? "Entre na mesa com o seu herói para começar."
+      : "Precisa de pelo menos " + (d.minimo || 2) + " prontos para começar (agora: " + aceitos.length + ").";
+    iniciar.title = iniciar.disabled ? motivo : "";
     // O title não aparece no toque: o motivo fica escrito na tela.
     const aviso = $("#grupo-iniciar-aviso");
     aviso.hidden = iniciar.hidden || !iniciar.disabled;
-    aviso.textContent = aviso.hidden ? "" : "Precisa de pelo menos " + (d.minimo || 2) + " prontos para começar (agora: " + aceitos.length + ").";
+    aviso.textContent = aviso.hidden ? "" : motivo;
     if (d.discordUrl) $("#saguao-discord").href = d.discordUrl;
     linkDaSala(d);
     // Chamar o grupo (só o anfitrião): os amigos, com 1 clique. Quem não é amigo entra pelo link.
@@ -601,13 +612,19 @@
     $("#saguao-amigos-vazio").hidden = amigosConvite.length > 0;
   }
 
-  // Link da sala (21/12, no lugar do código de 6 letras): só o anfitrião tem; vale 24 h, até a sala começar ou fechar.
-  // Copiar link, WhatsApp e Discord numa linha; o WhatsApp leva só o link.
+  // Link da sala (cartão 147): cada jogador pronto tem o seu (o servidor só manda a quem pode); vale 24 h, até a sala
+  // começar ou fechar. Copiar link, WhatsApp e Discord numa linha. Sala cheia: "Sala cheia" desligado, sem WhatsApp.
   function linkDaSala(d) {
-    const link = d.anfitriao && d.link ? location.origin + "/?sala=" + encodeURIComponent(d.link) : "";
-    $("#saguao-copiar-link").hidden = !link;
-    $("#saguao-whatsapp").hidden = !link;
-    $("#saguao-copiar-link").dataset.link = link;
+    const link = d.link ? location.origin + "/?sala=" + encodeURIComponent(d.link) : "";
+    const cheia = d.jogadores.length >= (d.maxJogadores || 8);
+    const copiar = $("#saguao-copiar-link");
+    copiar.hidden = !link;
+    copiar.disabled = cheia;
+    copiar.lastElementChild.textContent = cheia ? "Sala cheia" : "Copiar link";
+    copiar.setAttribute("aria-label", cheia ? "Sala cheia" : "Copiar o link da sala");
+    $("#saguao-whatsapp").hidden = !link || cheia;
+    $("#saguao-novo-link").hidden = !(d.anfitriao && link);
+    copiar.dataset.link = link;
     if (!link) return;
     $("#saguao-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(link);
     const horas = Math.max(1, Math.round(((d.linkExpira || 0) - Date.now() / 1000) / 3600));
@@ -659,7 +676,7 @@
     return api("/api/grupos/" + mesaAtual.id + sufixo, { method: "POST", body: JSON.stringify(corpo || {}) });
   }
   function aplicar(d) {
-    if (!d) return;
+    if (!d || d.id !== mesaAtual?.id) return;
     mesaAtual = d;
     renderizar(d);
   }
@@ -672,6 +689,11 @@
     try { await navigator.clipboard.writeText(link); say("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
     catch (e) { say("Não deu para copiar."); } // cartão 188: sem a URL nem o token (os botões de enviar estão ao lado)
   }));
+  $("#saguao-novo-link").addEventListener("click", () => acao(async () => {
+    if (!await rpgConfirmar({ titulo: "Gerar um link novo?", texto: "O link antigo para de valer na hora, para todo mundo. Quem já está na sala não sai.", confirmar: "Gerar novo link", cancelar: "Voltar" })) return;
+    aplicar(await post("/novo-link"));
+    say("Link novo gerado. O antigo não vale mais.");
+  }));
   // UX5-05 (E3): no computador a conversa fica aberta na coluna da direita do saguão; no celular é uma gaveta.
   const chatLargo = window.matchMedia ? window.matchMedia("(min-width: 64rem)") : null;
   const abrirChatLargo = () => { if (chatLargo && chatLargo.matches) $("#saguao-chat").open = true; };
@@ -683,7 +705,9 @@
     const texto = campo.value.trim();
     if (!texto || !mesaAtual) return;
     acao(async () => {
-      aplicar(await post("/chat", { texto }));
+      const resposta = await post("/chat", { texto });
+      if (mesaAtual?.id !== resposta.id) return;
+      aplicar(resposta);
       campo.value = "";
     });
   });
@@ -852,10 +876,10 @@
     try {
       const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
         body: JSON.stringify({ texto, pronto, frente: $("#grupo-frente-caixa").hidden ? "" : $("#grupo-frente").value }) });
+      if (d.id !== mesaAtual?.id) return;
       delete $("#grupo-texto").dataset.sujo;
       if (doCampo && d.rodada !== rodadaAntes) $("#grupo-texto").value = "";
-      mesaAtual = d;
-      renderizar(d);
+      aplicar(d);
     } catch (erro) {
       say(erro.message);
     } finally {
@@ -869,8 +893,7 @@
     if (!mesaAtual) return;
     const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
       body: JSON.stringify({ texto: $("#grupo-texto").value, pronto: false, frente: $("#grupo-frente").value }) });
-    mesaAtual = d;
-    renderizar(d);
+    aplicar(d);
   }));
   $("#grupo-acao").addEventListener("submit", (evento) => {
     evento.preventDefault();
@@ -889,8 +912,7 @@
     });
     if (!ok) return;
     const d = await api("/api/grupos/" + mesaAtual.id + "/narrar", { method: "POST", body: "{}" });
-    mesaAtual = d;
-    renderizar(d);
+    aplicar(d);
   }));
   $("#grupo-sozinho-continuar").addEventListener("click", () => acao(async () => aplicar(await post("/sozinho", { escolha: "continuar" }))));
   $("#grupo-sozinho-encerrar").addEventListener("click", () => acao(async () => {
@@ -906,8 +928,7 @@
     $("#grupo-iniciar").disabled = true;
     try {
       const d = await api("/api/grupos/" + mesaAtual.id + "/iniciar", { method: "POST", body: "{}" });
-      mesaAtual = d;
-      renderizar(d);
+      aplicar(d);
     } finally {
       $("#grupo-iniciar").disabled = false;
     }

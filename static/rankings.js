@@ -126,6 +126,7 @@ export function valorDaLinha(ranking, l) {
   if (ranking === "poder") return l.valor + " de poder";
   if (ranking === "conquistas") return l.valor + " de honra";
   if (ranking === "bestiario") return plural(l.valor, "espécie", "espécies");
+  if (ranking === "torre") return l.valor + "º andar";
   return plural(l.valor, "vitória", "vitórias");
 }
 
@@ -404,7 +405,9 @@ export function linha(ranking, l) {
   const botao = el("button", { type: "button", className: "rk-linha-botao", ariaLabel: l.posicao + "º, " + l.usuario + ", " + valorDaLinha(ranking, l) + ". Ver perfil" });
   const pos = el("span", { className: "rk-pos" }, [el("span", { className: "rk-pos-num", textContent: String(l.posicao) }), variacao(l)]);
   // Cartão 188: o herói só vira 2ª linha quando diz algo novo ("liga_beta / Beta" e "quati / Quati" eram espelho).
-  const heroi = l.heroi && !String(l.usuario).toLocaleLowerCase("pt-BR").includes(l.heroi.toLocaleLowerCase("pt-BR")) ? l.heroi : "";
+  // Torre (cartão 215): o recorde é do herói, então a 2ª linha diz sempre quem subiu, o nível e a Via (ou a classe).
+  const heroi = ranking === "torre" ? [l.heroi, l.nivel ? "nv " + l.nivel : "", l.via || l.classe].filter(Boolean).join(" · ")
+    : l.heroi && !String(l.usuario).toLocaleLowerCase("pt-BR").includes(l.heroi.toLocaleLowerCase("pt-BR")) ? l.heroi : "";
   const nome = el("span", { className: "rk-nome" }, [
     el("strong", { textContent: l.voce ? l.usuario + " (você)" : l.usuario }),
     heroi || l.rankGuilda ? el("span", { className: "rk-nome-linha2" }, [
@@ -449,6 +452,11 @@ function vazio(dados) {
     jogar.addEventListener("click", jogarRanqueada);
     caixa.append(el("p", { className: "rk-vazio-titulo", textContent: "Seja o primeiro da liga" }),
       el("p", { textContent: "Ninguém jogou uma partida ranqueada nesta temporada ainda." }), jogar);
+    return caixa;
+  }
+  if (dados.ranking === "torre") {
+    caixa.append(el("p", { className: "rk-vazio-titulo", textContent: dados.temporada ? "Ninguém subiu a Torre nesta temporada ainda"
+      : "A Torre abre junto com a temporada da liga" }));
     return caixa;
   }
   caixa.append(el("p", { className: "rk-vazio-titulo", textContent: dados.ranking === "liga" ? "A liga ainda não começou"
@@ -529,17 +537,19 @@ export function vigiarMinhaLinha(raiz, caixaAncora, dados) {
 async function desenharLista() {
   const raiz = estado.raiz;
   const area = raiz.querySelector(".rk-area-lista");
-  const q = "/api/rankings/" + estado.ranking + "?recorte=" + encodeURIComponent(estado.recorte);
+  const torre = estado.ranking === "torre"; // a Torre não tem recortes: o quadro é geral
+  const q = "/api/rankings/" + estado.ranking + "?recorte=" + encodeURIComponent(torre ? "geral" : estado.recorte);
   area.setAttribute("aria-busy", "true");
   try {
     const dados = await get(q);
     estado.dados = dados;
     const cab = el("div", { className: "rk-lista-cabeca" }, [
       el("h3", { textContent: dados.nome }),
-      el("p", { textContent: rotuloRecorte(estado.recorte) + " · " + plural(dados.total, "jogador", "jogadores") }),
+      el("p", { textContent: torre ? "Quem chegou mais longe · " + plural(dados.total, "herói", "heróis")
+        : rotuloRecorte(estado.recorte) + " · " + plural(dados.total, "jogador", "jogadores") }),
     ]);
     const caixaAncora = ancora(dados);
-    area.replaceChildren(abas(estado.info.rankings), recortes(estado.info), cab, lista(dados, caixaAncora));
+    area.replaceChildren(...[abas(estado.info.rankings), torre ? null : recortes(estado.info), cab, lista(dados, caixaAncora)].filter(Boolean));
     vigiarMinhaLinha(raiz, caixaAncora, dados);
     // Girar o celular ou mudar de largura muda as barras presas: a faixa da âncora é medida de novo.
     // (No celular o resize também vem da barra do navegador ao rolar: só refaz se a faixa mudou.)

@@ -491,6 +491,13 @@ const excecoesTecnicas = [
   { gap: ["1.25rem"] },
 ];
 
+// Exceção registrada do static/torre.css (Torre Infinita, PR #655): só o pé da subida somando a
+// área segura do iPhone ao maior passo, o mesmo token composto do gravura.css § B7.
+// Registro: scripts/anti-ia/excecoes-torre.md.
+const excecoesTorre = [
+  { padding: ["calc(var(--espaco-largo) + env(safe-area-inset-bottom))"] },
+];
+
 // O override troca as opções da regra inteiras e casa o hash de ignoreValues pela entrada exata
 // da lista de propriedades; entradas que se sobrepõem checam a declaração duas vezes. Por isso a
 // lista do override é a mesma cobertura da global expandida em nomes concretos (disjuntos).
@@ -522,6 +529,7 @@ const ignoradosRankings = ignorados(excecoesRankings);
 const ignoradosStyles = ignorados(excecoesStyles);
 const ignoradosAdmin = ignorados(excecoesAdmin);
 const ignoradosTecnicas = ignorados(excecoesTecnicas);
+const ignoradosTorre = ignorados(excecoesTorre);
 
 module.exports = {
   plugins: ["stylelint-declaration-strict-value"],
@@ -563,6 +571,12 @@ module.exports = {
       files: ["**/tecnicas.css"],
       rules: {
         "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosTecnicas)],
+      },
+    },
+    {
+      files: ["**/torre.css"],
+      rules: {
+        "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosTorre)],
       },
     },
   ],

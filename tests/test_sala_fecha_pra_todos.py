@@ -47,6 +47,9 @@ class Jogo:
                                                        "convidados": [convidado]})
         assert r.status_code == 200, r.text
         gid = r.json()["id"]
+        # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+        r = await self.post(anfitriao, f"/api/grupos/{gid}/aceitar", {"personagemId": self.p[anfitriao]["c"]})
+        assert r.status_code == 200, r.text
         r = await self.post(convidado, f"/api/grupos/{gid}/aceitar", {"personagemId": self.p[convidado]["c"]})
         assert r.status_code == 200, r.text
         return gid

@@ -141,6 +141,8 @@ async def test_mesa_em_grupo_abre_cada_ato_uma_vez(tmp_path):
         criada = await client.post("/api/grupos", headers=jogadores["rizzo"][0], json={
             "historiaId": "grupo-corvo-marinho", "personagemId": jogadores["rizzo"][1], "convidados": ["sasa"]})
         gid = criada.json()["id"]
+        # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+        await client.post(f"/api/grupos/{gid}/aceitar", headers=jogadores["rizzo"][0], json={"personagemId": jogadores["rizzo"][1]})
         await client.post(f"/api/grupos/{gid}/aceitar", headers=jogadores["sasa"][0], json={"personagemId": jogadores["sasa"][1]})
         iniciada = await client.post(f"/api/grupos/{gid}/iniciar", headers=jogadores["rizzo"][0])
         assert iniciada.status_code == 200, iniciada.text

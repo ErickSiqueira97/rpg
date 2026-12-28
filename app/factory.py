@@ -48,6 +48,8 @@ from app.rotas_treino import instalar_rotas_treino
 from app.treino_patio import TreinoService
 from app.rankings import RankingService
 from app.rankings import instalar_rotas as instalar_rotas_rankings
+from app.torre_servico import TorreService
+from app import rotas_torre
 from app.gateway_mercadopago import GatewayMercadoPago
 from app.pagamentos import reconciliar
 from app import metricas_narracao
@@ -321,6 +323,9 @@ def create_app(
     app.state.duels.liga = app.state.liga  # Fase 4: o duelo ranqueado vale Fragmentos
     app.state.rankings = RankingService(store, app.state.liga, app.state.profiles, app.state.amigos, settings, clock)
     instalar_rotas_rankings(app, app.state.rankings, authenticate=_user, error=_erro, read_body=_body)
+    # Torre Infinita: a subida solo sobre o motor dos PRs 01–10; a subida grava a temporada da liga.
+    app.state.torre = TorreService(store, app.state.liga, settings, clock)
+    rotas_torre.instalar(app, app.state.torre, authenticate=_user, error=_erro, read_body=_body)
     instalar_rota_ranqueado(app, app.state.grupos, authenticate=_user, error=_erro, read_body=_body)
     # Link de sala (app/link_sala.py): uma rota só para entrar por link em qualquer sala que espera gente.
     app.state.link_resolvedores = [app.state.grupos.entrar_link]

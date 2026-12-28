@@ -6,19 +6,19 @@
 
 /* O modo HUD: a missão solo à vista, ou a mesa em grupo à vista com a partida em jogo (a sala de espera não é missão). */
 .hud-missao, .hud-contexto { display: none; }
-body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .hud-missao { display: block; }
-body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) .hud-contexto:not([hidden]) { display: block; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .hud-missao { display: block; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) .hud-contexto:not([hidden]) { display: block; }
 
 /* Sai do topo da missão: saldo (Runas/Diamantes), turnos, sino, avatar e nome do herói. A barra de fora só aparece
    para o recado do #status (e para o painel de Aparência, aberto pelas Preferências do "⋯"). */
-body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior > :not(#status, .aparencia) { display: none !important; }
-body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior > .aparencia:not([open]) { display: none !important; }
-body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior > .aparencia > summary { display: none !important; }
-body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior:has(#status:empty):not(:has(.aparencia[open])) { display: none !important; }
-body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior { min-height: 0; }
-body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > footer { display: none !important; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior > :not(#status, .aparencia) { display: none !important; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior > .aparencia:not([open]) { display: none !important; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior > .aparencia > summary { display: none !important; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior:has(#status:empty):not(:has(.aparencia[open])) { display: none !important; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior { min-height: 0; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > footer { display: none !important; }
 /* Rolar até um elemento (a votação da mesa, o campo da ação) para abaixo do HUD que gruda no topo, não por trás. */
-html:has(> body > #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) { scroll-padding-top: calc(var(--hud-rolagem, 56px) + 0.5rem); }
+html:has(> body > #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) { scroll-padding-top: calc(var(--hud-rolagem, 56px) + 0.5rem); }
 /* A margem de 5rem da votação (ux.css) guardava lugar para o topo antigo da mesa; com o HUD, o scroll-padding acima já
    desconta o que cobre o alto. Somar os dois empurrava os votos para trás do painel da ação em 360×640. */
 body:has(> #hud-missao) #grupo-mesa[data-em-jogo]:not([hidden]) .grupo-votacao { scroll-margin-top: 0; }

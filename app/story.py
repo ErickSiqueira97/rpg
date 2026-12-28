@@ -326,6 +326,20 @@ def _marco_pela_pista(world: dict, player_text: str, updates: dict, accepted: di
             accepted[ator["marcoAoIdentificar"]] = True
 
 
+def _marco_pelo_teste(world: dict, player_text: str, accepted: dict, progresso: dict | None, abertura: bool) -> None:
+    """Cartão 290c (Bambu, Cinzário): no marco cujo feito é a própria ação de andar ("Seguir o rastro"), o teste que o
+    motor venceu com ela cumpre o marco sem esperar o narrador mandar "marcos". Marco de descobrir segue pedindo a
+    pista nova (_marco_pela_pista): a resposta precisa estar na cena."""
+    if abertura or not (progresso or {}).get("testes") or any(accepted.values()):
+        return
+    from app.desfecho import marco_citado
+    from app.marco_acao import _marco_de_andar, avanca
+
+    marco = marco_citado(world, player_text)
+    if marco and _marco_de_andar(world, marco) and avanca(world, marco, player_text, progresso):
+        accepted[marco["id"]] = True
+
+
 # Quantas vezes (turnos diferentes) o narrador precisa insistir num marco que o motor recusou para o motor
 # aceitar. Uma recusa protege do encerramento apressado; recusar para sempre trava a missão em loop.
 INSISTENCIAS_PARA_ACEITAR = 2
@@ -636,6 +650,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
+    _marco_pelo_teste(world, player_text, accepted, progresso, abertura)
     marcos_por_evento(world, folded, avancou and not so_movimento(world, player_text), moved, progress, accepted, abertura)
     _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text, progresso)
     progress.update(accepted)
@@ -1292,8 +1307,17 @@ def separar_nomes_colados(text: str, nomes: list[str]) -> str:
         if len(nome) >= 4:
             termos.add(nome)
         termos.update(p for p in re.split(r"[\s,]+", nome) if len(p) >= 4 and p[:1].isupper())
+    # Quando faltam os dois espaços ("aMaíraresponde"), nenhuma das bordas
+    # abaixo existe. Separe primeiro o nome antes de uma fala conhecida.
     for termo in sorted(termos, key=len, reverse=True):
         alvo = re.escape(termo)
+        # Um nome pode ser o começo de outro na mesma cena (Maria e Mariana).
+        # Só o final colado (Maria|na); "Dalva Gamboge" é o mesmo nome e não pode bloquear "verDalva".
+        finais = [re.escape(t[len(termo):]) for t in termos if t != termo and t.startswith(termo) and t[len(termo)].isalpha()]
+        if finais:
+            alvo += "(?!" + "|".join(sorted(finais)) + ")"
+        if termo[:1].isupper():
+            text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?={_FALA}\b)", r" \1", text)
         text = re.sub(rf"(?<!\w)({alvo})(?=[a-zà-öø-ÿ])", r"\1 ", text)
         if termo[:1].isupper():
             text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?!\w)", r" \1", text)

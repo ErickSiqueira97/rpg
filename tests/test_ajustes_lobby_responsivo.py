@@ -63,6 +63,8 @@ async def _iniciada(client, p, convidados=("novato_solo12", "novato_solo13")):
     criada = await _post(client, p, "novato_solo11", "/api/grupos",
                          {"historiaId": HISTORIA, "personagemId": p["novato_solo11"]["c"], "convidados": list(convidados)})
     gid = criada.json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    assert (await _post(client, p, "novato_solo11", f"/api/grupos/{gid}/aceitar", {"personagemId": p["novato_solo11"]["c"]})).status_code == 200
     for nome in convidados:
         assert (await _post(client, p, nome, f"/api/grupos/{gid}/aceitar", {"personagemId": p[nome]["c"]})).status_code == 200
     iniciada = await _post(client, p, "novato_solo11", f"/api/grupos/{gid}/iniciar")
@@ -255,12 +257,16 @@ async def test_herois_de_nome_igual_trazem_o_usuario(mesa):
 async def test_entrar_duas_vezes_pelo_link_avisa_uma_vez(mesa):
     client, p, _clock, _app = mesa
     sala = (await _post(client, p, "novato_solo11", "/api/grupos", {"historiaId": HISTORIA, "personagemId": p["novato_solo11"]["c"]})).json()
-    link = sala["link"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite; o link é de quem está pronto e vem na resposta do aceite.
+    link = (await _post(client, p, "novato_solo11", f"/api/grupos/{sala['id']}/aceitar", {"personagemId": p["novato_solo11"]["c"]})).json()["link"]
     for _ in range(3):
         r = await _post(client, p, "lia", "/api/salas/entrar", {"token": link})
         assert r.status_code == 200
-    # Saiu e voltou pelo mesmo link: também não repete o recado.
+    # Saiu: não volta pelo link (cartão 147, parte 2). Chamada de novo pelo nome, abre o mesmo link e cai na sala,
+    # sem repetir o recado.
     await _post(client, p, "lia", f"/api/grupos/{sala['id']}/sair")
+    assert (await _post(client, p, "lia", "/api/salas/entrar", {"token": link})).status_code == 404
+    assert (await _post(client, p, "novato_solo11", f"/api/grupos/{sala['id']}/convidar", {"usuario": "lia"})).status_code == 200
     assert (await _post(client, p, "lia", "/api/salas/entrar", {"token": link})).status_code == 200
     chat = (await client.get(f"/api/grupos/{sala['id']}", headers=p["novato_solo11"]["h"])).json()["chat"]
     assert [c["texto"] for c in chat if c["sistema"]].count("Taro entrou pelo link.") == 1  # A10: o herói de lia, nunca o login

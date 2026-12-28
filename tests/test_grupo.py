@@ -45,6 +45,8 @@ async def _mesa_iniciada(client, p, convidados=("sasa", "teemo")):
                                json={"historiaId": "grupo-corvo-marinho", "personagemId": p["rizzo"]["c"], "convidados": list(convidados)})
     assert criada.status_code == 200, criada.text
     gid = criada.json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    assert (await client.post(f"/api/grupos/{gid}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})).status_code == 200
     for nome in convidados:
         aceito = await client.post(f"/api/grupos/{gid}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
         assert aceito.status_code == 200, aceito.text
@@ -210,3 +212,21 @@ def test_ficha_mochila_mapa_e_ideias_na_mesa():
     for aba in ('["missao", rotuloMissao]', '["mochila", "Mochila"]', '["tecnicas", "Árvore"]', '["diario", "Diário"]'):
         assert aba in painel
     assert "window.rpgFichaAventura = (ficha, mundo) =>" in (raiz / "app.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.asyncio
+async def test_acao_longa_preserva_o_fim_e_recusa_excesso_sem_cortar(mesa):
+    from pathlib import Path
+
+    html = (Path(__file__).parents[1] / "static/index.html").read_text(encoding="utf-8")
+    assert "maxlength" not in html.split('<textarea id="grupo-texto"', 1)[1].split(">", 1)[0]
+    client, p, _, _ = mesa
+    gid, _ = await _mesa_iniciada(client, p)
+    rota = f"/api/grupos/{gid}"
+    texto = "Luz " * 374 + "azul"
+    headers = p["rizzo"]["h"]
+    salvo = await client.post(rota + "/acao", headers=headers, json={"texto": texto, "pronto": False})
+    assert salvo.json()["minhaAcao"]["texto"] == texto
+    excesso = await client.post(rota + "/acao", headers=headers, json={"texto": texto + "!", "pronto": True})
+    assert excesso.status_code == 400
+    assert (await client.get(rota, headers=headers)).json()["minhaAcao"]["texto"] == texto

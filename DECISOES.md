@@ -16,13 +16,25 @@ revertido na revisão. As decisões das entregas anteriores continuam abaixo.
    código, troca de herói e a própria tela da sala aberta por alguém pronto (no máximo 1 gravação por
    minuto) contam. Sem isso, um grupo esperando na call teria a sala fechada no meio da conversa. Isso
    substitui, na prática, os 48 h de convite para salas em espera.
-5. **Código de 6 letras sem I e O** (não confunde com 1 e 0), vale 24 h, gerado só pelo anfitrião. Só o
-   anfitrião vê o código. Quem entra pelo código vira "convidado" e escolhe o herói, como quem foi
-   convidado por nome. O link é `/?sala=CODIGO`; quem não está logado entra primeiro e o código espera.
+5. **Link da sala, um token por pessoa** (cartão 147, parte 2, 25/12; o link já tinha substituído o código de 6
+   letras em 21/12). Cada jogador pronto (`aceito`) tem o próprio token longo e aleatório, vê o seu no saguão e
+   compartilha (Copiar link e WhatsApp); o convidado que ainda não escolheu o herói não tem. O token vale 24 h e,
+   vencido, renasce sozinho quando um pronto abre a sala. O anfitrião tem "Gerar novo link", que invalida na hora
+   todos os links antigos, de todo mundo. O link morre com o dono: quem saiu da mesa leva o link junto, e quem já
+   saiu (ou recusou) não volta por link nenhum; o anfitrião pode chamar de novo pelo nome. O bloqueio é conferido
+   contra todos os sentados, não só contra o anfitrião, com a mesma mensagem neutra do link que não existe. Sala
+   cheia: o botão vira "Sala cheia", desligado, para todos. Qualquer pronto pode colar o próprio link no `!narrar`
+   do Discord. Quem entra pelo link senta e já leva o primeiro herói
+   que serve, como antes. O link é `/?sala=<token>`; quem não está logado entra primeiro e o token espera. Por quê:
+   o grupo se monta pelos próprios jogadores, sem depender de o anfitrião estar online, e o token por pessoa deixa
+   o link de quem saiu morrer sem derrubar os outros. Alternativa: um link só da sala, que qualquer pronto
+   copiaria (não dá para desligar o link de quem saiu sem trocar o de todos).
 6. **Código errado: mensagem neutra e limite de 10 erros a cada 10 min** por conta (em memória). Removido
    pelo anfitrião não volta pelo mesmo código; o anfitrião pode chamar de novo pelo nome.
 7. **Passar anfitrião só para quem já está pronto**, e vale também com a campanha rodando (quem narra
-   "agora" é o anfitrião; se ele cair, o grupo não trava). Passar o papel apaga o código atual.
+   "agora" é o anfitrião; se ele cair, o grupo não trava). Passar o papel **não** apaga os links: cada pronto
+   segue com o seu token, e o novo anfitrião pode gerar um link novo (invalidando todos) se quiser recomeçar os
+   convites. Alternativa: apagar os links na troca (derrubaria convites que já estão a caminho sem ganho).
 8. **Remover só na sala** (antes de começar). Durante a campanha, a regra de quem sai continua a mesma.
 9. **Amigos sem varredura de nomes**: nome inexistente, a própria conta e quem te bloqueou recebem a
    mesma mensagem ("Não deu para mandar o pedido. Confira o nome exato do jogador."), e toda tentativa,

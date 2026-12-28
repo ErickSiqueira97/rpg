@@ -7,12 +7,14 @@ import vm from "node:vm";
 // "Concluída" para o outro herói, que seguia em "concluir a primeira missão". A mesa conta só para o herói que sentou
 // nela (o servidor manda o personagemId da conta na linha da mesa; tests/test_cartoes_153_156_farol_em_mesa.py).
 const fonte = readFileSync(new URL("../../static/aventuras.js", import.meta.url), "utf8");
+// Cartão 147: a sala própria do anfitrião (convidado dela até aceitar) já é a mesa dele, por isso o naMesa vem junto.
+const naMesa = fonte.match(/const naMesa = [\s\S]*?;\n/)[0];
 const doHeroi = fonte.match(/const doHeroi = [\s\S]*?;\n/)[0];
 const estado = fonte.match(/function estado\(item, lista\) \{[\s\S]*?\n\}\n/)[0];
 
 function tela(heroiDoTopo) {
   const ctx = { cidadePersonagemId: heroiDoTopo };
-  vm.runInNewContext(`${doHeroi}${estado}this.doHeroi = doHeroi; this.estado = estado;`, ctx);
+  vm.runInNewContext(`${naMesa}${doHeroi}${estado}this.doHeroi = doHeroi; this.estado = estado;`, ctx);
   return ctx;
 }
 
@@ -37,6 +39,12 @@ test("a mesa do outro herói da conta não conclui o Farol do herói do topo", (
 test("convite ainda não aceito não conta para herói nenhum", () => {
   const t = tela("heroi-1");
   assert.equal(t.doHeroi({ mesa: { meuEstado: "convidado", personagemId: "" } }), false);
+});
+
+test("a sala própria do anfitrião conta para o herói dele, mesmo antes do próprio aceite (cartão 147)", () => {
+  const t = tela("heroi-1");
+  assert.equal(t.doHeroi({ mesa: { meuEstado: "convidado", anfitriao: true, personagemId: "heroi-1" } }), true);
+  assert.equal(t.doHeroi({ mesa: { meuEstado: "convidado", anfitriao: true, personagemId: "heroi-2" } }), false);
 });
 
 test("a partida solo segue contando pelo herói dela", () => {

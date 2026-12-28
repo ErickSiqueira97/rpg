@@ -11,7 +11,7 @@ import pytest
 
 from app.config import Settings
 from app.factory import create_app
-from app.rankings import CURTOS, NOMES, RANKINGS
+from app.rankings import CATALOGO, CURTOS, NOMES, RANKINGS
 
 RAIZ = Path(__file__).resolve().parents[1]
 SHEET = {"nome": "Sol", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
@@ -19,9 +19,10 @@ SHEET = {"nome": "Sol", "origem": "Porto", "arquetipo": "Errante", "conceito": "
 
 
 def test_cada_lista_tem_nome_e_rotulo_de_aba():
-    assert set(NOMES) == set(RANKINGS) == set(CURTOS)
-    assert all(NOMES[r].strip() and CURTOS[r].strip() for r in RANKINGS)
-    assert len(set(CURTOS.values())) == len(RANKINGS), "duas abas com o mesmo rótulo"
+    # O catálogo das abas são as pontuações por conta (RANKINGS) e a Torre Infinita (cartão 215).
+    assert set(NOMES) == set(CATALOGO) == set(CURTOS) and set(RANKINGS) | {"torre"} == set(CATALOGO)
+    assert all(NOMES[r].strip() and CURTOS[r].strip() for r in CATALOGO)
+    assert len(set(CURTOS.values())) == len(CATALOGO), "duas abas com o mesmo rótulo"
 
 
 def test_o_painel_nao_guarda_copia_das_listas():
@@ -40,10 +41,10 @@ async def test_catalogo_e_posicoes_trazem_o_rotulo_da_aba(tmp_path):
         h = {"Authorization": f"Bearer {token}"}
         await client.post("/api/personagens", headers=h, json=SHEET)
         catalogo = (await client.get("/api/rankings/temporada", headers=h)).json()["rankings"]
-        assert [r["id"] for r in catalogo] == list(RANKINGS)
+        assert [r["id"] for r in catalogo] == list(CATALOGO)
         assert all(r["curto"] == CURTOS[r["id"]] and r["nome"] == NOMES[r["id"]] for r in catalogo)
         posicoes = (await client.get("/api/rankings/eu", headers=h)).json()["posicoes"]
-        assert list(posicoes) == list(RANKINGS)
+        assert list(posicoes) == list(RANKINGS)  # a Torre é recorde por herói: não vira placa do perfil
         assert all(posicoes[r]["curto"] == CURTOS[r] for r in RANKINGS)
     finally:
         await client.aclose()

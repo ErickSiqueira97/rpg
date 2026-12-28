@@ -56,7 +56,9 @@ const LOBBY = () => document.querySelector("#lobby")?.hidden === false;
 // A janela do detalhe aberta com o conteúdo pedido (ou qualquer um) e já sem a espera do mapa.
 const JANELA = (id) => { const j = document.querySelector("#aventura-janela");
   return Boolean(j?.open) && (!id || j.dataset.conteudo === id) && !/Abrindo o mapa/.test(j.textContent); };
-const SEM_JANELA = () => !document.querySelector("#aventura-janela")?.open;
+// Fechada E com o passo do histórico já desfeito: o history.back() do fechar é assíncrono, e sob carga o popstate dele
+// chegava depois da janela seguinte abrir e a fechava (estouro de 45 s na prévia das Minas, 1366, CI do #655).
+const SEM_JANELA = () => !document.querySelector("#aventura-janela")?.open && !history.state?.rpgAventura;
 // Navegar sem esperar o "load" (todas as artes, que sob carga passava do prazo padrão): a prontidão é o LOBBY.
 const IR = { waitUntil: "domcontentloaded", timeout: PRAZO };
 async function api(caminho, corpo, token) {
@@ -602,7 +604,10 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const { mesas } = await api("/api/grupos", null, token);
     const sala = mesas.find((m) => m.estado === "lobby");
     // 21/12: o amigo entra pelo link da sala (o código de 6 letras saiu).
-    const { link } = await api(`/api/grupos/${sala.id}`, null, token);
+    const { jogadores } = await api(`/api/grupos/${sala.id}`, null, token);
+    // Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados; o link é de quem está pronto
+    // (parte 2), então vem na resposta do aceite.
+    const { link } = await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: jogadores.find((j) => j.voce).personagemId }, token);
     await api("/api/salas/entrar", { token: link }, amigo.token);
     await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: amigo.ficha }, amigo.token);
     await api(`/api/grupos/${sala.id}/iniciar`, {}, token);
