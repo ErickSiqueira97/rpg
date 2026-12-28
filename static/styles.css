@@ -152,6 +152,19 @@ body, .gravura {
   --relevo-primario: linear-gradient(180deg, color-mix(in srgb, var(--carmim) 80%, #fff) 0%, var(--carmim) 46%, color-mix(in srgb, var(--carmim) 78%, #000) 100%);
 }
 body { background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 64rem; padding: var(--espaco-amplo); }
+/* Cartão 208: o jogo se comporta como app, não como página copiável. Sem isto, o toque longo
+   no Android abre "Copiar · Selecionar tudo · Pesquisa na Web" em qualquer texto da tela. */
+html, body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Campos seguem editáveis e selecionáveis: nome do herói, chat, formulários. */
+input, textarea, [contenteditable]:not([contenteditable="false"]) {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
 h1, h2, h3 { line-height: 1.2; }
 label, button, input, textarea, select { font: inherit; }
 label { display: block; margin: var(--espaco-grupo) 0 var(--espaco-minimo); }
