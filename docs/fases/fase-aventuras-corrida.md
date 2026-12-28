@@ -32,6 +32,12 @@ Duas corridas em `static/aventuras.js`, as duas do fechamento anterior desfazend
   a `conta2/aventuras-corrida` antiga fica parada). Refeito na base nova: ruff + catraca limpos, JS 529/529, pytest focado
   424 passaram, checador do painel Aventuras 348 OK / 0 FALHA
 - [x] PR #668 em draft pelo conector; op de merge na fila (`merge-aventuras-janelas`, aguardando CI)
+- [x] 28/12 noite: CI do head `4a339f88` voltou vermelho em `python 3.12 · grupo 1` (o `portão do CI` só agrega).
+  Diagnóstico: flake, não o diff. O diff não toca Python; a `python 3.13` roda a suíte INTEIRA no mesmo head e passou;
+  a main `90da68c8` (#656) caiu no mesmo job sem relação com Aventuras. Local, grupo 1 igual ao CI (`--splits 2 --group 1`):
+  3355 passaram, 1 falha = `test_carga::test_cem_jogadores_simultaneos` (p95 < 30 s), que falha também na main `3db30f12`
+  nesta máquina (p95 60 s, carga 6,7 em 4 núcleos). Log do job não legível daqui (API pede admin, conector negado).
+  Sem correção de código; este commit de checkpoint dispara um CI novo.
 - [ ] CI 16/16 verde no head (depois: sair do draft e merge pelo vigia)
 
 ## Fora do escopo (nomeado)
