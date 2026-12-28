@@ -6,3 +6,5 @@ No trio de teste do Farol a missão pagou 86 XP sob o teto diário. Com 25 anter
 Quem caiu vê a recuperação na recompensa de vitória. Na derrota coletiva o aviso sai na crônica de encerramento. A próxima mesa abre com os PV completos. Passaram 83 testes focados e os três cenários finais do Farol. Banner conferido em Chromium nas três larguras. Reteste jogado com o trio após o merge.
 
 Com 40 eventos, a rotação do registro também podia esconder o XP da conclusão. A cópia de pagamento passa a acumular só os eventos novos. O teste confere o total com o Poço e a preservação do histórico original. Na base atual, passaram 88 testes de grupo, progressão, missão, Liga e recompensas.
+
+> Checkpoint de CI (28/12): a run 52379164165 do head f44b9b46 ficou pendurada mais de 1h40 no passo "sala por link" de testes de tela (paineis), sem falha. Os outros 15 jobs fecharam verdes. O diff mexe só no pagamento do fim da mesa, longe da entrada por link. Este commit só de documento dispara run nova e cancela a pendurada.
