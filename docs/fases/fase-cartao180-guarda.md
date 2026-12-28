@@ -1,7 +1,20 @@
 # Fase — cartão 180 (de novo no Painel): o "Sombras" do Bestiário na fileira — prova na base e guarda
 
 Frente do RUSH de 26/12 (Sasa, worktree `rpg-bestiario-sombras`, branch `caju/cartao180-bestiario-sombras`,
-base `b81485a4`).
+base `b81485a4`). A op de publicação nunca rodou. **Retomada em 28/12** (Sasa, worktree `sasa-180-wt`,
+branch `sasa/cartao180-chip-sombras`, base `origin/main` `4c71ece6`), com os 4 commits trazidos por
+cherry-pick.
+
+## Retomada 28/12 na base `4c71ece6`
+
+- [x] `static/bestiario.js` sem mudança desde o #592. O `ux.css` mudou, mas não nos seletores `segmentado`/`bestiario`.
+- [x] Guarda `tests/js/bestiario-filtros.test.mjs`: 3/3 verdes. Com o `bestiario.js` de `87acbda8^`: 0/3.
+- [x] `ruff check .` ok · `python scripts/catraca.py` ok (3 itens melhoraram, sem regressão) ·
+  `node --test tests/js/*.test.mjs` **525/525** · `pytest tests/test_bestiario.py tests/test_bestiario2.py` **27 passed**
+  (rodados no worktree em disco, `TMPDIR` fora do tmpfs).
+- [x] Checador `checar-bestiario-filtros.mjs` nas 3 réguas (porta 8794, banco próprio): **45/45 OK, rc 0**.
+  Prints: `~/workspace/orquestracao-claude/cartao180-prints/main-4c71ece6/`.
+- [x] Push + PR em rascunho (número no HANDOFF do worktree). Não mergear.
 
 ## Divergência do plano (nomeada)
 
