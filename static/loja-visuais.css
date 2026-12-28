@@ -1,9 +1,6 @@
 /* Cartão 74 (QA do Erick, chamada de 22/12 23:42–23:46): Loja → Visuais mais enxuta no celular.
    Carregado com a Loja, fora da primeira tela. */
 #loja-dialog { --visuais-topo: 3.3rem; --visuais-pe: 2.2rem; --visuais-mesa-topo: 3rem; --visuais-mesa-pe: 1.8rem; --visuais-etiqueta: 0.12rem; }
-/* 1. A licença segue no pé da janela, mas a linha abraça o texto (antes ia de lado a lado). */
-#loja-dialog > #credito-srd-loja { align-self: flex-start; width: fit-content; max-width: calc(100% - 2 * var(--loja-respiro)); }
-#loja-dialog > #credito-srd-loja > summary { width: fit-content; max-width: 100%; }
 /* 4. Os tipos de visual numa régua só, sem pílulas soltas: 4 por fileira no celular, uma fileira no
    computador. A régua não tem caixa; cada tipo é o elemento folha (linha embaixo, filete entre eles). */
 #loja-dialog #mesa-filtros.loja-filtros {

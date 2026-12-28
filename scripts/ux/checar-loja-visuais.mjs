@@ -84,16 +84,6 @@ const medirGrade = () => {
     vaza: document.documentElement.scrollWidth > innerWidth + 1 || dlg.scrollWidth > dlg.clientWidth + 1 };
 };
 
-const medirLicenca = () => {
-  const dlg = document.querySelector("#loja-dialog").getBoundingClientRect();
-  const link = document.querySelector("#credito-srd-loja > summary");
-  if (!link && !document.querySelector("#credito-srd-loja, #credito-srd")) return null;
-  const r = link.getBoundingClientRect();
-  const alvo = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
-  return { largura: Math.round(r.width), janela: Math.round(dlg.width), cabe: link.scrollWidth <= link.clientWidth + 1,
-    pe: Math.round(dlg.bottom - r.bottom), toca: Boolean(alvo && link.contains(alvo)) };
-};
-
 const navegador = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const tam = `${w}x${h}`;
@@ -114,10 +104,6 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const regua = await p.evaluate(medirRegua);
   ok(regua.n >= 8 && regua.fileiras <= (celular ? 2 : 1) && regua.semCaixa && !regua.ruins.length,
     `${tam} item 4: ${regua.n} tipos numa régua de ${regua.fileiras} fileira(s) (${regua.altura} px), sem caixa em volta, todos inteiros, com 44 px e tocáveis${regua.ruins.length ? " — ruins: " + regua.ruins.join(", ") : ""}`);
-
-  const lic = await p.evaluate(medirLicenca);
-  if (lic) ok(lic.largura <= lic.janela * 0.75 && lic.cabe && lic.pe >= 0 && lic.pe <= 16 && lic.toca,
-    `${tam} item 1: licença no pé da janela abraçando o texto (${lic.largura} de ${lic.janela} px, ${lic.pe} px do pé, toque ${lic.toca ? "chega" : "NÃO chega"})`);
 
   const tipos = await p.evaluate(() => [...document.querySelectorAll("#mesa-filtros > .loja-filtro")].map((b) => b.textContent));
   for (let i = 0; i < tipos.length; i++) {

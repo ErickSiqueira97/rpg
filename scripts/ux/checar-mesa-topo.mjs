@@ -9,7 +9,7 @@
 //     herói ativo quando ele sai por Início;
 //   - nada de caixa dentro de caixa no topo e no HUD (Regra 10); nada vaza para o lado; a linha
 //     Mapa/Missão/Mochila/Técnicas/Diário e o "Marcar pronto" continuam; sem erro de JS;
-//   - "Licença SRD" no FIM da página (regra do #427: no fluxo, depois do conteúdo da mesa, nunca fixa no canto) e
+//   - nenhuma dobra "Licença SRD" solta na página (cartão 186: o crédito mora só na folha de Créditos) e
 //     NADA por cima do "Pausar" da mesa, nem no topo da página nem rolada até o fim.
 //   Esperas pela condição (fase checadores-espera): PRAZO de 45 s, e "quieto" = nenhum fetch em andamento e as peças
 //   medidas paradas por 5 leituras seguidas (100 ms cada). Nada de esperar o relógio.
@@ -205,49 +205,33 @@ for (const [w, h, tag] of TELAS) {
     `${tag}: Mapa/Missão/Mochila/Árvore/Diário continuam (${resto.folhas})`);
   ok(resto.pronto, `${tag}: o "Marcar pronto" continua`);
 
-  // Licença SRD (regra do #427): no fluxo, no fim da página, depois do conteúdo da mesa; nunca fixa no canto.
-  const lic = await p.evaluate(() => {
-    const rodape = document.querySelector("body > footer");
-    const link = rodape.querySelector(".credito-srd-dobra > summary");
-    const r = link.getBoundingClientRect(), m = document.querySelector("#grupo-mesa").getBoundingClientRect();
-    return { pos: getComputedStyle(rodape).position, visivel: link.checkVisibility(), topoDoc: r.top + scrollY, fimMesa: m.bottom + scrollY,
-      altDoc: document.documentElement.scrollHeight };
-  });
-  ok(lic.visivel && lic.pos !== "fixed" && lic.pos !== "absolute", `${tag}: "Licença SRD" no fluxo da página, não fixa (position: ${lic.pos})`);
-  ok(lic.topoDoc >= lic.fimMesa - 1 && lic.topoDoc <= lic.altDoc, `${tag}: "Licença SRD" no fim da página, depois da mesa (link y=${Math.round(lic.topoDoc)} · fim da mesa ${Math.round(lic.fimMesa)} · página ${lic.altDoc})`);
+  // Licença SRD (cartão 186): NÃO existe mais dobra no rodapé — o crédito mora só na folha de Créditos.
+  const lic = await p.evaluate(() => ({ existe: !!document.querySelector("body > footer, .credito-srd-dobra") }));
+  ok(!lic.existe, `${tag}: nenhum rodapé nem dobra "Licença SRD" solta na mesa (cartão 186)`);
 
   // Nada por cima do "Pausar": no topo da página, rolada até o fim e com o Pausar no meio da tela. Em cada estado,
-  // o elemento de cima nos 5 pontos do botão (centro e quatro cantos recuados) é o próprio Pausar, e a caixa da Licença
-  // não cruza a dele.
+  // o elemento de cima nos 5 pontos do botão (centro e quatro cantos recuados) é o próprio Pausar.
   const pausar = async (estado) => p.evaluate((estado) => {
     const bt = document.querySelector("#grupo-pausar");
     if (estado === "fim") scrollTo(0, document.documentElement.scrollHeight);
     if (estado === "meio") bt.scrollIntoView({ block: "center" });
     const r = bt.getBoundingClientRect();
-    const l = document.querySelector("body > footer .credito-srd-dobra > summary").getBoundingClientRect();
-    const cruza = l.width > 0 && l.left < r.right && r.left < l.right && l.top < r.bottom && r.top < l.bottom;
+    const cruza = false;
     const pontos = [[0.5, 0.5], [0.12, 0.2], [0.88, 0.2], [0.12, 0.8], [0.88, 0.8]].map(([fx, fy]) => [r.left + r.width * fx, r.top + r.height * fy])
       .filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight);
     const cobre = pontos.map(([x, y]) => document.elementFromPoint(x, y)).filter((e) => e && e !== bt && !bt.contains(e))
       .map((e) => e.id || e.tagName.toLowerCase() + "." + [...e.classList].join("."));
-    const meioLic = document.elementFromPoint(l.left + l.width / 2, l.top + l.height / 2);
-    const licVista = l.top >= 0 && l.bottom <= innerHeight && Boolean(meioLic && meioLic.closest("body > footer"));
-    return { visivel: bt.checkVisibility(), pontos: pontos.length, cobre: [...new Set(cobre)], cruza, scroll: scrollY, licTopo: l.top, licVista,
-      licCobre: meioLic ? meioLic.id || meioLic.tagName.toLowerCase() : "-" };
+    return { visivel: bt.checkVisibility(), pontos: pontos.length, cobre: [...new Set(cobre)], cruza, scroll: scrollY };
   }, estado);
   const estados = {};
   for (const estado of ["topo", "fim", "meio"]) {
     estados[estado] = await pausar(estado);
-    if (estado !== "topo") await quieto(p, () => true, ["#grupo-pausar", "body > footer"]);
+    if (estado !== "topo") await quieto(p, () => true, ["#grupo-pausar"]);
     if (estado !== "topo") estados[estado] = await pausar("ler");
   }
   ok(Object.values(estados).every((e) => e.visivel) && estados.meio.pontos === 5, `${tag}: o "Pausar" do anfitrião à mostra (pontos lidos: topo ${estados.topo.pontos}, fim ${estados.fim.pontos}, meio ${estados.meio.pontos})`);
-  const rolou = estados.fim.scroll - estados.topo.scroll;
-  ok(rolou <= 0 || Math.abs((estados.topo.licTopo - estados.fim.licTopo) - rolou) <= 1,
-    `${tag}: "Licença SRD" rola junto com a página, não fica presa no canto (rolou ${Math.round(rolou)} px, o link subiu ${Math.round(estados.topo.licTopo - estados.fim.licTopo)} px)`);
-  ok(estados.fim.licVista, `${tag}: no fim da página a "Licença SRD" fica à vista, acima da barra de ação e sem nada por cima (${estados.fim.licCobre})`);
   for (const [estado, e] of Object.entries(estados)) {
-    ok(!e.cobre.length && !e.cruza, `${tag}: nada por cima do "Pausar" (${estado}, scroll ${Math.round(e.scroll)}${e.cobre.length ? "; cobrem: " + e.cobre.join(", ") : ""}${e.cruza ? "; a Licença cruza o botão" : ""})`);
+    ok(!e.cobre.length && !e.cruza, `${tag}: nada por cima do "Pausar" (${estado}, scroll ${Math.round(e.scroll)}${e.cobre.length ? "; cobrem: " + e.cobre.join(", ") : ""})`);
   }
   await p.evaluate(() => scrollTo(0, 0));
   await quieto(p, () => scrollY === 0, ["#grupo-mesa .jogo-menu > summary"]);
