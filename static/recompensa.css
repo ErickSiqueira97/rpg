@@ -1,14 +1,15 @@
 /* Fase 2, Frente C: tela de recompensas (static/recompensa.js). Carregado tarde, só quando a missão termina. */
-.fim-recompensa { margin: var(--espaco) 0 var(--espaco-compacto); padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete);
-  background: var(--papel); }
+/* Cartão 297: plano, dentro da caixa do #fim-missao (regra 10); a borda fica nas folhas (.rec-item, .rec-nivel). */
+/* Cartão 297: o detalhamento (parcelas, saldo) é leitura, não legenda: corpo (--fs-md), não --fs-sm. */
+.fim-recompensa { margin: var(--espaco) 0 var(--espaco-compacto); }
 .rec-titulo { margin: 0 0 var(--espaco-compacto); font: 400 var(--fs-xl, 1.3rem)/1.2 var(--titulo, serif); color: var(--carmim, #8b1e1e); }
 .rec-numeros { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); }
 .rec-contador { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--espaco-compacto); margin: 0; }
 .rec-rotulo { font: 600 var(--fs-sm, 0.9rem)/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.06em; }
 .rec-valor { font: 400 var(--fs-2xl, 1.6rem)/1 var(--titulo, serif); color: var(--ouro-texto, #6e5317); font-variant-numeric: tabular-nums; }
-.rec-parcelas { list-style: none; margin: var(--espaco-minimo) 0 0; padding: 0; font: var(--fs-sm, 0.9rem)/1.4 var(--texto, serif); font-variant-numeric: tabular-nums; }
+.rec-parcelas { list-style: none; margin: var(--espaco-minimo) 0 0; padding: 0; font: var(--fs-md, 1rem)/1.4 var(--texto, serif); font-variant-numeric: tabular-nums; }
 .rec-parcela-luta { color: var(--tinta-suave, #5b4a36); font-style: italic; }
-.rec-origem { font: italic var(--fs-sm, 0.9rem)/1.2 var(--texto, serif); color: var(--tinta-suave, #5b4a36); }
+.rec-origem { font: italic var(--fs-md, 1rem)/1.3 var(--texto, serif); color: var(--tinta-suave, #5b4a36); }
 .rec-itens { list-style: none; display: grid; gap: var(--espaco-compacto); margin: var(--espaco-grupo) 0 0; padding: 0; }
 .rec-item { padding: var(--espaco-compacto) var(--espaco-grupo); border: 1px solid var(--tinta-suave, #5b4a36); background: var(--papel, #f4ead3); }
 .rec-item p { margin: 0; }
