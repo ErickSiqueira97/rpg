@@ -105,7 +105,9 @@ def test_visuais_sem_saldo_tem_botao_desligado_com_o_quanto_falta():
     # UX5-01 (auditoria de 09/12): sem saldo, "Comprar" ativo parecia possível; agora fica desligado e diz quanto falta.
     colecao = _ler("mesa/colecao.js")
     funcao = colecao[colecao.index("function botaoFaltam(preco, saldo)"):colecao.index("// Confirmação no estilo")]
-    assert 'no("button", "loja-cartao-comprar loja-faltam", `Faltam ${falta} ◆`)' in funcao
+    assert 'no("button", "loja-cartao-comprar loja-faltam", `Faltam ${falta} `)' in funcao
+    # Cartão 304 (Erick, 29/12): a gema do saldo (moeda-diamante.svg), não o losango "◆".
+    assert 'gema.src = "/static/art/moeda-diamante.svg";' in funcao and "◆" not in funcao
     assert "b.disabled = true;" in funcao
     assert colecao.count("botoes.append(...botaoFaltam(") == 2
     assert '"Só visual" + (' not in colecao, "o aviso 'Só visual' fica no topo da aba, não em todo cartão"
