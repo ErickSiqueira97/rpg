@@ -100,12 +100,17 @@ fim com golpe telegrafado). Do 2º andar em diante, a luta seca de hoje (para o 
 
 - [x] Mapa da missão e da Torre (seção 1) e desenho (seções 2–3).
 - [ ] PR em draft com este documento. **Divergência de protocolo**: a sessão anterior morreu no restart da VM
-  (28/12, 20:23) antes de empurrar; o código já estava commitado, então o PR abre junto com ele.
+  (28/12, 20:23) antes de empurrar; o código já estava commitado, então o PR abre junto com ele. Branch empurrada
+  (`a7fbd2a4`); o conector do GitHub foi negado nesta sessão, então a abertura está na fila
+  (`fila-publicacao.json`, op `pr-conta2-torre-dungeon`, corpo em `conta2-torre-pr.md`).
 - [x] Servidor: andar-dungeon (dados, `torre_dungeon`, ganchos no narrador, recusas) + testes (`4cda9d81`).
 - [x] Motor: golpe telegrafado + teste (`245146d5`).
 - [x] Tela: a subida com `sagaId` abre a missão no `#jogo` (`6ed55768`); missão encerrada com `world.torre` mostra
   "Voltar à Torre", que remonta a aba (`window.rpgTorreMontar`, em `torre-entrada.js`).
-- [ ] Gates locais (ruff ok, catraca ok — 3 itens melhoraram; testes focados) e prova jogada.
+- [x] Gates locais: ruff ok; catraca ok (3 itens melhoraram); focados 292 passed e 100 skipped;
+  `test_torre_dungeon` 5/5.
+- [ ] **Prova jogada** (o 1º andar inteiro no navegador, `TORRE_DUNGEON=1`, 360×640 / 412×892 / 1366×768): é a
+  pré-condição para sair de draft. Próximo passo de quem continuar.
 
 ### Retomada (Conta 2, pós-restart 28/12)
 
