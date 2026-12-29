@@ -52,6 +52,7 @@
     caixa.addEventListener("mouseenter", () => clearTimeout(relogio));
     caixa.addEventListener("mouseleave", () => agendar());
     caixa.addEventListener("focusin", () => clearTimeout(relogio));
+    caixa.addEventListener("focusout", () => { if (!caixa.hidden && !caixa.matches?.(":hover")) agendar(); });
   }
 
   function agendar(duracao) {
