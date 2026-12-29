@@ -287,7 +287,8 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     soma_dos_dados = sum(int(d.get("valor") or 0) for d in (registro or [])[inicio_dos_dados:] if d.get("lados"))
     extra_labels = [*extra_labels, *golpe_rotulos, *magia_rotulos]
     swing_notes.extend([*golpe_notas, *magia_notas])
-    target["vida"] = max(0, int(target.get("vida") or 0) - damage)
+    g.vida_antes = int(target.get("vida") or 0)
+    target["vida"] = max(0, g.vida_antes - damage)
     if damage > 0 and cond.quebra_encanto(target, str(world.get("heroiChave") or "heroi")):
         swing_notes.append("o encanto quebra")
     if a.breath_blow and swing == 0 and target["vida"] > 0:
@@ -302,7 +303,9 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     anotar(g.seed, dano={"mod": fixo, "bruto": damage, "final": damage,
                          "tipo": str(a.dmg_type), "fonte": fonte})
     dice_label = f"{fonte}: {len(rolls)}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"
-    extra_txt = f" ({', '.join(extra_labels)})" if extra_labels else ""
+    # Cartão 166: quem levou o golpe e o PV dele antes e depois ("Comparsa do armazém: 4 → 0 PV").
+    extra_txt = (f" ({', '.join(extra_labels)})" if extra_labels else "") + (
+        f" · {target.get('nome') or 'O inimigo'}: {g.vida_antes} → {target['vida']} PV")
     if g.crit and g.used == 20:
         return f"⚔️ Ataque: 20 natural — crítico · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
     crit_tag = "crítico" if g.crit else "acerto"
@@ -343,6 +346,40 @@ def _depois_do_golpe(character, world: dict, sheet: dict, a, g, linhas: list[str
         if top in {"maior", "suprema"} or any(f.get("grau") == "maior" for f in world["formas"]):
             _ok, dom_lines, _droll = _roll_dominion(character, world, sheet, f"{seed}|fumble|{g.swing}", top, mode)
             linhas.extend(dom_lines)
+
+
+def _somadas(notas: list[str]) -> set[str]:
+    """As notas que trazem número somado ao bônus (as mesmas que a mesa de dados lista por origem)."""
+    from app.engine.dados import _notas_com_numero
+
+    return {nota for nota in notas if _notas_com_numero([nota])}
+
+
+def _origem_do_bonus(character, world: dict, sheet: dict, a, g, notas_extra: list[str]) -> str:
+    """Cartão 166: de onde vem o bônus do golpe, "bônus +5: Agilidade +3 (Arco curto), proficiência +2".
+
+    A arma (e o atributo) seguem a zona: de longe o arco e a Agilidade, no corpo a corpo a arma de mão e a Força. Sem
+    a origem, o bônus pulava de +2 para +5 no meio da luta sem explicação. As partes somam o bônus do placar."""
+    from app.engine.combat import equipped_weapon
+    from app.engine.dados import NOMES_ATRIBUTO, _notas_com_numero, rotulo_com_porque
+    from app.engine.itens_uso import _nome_limpo
+
+    mod = modifier(character.attributes.get(a.ability, 10))
+    arma = equipped_weapon(world, str(getattr(a, "zone", "") or world.get("zona") or "corpo")) if a.sides else None
+    da_arma = f" ({_nome_limpo(str(arma['nome'])).capitalize()})" if arma else ""
+    partes = [f"{NOMES_ATRIBUTO.get(a.ability, a.ability)} {_signed(mod)}{da_arma}", f"proficiência +{proficiency_bonus(sheet)}"]
+    resto = g.bonus - mod - proficiency_bonus(sheet)
+    if a.ability in set(sheet.get("especializacao") or []):
+        partes.append(f"especialização +{proficiency_bonus(sheet)}")
+        resto -= proficiency_bonus(sheet)
+    for rotulo, valor in _notas_com_numero([*a.notes, *notas_extra]):
+        nome = rotulo_com_porque(rotulo)
+        partes.append(f"{nome if nome != rotulo else rotulo[:1].lower() + rotulo[1:]} {_signed(valor)}")
+        resto -= valor
+    if resto:
+        teto = any(str(nota).startswith("teto ") for nota in a.notes)
+        partes.append(f"{'teto do nível' if teto and resto < 0 else 'outros'} {_signed(resto)}")
+    return f"bônus {_signed(g.bonus)}: " + ", ".join(partes)
 
 
 def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, target: dict, linhas: list[str],
@@ -391,10 +428,11 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     rotulo = f"{swing + 1}º ataque" if a.swings > 1 else "Ataque"
     if a.swings > 1 and linhas[-1].startswith("⚔️ Ataque:"):
         linhas[-1] = "⚔️ " + rotulo + ":" + linhas[-1][len("⚔️ Ataque:"):]
-    if a.notes and swing == 0:
-        linhas[-1] += " · " + ", ".join(a.notes)
-    if g.notes:
-        linhas[-1] += " · " + ", ".join(g.notes)
+    # Cartão 166: o que soma no bônus ("corrente +1", "bênção +3") sai das notas e entra na origem do bônus.
+    notas_soltas = [n for n in (a.notes if swing == 0 else []) + g.notes if n not in _somadas([*a.notes, *notas_extra])]
+    if notas_soltas:
+        linhas[-1] += " · " + ", ".join(notas_soltas)
+    linhas[-1] += " · " + _origem_do_bonus(character, world, sheet, a, g, notas_extra)
     if insp_line:
         linhas.append(insp_line)
     _depois_do_golpe(character, world, sheet, a, g, linhas, seed, mode)
@@ -403,7 +441,7 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
         "resultado": "sucesso" if g.hit else "falha", "margem": g.total - g.target_ac, "dano": g.damage, "critico": g.crit,
         "tipo": "ataque", "rotulo": rotulo, "atributo": a.ability, "golpe": swing, "alvoChave": _enemy_key(target),
         "modAtributo": modifier(character.attributes.get(a.ability, 10)), "prof": proficiency_bonus(sheet),
-        "notas": list(a.notes),
+        "notas": [*a.notes, *notas_extra],  # Cartão 296: o d4 da Bênção/Bicho somado em "mod" leva o nome na mesa
     }
 
 

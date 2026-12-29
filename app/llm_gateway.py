@@ -9,6 +9,7 @@ import time
 
 from app.config import Settings
 from app.fila_provedores import FilaProvedores, chave_da_tentativa
+from app.llm_ao_vivo import _fica_com_o_corte, _resto_do_stream
 from app.llm_erros import (
     EMPTY_SCENE,
     NARRADOR_PERDIDO,
@@ -210,7 +211,7 @@ class LiteLLMGateway:
                         sent_text = sent_text or bool(piece.text)
                         yield piece
                 if _usable(pieces, expect) and (validar is None or _valida(validar, _texto(pieces))):
-                    if expect != "prose" or not _prosa_cortada(pieces):
+                    if expect != "prose" or not _prosa_cortada(pieces) or _fica_com_o_corte(attempt, pieces):
                         self._fechar(entrada, "ok", t0, pieces)
                         if numero > 1:
                             log.info("narrador ao vivo respondeu tentativa=%d provedor=%s modelo=%s tempo=%.1fs "
@@ -682,20 +683,8 @@ class LiteLLMGateway:
                     if piece.finish_reason:
                         break
             end = min(time.monotonic() + self.settings.llm_timeout, deadline)
-            while True:
-                remaining = end - time.monotonic()
-                if remaining <= 0:
-                    if hard_deadline:
-                        # Ao vivo: o prazo acabou com a narração ainda chegando. Quem lê decide (stream cortado).
-                        yield Piece(finish_reason="prazo")
-                    return
-                try:
-                    chunk = await asyncio.wait_for(iterator.__anext__(), remaining)
-                except StopAsyncIteration:
-                    return
-                piece = _piece_from_chunk(chunk)
-                if piece.text or piece.prompt_tokens is not None or piece.finish_reason:
-                    yield piece
+            async for piece in _resto_do_stream(iterator, end, hard_deadline):
+                yield piece
         finally:
             aclose = getattr(iterator, "aclose", None)
             if aclose is not None:

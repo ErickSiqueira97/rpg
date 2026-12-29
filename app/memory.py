@@ -433,6 +433,30 @@ def inimigo_fantasma(narrativa: str, world: dict, linhas_motor: list[str] | None
     return problemas
 
 
+# Cartão 296: grupo ou criatura NOVA chegando à luta ("uma ninhada de tinta surge", "surgem mais dois coelhos").
+_NOVOS = (r"(ninhadas?|enxames?|bandos?|matilhas?|hordas?|reforcos?|filhotes|crias|"
+          r"mais (?:um|uma|dois|duas|tres|alguns|algumas|\d+) \w+|(?:nov[oa]s?|outr[oa]s?) " + CRIATURA + ")")
+_CHEGADA = r"(surgem?|irrompem?|emergem?|aparecem?|brotam?|chegam?|se juntam?)"
+REFORCO = re.compile(r"\b" + _NOVOS + r"\b[^.!?]{0,60}\b" + _CHEGADA + r"\b|\b" + _CHEGADA + r"\s+(?:\w+\s+){0,2}?" + _NOVOS + r"\b")
+
+
+def reforco_inventado(narrativa: str, world: dict) -> list[str]:
+    """Na luta, só lutam os inimigos do motor: reforço que a narração faz surgir e o motor não criou é recusado."""
+    de_pe = _inimigos_de_pe(world)
+    if not de_pe:
+        return []  # sem luta, quem cuida é inimigo_fantasma
+    nomes = {p for i in world.get("inimigos") or [] if isinstance(i, dict)
+             for p in _fold(str(i.get("nome") or "")).split() if len(p) >= 4}
+    for frase in re.split(r"(?<=[.!?…])\s+", _fold(narrativa)):
+        if re.search(NEGACAO, frase) or not REFORCO.search(frase):
+            continue
+        if any(re.search(r"\b" + re.escape(n), frase) for n in nomes):
+            continue  # é um inimigo que o motor tem
+        return [f"INIMIGO: na luta só estão {', '.join(str(i.get('nome')) for i in de_pe)}; o motor não criou "
+                "inimigo novo. Não faça surgir reforço, ninhada nem criatura nova: narre só quem está no combate."]
+    return []
+
+
 def _paragrafos(narrativa: str) -> list[str]:
     return [p for p in re.split(r"\n\s*\n|\n", narrativa) if p.strip()]
 
@@ -633,6 +657,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
                      or any(linha.startswith(("⚔️", "🛡️", "↺", "🗡️", "✨", "🎲 Iniciativa")) for linha in linhas_motor))
     if not luta_no_turno:
         problemas.extend(inimigo_fantasma(narrativa, world, linhas_motor))
+    problemas.extend(reforco_inventado(narrativa, world))
 
     # CONHECIMENTO: NPC presente citando objeto/pessoa que só conhece quem viu.
     if conhecimento:
@@ -748,7 +773,8 @@ def narrativa_de_reserva(resolved: dict, antes: dict, acao: str = "") -> str:
     if tipo in {"ataque", "tecnica"}:
         golpe = "Sua técnica" if tipo == "tecnica" else "Seu golpe"
         if resultado == "sucesso":
-            dano = dano or int(roll.get("dano") or 0)
+            # Cartão 290c: o dano que o motor mostrou, não os PV que restavam (golpe que mata: "dano 8" virava "2").
+            dano = int(roll.get("dano") or 0) or dano
             if alvo and dano:
                 frases.append(f"{golpe} acerta: {alvo} sofre {dano} de dano.")
             else:

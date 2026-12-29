@@ -23,16 +23,16 @@ from app.gateway_pagamento import GatewayIndisponivel, GatewayRecusou
 
 # Decisão 5. Mudar um pacote = subir a versão; pedidos antigos guardam a versão que compraram.
 PACOTES = {
-    "punhado": {"nome": "Punhado", "diamantes": 100, "preco_cents": 490, "bonus": 0, "versao": 1},
-    "bolsa": {"nome": "Bolsa", "diamantes": 250, "preco_cents": 1190, "bonus": 10, "versao": 1},
-    "bau": {"nome": "Baú", "diamantes": 550, "preco_cents": 2490, "bonus": 20, "versao": 1},
-    "tesouro": {"nome": "Tesouro", "diamantes": 1200, "preco_cents": 4990, "bonus": 30, "versao": 1},
+    "punhado": {"nome": "Punhado", "diamantes": 100, "preco_cents": 490, "versao": 1},
+    "bolsa": {"nome": "Bolsa", "diamantes": 250, "preco_cents": 1190, "versao": 1},
+    "bau": {"nome": "Baú", "diamantes": 550, "preco_cents": 2490, "versao": 1},
+    "tesouro": {"nome": "Tesouro", "diamantes": 1200, "preco_cents": 4990, "versao": 1},
     # Plano Pro por 30 dias, pago no Pix (sem renovação automática): 300 Diamantes, turnos sem teto,
     # o narrador do plano pago e o selo. Comprar de novo soma 30 dias à validade.
-    "pro30": {"nome": "Pro · 30 dias", "diamantes": 300, "preco_cents": 2970, "bonus": 0, "versao": 1,
+    "pro30": {"nome": "Pro · 30 dias", "diamantes": 300, "preco_cents": 2970, "versao": 1,
               "tipo": "pro", "pro_dias": 30},
     # Uma vez por conta: 200 Diamantes e os Dados do Farol de Véspera, que não se vendem por Diamantes.
-    "inicial": {"nome": "Pacote Inicial", "diamantes": 200, "preco_cents": 990, "bonus": 0, "versao": 1,
+    "inicial": {"nome": "Pacote Inicial", "diamantes": 200, "preco_cents": 990, "versao": 1,
                 "tipo": "inicial", "cosmetico": "mesa_farol_vespera", "unico": True},
 }
 METODOS = {"pix": "Pix", "card": "Cartão de crédito"}
@@ -63,11 +63,34 @@ def pode_transitar(atual: str, novo: str) -> bool:
     return novo in TRANSICOES.get(atual, set())
 
 
+# Cartão 204, decisão (d) do Erick (27/12): nada de "bônus" que a compra não credita. O que a vitrine mostra é a
+# vantagem real de preço, calculada desta tabela contra o pacote base (o menor, Punhado).
+PACOTE_BASE = "punhado"
+
+
+def preco_por_100(pacote: dict) -> int:
+    """Centavos a cada 100 Diamantes, arredondado para cima: a vitrine nunca diz que sai mais barato do que sai."""
+    return -(-pacote["preco_cents"] * 100 // pacote["diamantes"])
+
+
+def economia_pct(pacote: dict) -> int:
+    """Quanto o Diamante sai mais barato que no pacote base, em % inteiro arredondado para baixo (0 no base)."""
+    base = PACOTES[PACOTE_BASE]
+    # preço por Diamante: pacote = p/d, base = pb/db; economia = 1 - (p*db)/(pb*d)
+    custo, custo_base = pacote["preco_cents"] * base["diamantes"], base["preco_cents"] * pacote["diamantes"]
+    return max(0, (custo_base - custo) * 100 // custo_base)
+
+
 def pacotes_publicos() -> list[dict]:
-    return [{"id": pid, "nome": p["nome"], "diamantes": p["diamantes"], "precoCents": p["preco_cents"], "bonus": p["bonus"],
-             "tipo": p.get("tipo", "diamantes"), "proDias": p.get("pro_dias", 0), "cosmetico": p.get("cosmetico"),
-             "unico": bool(p.get("unico"))}
-            for pid, p in PACOTES.items()]
+    saida = []
+    for pid, p in PACOTES.items():
+        tipo = p.get("tipo", "diamantes")
+        item = {"id": pid, "nome": p["nome"], "diamantes": p["diamantes"], "precoCents": p["preco_cents"], "tipo": tipo,
+                "proDias": p.get("pro_dias", 0), "cosmetico": p.get("cosmetico"), "unico": bool(p.get("unico"))}
+        if tipo == "diamantes":
+            item["centsPor100"], item["economiaPct"] = preco_por_100(p), economia_pct(p)
+        saida.append(item)
+    return saida
 
 
 def entrega(pacote_id: str) -> dict:

@@ -26,7 +26,9 @@
       "subtitulo": "Portão principal",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pelo Primeiro Visitante"
+      "pendente": "Segurar o portão principal na noite da fenda",
+      "pendenteRevelado": "Passar pelo Primeiro Visitante",
+      "revelaQuando": "poraoDescoberto"
     },
     {
       "marco": "destinoDeBrumal",

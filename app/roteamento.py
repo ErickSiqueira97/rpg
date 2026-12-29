@@ -31,7 +31,7 @@ def motivo_de_cena(world: dict | None, texto: str, *, abertura: bool = False, en
     from app.desfecho import em_desfecho, marco_citado
     from app.engine.chefe import chefe_de_pe
 
-    if escolhas.aberta(world):
+    if escolhas.disponivel(world):  # a do motor: a cena que apresenta a escolha também pesa (cartão 159)
         escolha = escolhas.da_missao(world) or {}
         # A escolha pesa no turno em que é apresentada e no turno em que o jogador decide; enquanto ela só
         # espera, os turnos comuns seguem simples.

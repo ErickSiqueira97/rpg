@@ -102,8 +102,11 @@ def objetivo_publico(script) -> str:
 
 
 def objetivos_publicos(script) -> list[dict]:
-    from app.mapas import objetivo_do_marco
+    """Os objetivos da prévia. Passo que o mapa da prévia cobre com a névoa sai "Por descobrir." (cartão 279: o
+    Farol, fora da lista de OBJETIVOS, listava "Passar pelo Guardião" e "Decidir o destino da caixa")."""
+    from app.mapas import marcos_sob_nevoa, objetivo_do_marco
 
+    cobertos = marcos_sob_nevoa(script.id)
     etapas = []
     for i, (chave, rotulo, tipo) in enumerate(script.markers):
         texto = objetivo_do_marco(script.id, chave, rotulo)
@@ -112,5 +115,7 @@ def objetivos_publicos(script) -> list[dict]:
                 texto = "Por descobrir."
             elif tipo == "inimigo":
                 texto = objetivo_publico(script)
+        if chave in cobertos:
+            texto = "Por descobrir."
         etapas.append({"id": chave, "objetivo": texto})
     return etapas

@@ -123,7 +123,7 @@ def test_conteudo_do_lobby_reserva_a_altura_da_barra_e_a_area_segura():
     assert "scroll-padding-bottom" in bloco
     # Boneco encolhe em tela baixa; licença das técnicas deixa de grudar na barra.
     assert ".inv-vitrine { max-width: clamp(" in bloco
-    assert ".tec-srd { position: static" in bloco
+    assert ".tec-srd { position: static" in (STATIC / "tecnicas.css").read_text(encoding="utf-8")  # baixa com o hub
 
 
 def test_apagar_personagem_e_a_lixeira_do_cartao_e_sempre_pede_confirmacao():

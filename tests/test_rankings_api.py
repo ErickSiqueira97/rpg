@@ -70,7 +70,7 @@ async def test_temporada_e_lista_dos_6(painel):
     client, p, _clock, _app = painel
     t = await _get(client, p, "ana", "/api/rankings/temporada")
     assert t["temporada"]["nome"] == "Temporada 1" and t["temporada"]["diasRestantes"] == 56
-    assert [r["id"] for r in t["rankings"]] == ["liga", "nivel", "poder", "conquistas", "bestiario", "duelos"]
+    assert [r["id"] for r in t["rankings"]] == ["liga", "nivel", "poder", "conquistas", "bestiario", "duelos", "torre"]
     assert t["mundos"] == ["Metrônomo", "Aquarela", "Cinzário", "Avesso", "Rasgo"]
     assert (await client.get("/api/rankings/xadrez", headers=p["ana"]["h"])).status_code == 404
     assert (await client.get("/api/rankings/nivel?recorte=mundo:Atlantida", headers=p["ana"]["h"])).status_code == 400

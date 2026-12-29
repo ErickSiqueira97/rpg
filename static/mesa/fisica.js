@@ -36,9 +36,14 @@ function forma(tipo) {
 }
 
 // Mesa: chão em y = 0 e quatro paredes. Medidas em unidades de mundo.
-export function limitesDaMesa(qtd) {
+// aspecto (largura/altura da tela da mesa) < 1, celular em pé no palco (cartão 295): a bandeja deitada cabia pela largura
+// e o dado ficava pequeno num vazio. Fica estreita (o dado ~1/3 da largura) e comprida na proporção da tela (sem vazio).
+export function limitesDaMesa(qtd, aspecto = 0) {
   const largura = Math.min(8, 4.2 + qtd * 0.45);
-  return { x: largura, z: largura * 0.62 };
+  if (!(aspecto > 0 && aspecto < 1)) return { x: largura, z: largura * 0.62 };
+  const x = Math.max(2, largura - 2.6); // 1 dado: ~2 de meia largura para um d20 de 2,4: ele cabe e aparece grande
+  // As mesmas folgas do enquadramento (render3d._ajustar): +1,2 nos lados, +1,6 no fundo e na frente.
+  return { x, z: Math.max(x * 0.62, (x + 1.2) / aspecto - 1.6) };
 }
 
 function montarMundo(limites) {
@@ -66,7 +71,7 @@ function montarMundo(limites) {
 
 function lancarUmaVez(dados, semente, opcoes) {
   const rnd = sorteador(semente);
-  const limites = limitesDaMesa(dados.length);
+  const limites = limitesDaMesa(dados.length, opcoes.aspecto);
   const { world, matDado } = montarMundo(limites);
   const forca = opcoes.forca ?? 1;
   const corpos = dados.map((d, i) => {
@@ -81,10 +86,18 @@ function lancarUmaVez(dados, semente, opcoes) {
       sleepTimeLimit: 0.12,
     });
     const fileira = Math.floor(i / 4), coluna = i % 4;
-    // Começa baixo e um pouco à frente: o dado entra inteiro no palco, sem cortar no topo da câmera.
-    body.position.set(-limites.x + 1.6 + fileira * 1.4, 2.3 + rnd() * 0.7, -limites.z * 0.4 + coluna * 1.4 + rnd() * 0.4);
-    body.quaternion.setFromEuler(rnd() * 6.283, rnd() * 6.283, rnd() * 6.283);
-    body.velocity.set((12 + rnd() * 6) * forca, -2 - rnd() * 3, (rnd() - 0.5) * 8 * forca);
+    if (limites.z > limites.x) {
+      // Bandeja em pé (cartão 295): o lance corre de cima para baixo da tela (de -z para +z), a fileira centrada na largura.
+      const colunas = Math.min(4, dados.length);
+      body.position.set((coluna - (colunas - 1) / 2) * 1.4 + (rnd() - 0.5) * 0.4, 2.3 + rnd() * 0.7, -limites.z + 1.6 + fileira * 1.4);
+      body.quaternion.setFromEuler(rnd() * 6.283, rnd() * 6.283, rnd() * 6.283);
+      body.velocity.set((rnd() - 0.5) * 8 * forca, -2 - rnd() * 3, (12 + rnd() * 6) * forca);
+    } else {
+      // Começa baixo e um pouco à frente: o dado entra inteiro no palco, sem cortar no topo da câmera.
+      body.position.set(-limites.x + 1.6 + fileira * 1.4, 2.3 + rnd() * 0.7, -limites.z * 0.4 + coluna * 1.4 + rnd() * 0.4);
+      body.quaternion.setFromEuler(rnd() * 6.283, rnd() * 6.283, rnd() * 6.283);
+      body.velocity.set((12 + rnd() * 6) * forca, -2 - rnd() * 3, (rnd() - 0.5) * 8 * forca);
+    }
     body.angularVelocity.set((rnd() - 0.5) * 30, (rnd() - 0.5) * 30, (rnd() - 0.5) * 30);
     world.addBody(body);
     return body;

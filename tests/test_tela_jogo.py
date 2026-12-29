@@ -111,4 +111,5 @@ def test_outros_bonus_por_origem():
     assert partes == {"Força": 2, "Proficiência": 2, "Aura": 3, "Exaustão": -4}
     rolagem.update({"mod": 7, "notas": ["corrente +3", "teto +7"], "modAtributo": 4, "prof": 3})
     partes = {p["rotulo"]: p["valor"] for p in resumo_mecanico(rolagem)["modificadores"]}
-    assert partes == {"Força": 4, "Proficiência": 3, "Corrente": 3, "Teto do nível": -3}
+    assert partes == {"Força": 4, "Proficiência": 3, "Corrente de Golpes (+1 por acerto seguido, até +3; zera no erro)": 3,
+                      "Teto do nível": -3}

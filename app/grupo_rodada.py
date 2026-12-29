@@ -222,13 +222,17 @@ class RodadaDaMesa:
             raise GrupoErro(403, "anfitriao", f"Só quem abriu a mesa começa a {self._que(grupo)}.")
         if grupo["state"] != "lobby":
             raise GrupoErro(409, "estado", f"A {self._que(grupo)} já começou.")
+        self._barrar_comeco_no_teto(user.id)
         aceitos = [m for m in self._membros(grupo_id) if m["state"] == "aceito"]
+        if all(m["user_id"] != user.id for m in aceitos):  # cartão 147: sem o anfitrião dentro, a partida não começa
+            raise GrupoErro(409, "anfitriao_fora", f"Entre na mesa com o seu herói antes de começar a {self._que(grupo)}.")
         campanha = self._campanha(grupo)
         if len(aceitos) < max(MIN_JOGADORES, campanha.minimo):
             raise GrupoErro(400, "poucos", f"Precisa de pelo menos {max(MIN_JOGADORES, campanha.minimo)} jogadores que aceitaram.")
         fichas = {m["user_id"]: self._personagem(m["user_id"], m["character_id"]) for m in aceitos}
         ordem = [m["user_id"] for m in aceitos]
-        dados = {"rodadaInicioAto": 1, "escolhas": {}, "invocados": 0}
+        # Os links de cada pronto seguem com a mesa em jogo: o !narrar do Discord aceita qualquer um (cartão 147, parte 2).
+        dados = {"rodadaInicioAto": 1, "escolhas": {}, "invocados": 0, "links": self._dados(grupo).get("links") or {}}
         if any(a.ecos for a in campanha.atos):
             dados["ecos"] = self._preparar_ecos(fichas, ordem)
         mundo = self._montar_ato(campanha, 0, fichas, ordem, dados)
@@ -431,6 +435,13 @@ class RodadaDaMesa:
             return None
         texto, reset = mensagem_limite(limite, now, self.settings.day_offset_hours)
         return {"mensagem": texto, "limite": limite, "resetEm": reset}
+
+    def _barrar_comeco_no_teto(self, user_id: str) -> None:
+        """Orçamento de turnos, válvula 1 (25/12): no teto do dia, o anfitrião não cria nem começa mesa nova (o mesmo
+        aviso do solo). Mesa já em jogo não passa por aqui: quem está no teto só fica fora da rodada (_todos_prontos)."""
+        aviso = self._aviso_limite_ia(user_id)
+        if aviso is not None:
+            raise GrupoErro(402, "cota", aviso["mensagem"])
 
     def _devolver_sem_ia(self, acoes: list) -> None:
         """Rodada narrada pela reserva (sem IA): o turno de cada um volta, como no solo (contador único, Fase 1d)."""

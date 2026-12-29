@@ -180,10 +180,16 @@ for (const v of VISTAS) {
   ok(t.licenca === false, `${tag} HUD-23: a Licença SRD some na missão (#427)`);
   ok(t.vaza <= 0 && t.hudVaza <= 0, `${tag} HUD-24: nada vaza para o lado (página ${t.vaza}, HUD ${t.hudVaza})`);
 
-  // HUD-15: PE junto da ação, nunca no topo.
-  const pe = await p.evaluate(() => { const e = document.querySelector(".hud-pe"); const visTopo = [...document.querySelectorAll("#hud-missao *, #cena-estado .hud-medidor[data-tipo=pe]")].some((x) => x.checkVisibility() && /^PE\b/.test(x.textContent.trim()));
-    return { naAcao: !!e && e.checkVisibility() && !!e.closest("#acao, #grupo-acao"), noTopo: visTopo, texto: e && e.textContent }; });
-  ok(pe.naAcao && !pe.noTopo, `${tag} HUD-15: PE junto da ação («${pe.texto}»), nada de PE no topo`);
+  // HUD-15: PE junto da ação, nunca no topo. Cartão 105 (C-16): só com custo (uma escolha que gasta PE) ou em combate
+  // (a linha leva Ação · Bônus · Reação); na abertura, sem nada que custe PE, a linha some.
+  const lerPe = () => p.evaluate(() => { const e = document.querySelector(".hud-pe"); const visTopo = [...document.querySelectorAll("#hud-missao *, #cena-estado .hud-medidor[data-tipo=pe]")].some((x) => x.checkVisibility() && /^PE\b/.test(x.textContent.trim()));
+    return { vis: !!e && e.checkVisibility(), naAcao: !!e && !!e.closest("#acao, #grupo-acao"), noTopo: visTopo, texto: e && e.textContent }; });
+  const pe = await lerPe();
+  await p.evaluate(() => { const b = document.querySelector("#atalhos .atalho"); if (b) b.dataset.custaPe = "1"; });
+  const peComCusto = await lerPe();
+  await p.evaluate(() => { const b = document.querySelector("#atalhos .atalho[data-custa-pe]"); if (b) delete b.dataset.custaPe; });
+  ok(!pe.vis && peComCusto.vis && peComCusto.naAcao && !pe.noTopo && !peComCusto.noTopo,
+    `${tag} HUD-15/C-16: PE junto da ação só com custo («${peComCusto.texto}»; sem custo: ${pe.vis ? "à vista" : "fora"}), nada de PE no topo`);
 
   // HUD-11: XP grande abreviado e o exato no toque.
   await p.evaluate(() => { fichaAtual.detalhamento.progresso = { ...fichaAtual.detalhamento.progresso, xp: 12500, xpProximoNivel: 20000, nivelSeguinte: 5 }; hudSolo(); });
@@ -237,6 +243,10 @@ for (const v of VISTAS) {
   // HUD-14: faixa de combate, separada do HUD.
   await p.evaluate(() => { const m = structuredClone(mundoAtual); m.vida = 15;
     m.inimigos = [{ nome: "Lobo das Dunas", vida: 7, vidaMax: 12, ca: 12, ativo: true }, { nome: "Corvo de Cinza", vida: 5, vidaMax: 5, ativo: true }];
+    // Pedido do Erick (27/12): Chamado do Poço ativo (botão "Poço") e Ação/Bônus/Reação da rodada (linha do PE).
+    m.chamado = { feitos: 1, total: 3, carga: true, podeRestaurar: true, sugerirRestaurar: false };
+    m.turno = { acao: { nome: "Ação", usada: true, em: "ataque" }, bonus: { nome: "Ação bônus", usada: false, em: "" }, reacao: { nome: "Reação", usada: false, em: "" } };
+    m.pe = 3; m.peMax = 4;
     m.iniciativa = { ativa: true, rodada: 2, vez: "heroi", ordem: [{ chave: "lobo", nome: "Lobo das Dunas", valor: 18, d20: 15, mod: 3 }, { chave: "heroi", nome: "Aurelianna", heroi: true, valor: 14, d20: 12, mod: 2 },
       { chave: "corvo", nome: "Corvo de Cinza", valor: 9, d20: 8, mod: 1 }, { chave: "rato", nome: "Rato", valor: 4, d20: 3, mod: 1 }] };
     atualizarCena(m, ""); });
@@ -249,6 +259,51 @@ for (const v of VISTAS) {
   await p.screenshot({ path: `${out}/solo-combate-${tag}.png` });
   ok(comb.vis && comb.fora && comb.abaixo && comb.alvo === "Lobo das Dunas" && comb.barra && comb.itens.join("|") === "Você*|Corvo de Cinza|Rato" && comb.rodada === "Rodada 2" && comb.ordem && !comb.repetida,
     `${tag} HUD-14: faixa de combate separada (alvo ${comb.alvo}, barra, ${comb.itens.join(" › ")}, ${comb.rodada}, botão Ordem)`);
+  // Cartão 285 + pedido do Erick (27/12): no celular a fileira é [Poço] · Missão · Mochila · Árvore · Diário (sem Mapa) e
+  // fica presa logo abaixo do PV/XP; o alvo desce para baixo dela e também fica preso (celular e tablet, abaixo de
+  // 960 px), mesmo com a coluna levada até o fim da narração. Nada de duas listras de vida empilhadas no topo.
+  const faixaPresa = () => { const c = document.querySelector("#jogo .coluna-log"); c.scrollTop = c.scrollHeight;
+    const f = document.querySelector("#jogo .jogo-folhas"); const h = document.querySelector("#hud-missao"); const ctx = document.querySelector("#hud-contexto");
+    const ctxVis = !!ctx && ctx.checkVisibility();
+    return { vis: !!f && f.checkVisibility(), rotulos: f ? [...f.querySelectorAll("button")].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()).join("|") : "",
+      topo: f && Math.round(f.getBoundingClientRect().top), base: Math.round(h.getBoundingClientRect().bottom), sob: "hud-missao",
+      fBase: f && Math.round(f.getBoundingClientRect().bottom), ctxTopo: ctxVis ? Math.round(ctx.getBoundingClientRect().top) : null, ctxNaColuna: ctxVis && ctx.parentElement === c }; };
+  if (v.w < 960) {
+    const fc = await p.evaluate(faixaPresa);
+    await p.screenshot({ path: `${out}/285-combate-rolado-${tag}.png` });
+    ok(fc.vis && fc.rotulos === "Poço 1/3|Missão|Mochila|Árvore|Diário" && fc.topo >= fc.base && fc.topo - fc.base <= 12,
+      `${tag} 27/12: em combate a fileira (${fc.rotulos}) fica presa sob o PV/XP (fileira y=${fc.topo}, HUD até y=${fc.base})`);
+    ok(fc.ctxNaColuna && fc.ctxTopo >= fc.fBase - 1 && fc.ctxTopo - fc.fBase <= 4,
+      `${tag} 27/12: o alvo fica preso logo abaixo da fileira (alvo y=${fc.ctxTopo}, fileira até y=${fc.fBase})`);
+  }
+  // Pedido do Erick (27/12): botão "Poço" pequeno no começo da fileira (só com chamado), Ação/Bônus/Reação na linha do PE.
+  const arranjo = await p.evaluate(() => {
+    const poco = document.querySelector("#jogo .jogo-folha-poco");
+    const outros = [...document.querySelectorAll("#jogo .jogo-folhas > .jogo-folha-botao:not(.jogo-folha-poco)")].filter((b) => b.checkVisibility());
+    const pe = document.querySelector("#acao .hud-pe"); const itens = [...document.querySelectorAll("#acao .hud-pe-linha .hud-turno > li")];
+    const ref = pe && pe.getBoundingClientRect();
+    const h = document.querySelector("#hud-missao").getBoundingClientRect();
+    const ctx = document.querySelector("#hud-contexto").getBoundingClientRect();
+    return { poco: poco && poco.checkVisibility(), primeiro: !!poco && poco.parentElement.firstElementChild === poco, texto: poco && poco.textContent,
+      cabe: !!poco && poco.scrollWidth <= poco.clientWidth + 1, menor: !!poco && outros.every((b) => poco.getBoundingClientRect().width <= b.getBoundingClientRect().width + 8),
+      soPoco: outros.length === 0, chips: itens.map((i) => i.textContent), mesmaLinha: !!ref && itens.length === 3 && itens.every((i) => Math.abs(i.getBoundingClientRect().top + i.getBoundingClientRect().height / 2 - (ref.top + ref.height / 2)) <= 4),
+      semBorda: itens.every((i) => getComputedStyle(i).borderTopWidth === "0px") && getComputedStyle(document.querySelector("#acao .hud-pe-linha")).borderTopWidth === "0px",
+      naCaixa: [...document.querySelectorAll("#cena-combate .turno-recurso")].filter((e) => e.checkVisibility()).length,
+      caixa: document.querySelector("#cena-combate").checkVisibility(), linhaChamado: !!document.querySelector("#cena-estado .hud-chamado"),
+      alvoAbaixoDosBotoes: !poco || !poco.checkVisibility() || ctx.top >= poco.getBoundingClientRect().bottom - 1, hudBase: h.bottom };
+  });
+  ok(arranjo.poco && arranjo.primeiro && /^Poço/.test(arranjo.texto) && arranjo.cabe && (v.w >= 960 ? arranjo.soPoco : arranjo.menor) && !arranjo.linhaChamado,
+    `${tag} 27/12: botão «${arranjo.texto}» no começo da fileira${v.w >= 960 ? " (sozinho no computador)" : ", sem crescer"}; a linha "Chamado do Poço" saiu`);
+  ok(arranjo.alvoAbaixoDosBotoes, `${tag} 27/12: o alvo fica embaixo da fileira de botões`);
+  ok(arranjo.mesmaLinha && arranjo.semBorda && arranjo.naCaixa === 0 && arranjo.chips.join("|") === "Açãousada|Bônuslivre|Reaçãolivre",
+    `${tag} 27/12: Ação/Bônus/Reação na linha do PE, sem caixa (${arranjo.chips.join(" · ")}; na caixa do combate: ${arranjo.naCaixa})`);
+  await p.click("#jogo .jogo-folha-poco");
+  await p.waitForFunction(() => document.querySelector("dialog.folha-baixo[open] .tec-chamado"), null, { timeout: PRAZO });
+  const folhaPoco = await p.evaluate(() => { const d = document.querySelector("dialog.folha-baixo[open]");
+    return { titulo: d.querySelector("h2").textContent, itens: d.querySelectorAll(".tec-chamado li").length, carga: !!d.querySelector(".tec-chamado-carga") }; });
+  await p.screenshot({ path: `${out}/poco-${tag}.png` });
+  ok(folhaPoco.titulo === "Chamado do Poço" && folhaPoco.itens >= 1 && folhaPoco.carga, `${tag} 27/12: o Poço abre o card do Chamado (${folhaPoco.itens} objetivos)`);
+  await p.evaluate(() => window.rpgFolha.fechar());
   await p.click("#hud-contexto .hud-ordem");
   await p.waitForFunction(() => document.querySelector("dialog.folha-baixo[open]"));
   const ordemToda = await p.evaluate(() => document.querySelectorAll("dialog.folha-baixo[open] .hud-ordem-completa li").length);
@@ -269,6 +324,15 @@ for (const v of VISTAS) {
   ok(dia.vis && dia.tipo === "dialogo" && dia.nome === "Maíra" && dia.ocup === "faroleira do cais" && dia.w === ladoRetrato && dia.h === ladoRetrato,
     `${tag} HUD-16: faixa de diálogo (retrato ${dia.w}px, ${dia.nome}, ${dia.ocup})`);
   const coresDialogo = await p.evaluate(medirCores, ["#hud-contexto"]);
+  if (v.w < 960) {
+    // Sem inimigo e sem chamado, a fileira continua presa no alto da coluna, sob o PV/XP, e o Poço some.
+    await p.evaluate(() => { const m = structuredClone(mundoAtual); m.inimigos = []; m.iniciativa = null; m.npcs = []; m.chamado = null; ultimaAcaoSolo = ""; atualizarCena(m, ""); });
+    await p.waitForTimeout(300);
+    const ff = await p.evaluate(faixaPresa);
+    await p.screenshot({ path: `${out}/285-sem-inimigo-rolado-${tag}.png` });
+    ok(ff.vis && ff.sob === "hud-missao" && ff.rotulos === "Missão|Mochila|Árvore|Diário" && ff.topo >= ff.base && ff.topo - ff.base <= 12,
+      `${tag} 285: sem inimigo a faixa fica presa sob o PV/XP (faixa y=${ff.topo}, HUD até y=${ff.base})`);
+  }
 
   // HUD-17/19: menu ⋯.
   await p.click("#hud-missao .hud-missao-mais");
@@ -280,8 +344,10 @@ for (const v of VISTAS) {
     return { secoes, abandonar: ab && { texto: ab.textContent, cor: getComputedStyle(ab).color, separado: !!ab.closest(".hud-menu-perigo") && !ab.closest(".hud-menu-secao") },
       r: { t: r.top, b: r.bottom, l: r.left, rr: r.right, h: r.height, w: r.width }, expandido: document.querySelector(".hud-missao-mais").getAttribute("aria-expanded") }; });
   await p.screenshot({ path: `${out}/solo-menu-${tag}.png` });
-  ok(menu.secoes[0] === "Aventura:Ficha,Mochila,Árvore de Habilidades,Diário,Histórico" && menu.secoes.some((s) => /^Sistema:Preferências,.*Ajuda,Voltar à Guilda$/.test(s)) && !menu.secoes.some((s) => s.startsWith("Mesa")),
-    `${tag} HUD-17: ${menu.secoes.join(" | ")}`);
+  // Cartão 285 (Erick, 26/12): na missão solo o ⋯ não repete a faixa Missão · Mochila · Árvore · Diário (sem seção
+  // Aventura); fica só o Sistema e o Abandonar.
+  ok(menu.secoes.length === 1 && /^Sistema:Preferências,Voz do narrador,Sons,Rolagem,Ajuda,Voltar à Guilda$/.test(menu.secoes[0]),
+    `${tag} HUD-17/285: ${menu.secoes.join(" | ")}`);
   ok(menu.abandonar && menu.abandonar.separado && menu.abandonar.texto === "Abandonar missão" && (([r, g, bb]) => r > g * 1.4 && r > bb * 1.4)(menu.abandonar.cor.match(/\d+/g).map(Number)) && menu.expandido === "true",
     `${tag} HUD-17: «${menu.abandonar && menu.abandonar.texto}» separado, em ${menu.abandonar && menu.abandonar.cor}; ⋯ aria-expanded=true`);
   if (v.celular) ok(Math.round(menu.r.b) === v.h && menu.r.w >= v.w - 1 && menu.r.h <= v.h * v.menuMax + 1, `${tag} HUD-19: painel inferior com ${Math.round(menu.r.h)}px (≤ ${Math.round(v.menuMax * 100)}% de ${v.h})`);
@@ -296,13 +362,15 @@ for (const v of VISTAS) {
   await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="nao"]').click());
   await p.waitForTimeout(400);
   ok(/^Abandonar/.test(conf) && (await p.evaluate(() => !document.querySelector("#jogo").hidden)), `${tag} HUD-17: Abandonar pede confirmação («${conf}») e cancelar fica na missão`);
-  // Ficha pelo menu abre a ficha de sempre.
-  await p.click("#hud-missao .hud-missao-mais");
-  await p.waitForFunction(() => document.querySelector("#hud-menu[open]"));
-  await p.click("#hud-menu .hud-menu-item >> text=Ficha");
+  // Cartão 285: a Ficha saiu do ⋯ e mora na aba Missão; abre a ficha de sempre (no celular, pela faixa).
+  if (v.w < 960) await p.click('#jogo .jogo-folhas [data-folha-aba="tab-missao"]');
+  else await p.click("#tab-missao");
+  await p.click("#missao-ficha");
   const fichaAberta = await p.waitForFunction(() => document.querySelector("#ficha-aventura[open]"), null, { timeout: 5000 }).then(() => true, () => false);
-  ok(fichaAberta, `${tag} HUD-17: "Ficha" do menu abre a ficha do herói`);
-  await p.evaluate(() => document.querySelector("#ficha-aventura").close());
+  ok(fichaAberta, `${tag} HUD-17/285: "Ficha do herói" da aba Missão abre a ficha do herói`);
+  await p.click("#ficha-abrir-inventario");
+  ok(await p.evaluate(() => document.querySelector("#painel-inventario").checkVisibility()), `${tag} a ficha abre a Mochila solo`);
+  await p.evaluate(() => window.rpgFolhaJogo.fechar());
 
   // HUD-25: contraste e violeta no HUD, na faixa e no menu.
   const coresHud = await p.evaluate(medirCores, ["#hud-missao"]);
@@ -350,6 +418,8 @@ for (const v of VISTAS) {
 
   // ---------------------------------------------------------------- mesa em grupo (espelho único)
   const sala = await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: herois.ficha.id, convidados: [] }, herois.token);
+  // Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+  await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: herois.ficha.id }, herois.token);
   const m = await pagina(v, herois.token);
   await m.p.evaluate((id) => window.rpgGrupo.abrir(id), sala.id);
   await m.p.waitForFunction(() => !document.querySelector("#grupo-mesa").hidden && !document.querySelector("#grupo-preparo").hidden);
@@ -369,8 +439,17 @@ for (const v of VISTAS) {
   ok(tm.pv.cheio === t.pv.cheio && tm.xp.cheio === t.xp.cheio && tm.voltar.w === t.voltar.w && tm.mais.w === t.mais.w && tm.conteudoLargura === t.conteudoLargura,
     `${tag} HUD-22: mesmas medidas e cores do solo (conteúdo ${tm.conteudoLargura}px)`);
   ok(tm.licenca === false && tm.vaza <= 0, `${tag} HUD-23/24: na mesa a Licença some e nada vaza (${tm.vaza})`);
-  const peMesa = await m.p.evaluate(() => { const e = document.querySelector("#grupo-acao > .hud-pe"); return e ? e.checkVisibility() : null; });
-  ok(peMesa !== false, `${tag} HUD-15: na mesa o PE (quando a ficha tem) mora no painel da ação`);
+  // Cartão 105 (C-16): na mesa o PE também só aparece com custo ou em combate; quando existe, mora no painel da ação.
+  const peMesa = await m.p.evaluate(() => { const e = document.querySelector(".hud-pe"); const comCusto = document.querySelector("#grupo-atalhos .atalho[data-custa-pe]");
+    return { fora: !e || !!e.closest("#grupo-acao > .hud-pe-linha"), vis: !!e && e.checkVisibility(), deveVer: !!comCusto || !!document.querySelector("#grupo-acao .hud-turno") }; });
+  ok(peMesa.fora && (!peMesa.vis || peMesa.deveVer), `${tag} HUD-15/C-16: na mesa o PE mora no painel da ação e só aparece com custo ou em combate (${peMesa.vis ? "à vista" : "fora"})`);
+  // Cartão 277: a ficha é compartilhada, mas a Mochila deve abrir na própria mesa.
+  await m.p.evaluate(() => document.querySelector("#grupo-ficha").click());
+  await m.p.click("#ficha-aventura[open] #ficha-abrir-inventario");
+  ok(await m.p.evaluate(() => document.querySelector("#grupo-painel-mochila").checkVisibility()
+    && document.querySelector("#grupo-tab-mochila").getAttribute("aria-selected") === "true"
+    && !document.querySelector("#jogo").dataset.folha), `${tag} a ficha abre a Mochila do grupo sem abrir a folha solo`);
+  await m.p.evaluate(() => window.rpgFolhaJogo.fechar(document.querySelector("#grupo-mesa")));
   await m.p.click("#hud-missao .hud-missao-mais");
   await m.p.waitForFunction(() => document.querySelector("#hud-menu[open]"));
   await m.p.waitForTimeout(250);

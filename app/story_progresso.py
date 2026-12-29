@@ -338,6 +338,26 @@ def marcos_por_evento(world: dict, folded: str, avancou: bool, moved: bool, prog
         accepted[chave] = True
 
 
+def _ordem_do_turno(ordem: list[dict], turno: int, marcos: list[dict]) -> list[dict]:
+    """Cartão 154: o bloco final de ``ordem`` que é deste turno fica na ordem do roteiro (estável); o que veio de
+    turnos anteriores não se move. Os pulados do turno continuam antes do primeiro inimigo/final que os ultrapassou,
+    mesmo que o roteiro ponha o passo narrativo depois dele."""
+    inicio = len(ordem)
+    while inicio and ordem[inicio - 1].get("turno") == turno:
+        inicio -= 1
+    if len(ordem) - inicio < 2:
+        return ordem
+    posicao = {m["id"]: i for i, m in enumerate(marcos)}
+    tipo = {m["id"]: m.get("tipo") for m in marcos}
+    bloco = sorted(ordem[inicio:], key=lambda item: posicao.get(item.get("id"), len(marcos)))
+    corte = next((i for i, item in enumerate(bloco) if tipo.get(item.get("id")) in {"inimigo", "final"}), None)
+    if corte is not None:
+        atrasados = [item for item in bloco[corte:] if item.get("estado") == "pulado"]
+        resto = [item for item in bloco[corte:] if item.get("estado") != "pulado"]
+        bloco = bloco[:corte] + atrasados + resto
+    return ordem[:inicio] + bloco
+
+
 def registrar_ordem(world: dict, antes: dict | None) -> list[str]:
     """Fase 2, item 3: marcos na ordem do evento, e o marco ultrapassado aparece como "pulado".
 
@@ -365,7 +385,7 @@ def registrar_ordem(world: dict, antes: dict | None) -> list[str]:
     ja = {item.get("id") for item in ordem}
     turno = int(world.get("turnoAtual") or 0)
     por_id = {m["id"]: m for m in marcos}
-    # Os pulados entram antes do marco que os ultrapassou; os outros, na ordem em que valeram.
+    # Os pulados entram antes do marco que os ultrapassou; dentro do turno, _ordem_do_turno põe o resto na do roteiro.
     sequencia = [por_id[i] for i in pulados] + [m for m in novos if m["id"] not in pulados]
     sequencia += [m for m in marcos if progresso.get(m["id"]) and m["id"] not in ja
                   and m not in sequencia]  # mundos gravados antes desta versão: entram uma vez, na ordem do roteiro
@@ -375,7 +395,7 @@ def registrar_ordem(world: dict, antes: dict | None) -> list[str]:
         estado = "pulado" if foi_pulado(progresso.get(m["id"])) else "cumprido"
         ordem.append({"id": m["id"], "turno": turno, "estado": estado})
         ja.add(m["id"])
-    world["marcosOrdem"] = ordem
+    world["marcosOrdem"] = _ordem_do_turno(ordem, turno, marcos)
     world["progressoConclusao"] = progresso
     return pulados
 

@@ -66,6 +66,28 @@ for (const [nome, width, height] of telas) {
     ok(!fim.aviso, `${nome}: o aviso some com a missão fechada`);
     ok(fim.texto.includes("a história deste contrato termina aqui"), `${nome}: narração do encerramento no log`);
     await p.screenshot({ path: `${out}/desfecho-encerrada-${nome}.png` });
+    for (const w of [360, 412]) {
+      await p.setViewportSize({ width: w, height: w === 360 ? 640 : 892 });
+      await p.locator("#fim-voltar").scrollIntoViewIfNeeded();
+      const dados = await p.evaluate(() => {
+        const valores = [...document.querySelectorAll("#fim-recompensa .rec-valor")];
+        const voltar = document.querySelector("#fim-voltar");
+        return { colunas: valores.map((e) => Math.round(e.getBoundingClientRect().right)),
+          largura: voltar.offsetWidth / document.querySelector("#fim-missao").clientWidth,
+          dicas: document.querySelector("#dicas-primeiro-turno").checkVisibility() };
+      });
+      ok(dados.colunas.length >= 2 && new Set(dados.colunas).size === 1, w + ": valores alinhados");
+      ok(!dados.dicas && dados.largura > 0.85, w + ": volta à cidade livre e larga " + dados.largura);
+      await p.evaluate(() => abrirMapaMissao());
+      const quadro = p.locator(".mp-tela-cheia[open] .mp-quadro");
+      await quadro.waitFor();
+      await p.waitForTimeout(450);
+      const mapa = await quadro.boundingBox();
+      const dialogo = await p.locator(".mp-tela-cheia[open]").boundingBox();
+      ok(Math.abs(mapa.height / mapa.width - 0.7) < 0.02 && dialogo.height < mapa.height + 240,
+        w + ": mapa do Sal em quadro sem faixas vazias " + JSON.stringify([mapa, dialogo]));
+      await p.keyboard.press("Escape");
+    }
   }
   ok(!erros.length, `${nome}: sem erro de página ${erros.join(" | ")}`);
   await ctx.close();

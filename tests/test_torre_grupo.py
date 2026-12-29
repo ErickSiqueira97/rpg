@@ -94,11 +94,12 @@ def heroi(store, nome, *, nivel=5, attrs=FORTE, mochila=()):
 
 
 def sentar(mesas, herois, *, pendentes=()):
-    """A mesa pela maquinaria: o primeiro cria (anfitrião), os outros aceitam; ``pendentes`` ficam só convidados."""
+    """A mesa pela maquinaria: o primeiro cria (anfitrião), todos aceitam (o anfitrião, o próprio convite: cartão 147);
+    ``pendentes`` ficam só convidados."""
     anfitriao, *convidados = herois
     criada = mesas.criar(anfitriao["user"], CAMPANHA, anfitriao["personagem_id"],
                          [h["user"].username for h in [*convidados, *pendentes]])
-    for h in convidados:
+    for h in herois:
         mesas.aceitar(h["user"], criada["id"], h["personagem_id"])
     for assento, h in enumerate(herois, 1):
         ORDEM[h["personagem_id"]] = assento

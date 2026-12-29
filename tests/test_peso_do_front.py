@@ -49,6 +49,21 @@ def test_css_tardio_nao_engorda():
     assert total <= TARDIO_KB, f"CSS tardio com {total:.1f} KB gzip (teto {TARDIO_KB}): {pesos}"
 
 
+def test_css_do_hub_de_tecnicas_fica_fora_da_primeira_tela():
+    # Folga da primeira tela (docs/fases/fase-folga-primeira-tela.md): as regras do hub de Técnicas (classes .tec-*,
+    # geradas só pelo tecnicas.js) moram em tecnicas.css, que o app.js baixa junto com o tecnicas.js. Voltar com elas
+    # para o gravura.css ou o ux.css come ~5 KB do teto. tec-voltar fica de fora: o arvore.js também usa.
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert "tecnicas.css" not in html
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert '"/static/tecnicas.css?v=' in app and "Promise.all([tecnicasJsCarregando, tecnicasCssCarregando])" in app
+    regra_do_hub = re.compile(r"(?m)^\s*(?![^{]*tec-voltar)\.gravura (?:\.tecnicas-hub )?\.tec-[\w-]+[^,{]*\{")
+    for nome in ("gravura.css", "ux.css"):
+        achadas = regra_do_hub.findall((STATIC / nome).read_text(encoding="utf-8"))
+        assert not achadas, f"regra do hub de Técnicas no {nome} (vai para o tecnicas.css): {achadas[:3]}"
+    assert len(regra_do_hub.findall((STATIC / "tecnicas.css").read_text(encoding="utf-8"))) > 200
+
+
 def test_minificar_so_quando_ligado_e_sem_mexer_no_vendor():
     cru = Versoes(STATIC)
     mini = Versoes(STATIC, minificar=True)

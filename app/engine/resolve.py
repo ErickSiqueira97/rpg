@@ -6,7 +6,6 @@ import json
 import re
 
 from app.engine.math import (
-    ATTR_NAMES,
     CONDITIONS,
     SKILLS,
 )
@@ -64,12 +63,11 @@ def parse_intent(raw: str) -> dict:
     tipo = str(teste.get("tipo") or "nenhum")
     if tipo not in {"pericia", "atributo", "salvaguarda", "ataque", "tecnica", "nenhum"}:
         tipo = "nenhum"
-    pericia = str(teste.get("pericia") or "")
-    if pericia not in SKILLS:
-        pericia = ""
-    atributo = str(teste.get("atributo") or "")
-    if atributo not in ATTR_NAMES:
-        atributo = SKILLS.get(pericia, "")
+    from app.engine.intencao import ler_atributo, ler_pericia
+
+    # Cartão 280: "Investigação" e "investigar" são a perícia investigacao, não um campo vazio (que rolava Vigor).
+    pericia = ler_pericia(teste.get("pericia"))
+    atributo = ler_atributo(teste.get("atributo")) or SKILLS.get(pericia, "")
     condicao = str(riscos.get("condicao_na_falha") or "")
     # Inconsciente só existe a 0 PV (o motor põe e tira). Vindo do árbitro, numa falha de herói de pé,
     # virava "Inconsciente (3r)" sem sentido, alternando a cada rodada (ajustes de cota, item 3).

@@ -76,7 +76,9 @@ def _sem_nomes(world: dict, dobrado: str) -> str:
 
     roteiro = str(world.get("roteiroId") or "")
     for marco in _marcos(world):
-        objetivo = _fold(objetivo_do_marco(roteiro, marco["id"], "")).strip()
+        # O texto que a tela mostra agora (com a revelação, cartão 159): é ele que o botão do mapa copia.
+        objetivo = _fold(objetivo_do_marco(roteiro, marco["id"], "", world.get("progressoConclusao") or {},
+                                           world)).strip()
         if objetivo:
             dobrado = dobrado.replace(" para " + objetivo, " ")
     nomes = {_fold(n) for p in pontos_da_missao(roteiro) for n in p["nomes"]} | {_fold(world.get("lugar") or "")}
@@ -120,7 +122,9 @@ def sem_viagem(world: dict, texto: str) -> str:
     roteiro = str(world.get("roteiroId") or "")
     dobrado = _fold(texto).strip()
     for marco in _marcos(world):
-        objetivo = _fold(objetivo_do_marco(roteiro, marco["id"], "")).strip()
+        # O texto que a tela mostra agora (com a revelação, cartão 159): é ele que o botão do mapa copia.
+        objetivo = _fold(objetivo_do_marco(roteiro, marco["id"], "", world.get("progressoConclusao") or {},
+                                           world)).strip()
         dobrado = dobrado.replace(" para " + objetivo, " ") if objetivo else dobrado
     for nome in {_fold(n) for p in pontos_da_missao(roteiro) for n in p["nomes"]}:
         if _ENTRE_TRECHOS.search(nome):  # "Vila Seca, Gume" não pode partir a frase ao meio

@@ -344,8 +344,9 @@ def linhas_narrador(world: dict) -> list[str]:
     return linhas
 
 
-def publico(world: dict | None) -> dict | None:
-    """Para a tela: pontos em aberto (só rótulos), contagem e se o rumo está disponível."""
+def publico(world: dict | None, mapa: dict | None = None) -> dict | None:
+    """Para a tela: pontos em aberto (só rótulos), contagem e se o rumo está disponível. ``mapa``: o mapa da missão
+    já montado para a mesma tela (poupa montar de novo para saber o que está sob a névoa)."""
     if not isinstance(world, dict) or not world.get("roteiroId"):
         return None
     pontos = pontos_do_mundo(world)
@@ -356,21 +357,24 @@ def publico(world: dict | None) -> dict | None:
         "achados": sum(1 for p in pontos if estado.get(p["id"]) == "achado"),
         "total": len(pontos),
         "rumo": rumo_disponivel(world),
-        "objetivos": objetivos_da_historia(world),
+        "objetivos": objetivos_da_historia(world, mapa),
     }
     return dados
 
 
-def objetivos_da_historia(world: dict) -> list[dict]:
+def objetivos_da_historia(world: dict, mapa: dict | None = None) -> list[dict]:
     """Diário: os marcos da missão ou do ato como objetivos da história (o que fazer e onde), no lugar dos pontos
-    genéricos repetidos (playtest da saga, 15/12). Cumprido mostra o rótulo do marco; pendente, a tarefa do mapa."""
+    genéricos repetidos (playtest da saga, 15/12). Cumprido mostra o rótulo do marco; pendente, a tarefa do mapa.
+    Marco com o ponto sob a névoa do mapa sai sem lugar nem como, como o guardado (cartão 279: o Diário do Farol
+    contava no 1º turno onde ficava o Guardião e as opções da caixa, com o mapa ainda cobrindo os dois)."""
     from app.desfecho import extras_do_marco
-    from app.mapas import objetivo_do_marco, objetivo_guardado, pontos_da_missao
+    from app.mapas import marcos_sob_nevoa, objetivo_do_marco, objetivo_guardado, pontos_da_missao
     from app.story import mission_markers
 
     roteiro = str(world.get("roteiroId") or "")
     lugares = {p["id"]: p["nome"] for p in pontos_da_missao(roteiro)}
     progresso = world.get("progressoConclusao") or {}
+    cobertos = marcos_sob_nevoa(roteiro, world, mapa) if lugares else set()
     objetivos = []
     for marco in mission_markers(world):
         feito = bool(progresso.get(marco["id"]))
@@ -378,7 +382,8 @@ def objetivos_da_historia(world: dict) -> list[dict]:
         # Anti-spoiler (régua do Krampus): o texto revelado só depois da cena de descoberta; antes, nem o lugar
         # nem o "como" do marco guardado (app/mapas.objetivo_guardado).
         tarefa = objetivo_do_marco(roteiro, marco["id"], rotulo, progresso, world)
-        guardado = not feito and objetivo_guardado(roteiro, marco["id"], progresso, world)
+        # O marco sob a névoa do mapa segue a mesma régua: a tarefa neutra fica, o lugar e o como esperam o mapa.
+        guardado = not feito and (marco["id"] in cobertos or objetivo_guardado(roteiro, marco["id"], progresso, world))
         objetivos.append({
             "id": marco["id"], "feito": feito,
             "texto": rotulo if feito or tarefa.startswith("A cumprir") else tarefa,

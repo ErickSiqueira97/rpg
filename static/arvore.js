@@ -9,6 +9,9 @@
 //   montar(host, { personagemId, modo, pe, alvo, escrever, bloqueado, voltar, avisar, aoMudar }) → Promise
 //   desenharSelo(spec, raio) → <g> SVG do selo (a teia e a carta usam o mesmo desenho)
 //   origemDoDom(dom) → "Dom de classe (corpo)", etc. (static/tela-jogo.js, na lista sem a flag, segue a mesma regra)
+// Ícone pintado (docs/fases/fase-icones-tecnicas-arvore.md): o nó com `icone` (URL que o servidor só manda quando
+// static/img/tecnicas/<id>.webp existe) mostra a pintura no lugar da gravura; moldura e anel de estado ficam. Sem
+// `icone`, ou se a imagem falhar, o nó é o selo desenhado de sempre.
 
 // Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
 function rotuloRunas(n) {
@@ -38,6 +41,8 @@ const ZOOM_MAX = 2.4;
 const GALHOS = [["ataque", "Golpe"], ["area", "Devastação"], ["condicao", "Domínio"], ["vigor", "Guarda"],
   ["cura", "Restauração"], ["utilidade", "Ofício"], ["reacao", "Reflexo"]];
 const ROMANOS = ["I", "II", "III", "IV", "V", "VI"];
+// ARV4: "IV — Assinatura" é rótulo de título; numa frase a camada vai como "IV (Assinatura)" (camada_na_frase do servidor).
+const camadaNaFrase = (nome) => String(nome).replace(/ — (.+)/, " ($1)");
 const ESTADOS = {
   aceso: "Aceso — é sua", heranca: "Herança — você já sabia", caminho: "Caminho de herança",
   suspenso: "Suspensa", concedida: "Concedida (kit ou recompensa)", disponivel: "Disponível — pronta para aprender", travado: "Bloqueada",
@@ -101,9 +106,96 @@ function h(tag, props, filhos) {
 }
 
 function defs() {
-  return s("defs", {}, Object.entries(GRAVURAS).map(([nome, d]) => s("symbol", { id: "arv-g-" + nome, viewBox: "0 0 24 24" }, [
+  return s("defs", {}, [...Object.entries(GRAVURAS).map(([nome, d]) => s("symbol", { id: "arv-g-" + nome, viewBox: "0 0 24 24" }, [
     s("path", { d, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" }),
-  ])));
+  ]))]);
+}
+
+// Cartão 268 (Erick, 26/12: "o círculo em si da imagem já seria a borda"): a pintura já é um medalhão, então ela é o
+// nó inteiro, no tamanho da moldura (raio r+4,5), sem anel do nó por cima. O anel só aparece na seleção e no foco, por
+// fora da arte. Se o arquivo falhar, a pintura sai e o selo desenhado de sempre entra no lugar.
+// Cartão 288 (Erick, 26/12 ~16:24: "a borda de pedra É a borda da imagem"): o recorte é a borda de fora da pedra da
+// própria arte, mais as pontas das 4 gemas dos pontos cardeais, sem o anel do fundo escuro da pintura entre a pedra e
+// o quadrado (o "círculo preto" em volta). A pedra varia de arte para arte (0,35 a 0,42 da largura): o servidor manda
+// a medida de cada uma (`iconeBorda`, scripts/arte/medir_borda_icones.py). A pedra fica no raio r+4,5 de sempre.
+const RAIO_ICONE = (r) => r + 4.5;
+const BORDA_INSCRITA = { pedra: 0.5, gemas: 0.5 }; // sem medida: o círculo inscrito da arte, como no cartão 268
+const GEMA_MEIA_BASE = 0.05;  // meia largura da gema onde ela nasce, em fração da largura da arte
+const GEMA_RECUO = 0.03;      // a base do triângulo da gema fica um pouco para dentro da pedra
+const LADOS_CIRCULO = 120;
+
+function bordaDoIcone(n) {
+  const b = n && n.iconeBorda;
+  return b && b.pedra > 0 && b.gemas >= b.pedra ? b : BORDA_INSCRITA;
+}
+
+// O contorno do medalhão em fração da largura da arte, com o centro em (0, 0): o círculo da pedra e, se as gemas
+// passam dela, a ponta de cada uma (um triângulo que nasce dentro da pedra). Pontos em sentido horário.
+function contornoMedalhao(borda) {
+  const { pedra, gemas } = borda;
+  const pontos = [];
+  if (gemas - pedra < 0.004) {
+    for (let i = 0; i < LADOS_CIRCULO; i++) {
+      const a = (i / LADOS_CIRCULO) * Math.PI * 2;
+      pontos.push([pedra * Math.cos(a), pedra * Math.sin(a)]);
+    }
+    return pontos;
+  }
+  // Onde o lado da gema (da base, recuada e com meia largura, até a ponta) cruza o círculo da pedra.
+  const bx = pedra - GEMA_RECUO;
+  const by = GEMA_MEIA_BASE;
+  const dx = gemas - bx;
+  const dy = -by;
+  const qa = dx * dx + dy * dy;
+  const qb = 2 * (bx * dx + by * dy);
+  const qc = bx * bx + by * by - pedra * pedra;
+  const t = (-qb + Math.sqrt(Math.max(0, qb * qb - 4 * qa * qc))) / (2 * qa);
+  const meio = Math.atan2(by + t * dy, bx + t * dx); // meio ângulo que a gema ocupa na pedra
+  const passos = Math.ceil(LADOS_CIRCULO / 4);
+  for (let k = 0; k < 4; k++) {
+    const base = (k * Math.PI) / 2;
+    pontos.push([gemas * Math.cos(base), gemas * Math.sin(base)]);
+    const de = base + meio;
+    const ate = base + Math.PI / 2 - meio;
+    for (let i = 0; i <= passos; i++) {
+      const a = de + ((ate - de) * i) / passos;
+      pontos.push([pedra * Math.cos(a), pedra * Math.sin(a)]);
+    }
+  }
+  return pontos;
+}
+
+// O raio de fora do medalhão (as pontas das gemas) quando a pedra fica no raio do nó.
+const raioDasGemas = (n, r) => (RAIO_ICONE(r) * bordaDoIcone(n).gemas) / bordaDoIcone(n).pedra;
+
+function iconeNoNo(n, r, idRecorte) {
+  const borda = bordaDoIcone(n);
+  const lado = RAIO_ICONE(r) / borda.pedra; // a arte inteira, na escala em que a pedra cai no raio do nó
+  const d = "M" + contornoMedalhao(borda).map(([x, y]) => (x * lado).toFixed(2) + " " + (y * lado).toFixed(2)).join("L") + "z";
+  // O recorte mora no próprio nó, em coordenadas dele (centro em 0,0): cada arte tem a sua pedra.
+  const recorte = s("clipPath", { id: idRecorte, clipPathUnits: "userSpaceOnUse" }, [s("path", { d })]);
+  const img = s("image", { class: "arv-icone", href: n.icone, x: (-lado / 2).toFixed(2), y: (-lado / 2).toFixed(2),
+    width: lado.toFixed(2), height: lado.toFixed(2), "clip-path": `url(#${idRecorte})`, preserveAspectRatio: "xMidYMid meet" });
+  img.addEventListener("error", () => {
+    const g = img.parentNode;
+    if (!g) return;
+    const anel = g.querySelector(".arv-miolo");
+    if (n.selo) {
+      const selo = desenharSelo(n.selo, r);
+      [...selo.childNodes].forEach((filho) => g.insertBefore(filho, img));
+    }
+    img.remove();
+    recorte.remove();
+    if (anel) anel.remove();
+    delete g.dataset.icone;
+  }, { once: true });
+  return [recorte, img];
+}
+
+// A mesma forma na carta, como clip-path da <img> (em % da própria imagem) e a escala em que a pedra e as gemas
+// enchem a caixa.
+function recorteCss(borda) {
+  return "polygon(" + contornoMedalhao(borda).map(([x, y]) => `${(50 + x * 100).toFixed(2)}% ${(50 + y * 100).toFixed(2)}%`).join(", ") + ")";
 }
 
 function gravura(familia, lado, x, y, extra) {
@@ -209,7 +301,7 @@ let cssPronto = null;
 function carregarCss() {
   if (document.querySelector('link[data-arvore-css]')) return Promise.resolve();
   cssPronto = cssPronto || new Promise((pronto) => {
-    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=6" });
+    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=9" });
     link.dataset.arvoreCss = "";
     link.onload = pronto;
     link.onerror = pronto;
@@ -239,9 +331,16 @@ export function textoDeUso(no, alvo) {
 export async function montar(host, opcoes) {
   if (!host) return null;
   const o = Object.assign({ modo: "progredir" }, opcoes || {});
+  // Cartão 165: enquanto a teia não chega, o painel diz que está abrindo (o mesmo aviso discreto do "Abrindo os
+  // rankings…"), em vez de uma tela vazia. Uma teia já desenhada fica à vista até a nova substituí-la.
+  if (!host.querySelector(".arvore")) host.replaceChildren(h("p", { className: "muted abrindo arv-abrindo", textContent: "Abrindo as técnicas…" }));
+  if (window.rpgPrepararAnimacao) window.rpgPrepararAnimacao(); // o Anime.js chega antes do primeiro Aprender (Onda 4)
   const [dados] = await Promise.all([pedir("/api/personagens/" + o.personagemId + "/arvore"), carregarCss()]);
   const teia = new Teia(host, o, dados);
   teia.desenhar();
+  // Cartão 198: a teia do herói montou com a tela dele fechada (Técnicas escolhida por código, vista "lista" no celular).
+  // Sem isto a lista some (a aba Técnicas a esconde) e a teia fica num painel escondido: a aba Heróis em branco.
+  if (host.id === "tecnicas-hub" && !host.checkVisibility() && window.rpgAbrirTelaHeroi) window.rpgAbrirTelaHeroi(true);
   return teia;
 }
 
@@ -455,6 +554,10 @@ class Teia {
       // A14: sem a gravura da técnica; só a marca do caminho.
       g.append(s("path", { class: "arv-moldura", d: moldura(n.selo ? n.selo.moldura : "anel", r) }), s("circle", { class: "arv-miolo", r }),
         s("path", { class: "arv-marca-caminho", d: "M0 -4l4 4-4 4-4-4z" }));
+    } else if (n.icone) {
+      // O anel (classe arv-miolo, para a seleção e o foco) fica por fora da arte e só se acende nesses dois casos.
+      g.append(s("circle", { class: "arv-miolo", r: (raioDasGemas(n, r) + 2).toFixed(2) }), ...iconeNoNo(n, r, `${this.uid}-pedra-${n.id}`));
+      g.dataset.icone = "";
     } else if (n.selo) {
       g.append(...desenharSelo(n.selo, r).childNodes);
     }
@@ -544,11 +647,25 @@ class Teia {
     const g = s("g", { class: "arv-dons" });
     this.elDons = {};
     this.posDons = {};
-    this.posicoesDosDons().forEach(({ dom, x, y }) => {
+    const posicoes = this.posicoesDosDons();
+    // Até 2 Dons, o lado de fora de cada selo está livre: os nomes aparecem de perto. Com 3 ou mais, o vizinho ocupa
+    // esse lado e o nome só aparece no Dom tocado (arvore.css, .arv-dom-nome).
+    if (posicoes.length <= 2) g.dataset.nomesDeLado = "";
+    posicoes.forEach(({ dom, x, y }) => {
       const dg = s("g", { class: "arv-dom", transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, "data-dom": dom.id, role: "button", tabindex: "0",
         "aria-label": `Dom do herói: ${dom.nome}` });
-      const t = s("text", { class: "arv-dom-nome", y: (RAIO_DOM + 14).toFixed(1) });
-      t.textContent = dom.nome;
+      // O nome ao LADO do selo, para fora, em até duas linhas (cartão 167): embaixo, os nomes de dois Dons vizinhos se
+      // sobrepunham e caíam em cima do aro da foto; numa linha só, o nome comprido alcançava o da Via vizinha. Do lado
+      // esquerdo do herói, alinhado à direita; do direito (ou no meio), à esquerda.
+      const esquerda = x < -1;
+      const lado = ((esquerda ? -1 : 1) * (RAIO_DOM + 6)).toFixed(1);
+      const t = s("text", { class: "arv-dom-nome", "text-anchor": esquerda ? "end" : "start" });
+      const linhas = linhasDoRotulo(dom.nome, 9);
+      linhas.forEach((linha, i) => {
+        const l = s("tspan", { x: lado, y: 0, dy: `${(0.35 + (i - (linhas.length - 1) / 2) * 1.1).toFixed(2)}em` });
+        l.textContent = linha;
+        t.append(l);
+      });
       dg.append(s("circle", { class: "arv-toque", r: TOQUE_DOM }), s("circle", { class: "arv-dom-aura", r: RAIO_DOM + 5 }),
         s("circle", { class: "arv-dom-fundo", r: RAIO_DOM }), gravura(gravuraDoDom(dom), RAIO_DOM * 1.1, 0, 0, { class: "arv-dom-gravura" }), t);
       dg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.selecionar("dom:" + dom.id); } });
@@ -617,7 +734,7 @@ class Teia {
       // resto, há vizinho ao lado ou na diagonal: nome longo quebra em duas.
       const deLado = Math.abs(p.x) > Math.abs(p.y) * 2.5;
       linhasDoRotulo(nome, deLado ? 99 : 9).forEach((linha, i) => {
-        const l = s("tspan", { x: 0, dy: i ? "1.05em" : "0.95em" });
+        const l = s("tspan", { x: 0, dy: i ? "1.05em" : "0.9em" });
         l.textContent = linha;
         t.append(l);
       });
@@ -694,6 +811,8 @@ class Teia {
     const c = this.cam;
     this.mundo.setAttribute("transform", `translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.k.toFixed(4)})`);
     this.raiz.style.setProperty("--arv-k", c.k.toFixed(4)); // CSSOM (a CSP barra só o atributo style)
+    // O zoom de abertura deste palco: a partir dele, o nome das Vias cresce com o "+" (arvore.css, .arv-via-nome).
+    this.raiz.style.setProperty("--arv-k0", (this.kAbertura || c.k).toFixed(4));
     this.raiz.dataset.rotulos = c.k >= ZOOM_ROTULOS ? "todos" : "poucos";
     // Os nomes das Vias junto dos selos são apertados no centro: aparecem de perto (o da Via do herói, sempre).
     if (c.k >= ZOOM_NOMES_VIAS) this.raiz.dataset.perto = ""; else delete this.raiz.dataset.perto;
@@ -735,12 +854,9 @@ class Teia {
   enquadrar(tudo) {
     this.vistaTudo = Boolean(tudo);
     this.mexeu = false;
-    if (tudo) {
-      this.centrarEm(0, 0, this.zoomMin());
-      return;
-    }
     const k = Math.max(this.zoomMin(), ZOOM_TOQUE, this.zoomQueCabe(this.caixaDoPrimeiroAnel()));
-    this.centrarEm(0, 0, k);
+    this.kAbertura = k;
+    this.centrarEm(0, 0, tudo ? this.zoomMin() : k);
   }
   // O centro e o anel dos selos das Vias (unidades de mundo): uma caixa centrada no herói que leva cada selo inteiro e
   // o nome da Via embaixo dele.
@@ -792,7 +908,7 @@ class Teia {
     const { w, h: alt } = this.tamanho();
     const c = this.carta;
     if (c.dataset.vazia !== undefined || !c.offsetWidth) return { x0: 0, y0: 0, x1: w, y1: alt };
-    const deLado = c.offsetHeight >= alt * 0.75;
+    const deLado = c.offsetWidth < w * 0.75; // cartão 187: a carta de lado tem a altura do conteúdo; a de baixo, a largura toda
     return deLado ? { x0: 0, y0: 0, x1: Math.max(w * 0.3, c.offsetLeft), y1: alt } : { x0: 0, y0: 0, x1: w, y1: Math.max(alt * 0.3, c.offsetTop) };
   }
   // Com o pergaminho aberto, a vista desliza o bastante para o nó escolhido não ficar atrás dele.
@@ -948,6 +1064,23 @@ class Teia {
   arteDaCarta(n) {
     const caixa = h("div", { className: "arv-carta-arte" });
     caixa.dataset.via = n.tronco;
+    if (n.icone && n.estado !== "caminho") {
+      // A pintura grande na carta; se falhar, a carta volta ao selo desenhado (nunca imagem quebrada).
+      const img = h("img", { src: n.icone, alt: "", decoding: "async", width: 256, height: 256 });
+      // Cartão 288: recortada na pedra e nas gemas da própria arte; a escala põe as pontas das gemas na borda da caixa.
+      const borda = bordaDoIcone(n);
+      img.style.setProperty("clip-path", recorteCss(borda)); // CSSOM (a CSP barra só o atributo style)
+      img.style.setProperty("transform", `scale(${(0.5 / borda.gemas).toFixed(4)})`);
+      img.addEventListener("error", () => { delete caixa.dataset.icone; caixa.replaceChildren(this.seloDaCarta(n)); }, { once: true });
+      caixa.dataset.icone = "";
+      caixa.append(img);
+      return caixa;
+    }
+    caixa.append(this.seloDaCarta(n));
+    return caixa;
+  }
+
+  seloDaCarta(n) {
     const svg = s("svg", { viewBox: "-40 -40 80 80", "aria-hidden": "true" });
     const g = s("g", { class: "arv-no", "data-via": n.tronco, "data-estado": n.estado === "travado" ? "disponivel" : n.estado });
     if (n.estado === "caminho") {
@@ -957,12 +1090,11 @@ class Teia {
       g.append(...desenharSelo(n.selo, 26).childNodes);
     }
     svg.append(g); // as gravuras vêm do <defs> da teia (mesmo documento): ids únicos
-    caixa.append(svg);
-    return caixa;
+    return svg;
   }
 
   conteudoDaCarta(n) {
-    const partes = [this.topoDaCarta(this.arteDaCarta(n), n.nome, `${n.troncoNome} · ${n.galhoNome} · camada ${n.camadaNome}`)];
+    const partes = [this.topoDaCarta(this.arteDaCarta(n), n.nome, `${n.troncoNome} · ${n.galhoNome} · camada ${camadaNaFrase(n.camadaNome)}`)];
     const estado = h("p", { className: "arv-carta-estado", textContent: ESTADOS[n.estado] || n.estado });
     estado.dataset.estado = n.estado;
     partes.push(estado);
@@ -1030,7 +1162,7 @@ class Teia {
     arte.append(s("svg", { viewBox: "-40 -40 80 80", "aria-hidden": "true" }, [s("g", { class: "arv-portao", "data-estado": m.estado }, [
       s("circle", { class: "arv-portao-aro", r: 30 }), s("path", { class: "arv-portao-coroa", d: "M-15 9h30M-14 9-16 -7l8 6 8-12 8 12 8-6-2 16" })])]));
     const estados = { concluido: "Concluído", pronto: "Pronto para concluir", falta_taxa: "Falta a taxa", falta_investimento: "Falta investimento", falta_anterior: "Falta o Mestre anterior" };
-    const partes = [this.topoDaCarta(arte, m.nome, "Portão da camada " + m.camadaNome), h("p", { className: "arv-carta-estado", textContent: estados[m.estado] || m.estado })];
+    const partes = [this.topoDaCarta(arte, m.nome, "Portão da camada " + camadaNaFrase(m.camadaNome)), h("p", { className: "arv-carta-estado", textContent: estados[m.estado] || m.estado })];
     const numeros = h("dl", { className: "arv-carta-numeros" });
     numeros.append(h("div", {}, [h("dt", { textContent: "Investimento" }), h("dd", { textContent: m.temProprios + "/" + m.nosProprios + " técnicas da sua Via" })]),
       h("div", {}, [h("dt", { textContent: "Taxa" }), h("dd", { textContent: rotuloRunas(m.runas) })]));
@@ -1172,6 +1304,7 @@ class Teia {
       const r = await pedir("/api/personagens/" + this.o.personagemId + "/arvore/aprender", { no: n.id, chave: "aprender-" + n.id + "-" + Date.now() });
       this.atualizar(r.arvore);
       this.estouro(n.id);
+      this.acenderRamo(n.id);
       if (this.o.avisar) this.o.avisar((r.linhas || []).join(" "));
       if (this.o.aoMudar) this.o.aoMudar(r);
     } catch (erro) {
@@ -1248,6 +1381,13 @@ class Teia {
     Object.assign(this.o, { pe, alvo, bloqueado });
     this.raiz.querySelector(".arv-cabeca").replaceWith(this.cabeca());
     if (this.selecionado) this.mostrarCarta();
+  }
+
+  // Onda 4 (item 6): a luz percorre só o ramo do nó aprendido, do selo da Via até ele (static/animar.js, acenderRamo).
+  acenderRamo(id) {
+    const ramo = [];
+    for (let n = this.porId[id]; n && !ramo.includes(n); n = n.preRequisito && this.porId[n.preRequisito]) ramo.unshift(n);
+    if (window.rpgAnimar) window.rpgAnimar.acenderRamo(ramo.map((n) => this.elFios[n.id]), this.elNos[id]);
   }
 
   estouro(id) {

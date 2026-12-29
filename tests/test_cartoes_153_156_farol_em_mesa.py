@@ -84,6 +84,9 @@ async def _farol_em_mesa(client, app, anfitriao, convidado, cid_convidado=None):
     gid = r.json()["id"]
     r = await client.post(f"/api/grupos/{gid}/aceitar", headers=convidado["h"], json={"personagemId": cid_convidado or convidado["c"]})
     assert r.status_code == 200, r.text
+    # Cartão 147: quem abre a sala aceita o próprio convite antes de começar.
+    r = await client.post(f"/api/grupos/{gid}/aceitar", headers=anfitriao["h"], json={"personagemId": anfitriao["c"]})
+    assert r.status_code == 200, r.text
     assert (await client.post(f"/api/grupos/{gid}/iniciar", headers=anfitriao["h"])).status_code == 200
     _no_fim(app, gid)
     for p in (anfitriao, convidado):

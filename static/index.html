@@ -11,10 +11,10 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <script src="/pwa-register.js" defer></script>
   <link rel="stylesheet" href="/static/styles.css?v=14">
-  <link rel="stylesheet" href="/static/gravura.css?v=125">
-  <link rel="stylesheet" href="/static/mapa.css?v=24" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=25" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/ux.css?v=28">
+  <link rel="stylesheet" href="/static/gravura.css?v=127">
+  <link rel="stylesheet" href="/static/mapa.css?v=25" media="print" data-tardio>
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=26" media="print" data-tardio>
+  <link rel="stylesheet" href="/static/ux.css?v=32">
   <link rel="stylesheet" href="/static/celular.css?v=3" media="print" data-tardio>
   <script src="/static/tema.js?v=8"></script>
 </head>
@@ -44,7 +44,7 @@
     <details class="menu-conta" id="menu-conta" hidden>
       <summary aria-label="Menu da conta"><span class="avatar-conta" id="avatar-conta" aria-hidden="true">?</span></summary>
       <div class="menu-conta-lista">
-        <p class="menu-conta-nome" id="menu-conta-nome"></p>
+        <p class="menu-conta-nome"><small>Conta</small> <span id="menu-conta-nome"></span></p>
         <p class="menu-conta-plano muted" id="menu-conta-plano"></p>
         <button type="button" id="abrir-perfil">Perfil</button>
         <button type="button" id="menu-aparencia">Aparência</button>
@@ -161,7 +161,7 @@
       <div id="auth-confirmar" hidden>
         <label for="senha2">Repita a nova senha</label>
         <input id="senha2" name="senha2" type="password" minlength="6" maxlength="72" autocomplete="new-password">
-        <label class="auth-termo"><input id="termo-aceite" type="checkbox"> Li e aceito o <button type="button" id="ver-termo" class="botao-link">termo de conduta</button></label>
+        <label class="auth-termo"><input id="termo-aceite" type="checkbox"> <span>Li e aceito o <button type="button" id="ver-termo" class="botao-link">termo de conduta</button></span></label>
       </div>
       <details id="auth-esqueci" class="auth-esqueci">
         <summary>Esqueci a senha</summary>
@@ -172,11 +172,11 @@
     </form>
     <div class="auth-comunidade">
       <a class="auth-grupo-flutuante auth-grupo-discord botao-marca" href="https://discord.gg/GfQUvEndq" target="_blank" rel="noopener noreferrer" aria-label="Entrar no servidor do Discord (abre em nova aba)">
-        <svg class="auth-grupo-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg>
+        <svg class="auth-grupo-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path id="ic-discord" fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg>
         <span class="auth-grupo-rotulo" aria-hidden="true">Discord</span>
       </a>
       <a class="auth-grupo-flutuante auth-grupo-whatsapp botao-marca" href="https://chat.whatsapp.com/CWNBWjPbiNrIF4IzjcI5MR?s=cl&amp;p=a&amp;iam=2" target="_blank" rel="noopener noreferrer" aria-label="Entrar no grupo VIP do WhatsApp (abre em nova aba)">
-        <svg class="auth-grupo-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 19.05 4.9 9.83 9.83 0 0 0 12.04 2Zm0 18.16h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.39c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 5.83 2.42 8.18 8.18 0 0 1 2.41 5.83c0 4.55-3.7 8.24-8.24 8.24Zm4.52-6.17c-.25-.12-1.47-.72-1.69-.8-.23-.09-.39-.13-.56.12-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.13-.56-1.35-.76-1.84-.2-.49-.41-.42-.56-.43h-.48a.92.92 0 0 0-.66.31c-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29Z"/></svg>
+        <svg class="auth-grupo-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path id="ic-whatsapp" fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 19.05 4.9 9.83 9.83 0 0 0 12.04 2Zm0 18.16h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.39c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 5.83 2.42 8.18 8.18 0 0 1 2.41 5.83c0 4.55-3.7 8.24-8.24 8.24Zm4.52-6.17c-.25-.12-1.47-.72-1.69-.8-.23-.09-.39-.13-.56.12-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.13-.56-1.35-.76-1.84-.2-.49-.41-.42-.56-.43h-.48a.92.92 0 0 0-.66.31c-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29Z"/></svg>
         <span class="auth-grupo-rotulo" aria-hidden="true">Grupo VIP</span>
       </a>
     </div>
@@ -192,6 +192,7 @@
     <div role="tablist" class="lobby-abas" aria-label="Telas do lobby">
       <button type="button" role="tab" id="tela-tab-herois" aria-controls="tela-herois" aria-selected="true" data-tela="herois"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5v-.75a6.25 6.25 0 0 1 6.25-6.25h1.5A6.25 6.25 0 0 1 19 19.75v.75"/></svg><span class="lobby-aba-rotulo">Heróis</span></button>
       <button type="button" role="tab" id="tela-tab-aventuras" aria-controls="tela-aventuras" aria-selected="false" data-tela="aventuras"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></svg><span class="lobby-aba-rotulo">Aventuras</span> <span class="contador" data-contador="aventuras" hidden></span></button>
+      <button type="button" role="tab" id="tela-tab-torre" aria-controls="tela-torre" aria-selected="false" data-tela="torre"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 21V9h10v12M5.5 9h13V4.5h-2.5v2h-2v-2h-4v2h-2v-2H5.5ZM10.5 21v-3.5a1.5 1.5 0 0 1 3 0V21M4 21h16"/></svg><span class="lobby-aba-rotulo">Torre</span></button>
       <button type="button" role="tab" id="tela-tab-duelos" aria-controls="tela-duelos" aria-selected="false" data-tela="duelos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg><span class="lobby-aba-rotulo">Duelos</span> <span class="contador" data-contador="duelos" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-amigos" aria-controls="tela-amigos" aria-selected="false" data-tela="amigos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9.5" cy="7.5" r="3.5"/><path d="M3 20.5v-.75a6.25 6.25 0 0 1 6.25-6.25h.5a6.25 6.25 0 0 1 6.25 6.25v.75"/><path d="M19 8v6M16 11h6"/></svg><span class="lobby-aba-rotulo">Amigos</span> <span class="contador" data-contador="amigos" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-rankings" aria-controls="tela-rankings" aria-selected="false" data-tela="rankings"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4M17 6h2.5a2.5 2.5 0 0 1-2.6 4"/><path d="M12 14v3M8.5 20.5h7M9.5 20.5 10 17h4l.5 3.5"/></svg><span class="lobby-aba-rotulo">Rankings</span></button>
@@ -227,7 +228,7 @@
       <section id="herois-amigos" class="herois-amigos" aria-labelledby="herois-amigos-titulo" hidden>
         <h3 id="herois-amigos-titulo">Amigos online</h3>
         <ul id="herois-amigos-lista" class="herois-amigos-lista"></ul>
-        <p id="herois-amigos-vazio" class="muted herois-amigos-vazio">Ninguém online agora.</p>
+        <p id="herois-amigos-vazio" class="muted herois-amigos-vazio">Ninguém online agora. Adicione amigos pelo nome na aba Amigos.</p>
       </section>
       <section id="retorno-diario" class="retorno-diario" aria-label="Recompensa de retorno e convite" hidden></section>
     </div>
@@ -249,7 +250,7 @@
       </div>
       <div role="tabpanel" id="hub-painel-tecnicas" aria-labelledby="hub-tab-tecnicas" hidden>
         <p class="muted tecnicas-ajuda">A Via dá técnicas pelo nível; as outras se aprendem na Árvore. Só as técnicas da sua mão (o deck) entram em missões e duelos.</p>
-        <section id="tecnicas-hub" class="tecnicas-hub" aria-label="Árvore"></section>
+        <section id="tecnicas-hub" class="tecnicas-hub" aria-label="Árvore"><p class="muted abrindo">Abrindo as técnicas…</p></section>
       </div>
     </section>
     </div>
@@ -327,6 +328,7 @@
       <div id="biblioteca-lista" class="cards"></div>
     </section>
     </div>
+    <div role="tabpanel" id="tela-torre" class="lobby-tela" aria-labelledby="tela-tab-torre" hidden><h2 class="visually-hidden">Torre Infinita</h2><p class="muted abrindo">Abrindo a Torre…</p></div>
     <div role="tabpanel" id="tela-duelos" class="lobby-tela" aria-labelledby="tela-tab-duelos" hidden>
     <h2 id="sec-duelos" class="visually-hidden">Duelos</h2>
     <section id="duelos" aria-label="Duelos entre jogadores">
@@ -369,7 +371,7 @@
             <button type="button" class="duelo-modo-botao" id="duelo-modo-ranqueada" aria-expanded="false" aria-controls="duelo-corpo-ranqueada">
               <img class="duelo-capa" src="/static/art/banners/duelo-ranqueada-768.webp?v=1" width="768" height="256" alt="Dois guerreiros de armadura prateada se enfrentam numa arena à noite, diante da arquibancada lotada e dos estandartes." decoding="async" loading="lazy">
               <span class="duelo-modo-nome">Ranqueada</span>
-              <span class="duelo-modo-resumo" id="ranqueada-resumo-curto"></span>
+              <span class="duelo-modo-resumo" id="ranqueada-resumo-curto">Abrindo a ranqueada…</span>
             </button>
           </h3>
           <div class="duelo-modo-corpo" id="duelo-corpo-ranqueada" role="region" aria-labelledby="duelo-modo-ranqueada" inert hidden>
@@ -403,6 +405,12 @@
             <div class="duelo-modo-miolo">
         <section id="treino" class="duelo-cartao treino-cartao">
           <p id="treino-heroi" class="selecao-unica"></p>
+        <div class="treino-acoes">
+          <button type="button" id="treinar" class="botao-selo" aria-describedby="treino-diferenca">Treinar</button>
+          <button type="button" id="arena" class="botao-contorno" aria-describedby="treino-diferenca">Arena</button>
+        </div>
+        <p id="treino-retomada" class="muted treino-retomada">Um treino aberto por vez. Retome em até 24 h do último lance; depois ele expira e a luta recomeça do zero.</p>
+
           <div class="treino-arena" role="group" aria-labelledby="treino-arena-titulo" aria-describedby="treino-arena-nota">
           <h4 id="treino-arena-titulo">Opções da Arena</h4>
           <p id="treino-arena-nota" class="muted">O Treino não usa estas escolhas.</p>
@@ -436,11 +444,6 @@
           </div>
         </div>
         </div>
-        <div class="treino-acoes">
-          <button type="button" id="treinar" class="botao-selo" aria-describedby="treino-diferenca">Treinar</button>
-          <button type="button" id="arena" class="botao-contorno" aria-describedby="treino-diferenca">Arena</button>
-        </div>
-        <p id="treino-retomada" class="muted treino-retomada">Um treino aberto por vez. Retome em até 24 h do último lance; depois ele expira e a luta recomeça do zero.</p>
 
         <details class="regra-curta treino-regra">
           <summary>Nenhum dá XP <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver a diferença</span></summary>
@@ -458,7 +461,8 @@
       </div>
       <h3>Seus duelos</h3>
       <ul id="duelos-lista" class="duelos-lista"></ul>
-      <p id="duelos-vazio" class="muted">Nenhum duelo ainda. Desafie alguém ou entre na ranqueada.</p>
+      <p id="duelos-abrindo" class="muted abrindo">Abrindo os duelos…</p>
+      <p id="duelos-vazio" class="muted" hidden>Nenhum duelo ainda. Desafie alguém ou entre na ranqueada.</p>
     </section>
     </div>
     <div role="tabpanel" id="tela-amigos" class="lobby-tela" aria-labelledby="tela-tab-amigos" hidden>
@@ -470,7 +474,7 @@
           <h3>Adicionar amigo</h3>
           <label for="amigos-nome">Nome de usuário</label>
           <div class="busca-linha">
-            <input id="amigos-nome" type="search" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex.: marina_42" required>
+            <input id="amigos-nome" type="search" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex.: marina_42">
             <button type="submit" class="botao-selo">Adicionar</button>
           </div>
         </form>
@@ -769,6 +773,7 @@
     </form>
   </dialog>
 
+  <section id="torre" class="gravura tela-jogo" aria-label="Torre Infinita" hidden></section>
   <section id="jogo" class="gravura tela-jogo" hidden>
     <header class="topo">
       <button type="button" id="inicio">Início</button>
@@ -788,6 +793,12 @@
     </header>
     <div class="mesa">
       <div class="coluna-log">
+        <nav class="jogo-folhas" aria-label="Painéis da missão">
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-missao" aria-controls="painel-missao">Missão</button>
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-inventario" aria-controls="painel-inventario">Mochila</button>
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-tecnicas" aria-controls="painel-tecnicas">Árvore</button>
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-diario" aria-controls="painel-diario">Diário</button>
+        </nav>
         <section id="cena" class="cena" aria-label="Situação atual">
           <p id="cena-local" class="cena-local"></p>
           <p id="cena-objetivo" class="cena-objetivo"></p>
@@ -803,13 +814,6 @@
 
         <div id="cena-estado" class="cena-estado" aria-live="polite"></div>
 
-        <nav class="jogo-folhas" aria-label="Painéis da missão">
-          <button type="button" class="jogo-folha-botao" id="jogo-abrir-mapa" aria-haspopup="dialog">Mapa <span class="jogo-folha-contador" data-contador-mapa></span></button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-missao" aria-controls="painel-missao">Missão</button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-inventario" aria-controls="painel-inventario">Mochila</button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-tecnicas" aria-controls="painel-tecnicas">Árvore</button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-diario" aria-controls="painel-diario">Diário</button>
-        </nav>
         <div id="cena-combate" class="cena-combate" aria-live="polite" hidden></div>
         <div id="bestiario-novidade" class="bestiario-novidade" hidden></div>
         <h2 class="visually-hidden">Narração</h2>
@@ -864,10 +868,7 @@
           <div class="acao-campo">
             <label for="texto" class="visually-hidden">Sua ação</label>
             <textarea id="texto" name="texto" rows="1" maxlength="1500" placeholder="O que você faz?" aria-describedby="acao-dica"></textarea>
-            <details class="acao-ajuda">
-              <summary aria-label="Como a ação funciona">?</summary>
-              <p id="acao-dica" class="acao-dica"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O Mestre decide se há teste, rola os dados e conta o que aconteceu.</p>
-            </details>
+            <p id="acao-dica" class="acao-dica visually-hidden"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O Mestre decide se há teste, rola os dados e conta o que aconteceu.</p>
             <button type="submit">Agir</button>
           </div>
           <div class="acao-botoes">
@@ -886,6 +887,7 @@
         </div>
         <div role="tabpanel" id="painel-missao" aria-labelledby="tab-missao">
           <div id="painel-vitais" class="vitais" aria-live="polite"></div>
+          <button type="button" id="missao-ficha" class="botao-contorno" aria-haspopup="dialog">Ficha do herói</button>
           <p id="objetivo"></p>
           <p id="painel-local" class="muted"></p>
           <p id="mundo"></p>
@@ -957,8 +959,9 @@
 
           <p id="saguao-convites" class="saguao-convites">
             <button type="button" id="saguao-copiar-link" class="botao-contorno saguao-copiar-link" aria-label="Copiar o link da sala" hidden><svg class="botao-marca-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>Copiar link</span></button>
-            <a id="saguao-whatsapp" class="botao-whatsapp botao-marca" target="_blank" rel="noopener noreferrer" aria-label="Mandar o link da sala no WhatsApp (abre em nova aba)" hidden><svg class="botao-marca-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 19.05 4.9 9.83 9.83 0 0 0 12.04 2Zm0 18.16h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.39c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 5.83 2.42 8.18 8.18 0 0 1 2.41 5.83c0 4.55-3.7 8.24-8.24 8.24Zm4.52-6.17c-.25-.12-1.47-.72-1.69-.8-.23-.09-.39-.13-.56.12-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.13-.56-1.35-.76-1.84-.2-.49-.41-.42-.56-.43h-.48a.92.92 0 0 0-.66.31c-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29Z"/></svg><span>WhatsApp</span></a>
-            <a class="saguao-discord botao-marca" id="saguao-discord" href="https://discord.gg/GfQUvEndq" target="_blank" rel="noopener noreferrer" aria-label="Entrar no canal do Discord (abre em nova aba)"><svg class="botao-marca-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg><span>Discord</span></a>
+            <a id="saguao-whatsapp" class="botao-whatsapp botao-marca" target="_blank" rel="noopener noreferrer" aria-label="Mandar o link da sala no WhatsApp (abre em nova aba)" hidden><svg class="botao-marca-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ic-whatsapp"/></svg><span>WhatsApp</span></a>
+            <a class="saguao-discord botao-marca" id="saguao-discord" href="https://discord.gg/GfQUvEndq" target="_blank" rel="noopener noreferrer" aria-label="Entrar no canal do Discord (abre em nova aba)"><svg class="botao-marca-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ic-discord"/></svg><span>Discord</span></a>
+            <button type="button" id="saguao-novo-link" class="botao-contorno saguao-novo-link" hidden>Gerar novo link</button>
           </p>
           <p id="grupo-preparo-texto"></p>
           <ol id="saguao-assentos" class="saguao-assentos" aria-label="Assentos da sala"></ol>
@@ -1013,7 +1016,7 @@
             <div class="atalhos-lista" role="group" aria-labelledby="grupo-atalhos-rotulo"></div>
           </div>
           <label for="grupo-texto">Sua ação nesta rodada</label>
-          <textarea id="grupo-texto" maxlength="1500" placeholder="O que seu personagem faz enquanto o grupo age" aria-describedby="grupo-dica"></textarea>
+          <textarea id="grupo-texto" placeholder="Escreva sua ação em até 1.500 caracteres." aria-describedby="grupo-dica"></textarea>
           <p id="grupo-dica" class="acao-dica">Enter marca pronto · Shift+Enter quebra a linha. Dá para desmarcar e mudar até todos ficarem prontos.</p>
           <p id="grupo-status" class="grupo-status" role="status" aria-live="polite"></p>
           <p id="grupo-limite-ia" class="grupo-limite-ia" role="status" hidden></p>
@@ -1101,7 +1104,7 @@
   <dialog id="loja-dialog" class="gravura perfil loja" aria-labelledby="loja-titulo">
     <header class="loja-cabecalho">
       <div class="loja-cabecalho-titulo">
-        <h2 id="loja-titulo">Loja</h2>
+        <h2 id="loja-titulo" tabindex="-1" autofocus>Loja</h2>
         <div class="loja-moedas" role="group" aria-label="Sobre as moedas">
           <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="diamantes" aria-expanded="false" aria-controls="loja-explica" aria-label="Como funcionam os Diamantes">?</button>
           <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="runas" aria-expanded="false" aria-controls="loja-explica" aria-label="Como ganhar Runas">?</button>
@@ -1109,6 +1112,16 @@
       </div>
       <button type="button" id="fechar-loja" class="fechar-loja fechar-x" aria-label="Fechar loja"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
     </header>
+    <div id="loja-aviso-aventura" class="loja-aviso-aventura" role="note" hidden></div>
+    <div role="tablist" aria-label="Seções da loja" class="loja-abas abas-pilula">
+      <button type="button" role="tab" id="loja-tab-mesa" aria-controls="loja-painel-mesa" aria-selected="true"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg><span class="aba-rotulo">Visuais</span></button>
+      <button type="button" role="tab" id="loja-tab-equipamentos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="equipamentos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 4.5 9 15"/><path d="M15 4.5h4.5V9"/><path d="m6 13 5 5"/><path d="m4.5 19.5 3-3"/></svg><span class="aba-rotulo">Equipamentos</span></button>
+      <button type="button" role="tab" id="loja-tab-pocoes" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pocoes"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3.5h6"/><path d="M10 3.5V9l-5.2 9.4A1.7 1.7 0 0 0 6.3 21h11.4a1.7 1.7 0 0 0 1.5-2.6L14 9V3.5"/><path d="M7.2 15h9.6"/></svg><span class="aba-rotulo">Alquimia</span></button>
+      <button type="button" role="tab" id="loja-tab-pergaminhos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pergaminhos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h11a2 2 0 0 1 0 4h-1v10a2 2 0 0 1-2 2H6a2 2 0 0 1 0-4h1Z"/><path d="M10 9h4M10 12.5h4"/></svg><span class="aba-rotulo">Pergaminhos</span></button>
+      <button type="button" role="tab" id="loja-tab-aventura" aria-controls="loja-painel-runas" aria-selected="false" data-aba="aventura"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 7V5a4 4 0 0 1 8 0v2"/><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 13h6"/></svg><span class="aba-rotulo">Aventura</span></button>
+      <button type="button" role="tab" id="loja-tab-servicos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="servicos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 5.5 18.5 11"/><path d="M4 20l8-8"/><path d="m11.5 7 3-3 5.5 5.5-3 3Z"/></svg><span class="aba-rotulo">Serviços</span></button>
+      <button type="button" role="tab" id="loja-tab-diamantes" aria-controls="loja-painel-diamantes" aria-selected="false"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3 5L12 20 3.5 9Z"/><path d="M3.5 9h17M9.5 4 12 9l2.5-5M12 9v11"/></svg><span class="aba-rotulo">Diamantes</span></button>
+    </div>
     <div id="loja-explica" class="loja-explica" role="note" hidden>
       <section data-explica="runas" hidden>
         <h3>Como ganhar Runas</h3>
@@ -1122,20 +1135,10 @@
         </ul>
       </section>
     </div>
-    <div id="loja-aviso-aventura" class="loja-aviso-aventura" role="note" hidden></div>
-    <div role="tablist" aria-label="Seções da loja" class="loja-abas abas-pilula">
-      <button type="button" role="tab" id="loja-tab-mesa" aria-controls="loja-painel-mesa" aria-selected="true"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg><span class="aba-rotulo">Visuais</span></button>
-      <button type="button" role="tab" id="loja-tab-equipamentos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="equipamentos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 4.5 9 15"/><path d="M15 4.5h4.5V9"/><path d="m6 13 5 5"/><path d="m4.5 19.5 3-3"/></svg><span class="aba-rotulo">Equipamentos</span></button>
-      <button type="button" role="tab" id="loja-tab-pocoes" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pocoes"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3.5h6"/><path d="M10 3.5V9l-5.2 9.4A1.7 1.7 0 0 0 6.3 21h11.4a1.7 1.7 0 0 0 1.5-2.6L14 9V3.5"/><path d="M7.2 15h9.6"/></svg><span class="aba-rotulo">Alquimia</span></button>
-      <button type="button" role="tab" id="loja-tab-pergaminhos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pergaminhos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h11a2 2 0 0 1 0 4h-1v10a2 2 0 0 1-2 2H6a2 2 0 0 1 0-4h1Z"/><path d="M10 9h4M10 12.5h4"/></svg><span class="aba-rotulo">Pergaminhos</span></button>
-      <button type="button" role="tab" id="loja-tab-aventura" aria-controls="loja-painel-runas" aria-selected="false" data-aba="aventura"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 7V5a4 4 0 0 1 8 0v2"/><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 13h6"/></svg><span class="aba-rotulo">Aventura</span></button>
-      <button type="button" role="tab" id="loja-tab-servicos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="servicos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 5.5 18.5 11"/><path d="M4 20l8-8"/><path d="m11.5 7 3-3 5.5 5.5-3 3Z"/></svg><span class="aba-rotulo">Serviços</span></button>
-      <button type="button" role="tab" id="loja-tab-diamantes" aria-controls="loja-painel-diamantes" aria-selected="false"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3 5L12 20 3.5 9Z"/><path d="M3.5 9h17M9.5 4 12 9l2.5-5M12 9v11"/></svg><span class="aba-rotulo">Diamantes</span></button>
-    </div>
     <div role="tabpanel" id="loja-painel-mesa" class="loja-painel" aria-labelledby="loja-tab-mesa">
       <div id="mesa-filtros" class="loja-filtros" role="group" aria-label="Tipo de visual"></div>
       <div id="mesa-previa" class="mesa-colecao-previa" hidden></div>
-      <ul id="mesa-encaixes" class="loja-grade"></ul>
+      <ul id="mesa-encaixes" class="loja-grade"><li class="muted abrindo">Abrindo a loja…</li></ul>
     </div>
     <div role="tabpanel" id="loja-painel-runas" class="loja-painel" aria-labelledby="loja-tab-equipamentos" hidden>
       <section id="loja-runas" aria-label="Compras com Runas" aria-live="polite"></section>
@@ -1143,7 +1146,6 @@
     <div role="tabpanel" id="loja-painel-diamantes" class="loja-painel" aria-labelledby="loja-tab-diamantes" hidden>
       <section id="loja-diamantes" aria-label="Comprar Diamantes"></section>
     </div>
-    <details class="credito-srd-dobra credito-srd-local" id="credito-srd-loja"><summary>Regras: SRD 5.2.1 · CC BY 4.0 · créditos</summary><p class="credito-srd">Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" rel="noopener noreferrer" target="_blank">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener noreferrer" target="_blank">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p></details>
   </dialog>
 
   <dialog id="perfil-dialog" class="gravura perfil" aria-labelledby="perfil-nome">
@@ -1170,7 +1172,6 @@
       <h3>Bestiário <small id="bestiario-conta" class="perfil-conquistas-conta"></small></h3>
       <p class="muted">A criatura entra aqui quando o seu herói a enfrenta.</p>
       <div id="bestiario-grupos"></div>
-      <details class="credito-srd-dobra credito-srd-local" id="credito-srd-bestiario"><summary>Regras: SRD 5.2.1 · CC BY 4.0 · créditos</summary><p class="credito-srd">Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" rel="noopener noreferrer" target="_blank">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener noreferrer" target="_blank">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p></details>
       <div id="bestiario-ficha" class="bestiario-ficha-area" aria-live="polite" hidden></div>
     </section>
     <form id="perfil-editar" role="tabpanel" aria-labelledby="perfil-tab-editar" hidden>
@@ -1291,12 +1292,7 @@
       <ol id="ficha-aventura-trilha" class="milestone-track"></ol>
     </section>
   </dialog>
-  <footer>
-    <details class="credito-srd-dobra">
-    <summary>Licença SRD</summary>
-    <p class="credito-srd" id="credito-srd">Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" rel="noopener noreferrer" target="_blank">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener noreferrer" target="_blank">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
-    </details>
-  </footer>
+
   <script defer src="/static/carregando.js?v=1"></script>
   <script defer src="/static/foco-modal.js?v=1"></script>
   <script defer src="/static/confirmar.js?v=3"></script>
@@ -1308,7 +1304,7 @@
   <script defer src="/static/retrato.js?v=14"></script>
   <script defer src="/static/aviso.js?v=4"></script>
   <script defer src="/static/inventario.js?v=28"></script>
-  <script defer src="/static/mapa.js?v=22"></script>
+  <script defer src="/static/mapa.js?v=23"></script>
   <script defer src="/static/banner.js?v=4"></script>
   <script defer src="/static/historias.js?v=6"></script>
   <script defer src="/static/carrossel.js?v=3"></script>
@@ -1320,11 +1316,12 @@
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
   <script defer src="/static/lore.js?v=1"></script>
-  <script defer src="/static/app.js?v=124"></script>
-  <script defer src="/static/duelos.js?v=38"></script>
-  <script defer src="/static/grupo.js?v=35"></script>
+  <script defer src="/static/app.js?v=130"></script>
+  <script defer src="/static/duelos.js?v=40"></script>
+  <script defer src="/static/grupo.js?v=37"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
-  <script defer src="/static/rankings-entrada.js?v=11"></script>
+  <script defer src="/static/rankings-entrada.js?v=12"></script>
+  <script defer src="/static/torre-entrada.js?v=1"></script>
 </body>
 </html>

@@ -73,7 +73,11 @@ function medirTeia(raizSel) {
     const rr = rot && getComputedStyle(rot).display !== "none" ? rot.getBoundingClientRect() : null;
     return { id: g.dataset.no, estado: g.dataset.estado, x: m.x + m.width / 2, y: m.y + m.height / 2, r: m.width / 2, toque: t.width,
       rotulo: rr && rr.width ? { l: rr.left, r: rr.right, t: rr.top, b: rr.bottom } : null,
-      selo: (g.querySelector(".arv-selo") ? g.querySelector(".arv-selo").innerHTML : "") + "|" + (g.querySelector(".arv-moldura") || {}).getAttribute?.("d") };
+      // A marca do nó: o ícone pintado (fase-icones-tecnicas-arvore), quando há, ou o selo desenhado; nunca as duas.
+      icone: g.querySelector(".arv-icone") ? g.querySelector(".arv-icone").getAttribute("href").split("?")[0] : "",
+      temSelo: Boolean(g.querySelector(".arv-selo")),
+      selo: (g.querySelector(".arv-icone") ? "icone:" + g.querySelector(".arv-icone").getAttribute("href").split("?")[0]
+        : (g.querySelector(".arv-selo") ? g.querySelector(".arv-selo").innerHTML : "")) + "|" + (g.querySelector(".arv-moldura") || {}).getAttribute?.("d") };
   });
   const dentro = nos.filter((n) => n.x > palco.left && n.x < palco.right && n.y > palco.top && n.y < palco.bottom);
   let colados = 0;
@@ -94,6 +98,9 @@ function medirTeia(raizSel) {
   const comSelo = nos.filter((n) => n.estado !== "caminho");
   return { total: nos.length, dentro: dentro.length, colados, menorFolga: Math.round(menor), rotulosSobrepostos: rotulos,
     toqueMin: Math.min(...dentro.map((n) => n.toque)), selosUnicos: new Set(comSelo.map((n) => n.selo)).size, comSelo: comSelo.length,
+    comIcone: comSelo.filter((n) => n.icone).map((n) => n.icone), ambos: comSelo.filter((n) => n.icone && n.temSelo).length,
+    semMarca: comSelo.filter((n) => !n.icone && !n.temSelo).length,
+    caminhoComIcone: nos.filter((n) => n.estado === "caminho" && n.icone).length,
     palco: { l: palco.left, t: palco.top, w: palco.width, h: palco.height } };
 }
 
@@ -182,7 +189,16 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(m.colados === 0, `${tag}: nenhum nó encosta em outro (folga mínima ${m.menorFolga} px entre nós)`);
   ok(m.dentro >= 4 && m.toqueMin >= 44, `${tag}: no zoom de abertura, ${m.dentro} nós à vista com toque ≥ 44 px (menor ${Math.round(m.toqueMin)} px)`);
   ok(m.rotulosSobrepostos === 0, `${tag}: rótulos à vista sem sobreposição`);
-  ok(m.selosUnicos === m.comSelo && m.comSelo >= 200, `${tag}: ${m.selosUnicos} selos desenhados, nenhum repetido (${m.comSelo} nós com selo)`);
+  // Antes dos ícones pintados: "≥ 200 selos desenhados, nenhum repetido". Agora a marca de cada nó é o ícone OU o selo
+  // (nunca as duas, nunca nenhuma), e o conjunto continua sem repetição.
+  ok(m.selosUnicos === m.comSelo && m.comSelo >= 200 && m.ambos === 0 && m.semMarca === 0,
+    `${tag}: ${m.selosUnicos} marcas (ícone ou selo), nenhuma repetida (${m.comSelo} nós; ${m.comIcone.length} com ícone)`);
+  ok(m.comIcone.length >= 80 && m.caminhoComIcone === 0, `${tag}: ${m.comIcone.length} nós com ícone pintado; caminho de herança segue sem gravura`);
+  const icones = await p.evaluate(async (urls) => {
+    const r = await Promise.all(urls.map((u) => fetch(u).then((x) => x.ok && /image\/webp/.test(x.headers.get("content-type") || ""))));
+    return r.filter(Boolean).length;
+  }, m.comIcone);
+  ok(icones === m.comIcone.length, `${tag}: todo ícone da teia carrega (${icones}/${m.comIcone.length} image/webp)`);
   await p.screenshot({ path: `${out}/arvore-${tag}.png` });
 
   // Carta de um nó disponível (Enter → câmera vai até ele → toque real no nó).
@@ -194,6 +210,13 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(carta && /Vida Falsa/.test(carta.texto) && /Custo/.test(carta.texto) && /Pronta para aprender|Aceso/.test(carta.texto),
     `${tag}: a carta abre com nome, custo e estado`);
   ok(carta && carta.fonte >= 12 && carta.left >= -1 && carta.right <= w + 1 && carta.bottom <= h + 1, `${tag}: carta legível (fonte ≥ ${carta && Math.round(carta.fonte)} px) e inteira na tela`);
+  const arte = await p.evaluate(() => {
+    const img = document.querySelector("#tecnicas-hub .arv-carta .arv-carta-arte img");
+    const r = img && img.getBoundingClientRect();
+    return img ? { ok: img.complete && img.naturalWidth === 256, src: img.getAttribute("src"), lado: Math.round(r.width) } : null;
+  });
+  ok(arte && arte.ok && /grimorio_vida_falsa\.webp/.test(arte.src) && arte.lado >= 72,
+    `${tag}: a carta mostra o ícone grande da técnica (${arte ? arte.lado + " px" : "sem imagem"})`);
   await p.screenshot({ path: `${out}/arvore-carta-${tag}.png` });
 
   // Travado: o que falta, itemizado.

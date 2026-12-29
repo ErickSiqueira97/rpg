@@ -6,8 +6,8 @@
 }
 
 /* Nome em cartão não quebra no meio da palavra: a palavra longa demais corta com reticências. */
-:is(#lobby .cartao-aventura h3, .tec-carta-nome, .tec-mao-nome, .tec-topo-nome, .tec-estado, .inv-celula-nome,
-  .inv-espaco-rotulo, .inv-det-nome, .loja-cartao-nome, .linha-item .item-nome, .rk-liga-carta h3, .rk-opcao-nome,
+:is(.tec-carta-nome, .tec-mao-nome, .tec-estado, .inv-celula-nome,
+  .inv-det-nome, .loja-cartao-nome, .linha-item .item-nome, .rk-liga-carta h3, .rk-opcao-nome,
   #duelo .placar-nome, #lobby .card-personagem h3, #lobby .pendencia p) {
   overflow-wrap: normal; word-break: normal; hyphens: manual; overflow: hidden; text-overflow: ellipsis;
 }
@@ -28,3 +28,8 @@
   #jogo .cena-combate .cena-inimigo > :is(.barra-pequena, [role="meter"]) { grid-column: 1 / -1; }
   #jogo .cena-combate .cena-inimigo-nome { font-size: var(--fs-base); }
 }
+
+/* Na sala só a vaga que convida é uma ação. */
+#saguao-assentos .vazio .saguao-mais-vazio { display: none; }
+#grupo-mesa #saguao-assentos .vazio div { border: 0; min-height: 0; }
+#grupo-mesa #saguao-assentos .vazio button { border-style: solid; }
