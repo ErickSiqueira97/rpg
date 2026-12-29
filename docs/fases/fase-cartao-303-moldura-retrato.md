@@ -30,4 +30,4 @@ Ideia do Erick (29/12 00:37): na Loja > Visuais > Moldura da carta, a prévia mo
   tudo OK em 3 rodadas seguidas. A 1ª rodada, com o servidor frio e a máquina carregada, deu "toque não chega no cartão"
   em Selo/Marcador no 360 (fora da Moldura); não repetiu.
 - [x] Gates: catraca (exit 0), pytest focado 64/64 (loja, ux4/ux5, mesa, peso da 1ª tela), JS da mesa 42/42
-- [ ] PR em draft
+- [x] PR em draft: #702 (mapa do que falta marcado)
