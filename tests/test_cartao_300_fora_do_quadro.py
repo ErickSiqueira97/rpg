@@ -47,6 +47,23 @@ async def test_prova_feita_volta_com_o_cartao_completo(tmp_path):
         assert da_prova["banner"]["imagem"].endswith("prova-da-guilda.webp")
         assert da_prova["nivelSugerido"] and da_prova["objetivos"] and "recompensa" in da_prova
         assert da_prova["sugerida"] is False
+
+        # Cartão 311: o Histórico usa o ganho gravado, nunca o saldo nem a previsão do catálogo.
+        async def historico():
+            partidas = (await client.get("/api/sagas", headers=h)).json()
+            return next(p for p in partidas if p["id"] == saga.json()["id"])
+
+        assert "ganhos" not in await historico()
+        mundo = {"objetivoStatus": "concluida", "vida": 5, "vidaMax": 9, "recompensa": {
+            "xp": {"ganho": 198, "total": 400}, "runas": {"ganho": 50, "saldo": 80}, "diamantes": None}}
+        store.save_world(ficha.user_id, saga.json()["id"], mundo)
+        final = await historico()
+        assert final["titulo"] == "A Prova da Guilda"
+        assert (final["vida"], final["vidaMax"]) == (5, 9)
+        assert final["ganhos"] == {"xp": 198, "runas": 50}
+        mundo["recompensa"]["diamantes"] = {"ganho": 2, "saldo": 12}
+        store.save_world(ficha.user_id, saga.json()["id"], mundo)
+        assert (await historico())["ganhos"]["diamantes"] == 2
     finally:
         await client.aclose()
         app.state.store.close()

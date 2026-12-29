@@ -78,6 +78,19 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _ganhos_do_historico(world: dict) -> dict:
+    """Só os ganhos efetivos da partida encerrada, sem saldos ou previsões do catálogo."""
+    if world.get("objetivoStatus") != "concluida":
+        return {}
+    premio = world.get("recompensa") or {}
+    ganhos = {}
+    for chave in ("xp", "runas", "diamantes"):
+        parcela = premio.get(chave)
+        if isinstance(parcela, dict) and isinstance(parcela.get("ganho"), int):
+            ganhos[chave] = parcela["ganho"]
+    return {"ganhos": ganhos} if ganhos else {}
+
+
 def _registrar_bestiario(db, user_ids, world: dict | None, now: int | None = None, luta: str = "") -> None:
     """Bestiário (C1): o motor grava quem o herói encontrou, na mesma transação que grava o mundo.
     `luta` (o id da saga) faz cada vitória contar uma vez só (Bestiário 2)."""
@@ -925,6 +938,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                     "visitados": world.get("locaisVisitados") or [],  # pontos fora da névoa (prévia do mapa da missão)
                     "vida": world.get("vida"),
                     "vidaMax": world.get("vidaMax"),
+                    **_ganhos_do_historico(world),
                     "turnos": turns,
                     "vazia": turns == 0,
                 }
