@@ -222,3 +222,19 @@ test("cartão 164: o valor do painel só é escrito com o número final, da prim
     Object.defineProperty(Elemento.prototype, "textContent", original);
   }
 });
+
+// Cartão 164: a escala do XP fica à vista na própria tela, logo abaixo dos números, com o motivo dentro da frase
+// (não repetido ao lado do XP). Sem escala (pagou o valor do cartão), nenhuma linha a mais.
+test("cartão 164: a escala do XP aparece abaixo dos números, plana, e o motivo não se repete", () => {
+  const { window, host } = tela({ ajudante: null });
+  const escala = "Valor da missão: 180 XP. Desta vez valeu 62% (112 XP): poucos turnos jogados (5 de 8 para o XP cheio).";
+  window.rpgRecompensa.revelar(host, { ...RECOMPENSA, xp: { ganho: 112, antes: 198, total: 310, cartao: 180,
+    motivo: "poucos turnos jogados (5 de 8 para o XP cheio)", escala } });
+  const linha = host.querySelector("p.rec-escala");
+  assert.equal(linha.textContent, escala);
+  assert.equal(host.children[host.children.indexOf(linha) - 1].className, "rec-numeros"); // logo abaixo dos números
+  assert.equal(host.querySelectorAll("span.rec-origem").filter((n) => n.textContent.includes("poucos turnos")).length, 0);
+  const sem = tela({ ajudante: null });
+  sem.window.rpgRecompensa.revelar(sem.host, { ...RECOMPENSA, xp: { ganho: 180, antes: 0, total: 180, cartao: 180, escala: null } });
+  assert.equal(sem.host.querySelector("p.rec-escala"), null);
+});

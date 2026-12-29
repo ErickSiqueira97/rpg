@@ -7,7 +7,7 @@
 // pelo ajudante da casa (static/animar.js). Com movimento reduzido ou sem o ajudante, fica o estado final.
 // Nenhum som bloqueia a leitura.
 (function () {
-  const CSS = "/static/recompensa.css?v=5";
+  const CSS = "/static/recompensa.css?v=6";
   const reduzido = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function garantirCss() {
@@ -91,8 +91,10 @@
     const titulo = el("h3", "rec-titulo", "Recompensas");
     const nums = el("div", "rec-numeros");
     host.append(titulo, nums);
-    // XP com o motivo do corte quando houve (teto do dia, repetição...): "+0" sem motivo parece erro.
-    const xp = contador("XP", r.xp && r.xp.motivo ? r.xp.motivo : null);
+    // XP com o motivo do corte quando houve (teto do dia, repetição...): "+0" sem motivo parece erro. Com a escala
+    // (cartão 164), o motivo vai na frase dela, abaixo dos números, junto do valor da missão.
+    const escala = r.xp && r.xp.escala ? r.xp.escala : null;
+    const xp = contador("XP", r.xp && r.xp.motivo && !escala ? r.xp.motivo : null);
     nums.append(xp.linha);
     const runas = r.runas && r.runas.ganho ? contador("Runas", "saldo " + (r.runas.saldo || 0)) : null;
     if (runas) nums.append(runas.linha);
@@ -102,6 +104,7 @@
       .filter(([c]) => c);
     // Cartão 164: o número do servidor, escrito uma vez; nada conta nem troca depois.
     numeros.forEach(([c, ganho]) => { c.valor.textContent = "+" + (Number(ganho) || 0).toLocaleString("pt-BR"); });
+    if (escala) host.append(el("p", "rec-escala", escala));
     const parcelas = parcelasDoXp(r.xp);
     if (parcelas) host.append(parcelas);
     const itens = Array.isArray(r.itens) ? r.itens.map(cartaoItem) : [];
