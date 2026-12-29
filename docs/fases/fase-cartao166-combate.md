@@ -38,7 +38,11 @@ tinha trocado; ficou o lado da main).
 - [x] 7. Ao vivo, a linha do ataque sai do registro (`LINHA_ATAQUE`, `static/app.js`): o jogador lê o cartão da mesa
   (`dados._resumo_com_modificadores`). O cartão também passa a dizer o porquê (`dados.rotulo_com_porque`, a mesma
   fonte da linha). `test_tela_jogo.py::test_outros_bonus_por_origem` passa a esperar o rótulo inteiro.
-- [ ] 8. Gates: vizinhança (rodando), ruff ✅, catraca ✅ (3 itens melhoraram, linha de base não gravada).
+- [x] 8. Gates: vizinhança 7476 passed / 126 skipped (sem `test_guilda_jornada.py`, que roda à parte). 2 falhas de
+  ambiente: `test_carga` (p95 35,9 s com load ~7; falha igual na main pura) e `test_carrossel_missoes` (`disk I/O error`
+  no sqlite; passa sozinho). ruff ✅, catraca ✅ (3 itens melhoraram, linha de base não gravada).
+- CI do #720 em 4fc67e11: tudo verde, exceto o flake conhecido `testes de tela (paineis)` → `painel Aventuras (4.1)`
+  (o mesmo do #706/#710). `checar-aventuras.mjs` local no head: "Tudo certo". Novo disparo com este checkpoint.
 - [x] 9. Telas 360×640, 412×892 e 1366×768 (servidor local, narrador falso, Prova da Guilda, traço Forjado na Luta):
   cartão ao vivo "Força +0 · Proficiência +2 · Forjado na Luta (+1 por erro seguido, até +3; zera no acerto) +2";
   histórico "Boneco de Aferição: 200 → 193 PV · bônus +3: …, Forjado na Luta (…) +1". Capturas em
