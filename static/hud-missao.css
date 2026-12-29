@@ -367,8 +367,9 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 #grupo-mesa[data-em-jogo]:has(#grupo-votacao:not([hidden]))::after { content: ""; display: block; height: 21rem; }
 #grupo-mesa[data-em-jogo] .grupo-votacao:not([hidden]) {
   position: fixed; inset: auto 0 0; z-index: 40; max-height: min(22rem, 70dvh); overflow-y: auto; box-sizing: border-box;
-  margin: 0; padding: var(--espaco-amplo) var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--filete); border-radius: var(--raio) var(--raio) 0 0;
+  margin: 0; padding: var(--espaco-amplo);
+  /* A área segura do iPhone (barra de gestos) fica fora do texto: borda transparente, não respiro a mais. */
+  border-top: 1px solid var(--filete); border-bottom: env(safe-area-inset-bottom) solid transparent; border-radius: var(--raio) var(--raio) 0 0;
   background-color: var(--papel); background-image: var(--grao); text-align: left;
   box-shadow: 0 -0.5rem 1.5rem color-mix(in srgb, var(--fixo-breu) 18%, transparent);
 }
