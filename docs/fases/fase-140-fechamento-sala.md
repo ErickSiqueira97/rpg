@@ -21,7 +21,14 @@ Branch `conta3/140-fechamento-sala`, base main 64428f31. Sucede a `fase-bambu-fe
 
 ## Checkpoint
 - [x] Bancada e prints "antes" (`conta3-140-tmp/bancada/antes`)
-- [ ] PR draft aberto
-- [ ] Teste vermelho → servidor → tela
-- [ ] Gates: ruff, catraca, testes focados
-- [ ] Prints "depois" 360/412 + resultado em `conta3-140-resultado.md`
+- [x] PR draft: o conector caiu em policy_denied. A op `pr-cartao140-fechamento-sala-conta3-29-12` está na fila de publicação.
+- [x] Testes vermelhos (3, commit 75d52a79; `tests/test_bambu_fechamento_sala.py`) → servidor → tela (commit c3018626): 11/11 verdes.
+- [x] `scripts/ux/checar-mesa-encerrar.mjs` ganhou o passo 3 (aviso à vista sem rolar, para quem assumiu e para quem ficou).
+      Com o servidor antigo: 12 FALHAs, exatamente os passos novos (96 OK). Com a correção: 108/108 OK, em 3 tamanhos × claro/escuro.
+- [x] Gates: ruff limpo, `scripts/catraca.py` exit 0, JS 536/536.
+- [ ] Vizinhança Python (arquivos que tocam `/api/grupos`/anfitrião), rodando.
+
+## Não feito (de propósito)
+- O cartão de Aventuras de quem só ficou não ganha selo. O aviso fica dentro da mesa, durante a rodada da troca. Depois disso, a crônica basta.
+- O `checar-mesa-encerrar` segue fora do CI, como já estava.
+- O cartão 140 não tem item no `mapa-do-que-falta.md` (as linhas 275/277 são da sala de espera, já marcadas).
