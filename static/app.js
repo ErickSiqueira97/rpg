@@ -6464,6 +6464,7 @@ function atualizarAtalhos(mundo) {
     botao.setAttribute("aria-label", ideia.rotulo);
     botao.title = ideia.rotulo + " (" + ideia.nota + ")";
     botao.append(rotulo, nota);
+    if (/\bPE\b/.test(ideia.nota || "")) botao.dataset.custaPe = "1"; // cartão 105: o PE só aparece com custo
     if (ideia.desfecho) botao.classList.add("atalho-desfecho");
     if (ideia.encerrar) botao.classList.add("atalho-encerrar");
     botao.disabled = envioDeAcao.ocupado();
@@ -6492,6 +6493,7 @@ function atualizarAtalhos(mundo) {
   // UX5-05 (E7): a sugestão que sobra sozinha na última linha (total ímpar) ocupa a largura toda no celular.
   const todas = [...caixa.querySelectorAll(".atalho")];
   todas.forEach((b, i) => b.classList.toggle("atalho-sobra", todas.length % 2 === 1 && i === todas.length - 1));
+  caixa.classList.toggle("atalhos-duas", todas.length > 2); // cartão 105: 2 colunas no computador com 3 ou mais
 }
 
 // Chips de viagem, na mesma faixa das ideias: os pontos do mapa com "Ir para cá" (já visitados) e
@@ -6530,7 +6532,8 @@ function atualizarViagens(mundo, emCombate) {
     botao.className = "atalho atalho-viagem";
     botao.dataset.tipo = n.acao.tipo;
     const rotulo = document.createElement("span");
-    rotulo.textContent = (n.acao.tipo === "seguir" ? "Seguir: " : "Ir: ") + n.titulo;
+    // Cartão 105: "Seguir" é escolha (o passo da cena, com a seta), não rótulo.
+    rotulo.textContent = (n.acao.tipo === "seguir" ? "" : "Ir: ") + n.titulo;
     botao.append(rotulo);
     botao.setAttribute("aria-label", (n.acao.tipo === "seguir" ? "Seguir para " : "Ir para ") + n.titulo);
     botao.disabled = envioDeAcao.ocupado();
