@@ -100,10 +100,10 @@ def test_agir_dentro_do_campo_e_regra_so_para_o_leitor_de_tela():
     # Cartão 211: o "?" deu lugar ao microfone (ditado.js); a regra segue no campo, lida pelo leitor de tela.
     assert "acao-ajuda" not in html and 'aria-describedby="acao-dica"' in campo
     assert '<p id="acao-dica" class="acao-dica visually-hidden">' in campo
-    # Os cartões de dica ficam fora do formulário e nunca entre a narração e a ação. Cartão 189: no fluxo, ANTES da
-    # narração (por cima dela, cobriam a abertura e cortavam linhas no meio da frase).
+    # Os cartões de dica ficam fora do formulário. Cartão 189: no fluxo, entre o fim da narração e a ação (por cima dela,
+    # cobriam a abertura e cortavam linhas no meio da frase).
     assert 'id="dicas-primeiro-turno"' not in form and 'id="tutorial-dica"' not in form
-    assert html.index('id="dicas-primeiro-turno"') < html.index('id="tutorial-dica"') < html.index('class="log-moldura"')
+    assert html.index('class="log-moldura"') < html.index('id="dicas-primeiro-turno"') < html.index('id="tutorial-dica"') < html.index('<form id="acao">')
     ux = _ux()
     assert "#jogo .coluna-log > .dicas-primeiro-turno { flex: none; }" in ux
     assert ".dicas-primeiro-turno:not([hidden]) { position" not in ux and ".dicas-primeiro-turno:not([hidden]) {\n  position" not in ux

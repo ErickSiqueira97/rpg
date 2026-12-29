@@ -814,6 +814,20 @@
 
         <div id="cena-combate" class="cena-combate" aria-live="polite" hidden></div>
         <div id="bestiario-novidade" class="bestiario-novidade" hidden></div>
+        <h2 class="visually-hidden">Narração</h2>
+        <div class="log-moldura"><div id="log" tabindex="0" role="log" aria-label="Narração da missão" aria-live="polite" aria-relevant="additions"></div></div>
+        <div id="fim-missao" class="fim-missao" role="status" hidden>
+          <p id="fim-missao-texto"></p>
+          <div class="fim-missao-acoes">
+            <button type="button" id="fim-recomecar" class="botao-selo" hidden>Recomeçar a missão</button>
+            <button type="button" id="fim-voltar" class="botao-selo">Voltar à cidade</button>
+          </div>
+          <section id="fim-gancho" class="fim-gancho" aria-labelledby="fim-gancho-titulo" hidden>
+            <h3 id="fim-gancho-titulo">O que vem depois</h3>
+            <p id="fim-gancho-frase"></p>
+            <p id="fim-gancho-proximo" class="fim-gancho-proximo"></p>
+          </section>
+        </div>
         <aside id="dicas-primeiro-turno" class="dicas-primeiro-turno" aria-labelledby="dicas-primeiro-turno-titulo" hidden>
           <h3 id="dicas-primeiro-turno-titulo">Como jogar um turno</h3>
           <ol>
@@ -831,20 +845,6 @@
             <button type="button" id="tutorial-dica-pular" class="link">Pular as dicas</button>
           </div>
         </aside>
-        <h2 class="visually-hidden">Narração</h2>
-        <div class="log-moldura"><div id="log" tabindex="0" role="log" aria-label="Narração da missão" aria-live="polite" aria-relevant="additions"></div></div>
-        <div id="fim-missao" class="fim-missao" role="status" hidden>
-          <p id="fim-missao-texto"></p>
-          <div class="fim-missao-acoes">
-            <button type="button" id="fim-recomecar" class="botao-selo" hidden>Recomeçar a missão</button>
-            <button type="button" id="fim-voltar" class="botao-selo">Voltar à cidade</button>
-          </div>
-          <section id="fim-gancho" class="fim-gancho" aria-labelledby="fim-gancho-titulo" hidden>
-            <h3 id="fim-gancho-titulo">O que vem depois</h3>
-            <p id="fim-gancho-frase"></p>
-            <p id="fim-gancho-proximo" class="fim-gancho-proximo"></p>
-          </section>
-        </div>
         <form id="acao">
           <div id="voz-faixa" class="voz-faixa" role="group" aria-label="Voz do narrador" hidden>
             <span class="voz-faixa-rotulo" aria-hidden="true">Narrador lendo</span>

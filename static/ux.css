@@ -171,8 +171,8 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 
 /* Cartão 189: sem narração ainda, a moldura não ocupa lugar (era um bloco vazio de 7rem entre as abas e a ação). */
 #jogo .log-moldura:has(> #log:empty) { display: none; }
-/* Cartão 189: o tutorial mora no fluxo, acima da narração (no HTML vem antes dela): por cima, cobria a abertura inteira
-   e cortava linhas no meio da frase. Entre a narração e a ação ele não fica nunca. */
+/* Cartão 189: o tutorial mora no fluxo, entre o fim da narração e a ação. Por cima, cobria a abertura inteira e cortava
+   linhas no meio da frase; acima da narração, a coluna que rola até o último lance o tirava de vista no celular. */
 #jogo .coluna-log > .dicas-primeiro-turno { flex: none; }
 
 /* Ação fixa embaixo, como chat: ideias em chips que rolam na horizontal, campo e "Agir" lado a lado. */
