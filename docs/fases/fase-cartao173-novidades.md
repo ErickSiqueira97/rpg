@@ -29,4 +29,5 @@ Branch `caju/cartao173-novidades`. Sem merge nesta frente (decisão do Caju).
 - Nota: 3 rodadas locais do `checar-aventuras.mjs` (29/12) não serviram de prova: a máquina estava com load 41 em
   4 núcleos e sem RAM livre; as 3 caíram por ambiente (navegador fechado, Chromium sem abrir, servidor sem subir),
   com 0 linhas FALHA. Como o CI passou, não havia vermelho a separar.
+- [x] Head 17d6a2dd (só doc): vermelho só no passo "painel Aventuras (4.1)", diff p/ o head verde = só `docs/fases/` → flake conhecido. Re-disparo pelo merge da main f6b62e4a (#727, sem conflito).
 - [ ] Merge: fora desta frente (fila/Caju).
