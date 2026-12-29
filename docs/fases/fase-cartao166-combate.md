@@ -1,6 +1,9 @@
 # Cartão 166 (auditoria 141, defeito A6): combate que não fecha
 
-Checkpoint vivo da frente. Branch `caju/cartao166-combate`, base `6745ed43` (main, #579).
+Checkpoint vivo da frente. Volta 2 (29/12): branch `conta3/166-volta2-retomada`, base `e07c3077` (main, #718).
+A volta 1 (25/12, `caju/cartao166-combate`, head 961e3343) nunca foi mergeada; os commits e2c37c75, cac19f51 e
+7008dedd foram reaplicados aqui (o único conflito, em `acao_ataque.py`, era a mesma linha `"notas"` que o #658 já
+tinha trocado; ficou o lado da main).
 
 ## O defeito (jogada da Sol, Feira/Livro-caixa, build ede6d432)
 
@@ -20,11 +23,21 @@ Checkpoint vivo da frente. Branch `caju/cartao166-combate`, base `6745ed43` (mai
 
 ## Correção (passos)
 
-- [ ] 1. Testes de reprodução (falham sem a correção).
-- [ ] 2. Alvo nomeado em combate: o golpe vai no inimigo que o jogador citou; o alvo vai para a frente da lista
+- [x] 1. Testes de reprodução (falham sem a correção).
+- [x] 2. Alvo nomeado em combate: o golpe vai no inimigo que o jogador citou; o alvo vai para a frente da lista
   (o cabeçalho mostra quem levou o golpe).
-- [ ] 3. Linha do ataque: "Alvo: PV antes → depois" e "bônus +N: Atributo +a (arma), proficiência +p, ...".
-- [ ] 4. Gates: testes novos, vizinhança, ruff, catraca.
+- [x] 3. Linha do ataque: "Alvo: PV antes → depois" e "bônus +N: Atributo +a (arma), proficiência +p, ...".
+- [x] 4. Gates de 25/12 refeitos na main nova: 8/8 do `test_combate_que_fecha.py`.
+- [x] 5. Volta 2: variação +4/+5/+6 do Bambu na Escolta (29/12). Hipótese (a) provada: Forjado na Luta (+1 por
+  erro seguido, até +3, zera no acerto) e Corrente de Golpes (+1 por acerto seguido, até +3, zera no erro) mudam
+  o bônus turno a turno. Na main a linha mostrava, no máximo, o selo solto "forjado +1". Sonda na main: +5, +6, +5,
+  +6, +7, +5, nenhum com origem. Agora: "bônus +7: Agilidade +3, proficiência +2, Forjado na Luta +2 (+1 por erro
+  seguido, até +3; zera no acerto)". Sem defeito de cálculo (c): o PV fecha (antes → depois na linha).
+- [x] 6. Testes novos: 2 em `test_combate_que_fecha.py` (reprovam na main); `test_habilidades_poderes.py` passa a
+  esperar o nome "Corrente de Golpes +2" no texto (a nota da mesa segue "corrente +2").
+- [ ] 7. Gates: vizinhança, ruff ✅, catraca ✅.
+- [ ] 8. Telas 360×640, 412×892, 1366×768 com a linha do ataque.
+- [ ] 9. PR draft.
 
 ## Fora do escopo (anti-colisão)
 
