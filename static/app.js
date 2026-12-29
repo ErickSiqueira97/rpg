@@ -4656,7 +4656,8 @@ if (window.ResizeObserver) {
 function colunaAteOFim() {
   const coluna = document.querySelector("#jogo .coluna-log");
   // Cartão 212: tocar numa caixinha do turno (foco) abre a dica; a coluna não pula para o fim debaixo do dedo.
-  if (!coluna || !jogoEl || jogoEl.hidden || document.activeElement.dataset.dica) return;
+  // Cartão 106: a cerimônia da Prova fica do começo (recompensa.js), não rola até o fim.
+  if (!coluna || !jogoEl || jogoEl.hidden || document.activeElement.dataset.dica || coluna.querySelector("[data-cerimonia=prova]")) return;
   if (coluna.scrollHeight > coluna.clientHeight + 1) coluna.scrollTop = coluna.scrollHeight;
 }
 if (window.ResizeObserver) {

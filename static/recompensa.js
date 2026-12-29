@@ -147,6 +147,14 @@
       acoes.append(ir, lobby);
       host.append(acoes);
     }
+    // A cerimônia abre do começo: o selo à vista, logo abaixo do HUD (a coluna vinha rolada até o fim da narração).
+    // De novo quando o recompensa.css chega: é ele que tira a narração de cima.
+    if (cerimonia && host.scrollIntoView) {
+      const rolar = () => host.closest("#fim-missao").scrollIntoView({ block: "start" });
+      const css = document.querySelector("link[data-recompensa]");
+      rolar();
+      if (css && !css.sheet) css.addEventListener("load", rolar, { once: true });
+    }
     // Os tons seguem a ordem de antes (os itens, depois o nível), sem segurar nada da tela.
     const raro = (r.itens || []).some((i) => ["epico", "lendario", "mitico"].includes(i.raridade));
     tom(raro ? "raro" : "recompensa");
