@@ -321,3 +321,10 @@ dialog::backdrop { background: color-mix(in srgb, var(--fixo-breu) 40%, transpar
 @media (prefers-reduced-motion: reduce) {
   .carregando-dado { animation: carregando-surge 250ms ease 300ms both, carregando-brilho 1.6s ease-in-out 300ms infinite alternate; }
 }
+
+/* Arena: as seis opções de oponente formam pares, sem uma última linha solitária. */
+@media (max-width: 40rem) {
+  #treino .chips-escolha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #treino [aria-labelledby="treino-tipo-rotulo"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #treino .chip-escolha { justify-content: center; padding-inline: var(--espaco-minimo); }
+}
