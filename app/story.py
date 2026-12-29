@@ -1318,6 +1318,9 @@ def separar_nomes_colados(text: str, nomes: list[str]) -> str:
             alvo += "(?!" + "|".join(sorted(finais)) + ")"
         if termo[:1].isupper():
             text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?={_FALA}\b)", r" \1", text)
+            # Cartão 290c (Cinzário): "OEscavador" (artigo maiúsculo) e "aMaíracomo" (colado dos dois lados).
+            text = re.sub(rf"(?<!\w)(Os|As|O|A)(?={alvo})", r"\1 ", text)
+            text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?=[a-zà-öø-ÿ])", r" \1 ", text)
         text = re.sub(rf"(?<!\w)({alvo})(?=[a-zà-öø-ÿ])", r"\1 ", text)
         if termo[:1].isupper():
             text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?!\w)", r" \1", text)
