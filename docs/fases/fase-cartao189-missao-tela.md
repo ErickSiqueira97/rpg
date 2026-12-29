@@ -17,6 +17,7 @@ Base: `ssh/main` `e07c3077`. Branch `caju/cartao189-missao`. Sequência com o #7
 - [x] Depois medido nas 3 réguas + uma missão jogada no 360 até o Desfecho (semente do Sal, toque real numa escolha).
 - [x] Merge de teste sobre o head do #714 (`c2da6854`): automático, sem conflito.
 - [x] Gates: `ruff check` ok, `catraca.py` ok, trava anti-IA (stylelint) sem piora, 1163 testes focados verdes.
+- [x] PR #721 (draft).
 - [ ] CI do PR.
 
 ## Causas
