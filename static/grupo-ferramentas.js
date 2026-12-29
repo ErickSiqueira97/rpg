@@ -155,7 +155,9 @@ function desenharIdeias(d) {
     });
     lista.append(b);
   });
-  caixa.hidden = !ideias.length;
+  // Cartão 198: cena sem sugestão diz de onde elas vêm, em vez de a faixa sumir (a mesma frase da missão).
+  if (!ideias.length) lista.append(el("p", { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
+  caixa.hidden = false;
 }
 
 // A mesma ficha da missão, para qualquer herói seu (mesa em grupo e duelo). Na mesa, com os números da noite.

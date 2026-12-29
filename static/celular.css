@@ -28,3 +28,8 @@
   #jogo .cena-combate .cena-inimigo > :is(.barra-pequena, [role="meter"]) { grid-column: 1 / -1; }
   #jogo .cena-combate .cena-inimigo-nome { font-size: var(--fs-base); }
 }
+
+/* Na sala só a vaga que convida é uma ação. */
+#saguao-assentos .vazio .saguao-mais-vazio { display: none; }
+#grupo-mesa #saguao-assentos .vazio div { border: 0; min-height: 0; }
+#grupo-mesa #saguao-assentos .vazio button { border-style: solid; }

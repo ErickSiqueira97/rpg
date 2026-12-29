@@ -1268,7 +1268,8 @@ def escolher(sheet: dict, acao: str, cura: bool) -> dict:
         quer = {"cura", "vigor"}
     else:
         quer = {"ataque"}
-    for tid in preparadas:
+    # Cartão 114A: o deck primeiro, depois o que está aceso na Árvore (o jogador não vê mais o deck desde o PR6).
+    for tid in citaveis(sheet):
         if TECNICAS[tid]["modo"] in quer:
             return {"tecnica": TECNICAS[tid]}
     return {"erro": "Nenhuma técnica preparada serve para isso (veja o deck na ficha)."}
