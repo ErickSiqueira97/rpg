@@ -36,7 +36,7 @@ p, dd, li { text-wrap-style: pretty; }
   border: 1px solid var(--filete); color: var(--tinta-suave); font: 700 var(--fs-xl)/1 var(--texto);
 }
 .menu-mais > summary::-webkit-details-marker { display: none; }
-.gravura .menu-mais > summary::before { content: none; display: none; }
+.gravura :is(.menu-mais, .amigo-mais) > summary::before { content: none; display: none; }
 .menu-mais > summary:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .menu-mais-lista {
   position: absolute; z-index: 70; right: 0; top: calc(100% + 0.3rem); min-width: 13rem; padding: var(--espaco-compacto);
@@ -1134,7 +1134,7 @@ body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
    docs/ux/sistema-de-design.md). Sobrepõe os ajustes antigos de gravura.css.
    ===================================================================== */
 
-/* Barra de cima: Feedback, Loja e Aparência com o mesmo losango, a mesma altura e vãos iguais,
+/* Barra de cima: Feedback, Loja e Aparência sem sinal (cartão 183), com a mesma altura e vãos iguais,
    encostados na margem direita (nada cortado na borda). */
 body:has(#lobby:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 0 var(--espaco); }
 body:has(#lobby:not([hidden])) > .barra-superior > .aparencia { margin: 0; }
@@ -1145,10 +1145,7 @@ body > .barra-superior .aparencia > summary {
   font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.02em; text-transform: none;
 }
 body > .barra-superior .botao-loja::before,
-body > .barra-superior .aparencia > summary::before {
-  content: ""; flex: none; display: block; width: 0.6rem; height: 0.6rem; margin: 0; font-size: var(--fs-md);
-  background: var(--sepia); -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat;
-}
+body > .barra-superior .aparencia > summary::before { content: none; display: none; }
 
 /* Topo do lobby: Perfil, Sair e Changelog no padrão secundário, mesma altura e largura; o título inteiro. */
 #lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]) {
