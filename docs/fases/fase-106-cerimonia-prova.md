@@ -1,6 +1,7 @@
 # Fase 106 — Cerimônia da Prova e disciplina dos selos do lobby (Auditoria UX, frente 3)
 
 Fonte: documento da Astra "Jornada do jogador novo" (missao20), itens C-13 a C-17 (cerimônia) e C-08 + M20-D4 (selos).
+PR #688 (draft).
 
 ## Escopo (fechado)
 
@@ -10,14 +11,21 @@ Fonte: documento da Astra "Jornada do jogador novo" (missao20), itens C-13 a C-1
    principal "Ver as missões do rank X" (abre Aventuras naquele rank) e o link de texto "Voltar ao lobby".
    Sem "Missão concluída." em itálico, sem caixa dentro de caixa.
 2. **Selos do lobby** (C-08, M20-D4): vermelho só para convite esperando resposta; o resto é ponto neutro;
-   mais de 2 pendências no sino, os ícones ficam sem selo (o sino agrega).
+   mais de 2 pendências no sino, os ícones ficam sem selo (o sino agrega, "N por resolver").
 
 Fora: rótulo sempre visível nos ícones (C-07), ampulheta (C-09), entrada/criação (A36/A37), Aventuras bloqueadas (C-10).
 
+## Divergências do desenho (nomeadas no PR)
+
+- O selo mostra o rank que a Prova deu (o motor dá de E a B, teto B), não sempre "E"; o botão diz o mesmo rank.
+- Botão principal com 44 px (altura única da casa, `--botao-altura`, travada por `:is(body, #_ #_ #_) .botao-selo`),
+  não 52 px.
+- A lista de recompensas não rola numa zona própria: a coluna inteira rola e o botão fica preso embaixo (sticky).
+
 ## Checkpoint
 
-- [ ] PR em draft com este documento
-- [ ] Selos do lobby
-- [ ] Cerimônia da Prova
-- [ ] Provas em 360×640, 412×892, 1366×768
-- [ ] Gates (ruff, catraca, testes focados)
+- [x] PR em draft com este documento (#688)
+- [x] Selos do lobby (`static/duelos.js`, `static/ux.css`, testes em `tests/js/sino-contagem.test.mjs` e `tests/test_ux5_icones.py`)
+- [x] Cerimônia da Prova (`static/app.js`, `static/recompensa.js`, `static/recompensa.css`, `static/ux.css`)
+- [x] Provas em 360×640, 412×892, 1366×768 (servidor falso local, semente com o mundo da Prova concluído; ranks E e D)
+- [x] Gates: ruff ok, catraca ok (sem regressão), 119 testes focados + todos os `tests/js` verdes, peso da 1ª tela ok
