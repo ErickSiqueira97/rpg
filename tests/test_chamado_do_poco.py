@@ -268,7 +268,7 @@ def test_ficha_antiga_do_dia_em_curso_segue_com_25():
     sheet = ficha(chamadoDia={"dia": chamado.hoje(DIA), "feitos": ["tecnica"]})
     p = chamado.painel(sheet, DIA)
     assert [o["id"] for o in p["objetivos"]] == ["vencer", "teste", "tecnica"] and p["xpPorObjetivo"] == 25
-    assert chamado.registrar(sheet, "teste", DIA)[0].endswith("(+25 XP). 2/3 hoje.")
+    assert "(+25 XP). 2/3 hoje." in chamado.registrar(sheet, "teste", DIA)[0]
     # no dia seguinte, vira o Chamado novo
     novo = chamado.painel(sheet, AMANHA)
     assert novo["xpPorObjetivo"] == 18 and len(novo["objetivos"]) == 3 and "objetivos" in sheet["chamadoDia"]

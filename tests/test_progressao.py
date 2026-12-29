@@ -319,7 +319,7 @@ def test_chamado_na_primeira_conclusao_para_em_299(xp, do_poco):
 def test_chamado_na_primeira_conclusao_que_cabe_em_299_paga_integral():
     ficha, linha, _mundo = _concluir_com_chamado(_heroi_novo(), xp=281)
     assert (ficha["xp"], ficha["nivel"]) == (299, 1)
-    assert linha.endswith("cumprido (+18 XP). 1/3 hoje.")
+    assert "cumprido (+18 XP). 1/3 hoje." in linha and "reduzido" not in linha  # integral: sem corte
 
 
 @pytest.mark.parametrize("contador", [{"outra-missao": 1}, {"missao-de-teste": 1}])
@@ -327,7 +327,7 @@ def test_chamado_na_segunda_conclusao_paga_integral(contador):
     """Também quando a segunda repete o roteiro da primeira: o contador segue com uma entrada só, de valor 2."""
     ficha, linha, _mundo = _concluir_com_chamado({**_heroi_novo(), "conclusoesXp": contador}, xp=290)
     assert (ficha["xp"], ficha["nivel"]) == (290 + 18, 2)
-    assert linha.endswith("cumprido (+18 XP). 1/3 hoje.")
+    assert "cumprido (+18 XP). 1/3 hoje." in linha and "reduzido" not in linha  # integral: sem corte
 
 
 def test_chamado_de_heroi_acima_do_nivel_1_sem_contador_paga_integral():

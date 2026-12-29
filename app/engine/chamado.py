@@ -137,7 +137,9 @@ def registrar(sheet: dict, feito: str, now: int | None = None) -> list[str]:
     atual["jogou"] = True
     xp = _xp(sheet, atual)
     sheet["xpChamadoPendente"] = int(sheet.get("xpChamadoPendente") or 0) + xp
-    linhas = [f"🕳️ O Poço chama: \"{objetivos[feito]}\" cumprido (+{xp} XP). {len(atual['feitos'])}/{len(objetivos)} hoje."]
+    # Cartão 316: no meio da missão (e na do Poço do Avesso), "cumprido (+18 XP)" lia como a missão paga antes da hora.
+    linhas = [f"🕳️ O Poço chama: \"{objetivos[feito]}\" cumprido (+{xp} XP). {len(atual['feitos'])}/{len(objetivos)} hoje. "
+              "É o Chamado do dia, à parte da missão: a recompensa da missão só sai quando ela for concluída."]
     if len(atual["feitos"]) == len(objetivos) and not atual.get("completo"):
         atual["completo"] = True
         dia = atual["dia"]
