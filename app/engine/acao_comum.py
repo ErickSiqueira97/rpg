@@ -94,10 +94,26 @@ def _roll_dominion(character, world: dict, sheet: dict, seed: str, grade: str, m
     return success, lines, roll
 
 
+# Cartão 315: o golpe como o jogador escreve, em qualquer pessoa e com a arma na mão ("Brisa ataca o Boneco",
+# "golpeia", "dou uma espadada", "invisto contra", "cravo a espada no"). Só verbo e locução: "o golpe do boneco" não.
+ARMAS = (r"(espada|lamina|adaga|faca|punhal|machado|machadinha|lanca|maca|martelo|clava|porrete|bastao|cajado|sabre|"
+         r"cimitarra|alabarda|foice|tridente|rapieira|florete|katana|mangual|chicote)")
+GOLPE_DECLARADO = (
+    r"\b(atac(o|a|am|amos|ou|ava|ando|ar|arei)|ataquei|golpe(io|ia|iam|amos|ou|ei|ar|ando)|cort(a|am|ando)|"
+    r"chut(a|am|ando|ei)|soc(a|am|ando)|esmurr\w+|espanc\w+|estoc(o|a|ar)|perfur(o|a|ar)|esmag(o|a|ar)|"
+    r"trespass(o|a|ar)|decep(o|a|ar)|talh(o|ar)|rach(o|ar)|esfaque\w+|apunhal\w+|"
+    r"espadada|machadada|punhalada|facada|estocada|porrada|murro|pontape|cotovelada|joelhada|cabecada|"
+    r"acert(o|a|ar|ei|ou)\s+(ele|ela|eles|elas|no|na|nele|nela|em|um|uma|o|a)|"
+    r"(invisto|investe|investir|arremeto|arremete|avanco|avanca)\s+contra|"
+    r"(parto|parte|vou|vai|pulo|salto|partir|ir)\s+(pra|para)\s+cima\s+d(o|a|os|as|ele|ela)|"
+    r"(bato|bate|bater)\s+(no|na|nele|nela|em)\s+\w+\s+com|"
+    r"(cravo|crava|enfio|enfia|meto|mete|finco|desco|desce|baixo|brando|brande|uso|usa|giro|lanco|arremesso|atiro)"
+    r"\s+(a|o|minha|meu|sua|seu)\s+" + ARMAS + r")\b"
+)
 ATTACK_WORDS = (
     r"\b(ataco|ataque|atacar|atacando|golpe|golpeio|golpear|corto|cortar|soco|socar|chuto|chutar|"
     r"disparo|disparar|atiro|atirar|flecha|flechada|esfaqueio|apunhalo|investida|arremesso|"
-    r"luto|lutar|mato|matar|acerto o|acertar o|acertar a|acerto a)\b"
+    r"luto|lutar|mato|matar|acerto o|acertar o|acertar a|acerto a)\b|" + GOLPE_DECLARADO
 )
 
 

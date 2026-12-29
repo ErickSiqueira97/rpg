@@ -19,17 +19,21 @@ O relatório do Quati (D3) com a frase exata não estava à mão; o trabalho cob
 
 ## Correção
 
-- Um vocabulário de golpe declarado (`GOLPE_DECLARADO`, verbos e locuções, sem substantivo solto) entra em
-  `ATTACK_WORDS` e em `VIOLENCIA`; `_force_risky` passa a usar `ATTACK_WORDS`.
-- Promoção a ataque (`intencao.ataque_declarado`): verbo de golpe + inimigo ativo nomeado no texto, sem negação.
-  Sem inimigo ativo nomeado vale a regra de antes (NPC fora da luta segue com "Isso é um ataque?").
+- `GOLPE_DECLARADO` (`app/engine/acao_comum.py`): verbos em qualquer pessoa e locuções com arma, sem substantivo
+  solto ("o golpe do boneco" não conta). Entra em `ATTACK_WORDS` e em `VIOLENCIA` — o árbitro que diz ataque não é
+  mais rebaixado.
+- `intencao.ataque_declarado`, chamada em `resolve._ler_intencao` logo depois de `_sanity_intent`: golpe declarado +
+  inimigo ativo nomeado → ataque, seja o rótulo do árbitro perícia, atributo ou nada. Vale o rótulo do árbitro
+  (regra de antes) se: sem nome, negação ("não ataco"), outra família no texto (observar, conversar, investigar),
+  fuga, técnica. NPC fora da luta segue com "Isso é um ataque?".
+- `_force_risky`: "não ataco" e "me esquivo do ataque" deixam de ser forçados a golpe (já reprovavam na main).
 
 ## Passos
 
 - [x] PR aberto com este documento
-- [ ] Testes de reprodução (reprovam na main)
-- [ ] Correção
-- [ ] Contra-provas de não-ataque
-- [ ] Prova jogada (integração pela API)
-- [ ] Gates: ruff, catraca, testes focados
+- [x] Testes de reprodução: `tests/test_cartao315_ataque_livre.py` — 79 reprovam na main (6c536f6c)
+- [x] Correção — 108/108 no arquivo novo
+- [x] Contra-provas de não-ataque (11 frases × 2 rótulos)
+- [x] Prova jogada pela API (Prova da Guilda, árbitro rotula Atletismo, golpe tira PV do Boneco)
+- [ ] Gates: ruff ✅, catraca ✅, vizinhança (70 arquivos) rodando
 - [ ] Resultado em `conta3-315-resultado.md`
