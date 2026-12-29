@@ -331,3 +331,15 @@ dialog::backdrop { background: color-mix(in srgb, var(--fixo-breu) 40%, transpar
   #treino [aria-labelledby="treino-tipo-rotulo"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #treino .chip-escolha { justify-content: center; padding-inline: var(--espaco-minimo); }
 }
+
+/* Em paisagem, a última ação da conta ficava abaixo da tela. */
+@media (min-width: 32rem) and (max-height: 32rem) {
+  #menu-conta .menu-conta-lista {
+    width: min(28rem, 90vw);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: calc(100dvh - 5rem - env(safe-area-inset-top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #menu-conta #link-admin[hidden] + #sair { grid-column: 1 / -1; }
+}
