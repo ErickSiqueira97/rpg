@@ -69,6 +69,14 @@ const medirGrade = () => {
     if (Math.abs((n.left + n.right) / 2 - (mini.left + mini.right) / 2) > 2) ruins.push(nome + ": nome fora do centro");
     if (!dentro(selo)) ruins.push(nome + ": preço fora da prévia");
     if (r.bottom - mini.bottom > 2) ruins.push(nome + ": fileira embaixo da prévia (" + Math.round(r.bottom - mini.bottom) + " px)");
+    // Cartão 302: no tabuleiro, o dado no centro do anel (50% 52% da mesa) e o nome na etiqueta sem a sombra da folha.
+    const mesa = c.querySelector(".loja-miniatura-mesa");
+    if (mesa) {
+      const m = mesa.getBoundingClientRect(), d = mesa.querySelector(".loja-d20").getBoundingClientRect();
+      const fora = Math.hypot((d.left + d.right) / 2 - (m.left + m.width / 2), (d.top + d.bottom) / 2 - (m.top + 0.52 * m.height));
+      if (fora > 1.5) ruins.push(nome + ": dado " + fora.toFixed(1) + " px fora do centro do anel");
+      if (getComputedStyle(c.querySelector(".loja-cartao-nome")).textShadow !== "none") ruins.push(nome + ": nome com sombra");
+    }
     const retrato = c.querySelector(".cosmetico-previa > svg");
     if (retrato && document.querySelector('#mesa-filtros > [aria-pressed="true"]').textContent === "Moldura da carta") {
       moldura = Math.min(moldura, retrato.getBoundingClientRect().height / r.height);

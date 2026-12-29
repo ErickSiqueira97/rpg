@@ -9,7 +9,10 @@ Relato do Erick (Android, 29/12 00:34): na aba Tabuleiro o dado não fica no cen
 - [x] 2. Causa achada (abaixo).
 - [x] 3. Correção na regra que causava o problema (2 regras apagadas, 1 seletor estreitado). Medido de novo: deslocamento 0 e sem sombra.
 - [x] 4. Commit, push e PR em rascunho.
-- [ ] 5. Gates: catraca, testes focados da Loja, `checar-loja-visuais.mjs`; CI.
+- [x] 5. Trava no CI: `checar-loja-visuais.mjs` passa a medir, nos cartões de tabuleiro, o dado no centro do anel (≤ 1,5 px)
+  e o nome sem sombra. Com o CSS da base (f7333ffb) ele FALHA nas 3 réguas (25,2 / 20,3 / 6,5 px + sombra); no ramo, passa.
+- [x] 6. Gates locais: `catraca.py` ok (sem regressão), 100 arquivos de teste de loja/cosméticos/visuais + `test_csp_estilo`:
+  1278 passed. Sem Python tocado (ruff não se aplica). CI: ver PR #701.
 
 ## Medição (centro do dado − centro do anel, que mora em 50% 52% da mesa)
 
