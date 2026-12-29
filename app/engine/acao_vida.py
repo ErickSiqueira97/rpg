@@ -575,9 +575,11 @@ def _fim_da_queda(world: dict) -> str:
 
 
 def ninguem_luta_por_voce(world: dict) -> bool:
-    """Cartão 313: na rodada da mesa, nenhum aliado de pé na mesma frente (o colega saiu da mesa, caiu ou está em
-    outra frente). Ninguém vai acabar a luta pelo caído, então ela não pode ser o que ele espera para se levantar."""
-    if world.get("rodadaGrupo") is None:
+    """Cartão 313: ninguém golpeia o caído (regra da mesa) e nenhum aliado de pé na mesma frente: o colega saiu da
+    mesa, caiu ou está em outra frente, ou é a missão solo que guardou a marca da mesa (rodadaGrupo/heroiChave).
+    Ninguém vai acabar a luta pelo caído, então ela não pode ser o que ele espera para se levantar. Duelo fica de fora:
+    lá a 0 PV a luta já acaba (app/pvp.py)."""
+    if world.get("pvp") or golpeiam_o_caido(world):
         return False
     return not any(isinstance(a, dict) and a.get("dePe") and a.get("perto") for a in world.get("aliadosDaMesa") or [])
 
