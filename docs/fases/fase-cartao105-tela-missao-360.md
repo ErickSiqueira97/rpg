@@ -73,6 +73,12 @@ Erick). Critérios C-01..C-24 no fim deste documento.
 - [x] Merge de `ssh/main` (`64428f31`, 19 commits) limpo em `69946c29`; gates na árvore mesclada verdes (pytest 116
   arquivos 1364 ok, JS 540/540); CI do #686 nesse head 15 verdes + balanceamento pulado. Segue devido: prova jogada
   (C-12, C-18, C-22..C-24) e as decisões da divergência 5 e dos cantos de 12 px. Sem merge do PR.
+- [x] Fechamento (Conta 3, 29/12). CI de `e3e05671` vermelho só em "testes de tela (paineis)" (+ o portão que soma):
+  instabilidade, não defeito — `e3e05671` difere de `69946c29` (15 verdes) só em 3 linhas deste doc, e os 4 checadores
+  do grupo passam local nesse head (aventuras 351, saguão-link 120, heróis-técnicas 113, loja-visuais 34; 0 FALHA).
+  Merge de `ssh/main` (`9e9c00a1`, 8 commits) limpo em `c8225ad5`; na árvore mesclada: ruff 0, catraca 0, JS 540/540,
+  pytest focado 23 ok, os 4 checadores paineis 351/120/113/49, 0 FALHA. Empurrado nas duas refs (a do PR é
+  `sasa/105-tela-missao-360`). Prova visual refeita em `c8225ad5` (abaixo, "Reprova"). Checklist sem mudança de estado.
 
 ## Prova visual (Conta 2, 29/12, servidor falso, Chromium headless 1243, 2D)
 
@@ -98,6 +104,15 @@ clonando escolhas (no desktop isso não refaz a conta das 2 colunas, que é do `
   324 px acima dela); 412 → 304 px (524 px); 1366 → cartão de 480 px centrado (x 443) e 260 px de altura (440 px).
 - Rolagem: as medidas no app real são as do item acima (Sasa, 29/12, em `0455ddc9`); o resgate `03f24422` não tocou o
   JS da rolagem (só doc, `checar-hud-missao.mjs` e `hud-missao.css`), e o `checar-hud-missao` passou depois dele.
+
+### Reprova (Conta 3, 29/12, `c8225ad5`, headless 1260, 2D)
+
+Mesmas sondas da Conta 2. Solo: HUD 56/64/68, fileira até 118/126/120, objetivo 28, narração 360 = 354 (2) / 246 (4),
+412 = 598 / 490, 1366 = 479 (2 colunas); escolhas 48 px; vaza 0 nas 3. Combate: PE à vista nas 3. Mesa: bandeja
+recolhida, votos 52 px à vista, um "Faltam 2 de 2", zero "Votar na decisão", "Ver pergunta completa" à vista com a
+pergunta cortada; a folha agora mede 304 px nas 3 (o link do `96accf70` soma uma linha). Rolagem em tela cheia (3 réguas):
+Longa resultado em 2,8–3,0 s, Rápida 0,93–1,13 s, pulada fecha ~400 ms depois do resultado; HUD e bandeja cobertos
+durante o lance; folha da rolagem já na narração ao fechar.
 
 ## Critérios C-01..C-24 (teste = asserção que o CI roda; medido = sonda desta prova, sem asserção no CI; mesa = prova jogada)
 
