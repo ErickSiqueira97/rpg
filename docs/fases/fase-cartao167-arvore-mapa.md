@@ -72,5 +72,8 @@ Esta frente fica fora dessas regiões: mexe em `dons()`, `aplicarCamera()`/`enqu
 
 - `main` `5e6a0d71` entrou por merge (sem conflito, sem force push); push da branch e PR #727 em draft.
 - Entrada do `docs/mapa-do-que-falta.md` aponta para o PR #727.
-- Próximo: CI do head, gates locais (ruff, catraca, testes focados) e rodar `checar-arvore-zoom.mjs` de novo sobre a
-  main nova (#706/#694/#645/#646 tocaram a Árvore depois da base).
+- CI do head `4dd1a71b`: 15 verdes + 1 pulado por regra ("balanceamento (só na main)"); nenhum flake.
+- Gates locais sobre a main nova: `ruff check` limpo; `scripts/catraca.py` sem piora; `node --test tests/js/*.test.mjs`
+  544/544; pytest focado (os 11 arquivos de antes) 139 passed, basetemp fora do tmpfs.
+- `checar-arvore-zoom.mjs` de novo depois do merge da main: 15/15 (360, 412, 1366), mesmos números de antes.
+- Falta: revisão e merge (mesa/Erick). Sem merge nesta sessão.
