@@ -16,7 +16,7 @@ Especificação: o desenho original (`cartao274-resultado.md`, 26/12). A branch 
 - [x] 3. `Vozes.aquecer` + chamada no boot em função à parte (não engordar o `create_app`).
 - [x] 4. Trava de carga do modelo Kokoro + log de tempo.
 - [x] 5. `tests/test_voz_latencia_274.py` + vizinhança, ruff, catraca.
-- [ ] 6. Push do código, corpo do PR atualizado.
+- [x] 6. Push do código, corpo do PR atualizado.
 
 ## Gates (29/12)
 
@@ -34,7 +34,14 @@ Especificação: o desenho original (`cartao274-resultado.md`, 26/12). A branch 
 - `app/rotas_voz.py`: `aquecer_no_boot` (função à parte, só com `RPG_BOT_SEGREDO`).
 - `app/factory.py`: uma linha no lifespan chamando `aquecer_no_boot`.
 
+## Medição local (29/12)
+
+Não coube: com a máquina em carga ~9, a 1ª síntese fria da instância "antes" passou do teto de 40 s e o script
+(`tmp-274/scripts/antes_depois.py`) abortou. O `aquecer` novo rodou (25,9 s frio nessa carga). Valem os números da
+sessão original (26/12) citados no PR; o número que fecha é o de produção.
+
 ## Checkpoint
 
-Passos 1–5 feitos. Próximo: passo 6 (push, corpo do PR). Depois do deploy (fora desta sessão): medição em produção e
-prova ao vivo do Erick.
+Passos 1–6 feitos. PR #691 (draft). Falta, fora desta sessão: CI 16/16, merge pelo vigia, deploy; contar no log
+`aquecida no boot em Xs` (servidor) e `primeira frase da narração na fila em Xs` (bot, cauda > 1 s / > 2 s antes e
+depois); prova ao vivo do Erick.
