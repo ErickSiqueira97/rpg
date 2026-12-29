@@ -398,11 +398,3 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
 #grupo-mesa[data-em-jogo] #grupo-acao > .acao-botoes { flex-wrap: nowrap; gap: var(--espaco-grupo); }
 #grupo-mesa[data-em-jogo] #grupo-acao > .acao-botoes > button { min-height: 44px; padding: 0 var(--espaco); white-space: nowrap; font-size: var(--fs-sm); }
-
-/* Com a bandeja mais baixa, o cartão "Como jogar um turno" (preso acima dela) não sobe por cima da fileira de abas:
-   para logo abaixo dela (--folhas-fim, hud-missao.js) e rola por dentro. */
-@media (max-width: 59.99rem) {
-  #jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) {
-    max-height: min(55dvh, calc(var(--vv-altura, 100dvh) - var(--folhas-fim, 7.5rem) - var(--topo-coluna, 0px) + var(--folhas-altura, 0px) - var(--acao-altura, 7.5rem) - 1rem));
-  }
-}

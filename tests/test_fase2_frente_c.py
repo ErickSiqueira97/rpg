@@ -53,7 +53,7 @@ def test_item20_critico_celebra_com_selo_pequeno_e_som_sem_bloquear():
     assert 'rpgCelebrar("Crítico!"' in rec and 'tom("critico")' in rec
     css = Path("static/gravura.css").read_text(encoding="utf-8")
     assert '.celebracao-selo[data-tipo="critico"]' in css  # selo menor; .celebracao já é pointer-events: none
-    assert ".celebracao { position: fixed; inset: 1rem 0 auto; z-index: 60; display: flex; justify-content: center; pointer-events: none; }" in css
+    assert ".celebracao { position: fixed; inset: 5rem 0 auto; z-index: 60; display: flex; justify-content: center; pointer-events: none; }" in css
 
 
 def test_item21_contadores_sobem_ate_o_valor_do_servidor_e_diamante_nao_conta():

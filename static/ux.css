@@ -169,11 +169,11 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .cena-combate:not([hidden]) { flex: none; max-height: 30dvh; overflow-y: auto; }
 #jogo .fim-missao { flex: none; }
 
-/* Tutorial fora do fluxo: cartão por cima do fim da narração, nunca entre a narração e a ação. */
-#jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) {
-  position: absolute; z-index: 20; left: 0.5rem; right: 0.5rem; bottom: calc(var(--acao-altura, 7.5rem) + 0.5rem); margin: 0;
-  max-height: 55%; overflow-y: auto; box-shadow: 0 0.6rem 1.6rem color-mix(in srgb, var(--fixo-breu) 28%, transparent);
-}
+/* Cartão 189: sem narração ainda, a moldura não ocupa lugar (era um bloco vazio de 7rem entre as abas e a ação). */
+#jogo .log-moldura:has(> #log:empty) { display: none; }
+/* Cartão 189: o tutorial mora no fluxo, entre o fim da narração e a ação. Por cima, cobria a abertura inteira e cortava
+   linhas no meio da frase; acima da narração, a coluna que rola até o último lance o tirava de vista no celular. */
+#jogo .coluna-log > .dicas-primeiro-turno { flex: none; }
 
 /* Ação fixa embaixo, como chat: ideias em chips que rolam na horizontal, campo e "Agir" lado a lado. */
 #jogo #acao {
@@ -2410,8 +2410,6 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
     scroll-padding-bottom: calc(var(--acao-altura, 7.5rem) + var(--espaco-largo)); }
   #jogo .coluna-log::-webkit-scrollbar { display: none; }
   #jogo #acao { position: sticky; bottom: 0; z-index: 15; }
-  /* A coluna agora rola: o cartão de dicas fica preso à tela, logo acima da ação, e não rola com a cena. */
-  #jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) { position: fixed; left: var(--respiro); right: var(--respiro); max-height: 55dvh; }
   #jogo:has(#cena-combate:not([hidden])) .cena-objetivo { display: none; }
   #jogo .cena-combate:not([hidden]) { max-height: 24dvh; }
   /* Playtest de 15/12: em combate, no 360×640, sobravam ~7rem para a narração e o texto ficava cortado numa caixa

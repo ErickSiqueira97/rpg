@@ -2391,8 +2391,8 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .gravura .atributo-mod { padding: 0.05rem var(--espaco-compacto); border: 1px solid var(--carmim); color: var(--carmim); font: 600 var(--fs-sm)/1.2 var(--texto); font-variant-numeric: lining-nums; }
 .gravura .atributo-celula small { grid-column: 1 / -1; margin-top: var(--espaco-minimo); font-size: var(--fs-min); line-height: 1.3; color: var(--tinta-suave); }
 
-/* Selo de comemoração (static/celebrar.js). */
-.celebracao { position: fixed; inset: 1rem 0 auto; z-index: 60; display: flex; justify-content: center; pointer-events: none; }
+/* Selo de comemoração (static/celebrar.js). Cartão 189: desce para baixo do HUD da missão (até 68 px), que ele cobria. */
+.celebracao { position: fixed; inset: 5rem 0 auto; z-index: 60; display: flex; justify-content: center; pointer-events: none; }
 .celebracao[hidden] { display: none; }
 .celebracao-selo {
   display: grid; justify-items: center; gap: 0.1rem; padding: var(--espaco) var(--espaco-largo); max-width: calc(100vw - 2rem);
