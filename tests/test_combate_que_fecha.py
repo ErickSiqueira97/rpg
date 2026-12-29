@@ -142,3 +142,32 @@ def test_bonus_somado_bate_com_as_origens_nomeadas():
     assert "bênção +" in achou[2]
     # A mesa de dados também nomeia a bênção (antes caía em "Outros bônus").
     assert any(str(n).startswith("bênção +") for n in res["rolagem"]["notas"])
+
+
+# ------------------------------------------------------------------ bônus que varia no meio da luta (Bambu, Escolta 29/12)
+def test_forjado_na_luta_que_sobe_e_zera_e_nomeado_com_o_porque():
+    """Errar sobe o bônus +1 (Forjado na Luta) e acertar zera: +5, +6, +7, +5. Cada número diz de onde veio."""
+    heroi = _heroi("espadachim", AGIL)
+    heroi.sheet["traco"] = "forjado_na_luta"
+    world = _livro_caixa()
+    vistos = []
+    for i in range(12):
+        alvo_ca = 1 if int(world.get("forjadoAcumulo") or 0) >= 2 else 40
+        for e in world["inimigos"]:
+            e.update(ca=alvo_ca, vida=99)
+        res = _atacar(world, "ataco o contrabandista", "Contrabandista de Sal", heroi=heroi, seed=f"f{i}")
+        world = res["mundo"]
+        linha = _linha_do_ataque(res)
+        bonus = int(re.search(r"bônus ([+-]\d+):", linha)[1])
+        vistos.append(bonus)
+        forjado = re.search(r"Forjado na Luta \+(\d) \(\+1 por erro seguido, até \+3; zera no acerto\)", linha)
+        assert bonus == 5 + (int(forjado[1]) if forjado else 0), linha
+    assert {5, 6, 7} <= set(vistos), vistos
+
+
+def test_corrente_de_golpes_nomeada_com_o_porque():
+    heroi = _heroi("espadachim", AGIL)
+    heroi.sheet.setdefault("habilidades", []).append("combo")
+    world = _livro_caixa(corrente=2)
+    res = _atacar(world, "ataco o contrabandista", "Contrabandista de Sal", heroi=heroi)
+    assert "Corrente de Golpes +2 (+1 por acerto seguido, até +3; zera no erro)" in _linha_do_ataque(res)
