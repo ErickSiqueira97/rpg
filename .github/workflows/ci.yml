@@ -279,6 +279,10 @@ jobs:
       - name: cabeçalho do duelo
         if: matrix.grupo == 'duelo'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-cabecalho.mjs /tmp/telas-ci/duelo-cabecalho
+      # Cartão 278 (29/12): depois de um duelo, o Treino abre sem a faixa de painéis nem as abas do duelo (360, 412 e 1366).
+      - name: Treino sem a faixa do duelo
+        if: matrix.grupo == 'duelo'
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-treino-sem-faixa.mjs /tmp/telas-ci/treino-sem-faixa
       # Fase 0 (A1): conta sem o aceite do termo age, vê o modal, aceita e joga na mesma sessão (360, 412 e 1366).
       - name: termo de conduta (A1)
         if: matrix.grupo == 'duelo'
