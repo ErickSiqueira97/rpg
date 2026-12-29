@@ -49,7 +49,7 @@
     marcarVista(marca);
     try {
       mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=23");
-      const visual = typeof visualDaMesa === "function" ? visualDaMesa() : {};
+      const visual = typeof visualDaMesa === "function" ? visualDaMesa(true) : {};
       const node = await mesaModulo.jogarPedido(host, rolagem.mesa, { ...visual, semClique: !comClique, titulo, ator });
       if (node) cartaoRolagem = { id: rolagem.id, node };
     } catch (error) {

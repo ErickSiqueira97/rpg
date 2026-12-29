@@ -1351,6 +1351,7 @@ function mostrarJogador(jogador) {
   // Visual da mesa de dados em uso (validado pelo servidor: grátis ou da coleção da conta).
   visualMesa = (jogador.preferencias && jogador.preferencias.mesa) || {};
   ritmoMesa = (jogador.preferencias && jogador.preferencias.ritmoMesa) === "rapido" ? "rapido" : "normal";
+  ritmoEscolhido = Boolean(jogador.preferencias && jogador.preferencias.ritmoMesaEscolhido);
   const prefsSom = jogador.preferencias || {};
   somMesa = { volume: Number.isInteger(prefsSom.volumeMesa) ? prefsSom.volumeMesa : 35, mudo: prefsSom.somMudo === true };
   mostrarBotaoSom();
@@ -1386,9 +1387,22 @@ document.querySelector("#boas-vindas-fechar").addEventListener("click", () => {
 // Mesa de dados: visual em uso; a coleção fica na janela "Loja" (carregada só ao abrir).
 var visualMesa = {}; // var: mostrarJogador pode rodar antes desta linha
 var ritmoMesa; // preferência do perfil: "normal" ou "rapido" (sem valor inicial: ver visualMesa)
+var ritmoEscolhido = false; // a pessoa já escolheu o ritmo alguma vez (servidor: ritmoMesaEscolhido)
+var rolouNaSessao = false;
 var somMesa; // preferência do perfil: { volume 0-100, mudo }
-function visualDaMesa() {
-  return { ...visualMesa, ritmo: ritmoMesa || "normal", aoMudarRitmo: salvarRitmoMesa, som: somMesa || { volume: 35, mudo: false }, aoMudarSom: salvarSomMesa };
+// Cartão 105 (decisão do Erick, 23/12): quem nunca escolheu vê a Longa na 1ª rolagem da sessão e a Rápida nas outras.
+function ritmoDaRolagem() {
+  return ritmoEscolhido ? ritmoMesa || "normal" : rolouNaSessao ? "rapido" : "normal";
+}
+// paraRolar: a chamada é de uma rolagem de verdade (conta como a 1ª da sessão); o mapa só lê o marcador.
+function visualDaMesa(paraRolar) {
+  const ritmo = ritmoDaRolagem();
+  if (paraRolar) rolouNaSessao = true;
+  return { ...visualMesa, ritmo, aoMudarRitmo: salvarRitmoMesa, som: somMesa || { volume: 35, mudo: false }, aoMudarSom: salvarSomMesa };
+}
+// ⋯ → Rolagem (missão e mesa): só as duas opções, guardadas no perfil.
+function rolagemDoMenu() {
+  return { nome: () => (ritmoDaRolagem() === "rapido" ? "Rápida" : "Longa"), alternar: () => salvarRitmoMesa(ritmoDaRolagem() === "rapido" ? "normal" : "rapido") };
 }
 // Som dos dados (volume e mudo) fica no perfil. Nada toca antes do primeiro toque na página.
 function salvarSomMesa(mudanca) {
@@ -1572,6 +1586,7 @@ function alternarVoz(ligada) {
 // Só visual: os dados já vêm rolados pelo servidor.
 function salvarRitmoMesa(ritmo) {
   ritmoMesa = ritmo === "rapido" ? "rapido" : "normal";
+  ritmoEscolhido = true;
   if (!token) return;
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ ritmoMesa: ritmoMesa }) })
     .catch((error) => say("Não foi possível salvar o ritmo dos dados: " + error.message));
@@ -6111,6 +6126,7 @@ function ligarHudSolo() {
     preferencias: abrirPreferencias,
     voz: { ligado: () => document.querySelector("#voz-alternar").getAttribute("aria-pressed") === "true", alternar: clicar("#voz-alternar") },
     sons: { ligado: () => !(somMesa && somMesa.mudo), alternar: clicar("#som-alternar") },
+    rolagem: rolagemDoMenu(),
     abandonar: { rotulo: "Abandonar missão", fn: () => abandonarMissao(), visivel: () => !document.querySelector("#abandonar").hidden },
   });
   hudSolo();
@@ -6975,7 +6991,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   try {
     mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=23");
     await mesaJogoModulo.jogarPedido(host, pedido, {
-      ...visualDaMesa(),
+      ...visualDaMesa(true),
       aoEsperar: (esperando) => {
         mesaEsperandoLance = esperando;
         envioDeAcao.dadoPendente(esperando);

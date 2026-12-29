@@ -8,7 +8,7 @@
 // three.js e a física só são baixados quando a mesa 3D é aberta pela primeira vez.
 
 import { expandirPedido, valorDeJogo } from "./geometria.js";
-import { ANIMACOES, escolher } from "./temas.js";
+import { ANIMACOES, escolher, duracaoDoLance } from "./temas.js";
 
 const MAX_VISIVEIS = 12;
 
@@ -173,8 +173,8 @@ class Mesa2D {
       return no;
     });
     const parado = reduzirMovimento();
-    // Normal: o número gira por 0,7 s, legível; Rápido: um relance.
-    const duracao = parado ? 0 : this.ritmo === "rapido" ? 350 : 700;
+    // Cartão 105: o número gira o piso do ritmo (Longa 2,8 s; Rápida 0,9 s), dentro da faixa do desenho.
+    const duracao = parado ? 0 : duracaoDoLance(this.ritmo)[0] * 1000;
     const inicio = performance.now();
     return new Promise((resolve) => {
       const passo = () => {

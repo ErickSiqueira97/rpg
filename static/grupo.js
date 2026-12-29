@@ -748,7 +748,7 @@
       try {
         mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=23");
         // O ritmo (Normal/Rápido) é de quem assiste: vem do perfil deste jogador.
-        const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa() : {};
+        const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa(true) : {};
         for (const r of rolagens) {
           host.scrollIntoView({ block: "nearest" });
           await mesaModulo.jogarPedido(host, r.mesa, r.voce
@@ -829,6 +829,7 @@
       preferencias: () => { if (window.rpgAbrirPreferencias) window.rpgAbrirPreferencias(); },
       voz: { ligado: () => $("#grupo-voz-alternar").getAttribute("aria-pressed") === "true", alternar: clicar("#grupo-voz-alternar") },
       sons: { ligado: () => $("#grupo-som-alternar").getAttribute("aria-pressed") !== "true", alternar: clicar("#grupo-som-alternar") },
+      rolagem: typeof rolagemDoMenu === "function" ? rolagemDoMenu() : null,
       abandonar: { rotulo: "Sair da mesa", fn: clicar("#grupo-sair"), visivel: () => !$("#grupo-sair").hidden },
       participantes: participantesMesa,
       iniciativa: () => window.rpgHudMissao.abrirIniciativa(Object.assign({ tipo: "combate" }, ordemDaMesa(mesaAtual))),

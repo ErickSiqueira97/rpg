@@ -560,6 +560,8 @@
       a.preferencias && itemMenu("Preferências", a.preferencias),
       a.voz && itemMenu(ligado(a.voz) ? "Voz do narrador: ligada" : "Voz do narrador: desligada", a.voz.alternar, { "aria-pressed": String(ligado(a.voz)) }),
       a.sons && itemMenu(ligado(a.sons) ? "Sons: ligados" : "Sons: desligados", a.sons.alternar, { "aria-pressed": String(ligado(a.sons)) }),
+      // Cartão 105: Rápida ou Longa, as duas opções do desenho; o toque troca e guarda no perfil.
+      a.rolagem && itemMenu("Rolagem: " + a.rolagem.nome(), a.rolagem.alternar),
       itemMenu("Ajuda", ajuda),
       a.guilda && itemMenu("Voltar à Guilda", a.guilda),
     ]);
@@ -668,7 +670,7 @@
 
   // ---------------------------------------------------------------- ligação
   // modo = "solo" | "mesa"; a = { voltar, titulo, ficha, inventario, arvore, diario, historico, preferencias,
-  //   voz: { ligado, alternar }, sons: { ligado, alternar }, guilda, abandonar: { rotulo, fn, visivel },
+  //   voz: { ligado, alternar }, sons: { ligado, alternar }, rolagem: { nome, alternar }, guilda, abandonar: { rotulo, fn, visivel },
   //   participantes, iniciativa, info }
   function ligar(modo, a) {
     acoesPorModo[modo] = Object.assign({}, acoesPorModo[modo], a);
