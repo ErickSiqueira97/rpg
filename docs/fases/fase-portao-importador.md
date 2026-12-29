@@ -18,11 +18,11 @@ de 20/12 (modo raso extinto), o Padrão Anti-IA e as recusas que o importador j�
 ## Checkpoint
 
 - [x] Passo 1 — documento da fase com a lei, o veredito, a varredura das 76 e a prova jogada (este arquivo).
-- [ ] Passo 2 — esqueleto `scripts/gerador/portao.py` com as 7 verificações como funções nomeadas.
-- [ ] Passo 3 — testes de unidade `tests/test_portao_missao.py`: missão boa publica, missão ruim volta nomeando
-      o defeito de cada regra.
-- [ ] Passo 4 — leitura do esqueleto sobre as 4 missões de `data/missoes/` (só relatório, nada corrigido).
-- [ ] Passo 5 — gates locais (ruff, catraca, testes), PR em draft, `docs/mapa-do-que-falta.md` marcado.
+- [x] Passo 2 — esqueleto `scripts/gerador/portao.py` com as 7 verificações como funções nomeadas (`00251a4c`).
+- [x] Passo 3 — testes de unidade `tests/test_portao_missao.py` (11 verdes): missão boa publica, missão ruim volta
+      nomeando o defeito de cada regra, e a ruim de propósito volta com P1–P7 de uma vez (`7ef32982`).
+- [x] Passo 4 — leitura do esqueleto sobre as 4 missões de `data/missoes/` (seção 3.3; nada corrigido).
+- [x] Passo 5 — ruff e catraca limpos; PR #685 em draft; `docs/mapa-do-que-falta.md` marcado.
 
 ---
 
@@ -169,7 +169,19 @@ As 76 jogáveis não nasceram sob o portão: 4 pelo importador (`data/missoes/*.
 
 ### 3.3 Primeira leitura (as 4 do importador)
 
-Preenchida no passo 4 do checkpoint.
+`conferir` sobre `data/missoes/*.json` + o mapa de cada uma (29/12, main `72ab226f`). **As 4 voltam**; é o
+retrato que a fila da seção 3.2 vai corrigir, não reprovação de quem as fez (a lei não existia).
+
+| Missão | Defeitos |
+|---|---|
+| Caverna dos Cogumelos Cantores | P4 objetivo nomeia o chefe (Madre Esporácia) · P6 objetivo "decidir o destino" · P6 rótulo "A nota certa descoberta" |
+| Labirinto dos Espelhos Quebrados | P1 1 marco de miolo (caminho raso) · P6 "decidir o destino" no objetivo e no mapa · P6 rótulo "…descoberta" |
+| Longa Geada de Vau das Candeias | P1 o único combate é o chefe · P6 objetivo "decidir o destino" |
+| Minas do Rei Sem Sombra | P4 título e objetivo trazem o termo do segredo "rei sem sombra" · P6 "decidir o destino" no objetivo e no mapa |
+
+Leitura: o molde "decidir o destino" está escrito nas 4 entradas YAML (`scripts/gerador/entradas/`), copiado do
+modelo de entrada; a correção é no YAML de cada uma e no modelo, para o próximo lote não herdar. O P4 da Minas pode ser falso positivo (o termo é o apelido público do chefe, não a identidade de
+Brás): fica nomeado para a fila decidir, e se for, o termo sai da lista `termos` do ator, não da regra.
 
 ## 4. Onde a prova jogada entra (P8)
 
