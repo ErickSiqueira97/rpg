@@ -6558,6 +6558,8 @@ function atualizarViagens(mundo, emCombate) {
   ir.open = aberto;
   const irTitulo = document.createElement("summary");
   ir.append(irTitulo);
+  // No celular a bandeja rola por dentro (cartão 105): aberto, o recolhível sobe para a vista em vez de abrir fora dela.
+  ir.addEventListener("toggle", () => { if (ir.open) ir.scrollIntoView({ block: "nearest" }); });
   // Navio em viagem: "Seguir viagem" passa um dia (só o motor faz o navio chegar). Sem o atalho, quem não
   // escrevia "seguimos viagem" ficava preso no mar (relato do Wendel no fruto que não apodrece).
   const navio = mundo && mundo.viagemNavio;
