@@ -19,6 +19,7 @@ from app.admin_store import AdminStoreMixin
 from app.db_esquema import ESQUEMA_BASE, ORDEM_DAS_MENSAGENS
 from app.db_target import resolve_database_target
 from app.engine import apresentacao
+from app.engine.world import mission_terminal, objective_status
 from app.echo_store import EchoStoreMixin
 from app.titulos import AVENTURA_ENCERRADA, ROMANOS_TITULO, normalizar_titulo, titulo_base, titulos_sem_repeticao
 from app.carteira_store import CarteiraStoreMixin
@@ -513,8 +514,6 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
 
     def terminou_alguma_missao(self, user_id: str) -> bool:
         """A conta já encerrou uma missão (vitória, derrota, morte ou abandono), arquivada ou não."""
-        from app.engine.world import mission_terminal
-
         with self._lock:
             rows = self._db.execute(
                 "SELECT world_json FROM sagas WHERE user_id = ? AND kind = 'missao'", (user_id,)
@@ -933,7 +932,9 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                     "personagemNome": row["character_name"],
                     "tipo": row["kind"] or "missao",
                     "roteiroId": row["script_id"],
-                    "objetivoStatus": world.get("objetivoStatus") or "ativa",
+                    # Derrota e morte fecham como "falhou" (cartão 169); `encerrada` é a fonte da lista e do progresso.
+                    "objetivoStatus": objective_status(world),
+                    "encerrada": mission_terminal(world),
                     "marcos": world.get("progressoConclusao") or {},  # objetivos já cumpridos (mapa da saga)
                     "visitados": world.get("locaisVisitados") or [],  # pontos fora da névoa (prévia do mapa da missão)
                     "vida": world.get("vida"),
