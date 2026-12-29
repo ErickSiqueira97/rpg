@@ -35,9 +35,15 @@ tinha trocado; ficou o lado da main).
   seguido, até +3; zera no acerto)". Sem defeito de cálculo (c): o PV fecha (antes → depois na linha).
 - [x] 6. Testes novos: 2 em `test_combate_que_fecha.py` (reprovam na main); `test_habilidades_poderes.py` passa a
   esperar o nome "Corrente de Golpes +2" no texto (a nota da mesa segue "corrente +2").
-- [ ] 7. Gates: vizinhança, ruff ✅, catraca ✅.
-- [ ] 8. Telas 360×640, 412×892, 1366×768 com a linha do ataque.
-- [ ] 9. PR draft.
+- [x] 7. Ao vivo, a linha do ataque sai do registro (`LINHA_ATAQUE`, `static/app.js`): o jogador lê o cartão da mesa
+  (`dados._resumo_com_modificadores`). O cartão também passa a dizer o porquê (`dados.rotulo_com_porque`, a mesma
+  fonte da linha). `test_tela_jogo.py::test_outros_bonus_por_origem` passa a esperar o rótulo inteiro.
+- [ ] 8. Gates: vizinhança (rodando), ruff ✅, catraca ✅ (3 itens melhoraram, linha de base não gravada).
+- [x] 9. Telas 360×640, 412×892 e 1366×768 (servidor local, narrador falso, Prova da Guilda, traço Forjado na Luta):
+  cartão ao vivo "Força +0 · Proficiência +2 · Forjado na Luta (+1 por erro seguido, até +3; zera no acerto) +2";
+  histórico "Boneco de Aferição: 200 → 193 PV · bônus +3: …, Forjado na Luta (…) +1". Capturas em
+  `~/workspace/orquestracao-claude/166-telas/shots/` (receita `capturar.mjs` ao lado).
+- [x] 10. PR draft pedido pelo conector + op `pr-cartao166-volta2-conta3` na fila.
 
 ## Fora do escopo (anti-colisão)
 
