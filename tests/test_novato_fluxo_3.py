@@ -137,7 +137,7 @@ async def test_progresso_das_missoes_marca_etapas_e_contador_do_mapa(tmp_path):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
         headers, heroi, user_id = await _heroi_com_pocao(http, store, "etapas")
         vazio = (await http.get(f"/api/missoes/progresso?personagemId={heroi}", headers=headers)).json()
-        assert vazio == {"missoes": {}}  # nada começado: a preparação usa a prévia (0 de 3)
+        assert vazio == {"missoes": {}}  # nada começado: a preparação usa a prévia (0 objetivos concluídos)
         farol = await _cumprir(http, store, headers, user_id, heroi, "farol-de-vespera", ["causaDescoberta", "guardiaoDerrotado"])
         await _cumprir(http, store, headers, user_id, heroi, "livro-do-sal", ["ladraoIdentificado"])
         # Recarregar a página é pedir de novo: o estado vem do servidor, não da memória da tela.
@@ -155,7 +155,7 @@ async def test_progresso_das_missoes_marca_etapas_e_contador_do_mapa(tmp_path):
             assert not any(n["tipo"] == "jogador" for n in data["farol-de-vespera"]["mapa"]["nos"])  # ainda é prévia
         # A prévia do catálogo continua zerada; outro herói não vê o progresso deste.
         catalogo = (await http.get("/api/missoes")).json()["missoes"]
-        assert all(m["mapa"]["resumo"].startswith("0 de") for m in catalogo)
+        assert all(m["mapa"]["resumo"].startswith("0 objetivos concluídos") and " de " not in m["mapa"]["resumo"] for m in catalogo)
         assert (await http.get("/api/missoes/progresso?personagemId=outro", headers=headers)).status_code == 404
     store.close()
 

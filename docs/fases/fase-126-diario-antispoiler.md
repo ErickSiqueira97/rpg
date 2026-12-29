@@ -13,7 +13,7 @@ D2 (limite de 40 eventos no Diário) já é o comportamento atual. D3 e D4 ficam
 - [x] Cartões de Aventuras (`static/aventuras.js`): "N etapas feitas" no lugar de "Etapas N/M" em partidas solo, mesa e
       missão em andamento. Uma missão concluída continua com "Etapas M/M", porque depois do fim a lista completa pode ser mostrada.
 - [x] Testes afinados para a régua nova: `test_nevoa`, `test_novato_fluxo_3`, `test_fase0_missao_farol` e `checar-aventuras.mjs`.
-- [x] Gates: ruff, catraca, pytest focado, JS.
+- [x] Gates: ruff, catraca, pytest focado (35 arquivos: 1346 ok depois de afinar a prévia do catálogo em `test_novato_fluxo_3`), JS 536/536, `checar-aventuras.mjs` local sem FALHA.
 
 ## Fora desta fatia (nomeado, não feito)
 
