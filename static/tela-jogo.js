@@ -261,7 +261,7 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
     const lista = (itens, vazio) => (itens.length ? el("div", { className: "diario-folha" }, itens.map((t) => el("p", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
     // Missão e grupo: pessoas e pistas. Duelo (bug 18): crônica e regras, nas mesmas seções.
     const secoes = diario.secoes || [
-      { titulo: "Pessoas", itens: diario.pessoas || [], vazio: "Ninguém conhecido ainda." },
+      { titulo: "Pessoas", itens: diario.pessoas || [], vazio: "Ninguém conhecido ainda. Quem a mesa encontrar na história aparece aqui: explorem e conversem com quem estiver na cena." },
       { titulo: "Pistas achadas", itens: diario.pistas || [], vazio: "Nenhuma pista ainda. Observar, perguntar e investigar revelam pistas." },
     ];
     corpoDiario.replaceChildren(...secoes.flatMap((s) => [el("h3", { textContent: s.titulo }), lista(s.itens || [], s.vazio || "")]));

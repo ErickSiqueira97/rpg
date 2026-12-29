@@ -2095,6 +2095,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 @media (max-width: 40rem) {
   #jogo .atalhos .atalho.atalho-sobra { grid-column: 1 / -1; }
 }
+/* Cartão 198: a frase de "sem ideias" ocupa a faixa toda, sem cara de botão. */
+#jogo .atalhos .atalhos-vazio { grid-column: 1 / -1; margin: 0; }
 @media (min-width: 40.01rem) {
   #jogo .atalhos:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
   #jogo .atalho { width: 100%; min-height: var(--botao-altura); justify-content: center; text-align: center; }
