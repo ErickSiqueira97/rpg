@@ -35,7 +35,8 @@ Com o cartão do Treino aberto, o botão Treinar ficava abaixo da dobra. Dois mo
 - [x] Gates: ruff ok · catraca ok · pytest 388 (todos os que citam treino/duelos) · node 9/9 · trava anti-IA igual (ux.css 0 → 0).
 - [x] Medir depois nas 3 réguas.
 - [x] `checar-treino.mjs`: ramo 55/55 ("Tudo certo"); main `7d8f292f` na mesma máquina 54/55. Duas rodadas
-  anteriores do ramo pararam por timeout com o servidor sendo derrubado por fora (outra sessão matando `app.main`).
+  anteriores do ramo pararam por timeout na espera das cartas (linha 68); no mesmo período outra sessão derrubava
+  os servidores `app.main` da máquina. Com servidores estáveis, o ramo passou inteiro.
 
 ## Fora do escopo
 
