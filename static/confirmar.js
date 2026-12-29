@@ -63,7 +63,8 @@
       );
       dialogo.showModal();
       // Foco no "não": quem aperta Enter sem ler não perde nada.
-      (o.soAviso ? sim : nao).focus();
+      (o.soAviso ? sim : nao).focus({ preventScroll: true });
+      dialogo.scrollTop = 0;
     });
   }
 

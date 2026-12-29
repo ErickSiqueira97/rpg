@@ -3,7 +3,9 @@
 // "O narrador perdeu o fio e recomeça" e uma caixa de narração vazia e gigante. Este checador abre a missão solo
 // e PROVA, em cada estado do turno, que:
 //   1. aparece UM status do narrador por vez (nunca dois empilhados), e ele diz o estado real do turno
-//      (pensando → escrevendo → "perdeu o fio" quando a troca acontece de verdade → texto);
+//      (pensando → escrevendo → texto); quando a troca acontece de verdade, o rascunho sai e entra o estado de
+//      recuperação (cartão 290, parte 2): pulso + "O narrador está pensando…", distinto da prosa e da espera comum,
+//      sem o aviso antigo "perdeu o fio" — e ele some quando a cena nova chega;
 //   2. a caixa de narração não reserva altura vazia: o espaço sem texto dentro da moldura fica abaixo de um teto.
 // O turno não vai ao servidor: o fetch do POST /turnos devolve um fluxo SSE controlado pelo checador, então cada
 // estado (antes do primeiro evento, "pensando" do árbitro, "pensando" do narrador, "troca" com rascunho, tokens,
@@ -149,7 +151,7 @@ for (const [w, h] of TAMANHOS) {
   await abrindo;
   await conferirFim(p, `${tam} abertura`);
 
-  // ---- 2. Turno comum, com a troca de modelo no meio ("perdeu o fio").
+  // ---- 2. Turno comum, com a troca de modelo no meio (volta a espera comum, cartão 293).
   await p.fill("#texto", "Olho em volta do cais.");
   await p.click("#acao button[type=submit]");
   await p.waitForFunction(() => window.__fluxo && document.querySelector("#log .lance[data-estado=pendente]"));
@@ -161,12 +163,34 @@ for (const [w, h] of TAMANHOS) {
   await conferir(p, `${tam} turno, narrador escrevendo`, /escrevendo/i);
   await p.screenshot({ path: `${out}/turno-escrevendo-${w}.png` });
   await p.evaluate(() => { window.__fluxo.evento("token", { texto: "Você olha o cais e " }); window.__fluxo.evento("troca", { rascunho: true }); });
-  await conferir(p, `${tam} turno, troca de modelo com rascunho`, /perdeu o fio/i);
+  await conferir(p, `${tam} turno, troca de modelo com rascunho`, /^O narrador está pensando…$/);
+  const rec = await p.evaluate(() => {
+    const linha = document.querySelector("#log .lance[data-estado=pendente] .narrador-pensando");
+    const pulso = linha && linha.querySelector(".pulso-narrador");
+    const r = pulso && pulso.getBoundingClientRect();
+    const sl = linha && getComputedStyle(linha);
+    return { linha: Boolean(linha), pulso: Boolean(r && r.width > 0 && r.height > 0), anima: pulso ? getComputedStyle(pulso).animationName : "",
+      italico: sl ? sl.fontStyle : "", borda: sl ? sl.borderTopStyle + "/" + sl.backgroundColor : "",
+      rascunho: document.querySelector("#log").textContent.includes("Você olha o cais e"),
+      aviso: /perdeu o fio/i.test(document.body.textContent) };
+  });
+  ok(rec.linha && rec.pulso, `${tam} recuperação: estado próprio com o pulso à vista`);
+  ok(rec.anima === "pulso-narrador", `${tam} recuperação: o pulso anima (${rec.anima || "nenhuma"})`);
+  ok(rec.italico === "normal", `${tam} recuperação: distinto da espera comum (texto reto, não itálico: ${rec.italico})`);
+  ok(/^none\//.test(rec.borda) && /rgba\(0, 0, 0, 0\)|transparent/.test(rec.borda), `${tam} recuperação: plano, sem caixa (${rec.borda})`);
+  ok(!rec.rascunho, `${tam} recuperação: o rascunho descartado saiu da tela`);
+  ok(!rec.aviso, `${tam} recuperação: "perdeu o fio" não aparece em lugar nenhum`);
   await p.screenshot({ path: `${out}/turno-troca-${w}.png` });
+  await p.click("#log .narrador-pensando");  // toque na própria linha (não acerta botão nenhum)
+  ok(await p.evaluate(() => getComputedStyle(document.querySelector("#log .pulso-narrador")).animationName) === "none",
+    `${tam} recuperação: um toque para o pulso`);
   await p.evaluate(() => window.__fluxo.evento("token", { texto: "Você olha o cais vazio. As tábuas rangem." }));
   await p.waitForTimeout(250);
   const comTexto = await p.evaluate(medir);
   ok(comTexto.status.length === 0, `${tam} turno, texto chegando: o texto é o sinal, nenhum status extra (${comTexto.status.map((s) => s.texto).join(" | ") || "nenhum"})`);
+  ok(await p.evaluate(() => !document.querySelector("#log .narrador-pensando, #log .pulso-narrador")),
+    `${tam} recuperação: a cena nova entra limpa (o estado e o pulso sumiram)`);
+  await p.screenshot({ path: `${out}/turno-cena-nova-${w}.png` });
   await p.evaluate(() => { const f = window.__fluxo; f.evento("done", { narrativa: "Você olha o cais vazio. As tábuas rangem.", mundo: mundoAtual }); f.fim(); });
   await p.waitForFunction(() => !document.querySelector("#log .lance[data-estado=pendente]"));
   await conferirFim(p, `${tam} turno`);

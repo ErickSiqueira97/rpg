@@ -46,6 +46,7 @@
   --fs-xl: 1.25rem;    /* 20 px: título de cartão e de diálogo */
   --fs-2xl: 1.45rem;   /* 23,2 px: título de seção (= --fs-titulo-secao) */
   --fs-3xl: 1.75rem;   /* 28 px: título de tela */
+  --fs-vitrine: 4.5rem; /* 72 px: a letra do rank na cerimônia da Prova */
 }
 /* Tamanho mínimo do texto secundário: 14 px no computador, 13 px no celular. */
 :root { --fs-min: 0.875rem; }
@@ -109,7 +110,9 @@
   --vida: var(--fixo-carmim);
 }
 
-/* Ornamento único (docs/arte/ART-BIBLE.md): o frisão nos cabeçalhos de seção; o losango como sinal. */
+/* Ornamento único (docs/arte/ART-BIBLE.md): o frisão nos cabeçalhos de seção; o losango como sinal.
+   Régua do losango (cartão 183): ◆ ouro = seu/conquistado/selecionado; ◆ com número = Diamantes; expandir é ›;
+   marcador de linha é traço. */
 :root {
   --marca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 L10 5 L5 10 L0 5 Z'/%3E%3C/svg%3E");
   --frisao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M0 5.4h50v1.2H0zM70 5.4h50v1.2H70z'/%3E%3Cpath d='M60 1 L65 6 L60 11 L55 6 Z'/%3E%3Ccircle cx='51.5' cy='6' r='1.4'/%3E%3Ccircle cx='68.5' cy='6' r='1.4'/%3E%3C/svg%3E");
@@ -152,6 +155,19 @@ body, .gravura {
   --relevo-primario: linear-gradient(180deg, color-mix(in srgb, var(--carmim) 80%, #fff) 0%, var(--carmim) 46%, color-mix(in srgb, var(--carmim) 78%, #000) 100%);
 }
 body { background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 64rem; padding: var(--espaco-amplo); }
+/* Cartão 208: o jogo se comporta como app, não como página copiável. Sem isto, o toque longo
+   no Android abre "Copiar · Selecionar tudo · Pesquisa na Web" em qualquer texto da tela. */
+html, body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Campos seguem editáveis e selecionáveis: nome do herói, chat, formulários. */
+input, textarea, [contenteditable]:not([contenteditable="false"]) {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
 h1, h2, h3 { line-height: 1.2; }
 label, button, input, textarea, select { font: inherit; }
 label { display: block; margin: var(--espaco-grupo) 0 var(--espaco-minimo); }
@@ -172,6 +188,8 @@ a { color: var(--link); }
 .aparencia-painel label { margin: 0; }
 .aparencia-painel select { min-height: var(--toque); }
 .aparencia-painel button { margin: 0; }
+/* Cartão 205: nas páginas de texto (Privacidade, Changelog, Excluir conta) o painel abre no fluxo, sem moldura, e empurra o texto em vez de cobrir. */
+.aparencia-pagina .aparencia-painel { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco); width: auto; border: 0; box-shadow: none; background: none; }
 .topo { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo) var(--espaco-amplo); align-items: center; justify-content: space-between; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--espaco); }
 .arquetipo-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--espaco-grupo); max-height: 18rem; overflow: auto; }
@@ -305,4 +323,23 @@ dialog::backdrop { background: color-mix(in srgb, var(--fixo-breu) 40%, transpar
 }
 @media (prefers-reduced-motion: reduce) {
   .carregando-dado { animation: carregando-surge 250ms ease 300ms both, carregando-brilho 1.6s ease-in-out 300ms infinite alternate; }
+}
+
+/* Arena: as seis opções de oponente formam pares, sem uma última linha solitária. */
+@media (max-width: 40rem) {
+  #treino .chips-escolha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #treino [aria-labelledby="treino-tipo-rotulo"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #treino .chip-escolha { justify-content: center; padding-inline: var(--espaco-minimo); }
+}
+
+/* Em paisagem, a última ação da conta ficava abaixo da tela. */
+@media (min-width: 32rem) and (max-height: 32rem) {
+  #menu-conta .menu-conta-lista {
+    width: min(28rem, 90vw);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: calc(100dvh - 5rem - env(safe-area-inset-top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #menu-conta #link-admin[hidden] + #sair { grid-column: 1 / -1; }
 }

@@ -47,7 +47,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       await p.goto(BASE + "/"); await p.waitForTimeout(1200);
       await p.evaluate((id) => abrirSaga(id, { retomando: false }), semente[momento]); await p.waitForTimeout(1300);
       await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
-      await p.evaluate(() => document.querySelector("#jogo-abrir-mapa").click()); await p.waitForTimeout(700);
+      await p.evaluate(() => document.querySelector("#missao-mapa-tela").click()); await p.waitForTimeout(700);
       return ler(p, "dialog.mp-tela-cheia");
     };
     const a = await abrir();

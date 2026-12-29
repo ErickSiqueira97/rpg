@@ -53,6 +53,8 @@ def matou(app, p, alvo, importancia=4):
 async def _comecar(client, p, nomes=("sasa", "teemo")):
     criada = (await client.post("/api/grupos", headers=p["rizzo"]["h"], json={
         "historiaId": "grupo-grande-contencao", "personagemId": p["rizzo"]["c"], "convidados": list(nomes)})).json()
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{criada['id']}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
     for nome in nomes:
         await client.post(f"/api/grupos/{criada['id']}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
     mesa_ = (await client.post(f"/api/grupos/{criada['id']}/iniciar", headers=p["rizzo"]["h"])).json()

@@ -18,6 +18,8 @@ from app.sagas import publica as publica_saga
 from app.mesa_missoes import aceita_mesa, maximo_de_herois
 from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, travar_atos_pelo_rank
 from app.banners import banner as banner_da_historia
+from app.limite_ia import no_teto
+from app.progressao import vezes_concluido
 from app.narrator import new_saga_world
 from app.plans import (
     day_key,
@@ -127,6 +129,10 @@ def _rota_criar_saga(app, c) -> None:
         script, recusa = _roteiro_liberado(c, character, body, adm=_adm(c, user))
         if recusa is not None:
             return recusa
+        # Orçamento de turnos, válvula 1 (25/12): no teto do dia, não começa missão nova; a aberta continua.
+        teto = no_teto(store, c.settings, user, clock())
+        if teto is not None:
+            return JSONResponse(status_code=402, content={"codigo": "cota", **teto})
         if acertar_pergaminhos(c, user.id, character):
             character = store.get_character(user.id, character.id)
         world = _mundo_da_saga(c, character, script)
@@ -302,41 +308,48 @@ def _rota_missoes_disponiveis(app, c) -> None:
         rotinas_hoje = rotina.oferta_do_dia(character.id, character.sheet, hoje) if character is not None else []
         roteiros += rotinas_hoje
         restantes_rotina = rotina.restantes_hoje(character.sheet, hoje) if character is not None else 0
-        return {
-            "missoes": [
-                {
-                    **_campos_rank(guilda.rank_de_roteiro(script), script.rank_minimo, character,
-                                   contrato=script.contrato, avaliacao=av, roteiro_id=script.id, adm=adm),
-                    "id": script.id,
-                    "titulo": script.title,
-                    "tipo": script.kind,
-                    "lugar": script.place,
-                    "objetivo": objetivo_publico(script),
-                    "duracao": script.span,
-                    "nivelSugerido": script.recommended_level,
-                    # Campos novos (opcionais): o mapa da missão em prévia e o lugar no mundo.
-                    "mapaId": "missao-" + script.id,
-                    "pos": POS_NO_MUNDO.get(script.id),
-                    "objetivos": objetivos_publicos(script),
-                    "mapa": mapa_da_missao(script.id),
-                    "banner": banner_da_historia(script.id, script.title, script.place, objetivo_publico(script)),
-                    "sugerida": script.id == sugerida,
-                    # Fase 4.2+4.4: quantos heróis cabem na mesa desta missão (1 = só solo, como a Prova).
-                    "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,
-                    # Rotina: contrato curto do quadro de hoje; paga metade e só os 3 primeiros do dia pagam.
-                    "rotina": rotina.eh_rotina(script.id),
-                    **({"rotinaRestantesHoje": restantes_rotina} if rotina.eh_rotina(script.id) else {}),
-                    # Contrato da Guilda do Arremate (Fase 2b): o cartão mostra "contrato da Guilda".
-                    "contrato": bool(script.contrato),
-                    # Missão de evento (app/eventos.py): o cartão mostra a sigla ES no lugar da letra do rank.
-                    **({"sigla": s} if (s := sigla_da_missao(script.id)) else {}),
-                    # Só leitura, para o cartão do carrossel: itens que a história dá (app/poderes_mundo.py).
-                    "recompensa": recompensa_publica(script.id, guilda.rank_de_roteiro(script),
-                                                    "rotina" if rotina.eh_rotina(script.id) else "missao"),
-                }
-                for script in roteiros
-            ]
-        }
+        def cartao(script) -> dict:
+            return {
+                **_campos_rank(guilda.rank_de_roteiro(script), script.rank_minimo, character,
+                               contrato=script.contrato, avaliacao=av, roteiro_id=script.id, adm=adm),
+                "id": script.id,
+                "titulo": script.title,
+                "tipo": script.kind,
+                "lugar": script.place,
+                "objetivo": objetivo_publico(script),
+                "duracao": script.span,
+                "nivelSugerido": script.recommended_level,
+                # Campos novos (opcionais): o mapa da missão em prévia e o lugar no mundo.
+                "mapaId": "missao-" + script.id,
+                "pos": POS_NO_MUNDO.get(script.id),
+                "objetivos": objetivos_publicos(script),
+                "mapa": mapa_da_missao(script.id),
+                # Cartão 159: a pintura que mostra o chefe (PINTURAS_GUARDADAS) só volta para quem já concluiu.
+                "banner": banner_da_historia(script.id, script.title, script.place, objetivo_publico(script),
+                                             revelado=character is not None
+                                             and vezes_concluido(character.sheet, script.id) > 0),
+                "sugerida": script.id == sugerida,
+                # Fase 4.2+4.4: quantos heróis cabem na mesa desta missão (1 = só solo, como a Prova).
+                "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,
+                # Rotina: contrato curto do quadro de hoje; paga metade e só os 3 primeiros do dia pagam.
+                "rotina": rotina.eh_rotina(script.id),
+                **({"rotinaRestantesHoje": restantes_rotina} if rotina.eh_rotina(script.id) else {}),
+                # Contrato da Guilda do Arremate (Fase 2b): o cartão mostra "contrato da Guilda".
+                "contrato": bool(script.contrato),
+                # Missão de evento (app/eventos.py): o cartão mostra a sigla ES no lugar da letra do rank.
+                **({"sigla": s} if (s := sigla_da_missao(script.id)) else {}),
+                # Só leitura, para o cartão do carrossel: itens que a história dá (app/poderes_mundo.py).
+                "recompensa": recompensa_publica(script.id, guilda.rank_de_roteiro(script),
+                                                "rotina" if rotina.eh_rotina(script.id) else "missao"),
+            }
+
+        # Cartão 300: o que o herói já jogou e saiu do quadro (a Prova feita, a rotina de ontem) vem com o mesmo
+        # cartão; sem isto o front montava um improvisado, sem banner nem nível/etapas/recompensa.
+        no_quadro = {s.id for s in roteiros}
+        jogados = {s.get("roteiroId") for s in store.list_sagas(character.user_id)
+                   if s.get("personagemId") == character.id} if character is not None else set()
+        fora = [m for r in sorted(jogados - no_quadro, key=str) if (m := mission_by_id(r)) and m.kind != "saga"]
+        return {"missoes": [cartao(s) for s in roteiros], "foraDoQuadro": [cartao(s) for s in fora]}
 
 
 def _rota_missoes_progresso(app, c) -> None:
@@ -366,11 +379,16 @@ def _rota_missoes_progresso(app, c) -> None:
         return {"missoes": progresso}
 
 
-def _encerrar_abandonada(store, user_id: str, saga_id: str, world: dict) -> None:
+def _encerrar_abandonada(store, user_id: str, saga_id: str, world: dict, personagem_id: str | None = None) -> None:
     """Fecha a aventura sem recompensa: o herói sai com a vida cheia (nada de Caído, Inconsciente ou ficha de morte
     sobra fora da missão) e o que está na mochila volta para a ficha, uma vez só."""
+    from app import rever
+
     world["objetivoStatus"] = "abandonada"
     restaurar_vida(world)
+    heroi = store.get_character(user_id, personagem_id) if personagem_id else None
+    if heroi is not None:
+        rever.gravar_retrato(world, heroi.sheet or {})  # cartão 281: o Rever lê a ficha do fim
     evento = {"estado": "registrado", "tipo": "missao", "estadoObjetivo": "abandonada", "titulo": "Missão abandonada",
               "descricao": str(world.get("objetivo") or ""), "local": str(world.get("lugar") or ""), "quando": str(world.get("quando") or "")}
     world["eventos"] = [*(world.get("eventos") or []), evento][-40:]
@@ -396,7 +414,7 @@ def _rota_abandonar_da_lista(app, c) -> None:
         if world.get("objetivoStatus") == "concluida":
             return _erro(400, "missao", "Esta aventura já foi concluída e fica no Histórico.")
         if not mission_terminal(world):
-            _encerrar_abandonada(store, user.id, saga_id, world)
+            _encerrar_abandonada(store, user.id, saga_id, world, memory.get("personagemId"))
         store.archive_saga(user.id, saga_id)
         return {"ok": True}
 
@@ -414,7 +432,7 @@ def _rota_abandonar_saga(app, c) -> None:
         world = memory["mundo"]
         if mission_terminal(world):
             return _erro(400, "missao", "A missão já está encerrada.")
-        _encerrar_abandonada(store, user.id, saga_id, world)
+        _encerrar_abandonada(store, user.id, saga_id, world, memory.get("personagemId"))
         # Guilda: abandono feito pelo jogador fica no registro (o destravar do ADM não passa por aqui).
         roteiro_abandono = mission_by_id(str(memory.get("roteiroId") or world.get("roteiroId") or ""))
         if roteiro_abandono is not None and memory.get("personagemId") and not roteiro_abandono.id.startswith("rotina-"):
@@ -504,6 +522,19 @@ async def _acao_de_mochila_na_missao(c, request: Request, saga_id: str, acao) ->
             character.sheet = sheet
             store.update_character_sheet(character)
             result["linhas"] = [*result["linhas"], *extra]
+    if character is not None and world.get("chamado"):
+        # O botão "Poço x/3" lê mundo.chamado, que o turno recalcula: aqui a poção já mudou a conta e os PV.
+        from app.engine.chamado import publico as chamado_publico
+
+        novo = chamado_publico(world, character.sheet or {}, _in_combat(world))
+        if novo != world["chamado"]:
+            world["chamado"] = novo
+
+            def _gravar_chamado(mundo):
+                mundo["chamado"] = novo
+                return {"ok": True}
+
+            store.mutate_saga_world(user.id, saga_id, _gravar_chamado)
     detail = _character_detail(
         character.attributes, character.sheet or {}, character.archetype,
         name=character.name, origin=character.origin, concept=character.concept, world=world,
@@ -663,10 +694,15 @@ def _rota_obter_saga(app, c) -> None:
         if saga is None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
         character = store.get_character(user.id, saga["personagemId"])
+        from app import rever
+
+        # Cartão 281: a partida encerrada (o Rever do Histórico) é leitura do que ficou gravado, sem a ficha de hoje.
+        encerrada = rever.encerrada(saga["mundo"])
         if character:
             from app.turno_etapas import sincronizar_vida_max
 
-            sincronizar_vida_max(saga["mundo"], character.sheet)
+            if not encerrada:
+                sincronizar_vida_max(saga["mundo"], character.sheet)
             saga["detalhamentoFicha"] = _character_detail(
                 character.attributes,
                 character.sheet or {},
@@ -676,6 +712,7 @@ def _rota_obter_saga(app, c) -> None:
                 concept=character.concept,
                 world=saga["mundo"],
             )
+        rever.ler_gravado(saga)  # encerrada: XP do fim e XP itemizado (cartões 281 e 282); em andamento, nada muda
         # Voltar a uma missão salva: estado do herói para a tela "Continuar ou Abandonar" (app/retomar.py).
         from app import retomar
 

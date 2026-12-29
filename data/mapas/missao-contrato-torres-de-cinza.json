@@ -26,14 +26,18 @@
       "subtitulo": "Torre de vigia",
       "x": 650,
       "y": 300,
-      "pendente": "Encarar o Marechal de Fuligem"
+      "pendente": "Chegar à torre de vigia de onde sai o comando do cerco",
+      "pendenteRevelado": "Encarar o Marechal de Fuligem",
+      "revelaQuando": "comandoDescoberto"
     },
     {
       "marco": "destinoDoMarechal",
       "subtitulo": "Portão das Torres",
       "x": 860,
       "y": 160,
-      "pendente": "Decidir o destino do Marechal"
+      "pendente": "Decidir o destino de quem comanda o cerco",
+      "pendenteRevelado": "Decidir o destino do Marechal",
+      "revelaQuando": "marechalSuperado"
     }
   ]
 }

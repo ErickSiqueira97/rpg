@@ -26,7 +26,7 @@ def test_copiar_link_whatsapp_e_discord_na_mesma_linha_de_convites():
     assert linha.index('id="saguao-copiar-link"') < linha.index('id="saguao-whatsapp"') < linha.index('id="saguao-discord"')
     assert "<span>Copiar link</span>" in linha and "<span>WhatsApp</span>" in linha and "<span>Discord</span>" in linha
     assert 'aria-label="Entrar no canal do Discord (abre em nova aba)"' in linha
-    # Antes dos assentos; o convidado também precisa do Discord (o link e o WhatsApp são só do anfitrião).
+    # Antes dos assentos; o convidado pendente também precisa do Discord (o link e o WhatsApp são de quem está pronto).
     assert sala.index('class="saguao-titulo"') < sala.index('id="saguao-convites"') < sala.index('id="saguao-assentos"')
     assert 'id="saguao-codigo' not in sala
     assert sala.count("discord.gg") == 1

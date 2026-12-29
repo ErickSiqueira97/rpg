@@ -28,7 +28,7 @@ FONTES: dict[str, dict] = {
         "descricao": "Uma promessa que você se impõe deixa uma técnica mais forte.",
         "regra": "Declare um voto para uma técnica: com o voto cumprido, +2 no ataque e um dado a mais. "
                  "Usar a técnica quebrando o voto a apaga até o descanso longo.",
-        "comoUsar": "Na aba Técnicas, escolha o voto de uma técnica preparada.",
+        "comoUsar": "Na aba Árvore, escolha o voto de uma técnica preparada.",
     },
     "troca_equivalente": {
         "nome": "Forja do Preço", "origem": "neutro",
@@ -89,7 +89,7 @@ FONTES: dict[str, dict] = {
         "descricao": "O Poço chama com tarefas curtas a cada dia.",
         "regra": "Três objetivos por dia, sorteados entre oito. Cada um vale 10% do XP de um contrato do seu rank; "
                  "os três no mesmo dia carregam a Restauração do Poço (PV e PE cheios, 1 por missão, vale 7 dias).",
-        "comoUsar": "Os objetivos do dia aparecem na aba Técnicas; cumpra jogando. Para restaurar, escreva \"uso a restauração do Poço\".",
+        "comoUsar": "Os objetivos do dia aparecem na aba Árvore; cumpra jogando. Para restaurar, escreva \"uso a restauração do Poço\".",
         "todos": True,
     },
     "ritual": {

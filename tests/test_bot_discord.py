@@ -43,6 +43,9 @@ def _mesa_com_narracao(app) -> str:
         grupos.db.execute(
             "INSERT INTO grupos (id, host_user_id, script_id, state, round, created_at, updated_at)"
             " VALUES ('mesa-bot', ?, 'farol', 'ativo', 1, 0, 0)", (uid,))
+        # O anfitrião sentado e pronto: o código da sala é o link dele e morre com ele (cartão 147, parte 2).
+        grupos.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, state, invited_at)"
+                          " VALUES ('mesa-bot', ?, 0, 'aceito', 0)", (uid,))
         grupos._mensagem("mesa-bot", 1, "jogador", uid, "Eu abro a porta.", 0)
         grupos._mensagem("mesa-bot", 1, "narrador", None, "A porta range e a sala respira poeira.", 0)
         grupos._mensagem("mesa-bot", 1, "sistema", None, "Fulano rolou 17.", 0)

@@ -109,7 +109,9 @@ async def test_abrir_a_sala_tira_o_pendente_e_o_aviso(sala):
 async def test_entrar_pelo_link_nao_fica_pendente(sala):
     client, p, _clock = sala
     r = await _post(client, p, "rizzo", "/api/grupos", {"historiaId": HISTORIA, "personagemId": p["rizzo"]["c"], "convidados": []})
-    gid, link = r.json()["id"], r.json()["link"]
+    gid = r.json()["id"]
+    # Cartão 147 (parte 2): o link é de quem está pronto; o anfitrião entra pelo próprio convite antes de ter o dele.
+    link = (await _post(client, p, "rizzo", f"/api/grupos/{gid}/aceitar", {"personagemId": p["rizzo"]["c"]})).json()["link"]
     assert (await _post(client, p, "teemo", "/api/salas/entrar", {"token": link})).status_code == 200
     host = (await client.get(f"/api/grupos/{gid}", headers=p["rizzo"]["h"])).json()
     assert _jogador(host, "teemo")["pendente"] is False

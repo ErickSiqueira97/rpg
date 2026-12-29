@@ -35,8 +35,22 @@
   }
 
   // ------------------------------------------------------------------ lista
+  // Até a primeira lista chegar, "Seus duelos" mostra "Abrindo os duelos…" e o resumo da Ranqueada, "Abrindo a
+  // ranqueada…" (index.html, cartão 165); o "Nenhum duelo ainda" fica escondido: ele só aparece depois que a lista
+  // veio vazia de verdade. Se a primeira carga falhar, os avisos saem sem afirmar vazio nenhum; o toque na aba e o
+  // vigia tentam de novo.
   async function carregar() {
-    const [lista, ranq, eu] = await Promise.all([api("/api/duelos"), api("/api/ranqueada"), api("/api/rankings/eu").catch(() => null)]);
+    const abrindo = $("#duelos-abrindo");
+    const [lista, ranq, eu] = await Promise.all([api("/api/duelos"), api("/api/ranqueada"), api("/api/rankings/eu").catch(() => null)])
+      .catch((erro) => {
+        if (abrindo && !abrindo.hidden) {
+          abrindo.hidden = true;
+          const curto = $("#ranqueada-resumo-curto"); // o resumo da Ranqueada também nasce com "Abrindo a ranqueada…"
+          if (curto) curto.textContent = "";
+        }
+        throw erro;
+      });
+    if (abrindo) abrindo.hidden = true;
     renderizarRanqueada(ranq, eu);
     resumoTreino();
     const ul = $("#duelos-lista");
@@ -118,22 +132,20 @@
     // MISSÃO do evento com nome, chamada, prazo e o "Entrar no portal" (o evento pode ter mais de uma: a
     // missão solo e a mesa, como o cervo e o Krampus no Grimdale); eles entram na conta do selo e o sino
     // pulsa (a classe com-evento, posta pelo app.js). Sem evento no ar, a seção some e o sino fica quieto.
+    // Cartão 168 (auditoria 141-A10): o selo conta as ENTRADAS do painel, uma por missão. Antes somava os
+    // eventos (o Grimdale contava 1) e o painel desenhava as 2 missões dele: selo 1 com 2 itens.
     const eventos = (window.rpgEventosNoAr || []).filter((e) => e && e.missaoId);
+    const entradasEvento = eventos.flatMap((e) => ((e.missoes && e.missoes.length) ? e.missoes : [{ id: e.missaoId, titulo: "" }])
+      .map((m, i) => ({ evento: e, missao: m, primeira: i === 0 })));
     const secaoEventos = $("#avisos-eventos");
     const listaEventos = $("#avisos-eventos-lista");
     if (secaoEventos && listaEventos) {
-      listaEventos.replaceChildren();
-      eventos.forEach((e) => {
-        const destinos = (e.missoes && e.missoes.length) ? e.missoes : [{ id: e.missaoId, titulo: "" }];
-        destinos.forEach((m, i) => {
-          listaEventos.append(itemPendencia(
-            i === 0 ? e.titulo + " · " + e.chamada + (e.ate ? " · " + e.ate : "")
-                    : e.titulo + " · " + (m.titulo || m.id) + (e.ate ? " · " + e.ate : ""),
-            "Entrar no portal", () => { $("#avisos").open = false; irParaAventuras(m.id); }, true,
-          ));
-        });
-      });
-      secaoEventos.hidden = !eventos.length;
+      listaEventos.replaceChildren(...entradasEvento.map(({ evento: e, missao: m, primeira }) => itemPendencia(
+        primeira ? e.titulo + " · " + e.chamada + (e.ate ? " · " + e.ate : "")
+                 : e.titulo + " · " + (m.titulo || m.id) + (e.ate ? " · " + e.ate : ""),
+        "Entrar no portal", () => { $("#avisos").open = false; irParaAventuras(m.id); }, true,
+      )));
+      secaoEventos.hidden = !entradasEvento.length;
     }
     const vez = duelosLobby.filter((d) => d.suaVez);
     const convites = duelosLobby.filter((d) => d.aguardandoAceite);
@@ -157,14 +169,17 @@
     if (grupo) lista.append(itemPendencia(grupo === 1 ? "1 mesa de grupo espera você" : grupo + " mesas de grupo esperam você", "Ver", () => { $("#avisos").open = false; irParaAventuras(null, "andamento"); }, false));
     const amigos = numero("amigos");
     if (amigos) lista.append(itemPendencia(amigos === 1 ? "1 pedido de amizade" : amigos + " pedidos de amizade", "Ver", irPara("amigos"), false));
-    const total = vez.length + convites.length + grupo + amigos + eventos.length;
+    const total = vez.length + convites.length + grupo + amigos + entradasEvento.length;
     const badge = $("#avisos-contador");
     badge.hidden = !total;
     badge.textContent = total ? String(total) : "";
     $("#avisos-vazio").hidden = total > 0;
+    // Cartão 106 (M20-D4): com mais de 2 pendências o sino agrega e os ícones do menu ficam sem selo.
+    const abas = document.querySelector(".lobby-abas");
+    if (abas) abas.dataset.agregado = String(total > 2);
     const rotuloEventos = eventos.length === 1 ? "1 evento no ar" : eventos.length + " eventos no ar";
     $("#avisos-sino").setAttribute("aria-label",
-      total ? "Avisos: " + total + (eventos.length ? " (" + rotuloEventos + ")" : "") : "Avisos: nenhum");
+      total ? "Avisos: " + total + " por resolver" + (eventos.length ? " (" + rotuloEventos + ")" : "") : "Avisos: nenhum");
   }
   window.rpgRenderizarSino = renderizarSino;
   ["grupo", "amigos"].forEach((nome) => {
@@ -182,7 +197,7 @@
     // direto, pulando o painel; o que está em andamento mora em Aventuras › Em andamento, com o ponto na aba.
     $("#pendencias").hidden = lista.childElementCount === 0;
     const urgentes = vez.length + convites.length;
-    contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você");
+    contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você", convites.length > 0);
     contador("aventuras", sagasLobby.length, sagasLobby.length + " em andamento");
     contarAventurasNaAba();
     // Selo no botão Início das telas de jogo: lembra que há duelo esperando.
@@ -197,18 +212,18 @@
   // Aba Aventuras: mesa esperando você (convite ou a sua vez) é ação sua e mostra o número; sem isso, só o ponto.
   function contarAventurasNaAba() {
     const mesas = Number((document.querySelector('[data-contador="grupo"]') || {}).textContent || 0) || 0;
+    // O convite de mesa já fica vermelho em Amigos; aqui a mesa esperando é ponto neutro (M20-D4).
     contador("aventuras", mesas || sagasLobby.length, mesas ? mesas + (mesas === 1 ? " mesa esperando" : " mesas esperando") + " você" : sagasLobby.length + " em andamento");
-    if (mesas) document.querySelector('[data-contador="aventuras"]').dataset.urgente = "true";
   }
 
-  function contador(nome, valor, rotulo) {
+  function contador(nome, valor, rotulo, urgente) {
     const span = document.querySelector('[data-contador="' + nome + '"]');
     if (!span) return;
     span.hidden = !valor;
     span.textContent = valor ? String(valor) : "";
     span.setAttribute("aria-label", rotulo);
-    // Cheio (carmim) quando é ação sua; "aventuras em andamento" é só informativo e vira um ponto.
-    span.dataset.urgente = nome === "duelos" && valor ? "true" : "false";
+    // Cartão 106 (M20-D4): cheio (carmim) só para convite esperando resposta; o resto é ponto neutro.
+    span.dataset.urgente = urgente && valor ? "true" : "false";
   }
 
   // Fase 4 (T, duelo ao vivo): abrir a aba Duelos confere a lista na hora. Antes, com a página já aberta, um
@@ -378,6 +393,9 @@
       cartao.querySelector(".duelo-modo-botao").addEventListener("click", () => {
         const vaiAbrir = cartao.dataset.dueloAberto !== "true";
         cartoes.forEach((c) => definir(c, c === cartao && vaiAbrir));
+        // Cartão 210: o cartão aberto sobe para o topo, com o botão principal (Treinar, Desafiar) à vista sem rolar.
+        // Dois quadros, depois do definir: no computador o cartão aberto muda de linha na grade.
+        if (vaiAbrir) requestAnimationFrame(() => requestAnimationFrame(() => cartao.scrollIntoView({ block: "start", behavior: semMovimento ? "auto" : "smooth" })));
         if (grade) grade.dataset.temAberto = cartoes.some((c) => c.dataset.dueloAberto === "true") ? "true" : "false";
         resumoTreino();
       });
@@ -441,7 +459,7 @@
   function carregarTela() {
     telaCarregando = telaCarregando || new Promise((pronto, falhou) => {
       const script = document.createElement("script");
-      script.src = "/static/duelo-tela.js?v=7";
+      script.src = "/static/duelo-tela.js?v=9";
       script.onload = pronto;
       script.onerror = () => { telaCarregando = null; script.remove(); falhou(new Error("Não deu para abrir o duelo agora. Tente de novo.")); };
       document.head.append(script);

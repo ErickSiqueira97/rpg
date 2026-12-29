@@ -92,6 +92,20 @@ def test_arma_de_tempera_soma_no_ataque_e_no_dano():
     assert flat == 1
 
 
+def test_duas_armas_so_a_do_golpe_soma_cartao_298():
+    """Relato real: machado + arco equipados, o golpe de machado somava o +3 do arco."""
+    corpo = _mundo("matadora_colossos", "arco_longo_tempera_tripla")
+    longe = {**corpo, "zona": "longe"}
+    dano, notas = effects.bonus_dano(corpo, distancia=False)
+    assert (dano, notas) == (1, ["a Matadora de Colossos +1"])
+    dano, notas = effects.bonus_dano(longe, distancia=True)
+    assert (dano, notas) == (3, ["o arco longo de têmpera tripla +3"])
+    assert effects.bonus_teste(corpo, kind="ataque", ability="forca")[0] == 1
+    assert effects.bonus_teste(longe, kind="ataque", ability="agilidade")[0] == 3
+    # Fora do golpe as duas continuam equipadas (a ficha lista as duas).
+    assert len([n for n, e in effects.efeitos_equipados(corpo) if e["tipo"] == "bonus_dano"]) == 2
+
+
 def test_batuta_vale_so_na_tecnica():
     mundo = _mundo("batuta_compasso")
     assert effects.bonus_teste(mundo, kind="ataque", ability="forca")[0] == 0

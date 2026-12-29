@@ -215,6 +215,9 @@ async def test_a_abertura_ja_nasce_com_o_primeiro_pedaco_no_cache(tmp_path, monk
         gid = criada.json()["id"]
         await client.post(f"/api/grupos/{gid}/aceitar", headers=jogadores["sasa"]["h"],
                           json={"personagemId": jogadores["sasa"]["c"]})
+        # Cartão 147: quem abre a sala aceita o próprio convite antes de começar.
+        await client.post(f"/api/grupos/{gid}/aceitar", headers=jogadores["rizzo"]["h"],
+                          json={"personagemId": jogadores["rizzo"]["c"]})
         iniciada = await client.post(f"/api/grupos/{gid}/iniciar", headers=jogadores["rizzo"]["h"])
         assert iniciada.status_code == 200, iniciada.text
         # A pré-síntese é tarefa de fundo: espera ela terminar antes de conferir o cache.

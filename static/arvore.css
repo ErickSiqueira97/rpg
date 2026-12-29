@@ -137,9 +137,17 @@
 .arvore .arv-no:focus-visible .arv-miolo { stroke: var(--foco-jogo); stroke-width: 4; }
 .arvore .arv-no[data-falta] .arv-pulso { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 2.5; animation: arv-pulso 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 .arvore .arv-no .arv-pulso { fill: none; stroke: none; }
+/* Ícone pintado (fase-icones-tecnicas-arvore): a pintura no lugar da gravura. O estado continua no anel e na moldura;
+   a pintura só esmaece fora do aceso (opacidade, sem filtro: o aparelho fraco não repinta 80 filtros a cada arrasto). */
+.arvore .arv-no .arv-icone { opacity: 0.5; pointer-events: none; }
+.arvore .arv-no[data-estado="disponivel"] .arv-icone { opacity: 0.82; }
+.arvore .arv-no:is([data-estado="aceso"], [data-estado="heranca"], [data-estado="concedida"]) .arv-icone { opacity: 1; }
+.arvore .arv-no[data-estado="suspenso"] .arv-icone { opacity: 0.6; }
 .arvore .arv-no[data-apice] .arv-apice { fill: none; stroke: var(--arv-ouro); stroke-width: 1.2; stroke-dasharray: 2 4; }
 @keyframes arv-pulso { from { transform: scale(1); opacity: 0.95; } to { transform: scale(1.7); opacity: 0; } }
 .arvore .arv-estouro { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 3; animation: arv-pulso 0.7s ease-out 1 forwards; transform-box: fill-box; transform-origin: center; }
+/* Onda 4: a luz que percorre o ramo do nó aprendido (static/animar.js, acenderRamo); existe só durante o movimento. */
+.arvore .arv-fio-luz { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 5; stroke-linecap: round; pointer-events: none; }
 /* O nó tocado acende e pulsa; o caminho até ele (pré-requisitos e fios até o selo da Via) se ilumina. */
 .arvore .arv-no .arv-aura { fill: none; stroke: none; }
 .arvore .arv-no[data-selecionado] .arv-aura { stroke: var(--arv-acao); stroke-width: 2.5; animation: arv-pulso 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
@@ -158,6 +166,13 @@
 .arvore[data-ramo] .arv-no[data-ramo] .arv-moldura { stroke: var(--c); }
 .arvore[data-ramo] .arv-no[data-ramo] .arv-selo { color: color-mix(in srgb, var(--c) 80%, var(--arv-texto)); }
 .arvore[data-ramo] .arv-no[data-ramo][data-estado="travado"] { opacity: 0.85; }
+/* Cartão 268: com a pintura, a borda é o medalhão da arte. O anel do nó (estado, ramo) some; volta só quando o
+   jogador toca (seleção e o caminho até ela) e no foco do teclado, por fora da arte. Depois do ramo, para valer sobre ele. */
+.arvore .arv-no[data-icone] .arv-miolo { fill: none; }
+/* Cartão 288 (Erick: nada em volta da borda de pedra): sem o disco do halo atrás da pintura, nem aceso nem escolhido.
+   O aceso segue pela arte em opacidade cheia e pelo fio aceso; o escolhido, pelo anel da seleção. */
+.arvore .arv-no[data-icone] .arv-brilho { fill: none; }
+.arvore .arv-no[data-icone]:not([data-selecionado], [data-trilha], :focus-visible) .arv-miolo { stroke: none; }
 .arvore[data-ramo] .arv-no:not([data-ramo], [data-selecionado], [data-trilha], [data-alvo]):not([data-estado="aceso"], [data-estado="heranca"], [data-estado="concedida"], [data-estado="suspenso"]) { opacity: 0.28; }
 .arvore[data-ramo] .arv-fio:not([data-ramo], [data-estado], [data-trilha], [data-alvo]) { opacity: 0.22; }
 .arvore[data-ramo] .arv-via-rotulo { opacity: 0.4; }
@@ -226,7 +241,9 @@
    painéis da missão) e o papel desenrola entre os rolos; fechar recolhe com a mesma animação. A teia não encolhe. */
 .arvore .arv-carta {
   --rolo: 0.6rem;
-  position: absolute; z-index: 4; top: 0.6rem; right: max(0.6rem, env(safe-area-inset-right)); bottom: 0.6rem; width: min(22rem, 46%);
+  position: absolute; z-index: 4; top: 0.6rem; right: max(0.6rem, env(safe-area-inset-right)); width: min(22rem, 46%);
+  /* Cartão 187: a altura do conteúdo, com o palco como teto (o papel rola por dentro); antes ia de cima a baixo vazio. */
+  max-height: calc(100% - 1.2rem); box-sizing: border-box; /* o padding dos rolos conta dentro do teto */
   display: flex; flex-direction: column; padding: var(--rolo) 0; color: var(--fixo-linho);
   transform: none; visibility: visible; transition: transform 260ms ease-out, opacity 260ms ease-out;
 }
@@ -264,6 +281,10 @@
 .arvore .arv-carta-arte { width: 4rem; height: 4rem; border-radius: 50%; background: var(--fixo-noite); display: grid; place-items: center; overflow: hidden;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--arv-ouro)) 75%, var(--arv-ouro)); }
 .arvore .arv-carta-arte svg { width: 100%; height: 100%; }
+.arvore .arv-carta-arte img { width: 100%; height: 100%; object-fit: cover; }
+/* Cartão 268: com a pintura, o medalhão da arte é a borda: sem o anel da caixa e sem o disco escuro por trás.
+   Cartão 288: a própria <img> recorta na pedra e nas gemas (clip-path do arvore.js); a caixa não recorta nada. */
+.arvore .arv-carta-arte[data-icone] { width: 5.5rem; height: 5.5rem; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
 .arvore .arv-carta h3 { margin: 0; font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; color: var(--fixo-linho); }
 /* A cor da Via tinge a linha, mas a areia manda: com 55% de Via, Aura, Sangue e Engenho ficavam entre 4,2 e 4,5:1 no
    papel do computador (ARV1, 23/12). Com 40% o pior caso medido foi 4,90:1 (Aura, 1366x768); a mesa pediu margem e
@@ -322,6 +343,8 @@ html[data-arvore-aberta], html[data-arvore-aberta] body { overflow: hidden; }
 [data-arvore-cheia]::backdrop { background: var(--fixo-breu); }
 [data-arvore-cheia] > :not(.arvore, #tecnicas-hub) { display: none !important; }
 [data-arvore-cheia] > #tecnicas-hub { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 0; }
+/* "Abrindo as técnicas…" (cartão 165) sobre o breu da tela cheia, no centro, até a teia chegar. */
+[data-arvore-cheia] > #tecnicas-hub > .arv-abrindo { margin: auto; color: var(--fixo-linho); }
 [data-arvore-cheia] .arvore { flex: 1 1 auto; min-height: 0; margin: 0; border-radius: 0; overflow: hidden; }
 [data-arvore-cheia] .arvore .arv-cabeca {
   padding: max(var(--espaco-minimo), env(safe-area-inset-top)) max(var(--espaco-grupo), env(safe-area-inset-right)) var(--espaco-minimo) max(var(--espaco-grupo), env(safe-area-inset-left));

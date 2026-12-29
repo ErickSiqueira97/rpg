@@ -98,6 +98,7 @@ export function tocar(nome) {
 // Fase 2, item 28: sons curtos de interface e combate, gerados no aparelho (sem arquivo). Mesmo volume e mudo do
 // perfil, a metade do ganho dos dados; nada toca antes do primeiro toque e nenhum som passa de meio segundo.
 export const TONS = {
+  turno: [[880, 0.12, "sine"]],
   acerto: [[660, 0.07, "triangle"]],
   critico: [[523, 0.06, "square"], [659, 0.06, "square"], [784, 0.06, "square"], [1047, 0.12, "square"]],
   recompensa: [[784, 0.08, "sine"], [1175, 0.14, "sine"]],

@@ -132,6 +132,12 @@ export const TEXTURAS_DOS_DADOS = {
 // qualidade alta, baixado quando a mesa abre e guardado em cache pelo navegador.
 export const AMBIENTE_ALTA = "/static/mesa/recursos/ambiente/estudio-1k.jpg?v=1";
 
+// Cartão 105 (desenho da Missão 19): quanto dura o lance, sem contar o resultado à vista, em segundos [piso, teto].
+// Longa ("normal") 2,8–3,6 s; Rápida 0,9–1,4 s. O extra do tema (o rastro do Arcano) entra só no teto.
+export function duracaoDoLance(ritmo, extra = 0) {
+  return ritmo === "rapido" ? [0.9, 1.4 + extra] : [2.8, 3.6 + extra];
+}
+
 // Velocidade de reprodução da trajetória já simulada. Não altera o resultado.
 export const ANIMACOES = {
   padrao: { nome: "Lance", gratis: true, velocidade: 1.15 },

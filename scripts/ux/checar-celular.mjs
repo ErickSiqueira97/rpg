@@ -187,7 +187,7 @@ const ESTADOS = {
   jogo: { jogo: true, f: async (p) => {} },
   "jogo-diario": { jogo: true, f: async (p) => p.evaluate(() => document.querySelector('.jogo-folha-botao[data-folha-aba="tab-diario"]').click()) },
   "jogo-missao": { jogo: true, f: async (p) => p.evaluate(() => document.querySelector('.jogo-folha-botao[data-folha-aba="tab-missao"]').click()) },
-  "jogo-mapa": { jogo: true, f: async (p) => p.evaluate(() => document.querySelector("#jogo-abrir-mapa").click()) },
+  "jogo-mapa": { jogo: true, f: async (p) => p.evaluate(() => document.querySelector("#missao-mapa-tela").click()) },
   "jogo-ficha": { jogo: true, f: async (p) => p.evaluate(() => document.querySelector("#abrir-ficha-aventura").click()) },
   "jogo-inventario": { jogo: true, f: async (p) => p.evaluate(() => { const b = document.querySelector('.jogo-folha-botao[data-folha-aba="tab-inventario"], #abrir-inventario-aventura, [data-folha-aba*=invent]'); b && b.click(); }) },
   "jogo-abandonar": { jogo: true, f: async (p) => { await p.evaluate(() => document.querySelector("#jogo .jogo-menu > summary").click()); await p.waitForTimeout(200); await p.evaluate(() => { const a = document.querySelector("#abandonar"); a && a.click(); }); } },

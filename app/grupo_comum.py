@@ -71,7 +71,8 @@ RECONVITE_SEGUNDOS = 60
 # A concentração é de cada herói: cada um sustenta a sua, e perder o foco não derruba a do outro. Só existe no
 # herói: a cópia que mesas antigas guardaram no mundo comum não tem dono (era de quem agiu por último), não vaza
 # para a visão de ninguém e o primeiro _devolver a apaga.
-SO_DO_HEROI = ("concentracao", "_danoConcentracao", "aliadosDaMesa")
+# Cartão 296: o acúmulo do Forjado na Luta também; no mundo comum a falha de um dava "forjado +N" ao ataque do outro.
+SO_DO_HEROI = ("concentracao", "_danoConcentracao", "aliadosDaMesa", "forjadoAcumulo")
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
@@ -227,11 +228,13 @@ def _visao(mundo: dict, heroi: dict) -> dict:
 
 
 def aliados_da_mesa(mundo: dict, heroi_id: str, nomes: dict[str, str]) -> list[dict]:
-    """Os outros heróis da mesa para o motor (cartão 150): id, nome e se estão na mesma frente de quem age."""
+    """Os outros heróis da mesa para o motor (cartão 150): id, nome, se estão na mesma frente de quem age e se estão
+    de pé (cartão 313: sem ninguém de pé na luta, o caído estável não espera por ela). Quem saiu da mesa não entra."""
     grupo = mundo.get("grupo") or {}
     herois = grupo.get("herois") or {}
     local = (herois.get(heroi_id) or {}).get("local") or ""
-    return [{"id": uid, "nome": nomes.get(uid) or "", "perto": not grupo.get("frentes") or (h.get("local") or "") == local}
+    return [{"id": uid, "nome": nomes.get(uid) or "", "perto": not grupo.get("frentes") or (h.get("local") or "") == local,
+             "dePe": int(h.get("vida") or 0) > 0}
             for uid, h in herois.items() if uid != heroi_id and nomes.get(uid)]
 
 

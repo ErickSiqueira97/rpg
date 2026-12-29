@@ -17,6 +17,7 @@ from app.engine.math import (
 )
 from app.engine import antimagia
 from app.engine import chefe
+from app.engine import falha_repetida
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
@@ -24,8 +25,8 @@ from app.engine import testes
 from app.engine.effects import tem_efeito
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus, pericias_proficientes
-from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, soma_do_teste
-from app.engine.acao_vida import _apply_damage, _finish
+from app.engine.acao_comum import ATTACK_WORDS, RISK_DICE, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, soma_do_teste
+from app.engine.acao_vida import _apply_damage, _finish, _hazard_check
 from app.engine.tipos import como_dict
 
 
@@ -469,4 +470,22 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     if challenge_key:
         roll["desafio"] = challenge_key
         _challenge_record(world, challenge_key, intent, action, label, roll)
-    return _finish(character, world, sheet, action, lines, roll, intent, success=success, seed=seed, mode=mode, profile=profile)
+    return _fechar_teste(character, world, sheet, action, lines, roll, intent, success, seed, mode, profile)
+
+
+def _fechar_teste(character, world, sheet, action, lines, roll, intent, success, seed, mode, profile) -> dict:
+    """Cartão 294: fora da luta, no mesmo ponto, só a primeira falha arriscada cobra PV, e a segunda falha seguida
+    aponta a saída (app/engine/falha_repetida.py)."""
+    if _in_combat(world) or intent.get("tipo") not in {"pericia", "atributo"}:
+        return _finish(character, world, sheet, action, lines, roll, intent, success=success, seed=seed, mode=mode, profile=profile)
+    risco = not success and intent.get("falha") in RISK_DICE and _hazard_check(intent)
+    poupar = risco and falha_repetida.ja_cobrou(world)
+    falha_repetida.registrar(world, sucesso=success, cobrou=risco and not poupar)
+    if poupar:
+        lines.append("A falha se repete no mesmo ponto: desta vez, sem perder PV.")
+    res = _finish(character, world, sheet, action, lines, roll, intent, success=success, seed=seed, mode=mode, profile=profile,
+                  damage_already=poupar)
+    if not success:
+        res["linhas"].extend(falha_repetida.linhas_da_saida(world, sheet))
+        world["ultimaLinhas"] = list(res["linhas"])
+    return res

@@ -47,7 +47,8 @@ def test_menu_da_conta_abre_os_creditos_sem_nomes_no_codigo():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     menu = html.split('id="menu-conta"')[1].split("</details>")[0]
     assert '<button type="button" id="abrir-creditos">Créditos</button>' in menu
-    assert html.count("<summary>Licença SRD</summary>") == 1  # a licença continua no rodapé
+    assert html.count("<summary>Licença SRD</summary>") == 0  # cartão 186: a licença mora nesta folha, não no rodapé
+    assert "System Reference Document 5.2.1" in (STATIC / "creditos.js").read_text(encoding="utf-8")
     fontes = html + "".join((STATIC / n).read_text(encoding="utf-8") for n in ("app.js", "creditos.js"))
     for bloco in creditos.creditos()["blocos"]:
         assert bloco["titulo"] not in fontes

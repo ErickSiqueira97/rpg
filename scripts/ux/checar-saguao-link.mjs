@@ -1,7 +1,9 @@
 // Sala por link (direção do Erick, 21/12), de ponta a ponta, em 360×640, 412×892 e 1366×768:
-//   - o anfitrião abre a mesa pela porta da missão e o saguão já mostra Copiar link, WhatsApp e Discord (sem código);
+//   - o anfitrião abre a mesa pela porta da missão, entra pelo próprio convite e o saguão mostra Copiar link, WhatsApp e
+//     Discord (sem código), mais "Gerar novo link" (cartão 147: o link é de quem está pronto; o convite aberto não tem);
 //   - "Copiar link" copia /?sala=<token> e o WhatsApp leva só esse link;
-//   - uma segunda conta, SEM login, abre o link, entra pela tela de login e cai direto na sala, sentada com o herói;
+//   - uma segunda conta, SEM login, abre o link, entra pela tela de login e cai direto na sala, sentada com o herói,
+//     e já tem o próprio link para chamar mais gente (sem "Gerar novo link", que é do anfitrião);
 //   - o caminho do amigo: o anfitrião toca "Convidar" na lista, o amigo vê o aviso, aceita e cai na sala;
 //   - link de sala que começou e de sala que fechou: aviso claro, sem entrar (o vencido é conferido no pytest);
 //   - a grade de assentos não fabrica buraco: a mesa de 4 numa fileira, e de 2 a 8 lugares com fileiras cheias ou centradas;
@@ -125,6 +127,13 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   await esperar(a.p, () => Boolean(document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')) || document.querySelector("#grupo-preparo")?.checkVisibility() === true);
   await a.p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click());
   await esperar(a.p, NA_SALA);
+  // Cartão 147: o anfitrião vê o próprio convite no bloco da sala, sem link ainda, e entra pelo mesmo botão dos convidados.
+  await esperar(a.p, () => [...document.querySelectorAll("#saguao-meu button")].some((x) => x.textContent === "Entrar com este herói"));
+  const convite = await a.p.evaluate(() => [...document.querySelectorAll("#saguao-meu button")].map((x) => x.textContent));
+  ok(convite.includes("Entrar com este herói") && convite.includes("Recusar"), `${tag}: o anfitrião vê o próprio convite no bloco da sala (${convite.join(", ")})`);
+  ok(await a.p.evaluate(() => !document.querySelector("#saguao-copiar-link").checkVisibility()), `${tag}: com o próprio convite aberto, ainda sem link`);
+  await a.p.evaluate(() => [...document.querySelectorAll("#saguao-meu button")].find((x) => x.textContent === "Entrar com este herói").click());
+  ok(await esperar(a.p, SENTADO, A.nome), `${tag}: o anfitrião aceita o próprio convite e senta como os convidados`);
   // O saguão desenhado com a resposta da sala: os assentos contados e o bloco do link à mostra.
   await esperar(a.p, () => Boolean(document.querySelector("#saguao-assentos")?.dataset.lugares)
     && ["#saguao-copiar-link", "#saguao-whatsapp", "#saguao-discord"].every((q) => document.querySelector(q)?.checkVisibility()));
@@ -148,6 +157,9 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   const copiado = await a.p.evaluate(() => navigator.clipboard.readText());
   ok(copiado === esperado && token.length >= 24, `${tag}: "Copiar link" copia o link da sala (${copiado.replace(token, "<token>")})`);
   ok((await pedeCodigoOuNome(a.p)).length === 0, `${tag}: a sala não pede código nem nome (${JSON.stringify(await pedeCodigoOuNome(a.p))})`);
+  const convites = a.p.locator("#saguao-assentos .vazio button");
+  const totalConvites = await convites.count();
+  ok(totalConvites === 1, `${tag}: uma única ação de convidar nas vagas (encontradas: ${totalConvites})`);
   const real = await grade(a.p, 0);
   ok(maxJogadores === 8 && real.total === 8 && real.fileiras.join() === "4,4" && real.cheia && real.iguais,
     `${tag}: a mesa de 8 mostra os 8 assentos em 4×2 (${JSON.stringify(real)})`);
@@ -156,7 +168,13 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
     ok(g.fileiras.join() === ESPERADO[n].join() && g.centradas && g.iguais, `${tag}: grade de ${n} lugares sem buraco (${g.fileiras.join(" + ")})`);
   }
   ok(await semVazar(a.p), `${tag}: o saguão não vaza para o lado`);
+  const novoLink = await a.p.evaluate(() => { const e = document.querySelector("#saguao-novo-link"); const c = e.getBoundingClientRect();
+    return { visivel: e.checkVisibility(), texto: e.textContent, h: Math.round(c.height) }; });
+  ok(novoLink.visivel && novoLink.texto === "Gerar novo link" && novoLink.h >= 44, `${tag}: o anfitrião tem "Gerar novo link" (${JSON.stringify(novoLink)})`);
   await a.p.screenshot({ path: `${out}/saguao-${tag}.png` });
+  await convites.first().click();
+  ok(await a.p.locator("#saguao-convidar").evaluate(e => e.contains(document.activeElement) || document.activeElement.id === "saguao-copiar-link"),
+    `${tag}: o convite da vaga leva o foco ao amigo ou ao link`);
 
   // 2) Segunda conta, sem login, abre o link: entra pela tela de login e cai direto na sala.
   const b = await abrir(null, tam, "/?sala=" + encodeURIComponent(token));
@@ -169,6 +187,12 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   ok(/pronto/.test(await assento(b.p, B.nome)), `${tag}: quem entrou pelo link já está sentado com o herói (${await assento(b.p, B.nome)})`);
   ok(await b.p.evaluate(() => !new URLSearchParams(location.search).has("sala")), `${tag}: o token sai da barra de endereço depois de entrar`);
   ok(await semVazar(b.p), `${tag}: a sala de quem entrou pelo link não vaza`);
+  // Cartão 147: quem entrou pronto já tem o próprio link (outro token, a mesma sala); "Gerar novo link" é só do anfitrião.
+  await esperar(b.p, () => document.querySelector("#saguao-copiar-link")?.checkVisibility() === true);
+  const linkB = await b.p.evaluate(() => ({ link: document.querySelector("#saguao-copiar-link").dataset.link || "",
+    whats: document.querySelector("#saguao-whatsapp").checkVisibility(), novo: document.querySelector("#saguao-novo-link").checkVisibility() }));
+  ok(linkB.link.startsWith(BASE + "/?sala=") && linkB.link !== esperado && linkB.whats && !linkB.novo,
+    `${tag}: quem entrou pelo link tem o próprio link, sem "Gerar novo link" (${JSON.stringify({ ...linkB, link: linkB.link.replace(/sala=.*/, "sala=<token>") })})`);
   await b.p.screenshot({ path: `${out}/entrou-pelo-link-${tag}.png` });
 
   // 3) O caminho do amigo: "Convidar" na lista → aviso → Aceitar → sala.
@@ -216,11 +240,14 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   await d1.p.screenshot({ path: `${out}/link-comecou-${tag}.png` });
   await d1.ctx.close();
   for (const q of [B, C, A]) await api(`/api/grupos/${sala.id}/sair`, {}, q.token);
-  const outra = await api("/api/grupos", { historiaId: MISSAO, personagemId: A.ficha, convidados: [] }, A.token);
+  const criada = await api("/api/grupos", { historiaId: MISSAO, personagemId: A.ficha, convidados: [] }, A.token);
+  // Cartão 147: o link é de quem está pronto, então o anfitrião entra pelo próprio convite antes de ter o dele.
+  const outra = await api(`/api/grupos/${criada.id}/aceitar`, { personagemId: A.ficha }, A.token);
   await api(`/api/grupos/${outra.id}/sair`, {}, A.token);
-  const d2 = await abrir(D, tam, "/?sala=" + encodeURIComponent(outra.link), [AVISO_OU_SALA, "fechou"]);
+  // Sala fechada antes de começar: "Essa sala fechou. Peça um link novo para quem abriu a sala." (CB10 do Bambu).
+  const d2 = await abrir(D, tam, "/?sala=" + encodeURIComponent(outra.link), [AVISO_OU_SALA, "sala fechou"]);
   const fechou = await aviso(d2.p);
-  ok(/fechou/.test(fechou) && !(await naSala(d2.p)), `${tag}: link de sala fechada avisa e não entra ("${fechou.trim().slice(0, 80)}")`);
+  ok(outra.link && /sala fechou/.test(fechou) && !(await naSala(d2.p)), `${tag}: link de sala fechada avisa e não entra ("${fechou.trim().slice(0, 80)}")`);
   await d2.p.screenshot({ path: `${out}/link-fechou-${tag}.png` });
 
   // 5) Aventuras › Em andamento: não há mais campo de código.
