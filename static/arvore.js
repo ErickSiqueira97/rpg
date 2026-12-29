@@ -895,7 +895,7 @@ class Teia {
     const { w, h: alt } = this.tamanho();
     const c = this.carta;
     if (c.dataset.vazia !== undefined || !c.offsetWidth) return { x0: 0, y0: 0, x1: w, y1: alt };
-    const deLado = c.offsetHeight >= alt * 0.75;
+    const deLado = c.offsetWidth < w * 0.75; // cartão 187: a carta de lado tem a altura do conteúdo; a de baixo, a largura toda
     return deLado ? { x0: 0, y0: 0, x1: Math.max(w * 0.3, c.offsetLeft), y1: alt } : { x0: 0, y0: 0, x1: w, y1: Math.max(alt * 0.3, c.offsetTop) };
   }
   // Com o pergaminho aberto, a vista desliza o bastante para o nó escolhido não ficar atrás dele.
