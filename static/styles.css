@@ -343,3 +343,10 @@ dialog::backdrop { background: color-mix(in srgb, var(--fixo-breu) 40%, transpar
   }
   #menu-conta #link-admin[hidden] + #sair { grid-column: 1 / -1; }
 }
+
+/* Histórico: mantenha Vida e Etapas juntas e agrupe os ganhos abaixo. */
+#lobby .historico-ganhos .carta-numeros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#lobby .historico-ganhos .carta-numeros > :last-child:nth-child(odd) { grid-column: 1 / -1; }

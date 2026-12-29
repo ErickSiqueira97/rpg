@@ -407,6 +407,15 @@ async function iniciar(roteiroId, b) {
 }
 
 // ------------------------------------------------------------------ cartão
+function ganhosDoHistorico(ganhos) {
+  const linhas = [];
+  for (const [chave, nome] of [["xp", "XP"], ["runas", "Runas"], ["diamantes", "Diamantes"]]) {
+    const valor = ganhos?.[chave];
+    if (Number.isInteger(valor)) linhas.push(nome + " " + (valor >= 0 ? "+" : "") + valor.toLocaleString("pt-BR"));
+  }
+  return linhas;
+}
+
 function cartao(item, vista) {
   const p = item.partidas[0] || null;
   const partida = item.status === "andamento" || vista === "historico" ? p : null; // o cartão fala da partida ou do conteúdo
@@ -418,6 +427,7 @@ function cartao(item, vista) {
       antes = [partida.solo.personagemNome || "Personagem", dia(partida.quando)].filter(Boolean).join(" · ");
       numeros = [marcos.length ? "Etapas " + marcos.filter(Boolean).length + "/" + marcos.length : "",
         partida.solo.vida != null && partida.solo.vidaMax ? "Vida " + partida.solo.vida + "/" + partida.solo.vidaMax : ""];
+      if (vista === "historico") numeros.push(...ganhosDoHistorico(partida.solo.ganhos));
     } else {
       const m = partida.mesa;
       antes = [m.jogadores.map((j) => j.nome || "um herói").join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
@@ -441,6 +451,7 @@ function cartao(item, vista) {
     detalhes: ver, detalhesId: "aventura-janela",
     abandonar: partida && podeAbandonar(partida) ? () => abandonar(partida).catch((erro) => say(erro.message)) : null,
   });
+  if (vista === "historico" && partida?.solo?.ganhos) carta.classList.add("historico-ganhos");
   if (ver) carta.querySelector(".carta-capa").addEventListener("click", ver);
   const detalhes = carta.querySelector(".carta-detalhes");
   detalhes?.removeAttribute("aria-expanded"); // abre uma janela, não expande nada no lugar
