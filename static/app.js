@@ -4888,12 +4888,11 @@ function preencherVitais(mundo) {
   const bussola = document.querySelector("#missao-bussola");
   mapaMissaoAtual = mundo.mapa || null;
   if (mundo.mapa && window.rpgMapa) {
-    // Bússola (celular): contador de objetivos; o mapa em tela cheia acompanha a missão.
-    const objetivos = mundo.mapa.nos.filter((n) => n.tipo === "objetivo");
-    const feitos = objetivos.filter((n) => n.estado === "concluido").length;
-    bussola.querySelector(".mp-bussola-contador").textContent = feitos + "/" + objetivos.length;
-    document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = feitos + "/" + objetivos.length; });
-    bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + feitos + " de " + objetivos.length + " objetivos");
+    // Bússola (celular): os objetivos feitos, sem o total (Missão 31, D1: o tamanho do arco é segredo).
+    const feitos = mundo.mapa.nos.filter((n) => n.tipo === "objetivo" && n.estado === "concluido").length;
+    bussola.querySelector(".mp-bussola-contador").textContent = feitos + "✓";
+    document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = feitos + "✓"; });
+    bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + feitos + (feitos === 1 ? " objetivo feito" : " objetivos feitos"));
     bussola.hidden = false;
     rpgMapa.atualizarTelaCheia(mundo.mapa);
     // Celular: miniatura só de leitura (não briga com a rolagem da página) e "Abrir mapa" em tela cheia.
