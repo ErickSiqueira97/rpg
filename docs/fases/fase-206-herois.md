@@ -29,3 +29,6 @@ Achados de `varredura-visual-resultado.md` (seção Heróis) e `varredura-206-re
   `.botao-contorno`, e o checador do #322 exige fundo opaco da paleta nesses dois. Correção: o par do cartão
   (`.carta-acoes > .botao-contorno`) mantém o tom de 14%; o resto do jogo fica com o contorno transparente.
   Local: checar-aventuras OK; ruff, catraca e os 380 testes de ux.css verdes.
+- [x] Main (8dc95f70) trazida por merge, sem conflito. Segundo vermelho, `pytest (grupo 2)`:
+  `tests/test_paleta_fixa.py::test_hex_soltos_so_diminuem` contou o `#322` do meu comentário como cor hex
+  (16 > teto 15). Comentário reescrito como "PR 322"; o teste não mudou.

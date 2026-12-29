@@ -2170,7 +2170,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   font-family: var(--titulo); font-style: normal; text-decoration: none; cursor: pointer;
 }
 :is(body, #_ #_ #_) .botao-contorno:hover:not(:disabled) { background: color-mix(in srgb, var(--carmim) 24%, var(--papel)); }
-/* O par do cartão de Aventuras segue com fundo da paleta (#322, travado no checar-aventuras: opaco, nunca cinza). */
+/* O par do cartão de Aventuras segue com fundo da paleta (PR 322, travado no checar-aventuras: opaco, nunca cinza). */
 :is(body, #_ #_ #_) .carta-acoes > .botao-contorno { background: color-mix(in srgb, var(--carmim) 14%, var(--papel)); }
 :is(body, #_ #_ #_) .botao-icone:not(.fechar-x) {
   /* Sem display aqui: cada tela decide quando o terciário aparece (ex.: "‹ Heróis" só no celular). */
