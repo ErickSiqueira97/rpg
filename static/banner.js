@@ -76,7 +76,7 @@
         xx += w + 4;
       }
       g.appendChild(s("path", { d: c, fill: p.terra, stroke: p.tinta, "stroke-width": 1, "fill-opacity": 0.9 }));
-      g.appendChild(s("path", { d: c, fill: hach }));
+      g.appendChild(s("path", { d: c, fill: hach, "fill-opacity": 0.45 })); // fundo mais leve que o motivo da frente
     } else if (tipo === "abismo") {
       g.appendChild(s("rect", { x: 0, y: hz, width: 600, height: 200 - hz, fill: p.terra }));
       g.appendChild(s("ellipse", { cx: 300, cy: hz + 40, rx: 150, ry: 32, fill: p.tinta, "fill-opacity": 0.85 }));
@@ -126,7 +126,7 @@
         if (estilo === "acento" || estilo === "madeira") g.appendChild(s("path", { d: d, fill: url("h45") }));
         if (estilo === "madeira") g.appendChild(s("path", { d: d, fill: url("h135") }));
         if (estilo !== "luz") g.appendChild(s("path", { d: d, fill: url("h45"), mask: url("m") }));
-        g.appendChild(s("path", { d: d, fill: "none", stroke: p.tinta, "stroke-width": 2.2, "stroke-linejoin": "round" }));
+        g.appendChild(s("path", { d: d, fill: "none", stroke: p.tinta, "stroke-width": 3, "stroke-linejoin": "round" }));
       }
     });
     return g;
