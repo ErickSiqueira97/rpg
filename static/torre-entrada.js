@@ -14,6 +14,8 @@
       if (typeof say === "function") say(erro && erro.message ? erro.message : "Não deu para abrir a Torre agora.");
     }).then(function () { montando = false; });
   }
+  // A volta do andar-dungeon (app.js) remonta a aba já selecionada: o MutationObserver não dispara sem mudança.
+  window.rpgTorreMontar = talvezMontar;
   if (aba) {
     // A aba pode abrir por toque, por irParaTela() ou pela tela salva da última visita (sem clique).
     new MutationObserver(talvezMontar).observe(aba, { attributes: true, attributeFilter: ["aria-selected"] });

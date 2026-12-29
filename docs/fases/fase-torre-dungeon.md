@@ -99,8 +99,16 @@ fim com golpe telegrafado). Do 2º andar em diante, a luta seca de hoje (para o 
 ## Andamento
 
 - [x] Mapa da missão e da Torre (seção 1) e desenho (seções 2–3).
-- [ ] PR em draft com este documento.
-- [ ] Servidor: andar-dungeon (dados, `torre_dungeon`, ganchos no narrador, recusas) + testes.
-- [ ] Motor: golpe telegrafado + teste.
-- [ ] Tela: "Entrar no andar" abre a missão; fim do andar volta à aba Torre.
-- [ ] Gates locais (ruff, catraca, testes focados) e prova jogada.
+- [ ] PR em draft com este documento. **Divergência de protocolo**: a sessão anterior morreu no restart da VM
+  (28/12, 20:23) antes de empurrar; o código já estava commitado, então o PR abre junto com ele.
+- [x] Servidor: andar-dungeon (dados, `torre_dungeon`, ganchos no narrador, recusas) + testes (`4cda9d81`).
+- [x] Motor: golpe telegrafado + teste (`245146d5`).
+- [x] Tela: a subida com `sagaId` abre a missão no `#jogo` (`6ed55768`); missão encerrada com `world.torre` mostra
+  "Voltar à Torre", que remonta a aba (`window.rpgTorreMontar`, em `torre-entrada.js`).
+- [ ] Gates locais (ruff ok, catraca ok — 3 itens melhoraram; testes focados) e prova jogada.
+
+### Retomada (Conta 2, pós-restart 28/12)
+
+Worktree `conta2-torre-wt` sobreviveu com 3 commits além do head `2d1901f3`. A retomada só acrescentou o botão
+de volta e este checkpoint. A prova jogada (o andar inteiro no navegador com `TORRE_DUNGEON=1`) é **pré-condição
+da op na fila**: não foi feita nesta sessão.
