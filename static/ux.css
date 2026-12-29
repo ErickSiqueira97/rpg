@@ -1098,7 +1098,7 @@ body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
   box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
 }
 #lobby .carta-acoes > .carta-acao:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--tinta)); }
-#lobby .carta-acoes > .carta-detalhes { color: var(--carmim); border: 1px solid var(--carmim); font-style: normal; font-weight: 700; } /* o fundo é o do .botao-contorno; o peso deixa o contorno tão legível quanto o botão cheio ao lado (cartão 181) */
+#lobby .carta-acoes > .carta-detalhes { color: var(--carmim); border: 1px solid var(--carmim); font-style: normal; font-weight: 700; } /* o fundo é o do .botao-contorno; o peso 700 fica (legibilidade ao lado do botão cheio) — exceção mantida no revert do #690 */
 /* Abandonar (só em andamento): sozinho na linha de baixo, longe do Continuar. */
 #lobby .carta-acoes > .carta-abandonar { flex-basis: 100%; }
 
