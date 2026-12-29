@@ -1256,18 +1256,25 @@ def marcar_olhar_geral(contexto: dict | None, folded: str, intent: dict) -> bool
 
 def _acao_cumpre_o_marco(world: dict, alvo: dict, contexto: dict, folded: str) -> bool:
     """Cartão 321 (Erick, Longa Geada): a tela pede uma ação ("Ler as marcas na neve depois da garganta"); feita com o
-    teste vencido, ela cumpre o marco ligado ao ator, mesmo que a pista liberada não some o peso da identidade."""
+    teste vencido, ela cumpre o marco ligado ao ator, mesmo que a pista liberada não some o peso da identidade.
+    Vale só a ação que cita o objetivo inteiro da tela: citar uma palavra dele ("o ritmo", "o casarão") é um dos
+    pontos de pista que somam (contratos de duas pistas)."""
     pista = next((p for p in alvo.get("pistas") or [] if p.get("id") == contexto.get("pista")), None)
     chave = alvo.get("marcoAoIdentificar")
     if alvo.get("revelado") or not chave or not (pista or {}).get("revelada") \
             or contexto.get("metodo") not in {"investigar", "observar", "arredores", "conversar"}:
         return False
-    from app.desfecho import _marcos, raizes_do_marco
+    from app.desfecho import _GENERICAS
+    from app.mapas import objetivo_do_marco
     from app.marco_acao import so_movimento
 
-    marco = next((m for m in _marcos(world) if m["id"] == chave), None)
+    pendente = objetivo_do_marco(str(world.get("roteiroId") or ""), chave, "")
+    if not pendente or pendente.startswith("A cumprir"):
+        return False
+    # Sem o verbo ("Ler", "Descobrir"): o objeto do objetivo, nas raízes de 5 letras de raizes_do_marco.
+    alvo_raizes = {w[:5] for w in re.findall(r"\w+", _fold(pendente))[1:] if len(w) >= 4 and w not in _GENERICAS}
     palavras = {w[:5] for w in re.findall(r"\w+", _fold(folded)) if len(w) >= 4}
-    return marco is not None and bool(raizes_do_marco(world, marco) & palavras) and not so_movimento(world, folded)
+    return bool(alvo_raizes) and alvo_raizes <= palavras and not so_movimento(world, folded)
 
 
 def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None, contexto: dict | None,

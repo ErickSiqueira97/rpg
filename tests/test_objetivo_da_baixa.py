@@ -140,3 +140,10 @@ def test_pista_vencida_que_nao_e_a_acao_do_marco_segue_somando_peso():
     contexto, _res = _rolar(world, "Examino o lampião de Gerlo", natural=15, margem=3)
     assert contexto["pista"] == "lampiao"
     assert world["progressoConclusao"]["marcasNoChao"] is False and npcs.atores(world)[0]["revelado"] is False
+
+
+def test_citar_uma_palavra_do_objetivo_e_so_mais_uma_pista():
+    world = _trilha()  # "a neve" é um pedaço do objetivo: a pista sai, a identidade segue somando peso
+    contexto, _res = _rolar(world, "Olho a neve em volta", natural=15, margem=3)
+    assert contexto["pista"] == "pegadas"
+    assert world["progressoConclusao"]["marcasNoChao"] is False and npcs.atores(world)[0]["revelado"] is False
