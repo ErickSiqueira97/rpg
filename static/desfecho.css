@@ -12,7 +12,7 @@
 }
 #fim-recompensa .rec-valor { justify-self: end; }
 #fim-recompensa .rec-origem { overflow-wrap: anywhere; }
-#jogo .coluna-log > #fim-missao:not([hidden]) ~ #dicas-primeiro-turno { display: none; }
+#jogo:has(#fim-missao:not([hidden])) #dicas-primeiro-turno { display: none; }
 @media (max-width: 40rem) {
   #fim-missao[data-status="bom"] :is(.fim-missao-acoes, #fim-voltar) { flex: 1 1 100%; width: 100%; }
 }
