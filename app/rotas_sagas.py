@@ -308,44 +308,48 @@ def _rota_missoes_disponiveis(app, c) -> None:
         rotinas_hoje = rotina.oferta_do_dia(character.id, character.sheet, hoje) if character is not None else []
         roteiros += rotinas_hoje
         restantes_rotina = rotina.restantes_hoje(character.sheet, hoje) if character is not None else 0
-        return {
-            "missoes": [
-                {
-                    **_campos_rank(guilda.rank_de_roteiro(script), script.rank_minimo, character,
-                                   contrato=script.contrato, avaliacao=av, roteiro_id=script.id, adm=adm),
-                    "id": script.id,
-                    "titulo": script.title,
-                    "tipo": script.kind,
-                    "lugar": script.place,
-                    "objetivo": objetivo_publico(script),
-                    "duracao": script.span,
-                    "nivelSugerido": script.recommended_level,
-                    # Campos novos (opcionais): o mapa da missão em prévia e o lugar no mundo.
-                    "mapaId": "missao-" + script.id,
-                    "pos": POS_NO_MUNDO.get(script.id),
-                    "objetivos": objetivos_publicos(script),
-                    "mapa": mapa_da_missao(script.id),
-                    # Cartão 159: a pintura que mostra o chefe (PINTURAS_GUARDADAS) só volta para quem já concluiu.
-                    "banner": banner_da_historia(script.id, script.title, script.place, objetivo_publico(script),
-                                                 revelado=character is not None
-                                                 and vezes_concluido(character.sheet, script.id) > 0),
-                    "sugerida": script.id == sugerida,
-                    # Fase 4.2+4.4: quantos heróis cabem na mesa desta missão (1 = só solo, como a Prova).
-                    "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,
-                    # Rotina: contrato curto do quadro de hoje; paga metade e só os 3 primeiros do dia pagam.
-                    "rotina": rotina.eh_rotina(script.id),
-                    **({"rotinaRestantesHoje": restantes_rotina} if rotina.eh_rotina(script.id) else {}),
-                    # Contrato da Guilda do Arremate (Fase 2b): o cartão mostra "contrato da Guilda".
-                    "contrato": bool(script.contrato),
-                    # Missão de evento (app/eventos.py): o cartão mostra a sigla ES no lugar da letra do rank.
-                    **({"sigla": s} if (s := sigla_da_missao(script.id)) else {}),
-                    # Só leitura, para o cartão do carrossel: itens que a história dá (app/poderes_mundo.py).
-                    "recompensa": recompensa_publica(script.id, guilda.rank_de_roteiro(script),
-                                                    "rotina" if rotina.eh_rotina(script.id) else "missao"),
-                }
-                for script in roteiros
-            ]
-        }
+        def cartao(script) -> dict:
+            return {
+                **_campos_rank(guilda.rank_de_roteiro(script), script.rank_minimo, character,
+                               contrato=script.contrato, avaliacao=av, roteiro_id=script.id, adm=adm),
+                "id": script.id,
+                "titulo": script.title,
+                "tipo": script.kind,
+                "lugar": script.place,
+                "objetivo": objetivo_publico(script),
+                "duracao": script.span,
+                "nivelSugerido": script.recommended_level,
+                # Campos novos (opcionais): o mapa da missão em prévia e o lugar no mundo.
+                "mapaId": "missao-" + script.id,
+                "pos": POS_NO_MUNDO.get(script.id),
+                "objetivos": objetivos_publicos(script),
+                "mapa": mapa_da_missao(script.id),
+                # Cartão 159: a pintura que mostra o chefe (PINTURAS_GUARDADAS) só volta para quem já concluiu.
+                "banner": banner_da_historia(script.id, script.title, script.place, objetivo_publico(script),
+                                             revelado=character is not None
+                                             and vezes_concluido(character.sheet, script.id) > 0),
+                "sugerida": script.id == sugerida,
+                # Fase 4.2+4.4: quantos heróis cabem na mesa desta missão (1 = só solo, como a Prova).
+                "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,
+                # Rotina: contrato curto do quadro de hoje; paga metade e só os 3 primeiros do dia pagam.
+                "rotina": rotina.eh_rotina(script.id),
+                **({"rotinaRestantesHoje": restantes_rotina} if rotina.eh_rotina(script.id) else {}),
+                # Contrato da Guilda do Arremate (Fase 2b): o cartão mostra "contrato da Guilda".
+                "contrato": bool(script.contrato),
+                # Missão de evento (app/eventos.py): o cartão mostra a sigla ES no lugar da letra do rank.
+                **({"sigla": s} if (s := sigla_da_missao(script.id)) else {}),
+                # Só leitura, para o cartão do carrossel: itens que a história dá (app/poderes_mundo.py).
+                "recompensa": recompensa_publica(script.id, guilda.rank_de_roteiro(script),
+                                                "rotina" if rotina.eh_rotina(script.id) else "missao"),
+            }
+
+        # Cartão 300: o que o herói já jogou e saiu do quadro (a Prova feita, a rotina de ontem) vem com o mesmo
+        # cartão; sem isto o front montava um improvisado, sem banner nem nível/etapas/recompensa.
+        no_quadro = {s.id for s in roteiros}
+        jogados = {s.get("roteiroId") for s in store.list_sagas(character.user_id)
+                   if s.get("personagemId") == character.id} if character is not None else set()
+        fora = [m for r in sorted(jogados - no_quadro, key=str) if (m := mission_by_id(r)) and m.kind != "saga"]
+        return {"missoes": [cartao(s) for s in roteiros], "foraDoQuadro": [cartao(s) for s in fora]}
 
 
 def _rota_missoes_progresso(app, c) -> None:
