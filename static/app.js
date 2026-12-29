@@ -1832,6 +1832,11 @@ function abrirJanelaLoja() {
 
 // Verdadeiro do pedido de abrir até a janela abrir (o loja.js pode estar baixando): o ouvinte de `close` da aba Loja
 // usa isto para ignorar o `close` atrasado de um fechamento anterior.
+// Cartão 303: a prévia da Moldura na Loja leva o herói ativo (foto ou gravura da raça), o mesmo do avatar do topo.
+function heroiDaPrevia() {
+  const f = (fichasAtuais || []).find((x) => x.id === cidadePersonagemId);
+  return f ? { nome: f.rotulo || f.nome || "", nivel: f.nivel || 1, retrato: (f.ficha || {}).retrato || null, racaId: f.racaId || "", corpo: f.corpo || "" } : null;
+}
 let lojaAbrindo = false;
 async function abrirLoja(aba) {
   lojaAbrindo = true;
@@ -1848,7 +1853,7 @@ async function abrirLoja(aba) {
   if (escolhida) escolhida.scrollIntoView({ block: "nearest", inline: "nearest" });
   atualizarSombrasAbasLoja();
   try {
-    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=18");
+    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=19");
     await colecaoModulo.montarColecao(lojaDialog, {
       api,
       aoMudar: (emUso) => {
@@ -1864,6 +1869,7 @@ async function abrirLoja(aba) {
       // A prévia respeita o som do perfil, e o botão de som dela salva no perfil.
       som: () => somMesa || { volume: 35, mudo: false },
       aoMudarSom: salvarSomMesa,
+      heroi: heroiDaPrevia,
     });
   } catch (error) {
     say(error.message);
@@ -1902,7 +1908,7 @@ async function atualizarColecaoLoja() {
           window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
           carregarFichas().catch(() => {});
         }
-      }, avisar: say, ritmo: () => ritmoMesa || "normal", som: () => somMesa || { volume: 35, mudo: false }, aoMudarSom: salvarSomMesa });
+      }, avisar: say, ritmo: () => ritmoMesa || "normal", som: () => somMesa || { volume: 35, mudo: false }, aoMudarSom: salvarSomMesa, heroi: heroiDaPrevia });
   } catch (error) {
     say(error.message);
   }

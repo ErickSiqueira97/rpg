@@ -87,11 +87,13 @@ def proxima_posicao(estado: dict[str, Any]) -> str | None:
 
 
 def faltam(estado: dict[str, Any]) -> int | None:
-    """Fragmentos que faltam para a próxima divisão (ou liga). Na Lendas Vivas não há próxima: None."""
+    """Fragmentos que faltam para a próxima divisão (ou liga). Na Lendas Vivas não há próxima: None.
+    Barra já cheia ou estourada (estado gravado fora da conta do motor) também dá None, nunca 0 ou negativo."""
     liga = int(estado["liga"])
     if liga >= LENDAS:
         return None
-    return por_divisao(liga) - int(estado["fragmentos"])
+    n = por_divisao(liga) - int(estado["fragmentos"])
+    return n if n > 0 else None
 
 
 def _subir(e: dict[str, Any]) -> str | None:
