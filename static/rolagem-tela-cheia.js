@@ -5,15 +5,14 @@
 // - Crítico: anel dourado ao redor do dado e brasas saindo dele, e só isso. Falha crítica: véu escuro e a mesa cai
 //   seca. Rolagem comum: nada além do dado ampliado e do destaque de sempre.
 // - Só transform/opacity, pelo ajudante (static/animar.js). O estado final é o CSS: anel parado, brasas invisíveis.
-// - Toque (ou Enter/Espaço/Esc) no palco = o "Pular" da barra: todos os passos se resolvem e o palco fecha.
+// - Durante a animação, toque (ou Enter/Espaço/Esc) no palco = o "Pular" da barra: todos os passos se resolvem e o palco fecha.
 // - Movimento reduzido: o palco não abre, a rolagem fica inline como sempre. Sem o Anime.js o palco abre parado.
 // - A folha (rolagem-tela-cheia.css) liga quando este módulo chega, fora da primeira tela. Antes dela, o lance fica inline;
 //   a cena espera a folha um instante antes do primeiro lance (esperarFolha), senão o Rápido rolava inteiro na caixa.
 // - Cartão 270 (o Erick: "já em tela cheia, com o botão de lançar"): quando a cena espera o clique, o palco abre JÁ na
 //   espera (espera()), com a faixa, a mesa e os controles do próprio cartão (o "Lançar o d20"). O botão (ou Enter/Espaço)
 //   lança e o dado rola no mesmo palco, sem botões.
-// - Cartão 295: o palco cobre o topo, o menu e os botões da mesa (Sair, Pular...). Toque fora do Lançar (ou Esc) é o
-//   Pular também na espera: a cena lança e resolve tudo e o palco fecha. Ninguém fica preso nele.
+// - Cartão 320: na espera, tocar no fundo não pode acionar Pular, que também dispara o lance.
 
 const FOLHA = "/static/rolagem-tela-cheia.css?v=2";
 const BRASAS = 12;
@@ -86,18 +85,16 @@ export function criarTelaCheia({ caixa, faixa, area, controles, aoTocar, aoConfi
   let efeitos = [];
   const esperando = () => palco.dataset.esperando === "true";
 
-  // O toque no próprio Lançar chega aqui também: esse é o clique dele (o dado rola com animação), não o Pular.
-  const tocou = (evento) => {
-    if (!aberta || !aoTocar) return;
-    if (esperando() && evento && controles && controles.contains(evento.target)) return;
-    aoTocar();
+  // Na espera, o clique do botão segue para esperarClique e mesa.lancar sem passar por pularTudo.
+  const tocou = () => {
+    if (aberta && !esperando() && aoTocar) aoTocar();
   };
   const tecla = (evento) => {
     if (!aberta || !["Enter", " ", "Escape"].includes(evento.key)) return;
     evento.preventDefault();
     evento.stopPropagation();
     if (esperando() && evento.key !== "Escape") { if (aoConfirmar) aoConfirmar(); }
-    else tocou(); // Esc é o Pular: resolve o teste (nunca o cancela), como o toque
+    else tocou();
   };
   palco.addEventListener("pointerdown", tocou);
 
