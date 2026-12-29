@@ -1649,7 +1649,8 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 .amigo-cartao .amigo-status::before { display: none; }
 .amigo-cartao:has(> .avatar) { flex-wrap: nowrap; }
 .amigo-cartao:has(> .avatar) .amigo-info { flex: 1 1 auto; }
-@media (max-width: 30rem) { .amigo-cartao:has(> .avatar) { flex-wrap: wrap; } .amigo-cartao:has(> .avatar) .amigo-info { flex-basis: calc(100% - 3.5rem); } }
+/* Cartão 207: base 0 deixa o ⋯ na linha do nome; só o menu aberto (flex-basis 100%) desce. */
+@media (max-width: 30rem) { .amigo-cartao:has(> .avatar) { flex-wrap: wrap; } .amigo-cartao:has(> .avatar) .amigo-info { flex-basis: 0; } }
 .saguao-assento:has(> .avatar) { grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--espaco); align-items: center; }
 .saguao-assento > .avatar { grid-row: 1 / span 3; align-self: start; }
 .saguao-assento:has(> .avatar) > :not(.avatar) { grid-column: 2; }
