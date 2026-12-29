@@ -2418,6 +2418,8 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
      a rolagem da coluna, e a ação continua presa embaixo. */
   /* 22/12: o mínimo de 45% vale só em combate (o caso do playtest); fora dele a moldura acompanha o texto. */
   #jogo:has(#cena-combate:not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }
+  /* Cartão 297 (Wendel, 28/12): no fim da missão, o painel das recompensas espremia a narração nos 7rem. */
+  #jogo:has(#fim-missao:not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }
   /* Cartão 285 (Erick, 26/12): a faixa Missão · Mochila · Árvore · Diário fica presa no alto da coluna que rola. A
      coluna começa logo abaixo do HUD (ou da vida do inimigo, que mora fora dela): presa no topo da coluna, a faixa
      fica sempre embaixo do que estiver acima, e não sai da tela quando o app leva a narração até o fim. Fundo de
