@@ -111,7 +111,9 @@ def _force_risky(action: str, intent: dict, world: dict | None = None) -> dict:
     if intent.get("tipo") not in {"nenhum", "", None} or intent.get("dispensado"):
         return intent
     forced = dict(intent)
-    if re.search(r"\b(ataco|ataque|atacar|golpe|corto|soco|espada|flecha|disparo)\b", text):
+    # Cartão 315: "não ataco" e "me esquivo do ataque" não são golpe.
+    if re.search(r"\b(ataco|ataque|atacar|golpe|corto|soco|espada|flecha|disparo)\b", text) and not re.search(
+            r"\b(nao|nem|esquiv\w*|desvi\w*)\b", text):
         forced.update({"tipo": "ataque", "intencao": "atacar", "atributo": "forca", "forcado": True})
     elif re.search(r"\b(tecnica|magia|conjuro|lanco|feitico|selos?)\b", text):
         forced.update({"tipo": "tecnica", "intencao": "tecnica", "circulo": 1, "forcado": True})
@@ -572,6 +574,10 @@ def _ler_intencao(c, intent: dict) -> dict | None:
     intent = _force_risky(c.action, intent, world)
     c.folded = _fold(c.action)
     intent = _sanity_intent(intent, c.folded, c.sheet)
+    from app.engine import intencao
+
+    # Cartão 315: o golpe declarado no inimigo da luta é ataque, mesmo que o árbitro tenha dito perícia ou nada.
+    intent = intencao.ataque_declarado(world, intent, c.folded)
     # Marco narrativo sem beco: a ação cita um marco pendente e caiu "sem teste" (app/desfecho.py).
     c.intent = teste_do_marco(world, c.action, intent)
     # Ponto de interesse examinado "sem teste": o motor pede o teste da pista (app/pontos.py, reteste do Bambu).
