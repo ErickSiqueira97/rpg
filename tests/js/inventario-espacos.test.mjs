@@ -144,3 +144,13 @@ test("sem arrastar quando a classe não usa ou a tela está bloqueada", () => {
   assert.notEqual(renderizar(inv, {}, { mochila: [naoUsa] }).host.querySelector(".inv-celula").draggable, true);
   assert.notEqual(renderizar(inv, {}, { mochila: [RAPIEIRA], bloqueado: true }).host.querySelector(".inv-celula").draggable, true);
 });
+
+test("276: Esc volta do detalhe ao item antes de fechar a folha", () => {
+  const { host } = renderizar(tela(), {}, { mochila: [RAPIEIRA] });
+  host.querySelector(".inv-celula").click();
+  assert.equal(document.activeElement?.classList.contains("fechar-detalhe"), true);
+  assert.equal(document.activeElement.dispatch("keydown", { key: "Escape" }).defaultPrevented, true);
+  assert.equal(host.querySelector(".fechar-detalhe"), null);
+  assert.equal(document.activeElement === host.querySelector(".inv-celula"), true);
+  assert.equal(document.activeElement.dispatch("keydown", { key: "Escape" }).defaultPrevented, false);
+});
