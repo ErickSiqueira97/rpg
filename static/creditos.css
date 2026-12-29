@@ -1,6 +1,6 @@
 /* Créditos (menu da conta): página de rosto na folha de papel da casa, com nomes centrados e fios dourados.
    Carregado só quando a tela abre (static/creditos.js). */
-dialog.creditos .creditos-pagina { padding: 0.25rem 0 1rem; text-align: center; }
+dialog.creditos .creditos-pagina { padding: var(--espaco-minimo) 0 var(--espaco-amplo); text-align: center; }
 dialog.creditos .creditos-bloco + .creditos-bloco { margin-top: 1.75rem; }
 dialog.creditos .creditos-bloco > h3 { margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); color: var(--tinta); }
 dialog.creditos .creditos-fio { display: flex; align-items: center; gap: var(--espaco-grupo); max-width: 14rem; margin: var(--espaco-grupo) auto var(--espaco); }
@@ -9,3 +9,5 @@ dialog.creditos .creditos-fio::after { transform: scaleX(-1); }
 dialog.creditos .creditos-fio > span { width: 0.45rem; height: 0.45rem; background: var(--filete); transform: rotate(45deg); }
 dialog.creditos .creditos-nomes { margin: 0; padding: 0; list-style: none; }
 dialog.creditos .creditos-nomes > li { margin: 0; padding: var(--espaco-minimo) 0; font: 400 var(--fs-lg)/1.35 var(--texto); color: var(--tinta); overflow-wrap: anywhere; }
+dialog.creditos .creditos-srd-texto { margin: 0 auto; max-width: 34rem; font-size: var(--fs-min); line-height: 1.45; color: var(--tinta-suave); overflow-wrap: anywhere; }
+dialog.creditos .creditos-srd-texto a { color: inherit; }

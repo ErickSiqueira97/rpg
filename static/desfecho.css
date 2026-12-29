@@ -1,0 +1,31 @@
+/* Desfecho: cada moeda mantém o valor e a explicação nas mesmas colunas. */
+#fim-recompensa .rec-numeros {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  column-gap: var(--espaco-grupo);
+}
+#fim-recompensa .rec-contador {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: inherit;
+}
+#fim-recompensa .rec-valor { justify-self: end; }
+#fim-recompensa .rec-origem { overflow-wrap: anywhere; }
+#jogo .coluna-log > #fim-missao:not([hidden]) ~ #dicas-primeiro-turno { display: none; }
+@media (max-width: 40rem) {
+  #fim-missao[data-status="bom"] :is(.fim-missao-acoes, #fim-voltar) { flex: 1 1 100%; width: 100%; }
+}
+
+/* Na missão encerrada a janela acompanha a proporção da carta, inclusive no zoom inicial. */
+@media (max-width: 40rem) {
+  body:has(#jogo:not([hidden]) #fim-missao:not([hidden])) dialog.mp-tela-cheia[open] {
+    height: fit-content; max-height: 100dvh; margin: auto;
+  }
+  body:has(#jogo:not([hidden]) #fim-missao:not([hidden])) .mp-tela-corpo {
+    overflow-y: auto;
+  }
+  body:has(#jogo:not([hidden]) #fim-missao:not([hidden])) .mp-tela-corpo .mp-quadro {
+    flex: none; aspect-ratio: var(--mp-razao, 1.4286); min-height: 0; box-sizing: border-box;
+  }
+}

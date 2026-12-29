@@ -359,13 +359,16 @@ const excecoesRankings = [
     "border-radius": ["50%"],
   },
   // § R7 mistura só de tokens (Padrão §1: color-mix() só de var()): o corpo da lasca de Fragmento
-  // (acesa e apagada) e a face do dado da folha de recortes, tingidos sobre o papel do tema.
+  // (acesa e apagada) e a face do dado da folha de recortes, tingidos sobre o papel do tema; e o
+  // halo do número do dado (.rk-dado-num, T07-B37): a MESMA mistura do corpo em `stroke`, com
+  // paint-order, apaga as arestas atrás do número — a cor é a do corpo por desenho.
   {
     fill: [
       "color-mix(in srgb, var(--ouro) 30%, var(--papel))",
       "color-mix(in srgb, var(--tinta) 8%, var(--papel))",
       "color-mix(in srgb, var(--sepia) 25%, var(--papel))",
     ],
+    stroke: ["color-mix(in srgb, var(--sepia) 25%, var(--papel))"],
   },
   // § R8 tinta escura fixa sobre metal fixo: o número da cadeira do Trono (sobre o ouro fixo) e o do
   // degrau do pódio (sobre o metal da colocação). O fundo não segue tema nem paleta, então a letra
@@ -447,6 +450,54 @@ const excecoesAdmin = [
   },
 ];
 
+// ---------------------------------------------------------------------------------------------
+// Exceções registradas do static/tecnicas.css (folha do hub de Técnicas, PR #643). Não há valor
+// novo: as regras .tec-* saíram do gravura.css e do ux.css para baixar com o tecnicas.js, e cada
+// valor abaixo é um que já estava registrado lá, no seletor .tec-* que se mudou. Lista, seletores
+// e a seção de origem: scripts/anti-ia/excecoes-tecnicas.md. Só os valores que vieram, nomeados
+// por propriedade; o resto das listas do gravura/ux NÃO vale aqui.
+// ---------------------------------------------------------------------------------------------
+const excecoesTecnicas = [
+  // do gravura.css § B1 micro-espaço de gravura
+  { padding: ["0.1rem"], margin: ["0.1rem"], gap: ["0.1rem"] },
+  // do gravura.css § B7 / ux.css § U7 token composto (só tokens e área segura)
+  {
+    padding: [
+      "calc(var(--espaco-amplo) + env(safe-area-inset-bottom))",
+      "calc(var(--espaco-minimo) + env(safe-area-inset-bottom))",
+      "calc(var(--espaco-amplo) + var(--espaco-minimo))",
+    ],
+    margin: [
+      "calc(-1 * var(--espaco-minimo))",
+      "calc(-1 * var(--espaco-compacto))",
+      "calc(-1 * var(--espaco-grupo))",
+    ],
+    "margin-left": ["calc(-1 * var(--espaco-grupo))"],
+    gap: ["calc(var(--espaco-amplo) + var(--espaco-minimo))"],
+  },
+  // do gravura.css § B8 respiro da gravura dentro do medalhão (14% da medalha)
+  { padding: ["14%"] },
+  // do gravura.css § B9 círculo
+  { "border-radius": ["50%"] },
+  // do gravura.css § B10 arco do retrato do mestre (50% 50% 4px 4px / 38% 38% 4px 4px)
+  { "border-radius": ["/", "38%", "4px"] },
+  // do gravura.css § B11 pílula residual (alça da folha)
+  { "border-radius": ["99px"] },
+  // do gravura.css § B13 face do dado
+  { fill: ["color-mix(in srgb, #fff 30%, var(--papel))"] },
+  // do gravura.css § B14 cor de texto sem token (cadeado)
+  { color: ["#4e3620"] },
+  // do ux.css § U2 1,25rem de componente (vão das colunas no desktop)
+  { gap: ["1.25rem"] },
+];
+
+// Exceção registrada do static/torre.css (Torre Infinita, PR #655): só o pé da subida somando a
+// área segura do iPhone ao maior passo, o mesmo token composto do gravura.css § B7.
+// Registro: scripts/anti-ia/excecoes-torre.md.
+const excecoesTorre = [
+  { padding: ["calc(var(--espaco-largo) + env(safe-area-inset-bottom))"] },
+];
+
 // O override troca as opções da regra inteiras e casa o hash de ignoreValues pela entrada exata
 // da lista de propriedades; entradas que se sobrepõem checam a declaração duas vezes. Por isso a
 // lista do override é a mesma cobertura da global expandida em nomes concretos (disjuntos).
@@ -477,6 +528,8 @@ const ignoradosUx = ignorados(excecoesUx);
 const ignoradosRankings = ignorados(excecoesRankings);
 const ignoradosStyles = ignorados(excecoesStyles);
 const ignoradosAdmin = ignorados(excecoesAdmin);
+const ignoradosTecnicas = ignorados(excecoesTecnicas);
+const ignoradosTorre = ignorados(excecoesTorre);
 
 module.exports = {
   plugins: ["stylelint-declaration-strict-value"],
@@ -512,6 +565,18 @@ module.exports = {
       files: ["**/admin.css"],
       rules: {
         "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosAdmin)],
+      },
+    },
+    {
+      files: ["**/tecnicas.css"],
+      rules: {
+        "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosTecnicas)],
+      },
+    },
+    {
+      files: ["**/torre.css"],
+      rules: {
+        "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosTorre)],
       },
     },
   ],

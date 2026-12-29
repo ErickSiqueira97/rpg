@@ -318,3 +318,44 @@ def test_mudou_o_svg_do_fundo_muda_a_url_entregue(tmp_path, monkeypatch):
     assert mapa_da_missao("cripta-de-khorval")["fundo"] == "/static/img/mapas/cripta-de-khorval.svg?v=1"
     assert mapas.fundo_versionado("https://exemplo.invalido/x.svg?v=1") == "https://exemplo.invalido/x.svg?v=1"
     assert mapas.fundo_versionado(None) is None
+
+
+# --------------------------------------------------------------------------- cartão 159: objetivos sem o chefe
+# Sol, auditoria 141: o objetivo nomeava o chefe antes da cena ("Encarar a Lebre Borrão" desde o primeiro turno, num
+# contrato cujo texto público só fala dos coelhos-de-tinta). O marco do chefe mostra um caminho ou um lugar até a cena
+# de descoberta (o marco anterior); depois dela, o nome volta. Só fica o que o texto público já dizia.
+
+# Papel genérico, sem nome próprio (como "a fera"): o Guardião do Farol é o tutorial da primeira missão.
+CHEFE_SEM_NOME = {("farol-de-vespera", "guardiaoDerrotado")}
+
+
+def _palavras(texto):
+    import re
+    import unicodedata
+
+    sem = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode().lower()
+    return {p for p in re.findall(r"[a-z]+", sem) if len(p) >= 4}
+
+
+def test_objetivo_antes_da_descoberta_nao_nomeia_o_chefe_e_volta_depois():
+    from app.mapas import _dados, objetivo_do_marco
+    from app.missions import CATALOG
+    from app.previa import objetivo_publico
+
+    guardados = 0
+    for roteiro, script in CATALOG.items():
+        dados = _dados(f"missao-{roteiro}")
+        if not dados or not script.final_enemy:
+            continue
+        publico = _palavras(" ".join([script.title, script.place, script.objective, objetivo_publico(script)]))
+        chefe = _palavras(script.final_enemy[1]) - publico  # o que só a cena conta
+        for obj in dados.get("objetivos") or []:
+            if (roteiro, obj["marco"]) in CHEFE_SEM_NOME:
+                continue
+            antes = objetivo_do_marco(roteiro, obj["marco"], "", {}, {})
+            assert not (_palavras(antes) & chefe), (roteiro, antes)
+            if obj.get("pendenteRevelado"):
+                guardados += 1
+                depois = objetivo_do_marco(roteiro, obj["marco"], "", {obj["revelaQuando"]: True}, {})
+                assert depois == obj["pendenteRevelado"], roteiro
+    assert guardados >= 33  # os 31 deste cartão e os dois da Longa Geada

@@ -12,7 +12,6 @@ from app.grupo_comum import (
     CHAT_MAX,
     CHAT_POR_MINUTO,
     CONVITE_SEGUNDOS,
-    LINK_SEGUNDOS,
     MAX_JOGADORES,
     MIN_JOGADORES,
     SALA_INATIVA_SEGUNDOS,
@@ -22,7 +21,7 @@ from app.grupo_comum import (
     _visao,
 )
 from app.grupo_historias import historia_por_id
-from app.link_sala import LINK_COMECOU, LINK_FECHOU, LINK_NEUTRO, LINK_VENCIDO, novo_token
+from app.link_sala import LINK_COMECOU, LINK_ENCERROU, LINK_FECHOU, LINK_VENCIDO
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.mesa_missoes import e_missao
 
@@ -76,8 +75,10 @@ class TelaDaMesa:
             # Auditoria de UX (A10): "Convite de Taro" com o herói de quem chama, nunca o login da conta.
             "anfitriaoNome": self._nome_na_mesa(grupo["id"], grupo["host_user_id"]), "meuEstado": eu["state"] if eu else "",
             # O herói desta conta na mesa (cartões 153/156): a progressão é do herói, e a tela só conta a mesa
-            # para o herói que sentou nela. Convite ainda não aceito: nenhum.
-            "personagemId": str(eu["character_id"] or "") if eu and eu["state"] == "aceito" else "",
+            # para o herói que sentou nela. Convite ainda não aceito: nenhum, salvo o da própria sala (cartão 147), que já é
+            # a mesa de quem abriu, com o herói escolhido ao abrir.
+            "personagemId": str(eu["character_id"] or "") if eu and (eu["state"] == "aceito" or (
+                eu["state"] == "convidado" and grupo["host_user_id"] == user.id)) else "",
             "suaVez": grupo["state"] == "ativo" and not pronto and not dados.get(CAMPO_PAUSA),
             # Campanha pausada (Fase 1d): a lista mostra "Retomar de onde parou".
             "pausada": grupo["state"] == "ativo" and bool(dados.get(CAMPO_PAUSA)),
@@ -100,7 +101,9 @@ class TelaDaMesa:
         if eu_membro["state"] == "convidado" and not eu_membro["visto_at"]:
             with self.store._lock, self.db:  # abriu a sala: no saguão deixa de ser "Convite pendente"
                 self.db.execute("UPDATE grupo_membros SET visto_at = ? WHERE grupo_id = ? AND user_id = ?", (self.now(), grupo_id, user.id))
-        if grupo["state"] == "lobby" and eu_membro["state"] == "aceito" and self.now() - int(grupo["updated_at"]) >= SALA_TOQUE_SEGUNDOS:
+        # Quem abriu a sala a mantém aberta enquanto olha, mesmo antes de aceitar o próprio convite (cartão 147).
+        sentado = eu_membro["state"] == "aceito" or grupo["host_user_id"] == user.id
+        if grupo["state"] == "lobby" and sentado and self.now() - int(grupo["updated_at"]) >= SALA_TOQUE_SEGUNDOS:
             self._tocar(grupo_id)  # alguém está na sala: ela não fecha por inatividade
         if self._anfitriao_passou(user, grupo, json.loads(grupo["dados_json"] or "{}")):
             self._limpar_anfitriao_passou(grupo_id)  # abriu a mesa: lê na crônica quem saiu, o saguão não avisa de novo
@@ -238,17 +241,24 @@ class TelaDaMesa:
 
     def resolver_mesa(self, identificador: str) -> str | None:
         """O id da mesa que o bot do Discord pediu (app/rotas_bot.py): o próprio id, se a mesa existe, ou o
-        código da sala — o token do link do saguão (``grupos.codigo``), ainda válido, com a mesa em lobby ou em
-        jogo. Diferente da entrada pelo link (``entrar_link``), aqui a mesa em jogo vale: a narração é pedida
-        com a partida rolando. None: não é mesa nenhuma."""
+        código da sala — o token do link do saguão (o do anfitrião em ``grupos.codigo`` ou o de qualquer pronto),
+        ainda válido, com a mesa em lobby ou em jogo e o dono do token ainda pronto na mesa. Diferente da entrada pelo
+        link (``entrar_link``), aqui a mesa em jogo vale: a narração é pedida com a partida rolando. None: não é mesa
+        nenhuma."""
         identificador = (identificador or "").strip()
         if not identificador:
             return None
         if self._rows("SELECT id FROM grupos WHERE id = ?", (identificador,)):
             return identificador
-        rows = self._rows("SELECT id FROM grupos WHERE codigo = ? AND codigo_expira > ? AND state IN ('lobby', 'ativo')"
-                          " ORDER BY updated_at DESC LIMIT 1", (identificador, self.now()))
-        return rows[0]["id"] if rows else None
+        # Cartão 147 (parte 2): qualquer pronto cola o próprio link no !narrar (app/grupo_links.py), e o link morre
+        # com o dono: o de quem saiu da mesa (ou voltou só como convidado) não aponta mais a narração.
+        achado = self._sala_do_token(identificador)
+        if achado is None:
+            return None
+        grupo, dono, expira = achado
+        if grupo["state"] in {"lobby", "ativo"} and expira > self.now() and self._dono_pronto(self._membros(grupo["id"]), dono):
+            return grupo["id"]
+        return None
 
     def _cota_da_mesa(self, user) -> dict:
         from app.limite_ia import turnos_do_dia
@@ -322,8 +332,10 @@ class TelaDaMesa:
     def _saguao(self, user, grupo) -> dict:
         campanha = historia_por_id(grupo["script_id"])
         link, link_expira = "", 0
-        if grupo["state"] == "lobby" and grupo["host_user_id"] == user.id:
-            link, link_expira = self._garantir_link(grupo)
+        eu = next((m for m in self._membros(grupo["id"]) if m["user_id"] == user.id), None)
+        if grupo["state"] == "lobby" and eu is not None and eu["state"] == "aceito":
+            # Cartão 147 (parte 2): cada pronto tem o próprio link, anfitrião ou convidado (app/grupo_links.py).
+            link, link_expira = self._garantir_link(grupo, user.id)
         nomes: dict[str, str] = {}
         herois: dict[str, str] = {}
         chat = []
@@ -339,7 +351,7 @@ class TelaDaMesa:
         return {
             "maxJogadores": self._lugares(campanha),
             "minimo": max(MIN_JOGADORES, campanha.minimo if campanha else MIN_JOGADORES),
-            # O link da sala (só o anfitrião vê, como o antigo código): a tela monta /?sala=<link>.
+            # O link pessoal de quem olha (só quem está pronto; o convidado pendente não tem): a tela monta /?sala=<link>.
             "link": link,
             "linkExpira": link_expira,
             "chat": chat,
@@ -538,7 +550,7 @@ class TelaDaMesa:
             return self.ver(user, grupo_id)
         now = self.now()
         with self.store._lock, self.db:
-            # O link da sala continua o mesmo: quem já recebeu ainda entra, e o novo anfitrião o vê no saguão.
+            # Os links não mudam: cada pronto segue com o seu, e o novo anfitrião pode gerar um link novo se quiser.
             self.db.execute("UPDATE grupos SET host_user_id = ?, updated_at = ? WHERE id = ?", (alvo.id, now, grupo_id))
         self._limpar_anfitriao_passou(grupo_id)  # o aviso de saída era de outro anfitrião
         self._chat_sistema(grupo_id, f"{self._nome_na_mesa(grupo_id, alvo.id)} agora é o anfitrião.")
@@ -556,35 +568,23 @@ class TelaDaMesa:
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (self.now(), grupo_id))
         return self.ver(user, grupo_id)
 
-    def _garantir_link(self, grupo) -> tuple[str, int]:
-        """O link da sala em lobby: nasce com a sala e vale 24 h; vencido com a sala ainda aberta, nasce outro."""
-        now = self.now()
-        token, expira = str(grupo["codigo"] or ""), int(grupo["codigo_expira"] or 0)
-        if token and expira > now:
-            return token, expira
-        token, expira = novo_token(), now + LINK_SEGUNDOS
-        with self.store._lock, self.db:
-            self.db.execute("UPDATE grupos SET codigo = ?, codigo_expira = ? WHERE id = ? AND state = 'lobby'",
-                            (token, expira, grupo["id"]))
-        return token, expira
-
     def entrar_link(self, user, token: str) -> dict | None:
         """Entra na sala pelo link (app/link_sala.py; precisa estar logado). None: o token não é de mesa nenhuma."""
         self._fechar_paradas()
-        rows = self._rows("SELECT * FROM grupos WHERE codigo = ? ORDER BY updated_at DESC LIMIT 1", (token,))
-        if not rows:
+        achado = self._sala_do_token(token)  # o token do anfitrião ou o de qualquer pronto (cartão 147, parte 2)
+        if achado is None:
             return None
-        grupo = rows[0]
-        if self._bloqueia(user.id, grupo["host_user_id"]) or user.id in (self._dados(grupo).get("removidos") or []):
-            raise GrupoErro(404, "link", LINK_NEUTRO)
+        grupo, dono, expira = achado
+        # Bloqueio contra qualquer sentado, removido, dono do token fora da mesa, quem já saiu: a mesma mensagem neutra.
+        self._barrar_link(user, grupo, dono)
         membro = next((m for m in self._membros(grupo["id"]) if m["user_id"] == user.id), None)
         if membro is not None and membro["state"] in {"convidado", "aceito"} and grupo["state"] in {"lobby", "ativo"}:
             return self._pelo_link(user, grupo["id"])  # já está na mesa: o link leva até ela
-        if grupo["state"] == "ativo" or grupo["state"] == "encerrado":
+        if grupo["state"] == "ativo":
             raise GrupoErro(409, "link_comecou", LINK_COMECOU)
-        if grupo["state"] != "lobby":
-            raise GrupoErro(410, "link_fechou", LINK_FECHOU)
-        if int(grupo["codigo_expira"] or 0) <= self.now():
+        if grupo["state"] != "lobby":  # a mesa encerrada tem texto próprio; a sala fechada antes de começar, o do CB10
+            raise GrupoErro(410, "link_fechou", LINK_ENCERROU if grupo["state"] == "encerrado" else LINK_FECHOU)
+        if expira <= self.now():
             raise GrupoErro(410, "link_vencido", LINK_VENCIDO)
         ativos = [m for m in self._membros(grupo["id"]) if m["state"] in {"convidado", "aceito"}]
         if len(ativos) >= self._lugares(historia_por_id(grupo["script_id"])):
@@ -681,7 +681,8 @@ class TelaDaMesa:
         self._fechar_paradas()
         return int(self._rows(
             """SELECT COUNT(*) FROM grupo_membros m JOIN grupos g ON g.id = m.grupo_id
-               WHERE m.user_id = ? AND m.state = 'convidado' AND g.state = 'lobby' AND m.invited_at >= ?""",
+               WHERE m.user_id = ? AND m.state = 'convidado' AND g.state = 'lobby' AND m.invited_at >= ?
+                 AND g.host_user_id != m.user_id""",
             (user_id, self.now() - CONVITE_SEGUNDOS))[0][0])
 
     def em_andamento(self, user_id: str) -> dict | None:

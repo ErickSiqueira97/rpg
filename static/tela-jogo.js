@@ -68,7 +68,7 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
     return caixa;
   }
   if (!deck.length) {
-    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Técnicas do herói, antes de entrar na partida." }), ...(dons ? [dons] : []));
+    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Árvore do herói, antes de entrar na partida." }), ...(dons ? [dons] : []));
     return caixa;
   }
   const lista = el("ul", { className: "tj-tecnicas-lista" });
@@ -113,7 +113,7 @@ async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever,
     atual.teia.atualizarUso({ pe, alvo, bloqueado });
     return;
   }
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=6");
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=12");
   const m = await arvoreModulo;
   // Usar escreve a jogada no campo: a Árvore em tela cheia (static/app.js) fecha antes, para o campo ficar à vista.
   const usar = (texto) => {
@@ -183,7 +183,7 @@ export function montarPainel(tela, { prefixo, rotuloMissao, diario, ancora }) {
     mesa.append(painel);
   }
   painel.dataset.telaJogo = "";
-  const abas = [["missao", rotuloMissao], ["mochila", "Mochila"], ["tecnicas", "Técnicas"], ...(diario ? [["diario", "Diário"]] : [])];
+  const abas = [["missao", rotuloMissao], ["mochila", "Mochila"], ["tecnicas", "Árvore"], ...(diario ? [["diario", "Diário"]] : [])];
   const tablist = el("div", { role: "tablist" });
   tablist.setAttribute("role", "tablist");
   tablist.setAttribute("aria-label", "Seu herói na partida");
@@ -261,7 +261,7 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
     const lista = (itens, vazio) => (itens.length ? el("div", { className: "diario-folha" }, itens.map((t) => el("p", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
     // Missão e grupo: pessoas e pistas. Duelo (bug 18): crônica e regras, nas mesmas seções.
     const secoes = diario.secoes || [
-      { titulo: "Pessoas", itens: diario.pessoas || [], vazio: "Ninguém conhecido ainda." },
+      { titulo: "Pessoas", itens: diario.pessoas || [], vazio: "Ninguém conhecido ainda. Quem a mesa encontrar na história aparece aqui: explorem e conversem com quem estiver na cena." },
       { titulo: "Pistas achadas", itens: diario.pistas || [], vazio: "Nenhuma pista ainda. Observar, perguntar e investigar revelam pistas." },
     ];
     corpoDiario.replaceChildren(...secoes.flatMap((s) => [el("h3", { textContent: s.titulo }), lista(s.itens || [], s.vazio || "")]));

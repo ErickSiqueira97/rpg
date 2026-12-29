@@ -107,7 +107,8 @@ def test_texto_de_reserva_conta_acerto_dano_e_queda():
     queda = {"rolagem": {"tipo": "tecnica", "resultado": "sucesso", "dano": 9},
              "mundo": {"vida": 9, "inimigos": [{"nome": "Guardião", "vida": 0, "vidaMax": 8}]}}
     texto = narrativa_de_reserva(queda, antes)
-    assert "Sua técnica acerta: Guardião sofre 8 de dano." in texto and "Guardião cai." in texto
+    # Cartão 290c: o dano é o resolvido (9, o da linha do motor), mesmo com o Guardião só tendo 8 PV.
+    assert "Sua técnica acerta: Guardião sofre 9 de dano." in texto and "Guardião cai." in texto
     assert "Você perde 3 PV." in texto
     erro = {"rolagem": {"tipo": "ataque", "resultado": "falha"}, "mundo": antes}
     assert narrativa_de_reserva(erro, antes).startswith("Seu golpe erra; Guardião segue de pé.")

@@ -7,13 +7,13 @@
 //     retomada, nem o "Próximo passo", e nenhum botão repetido com o mesmo rótulo;
 //   - Técnicas (desde a virada da Árvore, PR6: a teia, não a lista-deck): a teia cobre a janela, sem filtro de Via, de
 //     galho nem busca (decisão do Erick, 22/12: o jogador navega arrastando e aproximando); a carta do nó (o detalhe)
-//     não corta o próprio botão; no celular há uma seta de voltar só ("‹ Heróis") e a barra Inventário, Técnicas e Ficha;
+//     não corta o próprio botão; no celular há uma seta de voltar só ("‹ Heróis") e a barra Mochila, Árvore e Ficha;
 //   - nenhuma caixa dentro de caixa (regra 10) na lista, na Mochila e nas Técnicas. Caixa é um contêiner com borda
 //     nos quatro lados. Não contam: os controles (botão, campo, seletor, resumo de detalhes), que são folhas; peças
 //     redondas (medalhas, marcas e selos com raio de pelo menos 40% do lado menor); e traços finos de menos de 16 px
 //     (barras de vida e de XP);
 //   - Limpeza do herói (21/12): o painel não repete nome e classe; a faixa da Guilda sem título mantém status e
-//     botões; a barra do herói tem exatamente Inventário, Técnicas e Ficha, com a mesma largura e na mesma linha (a
+//     botões; a barra do herói tem exatamente Mochila, Árvore e Ficha, com a mesma largura e na mesma linha (a
 //     Ficha é ação, fora do tablist, e abre a ficha); nada no canto de cima do painel (sem Ficha nem ⋯ lá); cada cartão
 //     tem uma lixeira que pede confirmação ("Manter" não apaga nem abre o herói); sem filete vertical entre a lista e
 //     o painel no computador, com o respiro mantido;
@@ -147,23 +147,25 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
       `${tag}: a lixeira pede confirmação ("${pede}") e "Manter" mantém o herói sem abrir o painel (vista ${depois.vista || "-"})`);
   }
 
-  // Convite no fim da coluna, logo depois do bloco anterior, com o link e "Copiar link" lado a lado.
+  // Convite no fim da coluna, logo depois do bloco anterior, com a frase do link e "Copiar link" lado a lado. Cartão 188: a URL
+  // crua (com o código do convite) não aparece na tela — o botão copia.
   const convite = await p.evaluate(() => {
     const ret = document.querySelector("#retorno-diario");
     if (!ret || ret.hidden) return null;
     let ant = ret.previousElementSibling;
     while (ant && !ant.checkVisibility()) ant = ant.previousElementSibling;
-    const campo = ret.querySelector(".convite-amigo input");
+    const campo = ret.querySelector(".convite-amigo > span");
     const copiar = ret.querySelector(".convite-amigo button");
     return {
       naColuna: Boolean(ret.closest(".herois-fila")),
       vao: ant ? Math.round(ret.getBoundingClientRect().top - ant.getBoundingClientRect().bottom) : 0,
       linha: campo && copiar ? Math.abs(campo.getBoundingClientRect().top + campo.offsetHeight / 2 - copiar.getBoundingClientRect().top - copiar.offsetHeight / 2) : 99,
       dentro: ret.getBoundingClientRect().right <= innerWidth + 0.5,
+      semUrl: !/https?:\/\/|\?convite=|127\.0\.0\.1/.test(ret.innerText) && !ret.querySelector(".convite-amigo input"),
     };
   });
-  ok(convite && convite.naColuna && convite.vao <= 24 && convite.linha <= 8 && convite.dentro,
-    `${tag}: convite no fim da coluna dos heróis, vão de ${convite ? convite.vao : "?"} px, link e "Copiar link" na mesma linha`);
+  ok(convite && convite.naColuna && convite.vao <= 24 && convite.linha <= 8 && convite.dentro && convite.semUrl,
+    `${tag}: convite no fim da coluna dos heróis, vão de ${convite ? convite.vao : "?"} px, frase do link e "Copiar link" na mesma linha, sem URL crua`);
 
   if (celular) {
     const cartao = await p.evaluate(() => {
@@ -234,7 +236,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   ok(painel.vao >= 0 && painel.vao <= 24, `${tag}: sem vão no lugar da faixa (${painel.vao} px até a barra)`);
   ok(!painel.losango.length && painel.borda,
     `${tag}: herói escolhido sem losango ao lado do nome, marcado pela borda (${JSON.stringify({ l: painel.losango, b: painel.borda })})`);
-  ok(painel.rotulos.join("|") === "Inventário|Técnicas|Ficha" && painel.abas.join("|") === "hub-tab-mochila|hub-tab-tecnicas" && painel.fichaForaDoTablist
+  ok(painel.rotulos.join("|") === "Mochila|Árvore|Ficha" && painel.abas.join("|") === "hub-tab-mochila|hub-tab-tecnicas" && painel.fichaForaDoTablist
     && painel.mesmaLargura <= 1.5 && painel.mesmaLinha <= 1 && painel.dentro && painel.inteiros,
     `${tag}: barra com ${painel.rotulos.join(", ")}, mesma largura (±${painel.mesmaLargura.toFixed(1)} px) e mesma linha, Ficha fora do tablist`);
   ok(!painel.acima.length, `${tag}: canto de cima do painel limpo (nada antes da barra${painel.acima.length ? ": " + painel.acima.join(", ") : ""})`);
@@ -245,8 +247,10 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   const fichaAbriu = await p.evaluate(() => [...document.querySelectorAll("dialog[open]")].some((d) => d.checkVisibility()));
   await p.screenshot({ path: `${out}/ficha-${tag}.png` });
   ok(fichaAbriu, `${tag}: Ficha na barra abre a ficha do herói`);
-  await p.keyboard.press("Escape"); await p.waitForTimeout(400);
-  await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  await p.click("#ficha-abrir-inventario");
+  ok(await p.evaluate(() => document.querySelector("#hub-painel-mochila").checkVisibility()
+    && document.activeElement.id === "hub-tab-mochila" && !document.querySelector("#jogo").dataset.folha),
+    `${tag}: a ficha volta à Mochila do herói sem abrir a folha da missão`);
   const vazaMochila = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   const aninhadasLista = await p.evaluate(caixasAninhadas, ["#tela-herois .herois-fila", "#hub"]);
   ok(!aninhadasLista.length, `${tag}: nenhuma caixa dentro de caixa na lista e na Mochila${aninhadasLista.length ? " (" + aninhadasLista.slice(0, 4).join("; ") + ")" : ""}`);
@@ -255,6 +259,8 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   // lista-deck. A régua é a mesma do redesenho: barra do herói à vista, uma seta de voltar só no celular, o detalhe (a
   // carta do nó) sem corte, nenhuma caixa dentro de caixa, nada vazando. Desde o QA de 22/12: a teia cobre a janela e
   // não há filtro nem busca (antes, no computador, conferia os filtros inteiros).
+  // Cartão 198: abrir a Árvore por código ainda na lista de heróis não pode deixar a tela vazia.
+  if (w < 1024) await p.evaluate(() => window.rpgAbrirTelaHeroi(false));
   await p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click());
   await esperar(p, () => document.querySelectorAll("#tecnicas-hub .arv-no[data-no]").length > 0);
   await p.waitForTimeout(800);
@@ -272,7 +278,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
       cobre: Math.abs(painel.left) < 1 && Math.abs(painel.top) < 1 && Math.abs(painel.width - innerWidth) < 1 && Math.abs(painel.height - innerHeight) < 1,
     };
   });
-  ok(tec.nos > 0 && !tec.deck && tec.abasHeroi, `${tag}: Técnicas abre a Árvore (${tec.nos} nós, deck ${tec.deck}) com a barra Inventário, Técnicas e Ficha à vista`);
+  ok(tec.nos > 0 && !tec.deck && tec.abasHeroi, `${tag}: a Árvore abre (${tec.nos} nós, deck ${tec.deck}) com a barra Mochila, Árvore e Ficha à vista`);
   if (!celular) ok(tec.filete === "0px", `${tag}: Técnicas também sem linha vertical entre a lista e o painel (borda ${tec.filete})`);
   if (celular) ok(tec.setas === 1, `${tag}: uma seta de voltar só nas Técnicas (${tec.setas})`);
   ok(!tec.filtros && tec.cobre, `${tag}: a teia cobre a janela, sem filtro de Via, de galho nem busca (${tec.filtros})`);

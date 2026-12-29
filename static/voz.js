@@ -392,15 +392,20 @@ export class FalaServidor {
 
 export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtterance = null, aviso = () => {} } = {}) {
   const cache = new Map(); // chave → Promise<url>
+  // Cartão 295: pedidos ainda no ar (chave → AbortController). O navegador abre só 6 conexões por site e cada síntese
+  // leva segundos: frase velha que ninguém vai tocar não pode segurar conexão (o turno novo esperava atrás dela).
+  const noAr = new Map();
   const avisados = new Set();
   let geracao = 0;
   const chave = (f) => [f.motor, f.vozId, f.rate, f.pitch, f.text].join("|");
   function obter(f) {
     const k = chave(f);
     if (!cache.has(k)) {
-      const pedido = buscar(f);
+      const controle = new AbortController();
+      noAr.set(k, controle);
+      const pedido = buscar(f, controle.signal);
       cache.set(k, pedido);
-      pedido.catch(() => cache.delete(k));
+      pedido.then(() => noAr.delete(k), () => { noAr.delete(k); cache.delete(k); });
       while (cache.size > 40) {
         const [velha, url] = cache.entries().next().value;
         cache.delete(velha);
@@ -411,10 +416,10 @@ export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtter
   }
   function naReserva(f, erro, minha) {
     if (minha !== geracao) return;
-    const codigo = (erro && erro.codigo) || "voz_falhou";
-    if (!avisados.has(codigo)) {
-      avisados.add(codigo);
-      aviso((erro && erro.mensagem) || "A voz do servidor não respondeu. A voz do aparelho leu no lugar.");
+    // Cartão 293: a falha do servidor é bastidor. Com a voz do aparelho no lugar, o jogador só ouve; sem ela, um aviso.
+    if (!(reserva && ReservaUtterance && f.reserva) && !avisados.has("sem_voz")) {
+      avisados.add("sem_voz");
+      aviso("A voz não leu esta cena. A narração segue em texto.");
     }
     if (reserva && ReservaUtterance && f.reserva) {
       try {
@@ -430,6 +435,11 @@ export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtter
       } catch (erro2) { /* cai no pular */ }
     }
     if (f.onerror) f.onerror();
+  }
+  // Aborta os pedidos no ar que não estão em `manter` (sem lista: todos).
+  function soltar(manter = []) {
+    const ficam = new Set(manter.map(chave));
+    for (const [k, controle] of noAr) if (!ficam.has(k)) controle.abort();
   }
   return {
     speak(f) {
@@ -447,8 +457,11 @@ export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtter
       geracao += 1;
       try { audio.pause(); } catch (erro) { /* nada */ }
       try { if (reserva) reserva.cancel(); } catch (erro) { /* nada */ }
+      soltar();
     },
     prefetch(f) { obter(f).catch(() => {}); },
+    soltar,
+    get noAr() { return noAr.size; },
   };
 }
 
@@ -530,15 +543,19 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, g
   // Voz do servidor: a síntese de uma frase leva ~1s, então a fila se aquece com até 3 frases à
   // frente. Com uma só, frase curta acabava antes de a próxima ficar pronta e a fala seguinte
   // demorava a começar (buraco no meio do turno). O cache do synth deduplica os pedidos.
+  // O que saiu da janela (a frase da vez e as 3 seguintes) é solto: o texto mudou e ninguém vai tocar.
   function preaquecer() {
     if (!usaServidor() || !servidor.synth.prefetch) return;
-    for (let i = proxima; i < Math.min(frases.length, proxima + 3); i += 1) {
-      if (i === falando) continue;
+    const janela = [];
+    for (let i = falando >= 0 ? falando : proxima; i < Math.min(frases.length, proxima + 3); i += 1) {
       try {
         const m = montar(frases[i]);
-        if (m) servidor.synth.prefetch(m.fala);
+        if (!m) continue;
+        janela.push(m.fala);
+        if (i !== falando) servidor.synth.prefetch(m.fala);
       } catch (erro) { /* aquecer é opcional: a fala da vez pede de novo */ }
     }
+    if (servidor.synth.soltar) servidor.synth.soltar(janela);
   }
 
   function falar() {
@@ -732,9 +749,10 @@ function avisoSemVoz() {
 }
 
 // Pede o áudio de uma frase ao servidor (com o login da conta) e devolve uma URL blob: para o <audio>.
-async function buscarAudio(fala) {
+async function buscarAudio(fala, signal) {
   const resposta = await fetch("/api/voz/falar", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ motor: fala.motor, voz: fala.vozId, texto: fala.text, velocidade: fala.rate, tom: fala.pitch }),
   });

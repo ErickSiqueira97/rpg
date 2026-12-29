@@ -154,7 +154,9 @@ def _public_prefs(prefs: dict) -> dict:
     volume = prefs.get("volumeMesa")
     if isinstance(volume, bool) or not isinstance(volume, int) or not 0 <= volume <= 100:
         volume = VOLUME_MESA_PADRAO
+    # Cartão 105: quem nunca escolheu o ritmo vê a Longa na 1ª rolagem da sessão e a Rápida nas outras (decisão do Erick).
     return {"tinta": tinta if tinta in TINTAS else "sepia", "pularAnimacao": pular, "ritmoMesa": ritmo,
+            "ritmoMesaEscolhido": prefs.get("ritmoMesa") in RITMOS_MESA or pular,
             "volumeMesa": volume, "somMudo": prefs.get("somMudo") is True,
             "voz": validar_voz(prefs.get("voz")) or dict(VOZ_PADRAO)}
 

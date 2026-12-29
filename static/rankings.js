@@ -3,11 +3,14 @@
 // O servidor é o juiz: posições, Fragmentos, variação e o que cada um pode exibir vêm de /api/rankings/*.
 // Aqui só se desenha. Regras e textos: docs/rankings.md.
 
-const RANKINGS = [
-  ["liga", "Liga"], ["nivel", "Nível"], ["poder", "Poder"],
-  ["conquistas", "Conquistas"], ["bestiario", "Bestiário"], ["duelos", "Duelos"],
-];
-const NOMES_LONGOS = { liga: "Liga Ranqueada", nivel: "Nível e XP", poder: "Poder", conquistas: "Conquistas", bestiario: "Bestiário", duelos: "Duelos" };
+// As listas são as do catálogo do servidor (/api/rankings/temporada): uma aba por lista, com o nome curto dela.
+// Cartão 168 (auditoria 141-A10): o painel não guarda uma cópia própria das listas, para a aba e a lista nunca
+// divergirem. Repetida no catálogo, uma lista ganha uma aba só.
+export function abasDoCatalogo(catalogo) {
+  const vistos = new Set();
+  return (catalogo || []).filter((r) => r && r.id && (r.curto || r.nome) && !vistos.has(r.id) && vistos.add(r.id))
+    .map((r) => [r.id, r.curto || r.nome]);
+}
 const LIGAS_COM_EMBLEMA = ["recruta", "andarilho", "guardiao", "veterano", "mestre", "lendas", "trono"];
 const LIGA_CURTA = { recruta: "Recruta", andarilho: "Andarilho", guardiao: "Guardião", veterano: "Veterano", mestre: "Mestre", lendas: "Lendas", trono: "Trono" };
 
@@ -123,6 +126,7 @@ export function valorDaLinha(ranking, l) {
   if (ranking === "poder") return l.valor + " de poder";
   if (ranking === "conquistas") return l.valor + " de honra";
   if (ranking === "bestiario") return plural(l.valor, "espécie", "espécies");
+  if (ranking === "torre") return l.valor + "º andar";
   return plural(l.valor, "vitória", "vitórias");
 }
 
@@ -177,7 +181,7 @@ function cartaoLiga(c) {
   const meu = estado.eu && estado.eu.liga;
   if (c.voceEsta && meu && !ehTrono) {
     texto.append(pips(meu, { animar: true }));
-    if (meu.faltam != null && meu.proximaPosicao) texto.append(el("p", { className: "rk-liga-falta", textContent: (meu.faltam === 1 ? "falta 1" : "faltam " + meu.faltam) + " para " + meu.proximaPosicao }));
+    if (meu.faltam > 0 && meu.proximaPosicao) texto.append(el("p", { className: "rk-liga-falta", textContent: (meu.faltam === 1 ? "falta 1" : "faltam " + meu.faltam) + " para " + meu.proximaPosicao }));
   } else {
     texto.append(el("p", { className: "rk-liga-linha", textContent: ehTrono ? c.jogadores + " de " + c.vagas + " cadeiras ocupadas"
       : plural(c.jogadores, "jogador", "jogadores") + " nesta liga" }));
@@ -259,6 +263,9 @@ function ultimasVD(ultimas) {
 export function jogarRanqueada() {
   // A fila ranqueada mora em Duelos; a partida ranqueada de mesa se liga no saguão.
   if (typeof window.irParaTela === "function") window.irParaTela("duelos");
+  // A fila fica dentro da sanfona. Repetir o atalho com o cartão aberto deve mantê-lo aberto.
+  const modo = document.getElementById("duelo-modo-ranqueada");
+  if (modo?.getAttribute("aria-expanded") === "false") modo.click();
   setTimeout(() => {
     const alvo = document.getElementById("ranqueada");
     if (!alvo) return;
@@ -331,24 +338,24 @@ export function minhaPosicao(eu) {
     ]),
     jogar,
   ].filter(Boolean));
-  if (liga.recrutaProtegido) caixa.append(el("p", { className: "rk-minha-nota", textContent: "No Recruta da Guilda, derrota não tira Fragmento." }));
   return caixa;
 }
 
 // ------------------------------------------------------------------ abas, recortes e lista
-function abas() {
+export function abas(catalogo) {
+  const itens = abasDoCatalogo(catalogo);
   const lista = el("div", { role: "tablist", className: "rk-abas", ariaLabel: "Rankings" });
-  RANKINGS.forEach(([id, nome]) => {
+  itens.forEach(([id, nome]) => {
     const b = el("button", { type: "button", role: "tab", id: "rk-aba-" + id, textContent: nome, ariaSelected: String(id === estado.ranking),
       ariaControls: "rk-lista" });
     b.tabIndex = id === estado.ranking ? 0 : -1;
     b.addEventListener("click", () => trocarRanking(id));
     b.addEventListener("keydown", (e) => {
-      const i = RANKINGS.findIndex(([r]) => r === id);
-      const alvo = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? RANKINGS.length - 1 : null;
+      const i = itens.findIndex(([r]) => r === id);
+      const alvo = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? itens.length - 1 : null;
       if (alvo == null) return;
       e.preventDefault();
-      const novo = RANKINGS[(alvo + RANKINGS.length) % RANKINGS.length][0];
+      const novo = itens[(alvo + itens.length) % itens.length][0];
       trocarRanking(novo).then(() => document.getElementById("rk-aba-" + novo).focus());
     });
     lista.append(b);
@@ -396,10 +403,14 @@ export function linha(ranking, l) {
   const li = el("li", { className: "rk-linha" + (l.voce ? " rk-linha-voce" : ""), dataset: { posicao: String(l.posicao) } });
   const botao = el("button", { type: "button", className: "rk-linha-botao", ariaLabel: l.posicao + "º, " + l.usuario + ", " + valorDaLinha(ranking, l) + ". Ver perfil" });
   const pos = el("span", { className: "rk-pos" }, [el("span", { className: "rk-pos-num", textContent: String(l.posicao) }), variacao(l)]);
+  // Cartão 188: o herói só vira 2ª linha quando diz algo novo ("liga_beta / Beta" e "quati / Quati" eram espelho).
+  // Torre (cartão 215): o recorde é do herói, então a 2ª linha diz sempre quem subiu, o nível e a Via (ou a classe).
+  const heroi = ranking === "torre" ? [l.heroi, l.nivel ? "nv " + l.nivel : "", l.via || l.classe].filter(Boolean).join(" · ")
+    : l.heroi && !String(l.usuario).toLocaleLowerCase("pt-BR").includes(l.heroi.toLocaleLowerCase("pt-BR")) ? l.heroi : "";
   const nome = el("span", { className: "rk-nome" }, [
     el("strong", { textContent: l.voce ? l.usuario + " (você)" : l.usuario }),
-    l.heroi || l.rankGuilda ? el("span", { className: "rk-nome-linha2" }, [
-      l.heroi ? el("small", { textContent: l.heroi }) : null,
+    heroi || l.rankGuilda ? el("span", { className: "rk-nome-linha2" }, [
+      heroi ? el("small", { textContent: heroi }) : null,
       l.rankGuilda ? el("span", { className: "rk-chip-guilda", dataset: { rank: l.rankGuilda }, textContent: "Rank " + l.rankGuilda }) : null,
     ]) : null,
   ]);
@@ -442,6 +453,11 @@ function vazio(dados) {
       el("p", { textContent: "Ninguém jogou uma partida ranqueada nesta temporada ainda." }), jogar);
     return caixa;
   }
+  if (dados.ranking === "torre") {
+    caixa.append(el("p", { className: "rk-vazio-titulo", textContent: dados.temporada ? "Ninguém subiu a Torre nesta temporada ainda"
+      : "A Torre abre junto com a temporada da liga" }));
+    return caixa;
+  }
   caixa.append(el("p", { className: "rk-vazio-titulo", textContent: dados.ranking === "liga" ? "A liga ainda não começou"
     : estado.recorte === "amigos" ? "Seus amigos ainda não aparecem aqui" : "Ninguém neste recorte ainda" }));
   return caixa;
@@ -471,17 +487,48 @@ function ancora(dados) {
   return caixa;
 }
 
-function vigiarMinhaLinha(raiz, caixaAncora, dados) {
+// Barras presas que cobrem a lista: a de abas do lobby (embaixo, no celular) e a do topo, quando fixas.
+const BARRAS_PRESAS = ["#lobby .lobby-nav", "body > .barra-superior", "[data-barra-fixa-baixo]"];
+
+// A faixa onde o jogador enxerga a lista é a janela menos essas barras. Devolve o rootMargin do observador
+// (negativo em cima e embaixo). `barras` são retângulos (top, bottom) das barras presas visíveis.
+export function margemDaFaixa(alturaJanela, barras) {
+  let topo = 0;
+  let baixo = 0;
+  (barras || []).forEach((r) => {
+    if (!r || r.bottom <= r.top) return;
+    if (r.top <= 0 && r.bottom > 0) topo = Math.max(topo, r.bottom);
+    else if (r.bottom >= alturaJanela - 2 && r.top < alturaJanela) baixo = Math.max(baixo, alturaJanela - r.top);
+  });
+  const px = (n) => (n > 0 ? "-" + Math.ceil(n) + "px" : "0px");
+  return px(topo) + " 0px " + px(baixo) + " 0px";
+}
+
+function barrasPresas() {
+  if (typeof getComputedStyle !== "function") return [];
+  return BARRAS_PRESAS.flatMap((sel) => Array.from(document.querySelectorAll(sel)))
+    .filter((b) => !b.hidden && b.getClientRects().length && /fixed|sticky/.test(getComputedStyle(b).position))
+    .map((b) => b.getBoundingClientRect());
+}
+
+// Cartão 168 (auditoria 141-A10): a linha do jogador aparece UMA vez. A âncora no pé ("Sua linha") só existe
+// enquanto a linha de verdade não está à vista NEM um pouco, medida na faixa que o jogador enxerga. Antes o
+// observador usava a janela inteira com limiar de 0,6: saindo por cima, com 31% da linha ainda à vista, a
+// âncora já aparecia (a linha duas vezes); entrando por baixo, atrás da barra de abas, a âncora sumia com a
+// linha ainda coberta (nenhuma vez).
+export function vigiarMinhaLinha(raiz, caixaAncora, dados) {
   if (estado.observador) estado.observador.disconnect();
+  estado.observador = null;
   if (!dados.eu || dados.euForaDoTopo || typeof IntersectionObserver !== "function") return;
   const minha = raiz.querySelector(".rk-podio-voce, .rk-lista:not(.rk-lista-ancora) .rk-linha-voce");
   if (!minha) return;
-  // Minha linha está no topo 100, mas fora da tela: a âncora no pé da lista mostra onde estou. Começa escondida
-  // e só aparece quando o observador diz que a linha de verdade não está à vista.
+  // Minha linha está no topo 100, mas pode estar fora da tela: começa escondida e o observador decide.
   caixaAncora.hidden = true;
+  const altura = (typeof window !== "undefined" && window.innerHeight) || 0;
+  estado.margem = margemDaFaixa(altura, barrasPresas());
   estado.observador = new IntersectionObserver((entradas) => {
     entradas.forEach((e) => { caixaAncora.hidden = e.isIntersecting; });
-  }, { threshold: 0.6 });
+  }, { threshold: 0, rootMargin: estado.margem });
   estado.observador.observe(minha);
 }
 
@@ -489,18 +536,29 @@ function vigiarMinhaLinha(raiz, caixaAncora, dados) {
 async function desenharLista() {
   const raiz = estado.raiz;
   const area = raiz.querySelector(".rk-area-lista");
-  const q = "/api/rankings/" + estado.ranking + "?recorte=" + encodeURIComponent(estado.recorte);
+  const torre = estado.ranking === "torre"; // a Torre não tem recortes: o quadro é geral
+  const q = "/api/rankings/" + estado.ranking + "?recorte=" + encodeURIComponent(torre ? "geral" : estado.recorte);
   area.setAttribute("aria-busy", "true");
   try {
     const dados = await get(q);
     estado.dados = dados;
     const cab = el("div", { className: "rk-lista-cabeca" }, [
-      el("h3", { textContent: NOMES_LONGOS[dados.ranking] }),
-      el("p", { textContent: rotuloRecorte(estado.recorte) + " · " + plural(dados.total, "jogador", "jogadores") }),
+      el("h3", { textContent: dados.nome }),
+      el("p", { textContent: torre ? "Quem chegou mais longe · " + plural(dados.total, "herói", "heróis")
+        : rotuloRecorte(estado.recorte) + " · " + plural(dados.total, "jogador", "jogadores") }),
     ]);
     const caixaAncora = ancora(dados);
-    area.replaceChildren(abas(), recortes(estado.info), cab, lista(dados, caixaAncora));
+    area.replaceChildren(...[abas(estado.info.rankings), torre ? null : recortes(estado.info), cab, lista(dados, caixaAncora)].filter(Boolean));
     vigiarMinhaLinha(raiz, caixaAncora, dados);
+    // Girar o celular ou mudar de largura muda as barras presas: a faixa da âncora é medida de novo.
+    // (No celular o resize também vem da barra do navegador ao rolar: só refaz se a faixa mudou.)
+    estado.revigiar = () => {
+      if (margemDaFaixa(window.innerHeight || 0, barrasPresas()) !== estado.margem) vigiarMinhaLinha(raiz, caixaAncora, dados);
+    };
+    if (!estado.ouveTamanho) {
+      estado.ouveTamanho = true;
+      window.addEventListener("resize", () => estado.revigiar && estado.revigiar());
+    }
   } finally {
     area.removeAttribute("aria-busy");
   }
@@ -604,8 +662,9 @@ export function cartaoPerfil(p, opcoes) {
 
 function placas(p, aoEscolher) {
   const grade = el("div", { className: "rk-placas" });
-  RANKINGS.filter(([id]) => id !== "liga").forEach(([id, nome]) => {
-    const pos = (p.posicoes || {})[id] || {};
+  // As placas seguem as posições que o servidor mandou (mesma ordem do catálogo), menos a Liga, que tem bloco próprio.
+  Object.entries(p.posicoes || {}).filter(([id]) => id !== "liga").forEach(([id, pos]) => {
+    const nome = pos.curto || pos.nome;
     const b = el("button", { type: "button", className: "rk-placa", ariaLabel: nome + ": " + (pos.posicao ? pos.posicao + "º de " + pos.de : "sem posição") }, [
       el("span", { className: "rk-placa-nome", textContent: nome }),
       el("strong", { textContent: pos.posicao ? pos.posicao + "º" : "—" }),

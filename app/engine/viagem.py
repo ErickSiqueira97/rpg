@@ -31,7 +31,7 @@ NAVIOS: dict[str, Any] = {
             {"id": "iracema", "nome": "Iracema do Cesto", "papel": "vigia no alto do mastro", "pericia": "percepcao",
              "ajuda": "grita do alto o que viu primeiro"},
             {"id": "anselmo", "nome": "Mestre Anselmo Pena", "papel": "escrivão de bordo", "pericia": "investigacao",
-             "ajuda": "confere o inventário de cabeça"},
+             "ajuda": "confere a mochila de cabeça"},
         ),
     },
 }

@@ -111,7 +111,7 @@
   function agrupar(b) {
     if (vista === "secao") return b.grupos.map((g) => ({ rotulo: g.rotulo, itens: g.itens }));
     const todas = b.grupos.flatMap((g) => g.itens).filter((c) => c.etapa >= 0);
-    const chave = (c) => vista === "mundo" ? c.mundo : vista === "rank" ? (c.rank || "Sem rank") : (c.tipo ? NOME_TIPO[c.tipo] || c.tipo : "Tipo desconhecido");
+    const chave = (c) => vista === "mundo" ? maiuscula(c.mundo) : vista === "rank" ? (c.rank || "Sem rank") : (c.tipo ? maiuscula(NOME_TIPO[c.tipo] || c.tipo) : "Tipo desconhecido");
     const mapa = new Map();
     todas.forEach((c) => { const k = chave(c); if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(c); });
     const nomes = [...mapa.keys()];
@@ -130,10 +130,16 @@
       botao.addEventListener("click", () => { vista = id; grupoAtivo = null; desenhar(b); });
       vistas.append(botao);
     });
-    const sombras = el("button", { type: "button", className: "botao-contorno bestiario-so-sombras", textContent: "Sombras" });
+    // "Sombras" não é vista: é o filtro liga/desliga. Mora no MESMO segmentado das vistas
+    // (mesmo componente, mesma altura, mesmo estado ligado do selecionado), separado por um
+    // fio sutil — a diferença de natureza aparece sem quebrar a fileira (cartão 180).
+    const separador = el("span", { className: "bestiario-separador", ariaHidden: "true" });
+    const sombras = el("button", { type: "button", className: "bestiario-so-sombras", textContent: "Sombras" });
     sombras.setAttribute("aria-pressed", String(soSombras));
+    sombras.title = "Filtro: mostra só as criaturas-sombra";
     sombras.addEventListener("click", () => { soSombras = !soSombras; desenhar(b); });
-    linha.append(vistas, sombras);
+    vistas.append(separador, sombras);
+    linha.append(vistas);
     return linha;
   }
 
@@ -149,29 +155,59 @@
     }
   }
 
-  // Coleção: vencidas por mundo (o prêmio fixo) e estudadas por tipo (o título no Perfil).
+  const maiuscula = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+  // Barra de progresso plana (sem caixa dentro do cartão: trilho tingido, preenchimento em tinta).
+  function progresso(feitas, total, rotulo) {
+    const cheio = el("span");
+    cheio.style.width = (total ? Math.round((100 * feitas) / total) : 0) + "%";
+    const barra = el("span", { className: "bestiario-progresso", role: "img" }, [cheio]);
+    barra.setAttribute("aria-label", feitas + " de " + total + " " + rotulo);
+    return barra;
+  }
+
+  // Coleção (cartão 182): painel de jogo, tudo à vista. Por mundo, o progresso das vencidas e o prêmio como item;
+  // por tipo, o título como conquista (ouro quando conquistado, cartão 183).
   function colecao(b) {
-    const caixa = el("details", { className: "bestiario-colecao" }, [el("summary", { textContent: "Coleção e prêmios" })]);
-    const mundos = el("ul", { className: "bestiario-colecao-lista" });
+    const mundos = el("ul", { className: "bestiario-mundos" });
     (b.mundos || []).forEach((m) => {
-      const item = el("li", {}, [el("strong", { textContent: m.mundo }), document.createTextNode(" " + m.vencidas + "/" + m.total + " vencidas")]);
-      if (m.lore) item.append(el("p", { className: "bestiario-lore", textContent: m.lore }));
+      let premio;
       if (m.completo && !m.resgatado) {
-        const botao = el("button", { type: "button", className: "botao-selo", textContent: "Receber " + m.material });
-        botao.addEventListener("click", () => resgatar(m, b));
-        item.append(botao);
+        premio = el("button", { type: "button", className: "botao-selo", textContent: "Receber " + m.material });
+        premio.addEventListener("click", () => resgatar(m, b));
       } else {
-        item.append(el("span", { className: "muted", textContent: m.resgatado ? " · " + m.material + " recebido" : " · prêmio: " + m.material }));
+        premio = el("p", { className: "bestiario-premio" }, [
+          el("span", { className: "bestiario-premio-rotulo", textContent: m.resgatado ? "Recebido" : "Prêmio" }),
+          el("span", { className: "bestiario-premio-nome", textContent: m.material })]);
       }
+      const item = el("li", { className: "bestiario-mundo" + (m.completo ? " completo" : "") }, [
+        el("p", { className: "bestiario-colecao-topo" }, [
+          el("strong", { textContent: maiuscula(m.mundo) }),
+          el("span", { className: "bestiario-colecao-conta", textContent: m.vencidas + "/" + m.total + " vencidas" })]),
+        progresso(m.vencidas, m.total, "vencidas"),
+        premio,
+        m.lore ? el("p", { className: "bestiario-lore", textContent: m.lore }) : null,
+      ]);
       mundos.append(item);
     });
-    const familias = el("ul", { className: "bestiario-colecao-lista" });
+    const titulos = el("ul", { className: "bestiario-titulos" });
     (b.familias || []).forEach((f) => {
-      familias.append(el("li", {}, [el("strong", { textContent: NOME_TIPO[f.tipo] || f.tipo }),
-        document.createTextNode(" " + f.estudadas + "/" + f.total + " estudadas · título \u201c" + f.titulo + "\u201d" + (f.completa ? " conquistado" : ""))]));
+      const item = el("li", { className: "bestiario-titulo" + (f.completa ? " conquistado" : "") }, [
+        el("strong", { className: "bestiario-titulo-nome", textContent: "\u201c" + f.titulo + "\u201d" }),
+        el("span", { className: "bestiario-colecao-conta", textContent: maiuscula(NOME_TIPO[f.tipo] || f.tipo) + " · " +
+          (f.completa ? "conquistado" : f.estudadas + "/" + f.total + " estudadas") }),
+        progresso(f.estudadas, f.total, "estudadas"),
+      ]);
+      titulos.append(item);
     });
-    caixa.append(el("h4", { textContent: "Por mundo" }), mundos, el("h4", { textContent: "Por tipo" }), familias);
-    return caixa;
+    return el("section", { className: "bestiario-colecao" }, [
+      el("h4", { textContent: "Coleção e prêmios" }),
+      el("h5", { textContent: "Por mundo" }),
+      el("p", { className: "muted", textContent: "Vença todas as criaturas de um mundo para receber o prêmio." }),
+      mundos,
+      el("h5", { textContent: "Títulos por tipo" }),
+      el("p", { className: "muted", textContent: "Estude todas as criaturas de um tipo para exibir o título no Perfil." }),
+      titulos,
+    ]);
   }
 
   function desenhar(b) {

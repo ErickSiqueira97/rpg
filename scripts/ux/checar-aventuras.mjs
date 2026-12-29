@@ -56,7 +56,9 @@ const LOBBY = () => document.querySelector("#lobby")?.hidden === false;
 // A janela do detalhe aberta com o conteúdo pedido (ou qualquer um) e já sem a espera do mapa.
 const JANELA = (id) => { const j = document.querySelector("#aventura-janela");
   return Boolean(j?.open) && (!id || j.dataset.conteudo === id) && !/Abrindo o mapa/.test(j.textContent); };
-const SEM_JANELA = () => !document.querySelector("#aventura-janela")?.open;
+// Fechada E com o passo do histórico já desfeito: o history.back() do fechar é assíncrono, e sob carga o popstate dele
+// chegava depois da janela seguinte abrir e a fechava (estouro de 45 s na prévia das Minas, 1366, CI do #655).
+const SEM_JANELA = () => !document.querySelector("#aventura-janela")?.open && !history.state?.rpgAventura;
 // Navegar sem esperar o "load" (todas as artes, que sob carga passava do prazo padrão): a prontidão é o LOBBY.
 const IR = { waitUntil: "domcontentloaded", timeout: PRAZO };
 async function api(caminho, corpo, token) {
@@ -184,7 +186,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       const livre = [[r.x + 6, r.y + 6], [r.x + r.width / 2, r.bottom - 6]].every(([x, y]) => { const t = document.elementFromPoint(x, y); return t === e || e.contains(t); });
       return { letra: e.querySelector(".rank-letra").textContent, livre, y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), fim: Math.round(r.bottom), x: Math.round(r.x) }; });
     return { rolou: scrollY, vistas: [...document.querySelectorAll("#aventuras-vistas > [role=tab]")].map((t) => t.firstChild.textContent.trim()), fimVistas: vistas.bottom, ranks,
-      srd: document.querySelector("footer .credito-srd-dobra").checkVisibility(), avisos: [...document.querySelectorAll("#tela-aventuras .aviso-prova")].filter((e) => e.checkVisibility()).length }; });
+      srd: (() => { const d = document.querySelector("footer .credito-srd-dobra"); return d ? d.checkVisibility() : false; })(), avisos: [...document.querySelectorAll("#tela-aventuras .aviso-prova")].filter((e) => e.checkVisibility()).length }; });
   ok(topo.vistas.join() === "Para jogar,Em andamento,Histórico,Todas", `${tag}: as quatro visões (${topo.vistas.join(", ")})`);
   ok(topo.rolou === 0 && topo.ranks.map((r) => r.letra).join("") === "EDCBAS" && topo.ranks.every((r) => r.livre && r.y >= topo.fimVistas && r.fim <= h),
     `${tag}: os 6 ranks inteiros na primeira tela, sem rolar (terminam em ${Math.max(...topo.ranks.map((r) => r.fim))} de ${h})`);
@@ -602,24 +604,40 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const { mesas } = await api("/api/grupos", null, token);
     const sala = mesas.find((m) => m.estado === "lobby");
     // 21/12: o amigo entra pelo link da sala (o código de 6 letras saiu).
-    const { link } = await api(`/api/grupos/${sala.id}`, null, token);
+    const { jogadores } = await api(`/api/grupos/${sala.id}`, null, token);
+    // Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados; o link é de quem está pronto
+    // (parte 2), então vem na resposta do aceite.
+    const { link } = await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: jogadores.find((j) => j.voce).personagemId }, token);
     await api("/api/salas/entrar", { token: link }, amigo.token);
     await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: amigo.ficha }, amigo.token);
     await api(`/api/grupos/${sala.id}/iniciar`, {}, token);
     // A tela do anfitrião descobre sozinha que a mesa começou (consulta o servidor de tempos em tempos).
-    await esperar(p, () => document.querySelector("#grupo-acao")?.checkVisibility() && document.querySelectorAll("#grupo-jogadores .grupo-heroi").length === 2);
-    ok(await p.evaluate(() => document.querySelector("#grupo-acao").checkVisibility() && document.querySelectorAll("#grupo-jogadores .grupo-heroi").length === 2), `${tag}: a missão começa na mesa com 2 heróis`);
+    // Cartão 105: a mesa abre com o voto da missão aberto, e a bandeja fica recolhida atrás da folha da votação.
+    const emJogo = () => document.querySelector("#grupo-mesa[data-em-jogo]") && !document.querySelector("#grupo-acao").hidden
+      && (document.querySelector("#grupo-acao").checkVisibility() || document.querySelector("#grupo-votacao")?.checkVisibility())
+      && document.querySelectorAll("#grupo-jogadores .grupo-heroi").length === 2;
+    await esperar(p, emJogo);
+    ok(await p.evaluate(emJogo), `${tag}: a missão começa na mesa com 2 heróis`);
     const vazaMesa = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     ok(vazaMesa[0] <= vazaMesa[1] + 1, `${tag} mesa: nada vaza para o lado`);
     await p.screenshot({ path: `${out}/mesa-${tag}.png` });
-    // A votação da mesa: o atalho leva até ela, e nenhum botão de voto fica coberto pelo painel da ação.
-    await p.evaluate(() => [...document.querySelectorAll("#grupo-atalhos button")].find((b) => /Votar/.test(b.textContent)).click());
-    // O atalho rola até a votação: espera os votos chegarem à vista (a mesma leitura da asserção abaixo, que segue igual).
+    // A votação da mesa (cartão 105): folha própria embaixo, com a bandeja da ação recolhida; nenhum botão de voto
+    // coberto, sem atalho "Votar na decisão" e um "Faltam" só na tela (o dos votos).
     await esperar(p, () => { const v = [...document.querySelectorAll(".grupo-voto")]; return v.length >= 2 && v.every((b) => { const r = b.getBoundingClientRect();
       const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return t === b || b.contains(t); }); });
     const votos = await p.evaluate(() => [...document.querySelectorAll(".grupo-voto")].map((b) => { const r = b.getBoundingClientRect();
       const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { livre: t === b || b.contains(t), altura: r.height }; }));
     ok(votos.length >= 2 && votos.every((v) => v.livre && v.altura >= 44), `${tag}: os ${votos.length} votos ficam à vista e com 44 px`);
+    const folhaVoto = await p.evaluate(() => ({ bandeja: document.querySelector("#grupo-acao").checkVisibility(),
+      atalho: [...document.querySelectorAll("button")].filter((b) => b.checkVisibility() && /Votar na decis/.test(b.textContent)).length,
+      faltam: [...document.querySelectorAll("#grupo-mesa *")].filter((e) => e.checkVisibility() && !e.children.length && /Faltam/.test(e.textContent)).length }));
+    ok(!folhaVoto.bandeja && folhaVoto.atalho === 0 && folhaVoto.faltam === 1,
+      `${tag}: com o voto aberto a bandeja recolhe, sem "Votar na decisão" e com um "Faltam" só (${folhaVoto.faltam})`);
+    // C-09/C-23: pergunta cortada em 2 linhas = "Ver pergunta completa" à vista (a 1ª medida perdia a corrida com o corte).
+    await esperar(p, () => { const q = document.querySelector(".grupo-votacao-pergunta"); return q && (q.scrollHeight <= q.clientHeight + 1 || document.querySelector(".grupo-votacao-inteira")?.checkVisibility()); });
+    const pergunta = await p.evaluate(() => { const q = document.querySelector(".grupo-votacao-pergunta");
+      return { cortada: q.scrollHeight > q.clientHeight + 1, botao: Boolean(document.querySelector(".grupo-votacao-inteira")?.checkVisibility()) }; });
+    ok(pergunta.botao === pergunta.cortada, `${tag}: pergunta ${pergunta.cortada ? "cortada" : "inteira"} em 2 linhas, "Ver pergunta completa" ${pergunta.botao ? "à vista" : "fora"}`);
     await p.screenshot({ path: `${out}/votacao-${tag}.png` });
     await p.evaluate(() => document.querySelector(".grupo-voto").click());
     await esperar(p, () => document.querySelector(".grupo-voto")?.getAttribute("aria-pressed") === "true");

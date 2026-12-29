@@ -9,6 +9,7 @@ problema vira uma linha de erro; lista vazia = entrada pronta para gerar.
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 import yaml
@@ -274,6 +275,22 @@ def _nevoa(e: dict, marcos: list[dict], erros: list[str]) -> None:
                          "senão a névoa do mapa não tem o que revelar")
 
 
+def _palavras_de(texto: object) -> set[str]:
+    sem = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode().lower()
+    return {p for p in re.findall(r"[a-z]+", sem) if len(p) >= 4}
+
+
+def _chefe_sem_nome_antes_da_cena(e: dict, combates: list[dict], besta: dict, erros: list[str]) -> None:
+    """Anti-spoiler (cartão 159, checklist da Sol): o objetivo do marco de combate não diz o nome da besta antes da
+    cena, se o texto público (título, lugar, objetivo) não o disse. O nome vai no pendente_revelado, com revela_quando
+    no marco da descoberta."""
+    oculto = _palavras_de(besta.get("nome")) - _palavras_de(" ".join(str(e.get(c) or "") for c in ("titulo", "lugar", "objetivo")))
+    for m in combates:
+        if m.get("besta") == besta.get("id") and _palavras_de(m.get("pendente")) & oculto:
+            erros.append(f"marco {m.get('id')}: o pendente nomeia a besta antes da cena (use pendente_revelado e "
+                         "revela_quando)")
+
+
 def _besta(e: dict, marcos: list[dict], erros: list[str]) -> None:
     combates = [m for m in marcos if m.get("tipo") == "combate"]
     besta = e.get("besta")
@@ -285,6 +302,7 @@ def _besta(e: dict, marcos: list[dict], erros: list[str]) -> None:
         return
     if len(combates) != 1 or combates[0].get("besta") != besta.get("id"):
         erros.append("besta: precisa de exatamente um marco de combate apontando para ela (besta: <id>)")
+    _chefe_sem_nome_antes_da_cena(e, combates, besta, erros)
     if not ID_MOTOR.match(str(besta.get("id") or "")):
         erros.append("besta.id: snake_case do motor")
     for campo in ("nome", "lore", "pergunta", "pista"):

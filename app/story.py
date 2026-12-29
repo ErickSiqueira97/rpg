@@ -326,6 +326,20 @@ def _marco_pela_pista(world: dict, player_text: str, updates: dict, accepted: di
             accepted[ator["marcoAoIdentificar"]] = True
 
 
+def _marco_pelo_teste(world: dict, player_text: str, accepted: dict, progresso: dict | None, abertura: bool) -> None:
+    """Cartão 290c (Bambu, Cinzário): no marco cujo feito é a própria ação de andar ("Seguir o rastro"), o teste que o
+    motor venceu com ela cumpre o marco sem esperar o narrador mandar "marcos". Marco de descobrir segue pedindo a
+    pista nova (_marco_pela_pista): a resposta precisa estar na cena."""
+    if abertura or not (progresso or {}).get("testes") or any(accepted.values()):
+        return
+    from app.desfecho import marco_citado
+    from app.marco_acao import _marco_de_andar, avanca
+
+    marco = marco_citado(world, player_text)
+    if marco and _marco_de_andar(world, marco) and avanca(world, marco, player_text, progresso):
+        accepted[marco["id"]] = True
+
+
 # Quantas vezes (turnos diferentes) o narrador precisa insistir num marco que o motor recusou para o motor
 # aceitar. Uma recusa protege do encerramento apressado; recusar para sempre trava a missão em loop.
 INSISTENCIAS_PARA_ACEITAR = 2
@@ -506,8 +520,10 @@ def _contornar_se_liberado(world: dict, progress: dict, accepted: dict, updates:
     updates["marcosPulados"] = list(pulados)
 
 
-def _pistas_do_turno(clues: list, progresso: dict) -> list[str]:
-    limpas = [pista_texto.tirar_selos(_clip_text(item, 160)) for item in clues[:3] if str(item or "").strip()]
+def _pistas_do_turno(clues: list, progresso: dict, world: dict) -> list[str]:
+    nomes = nomes_da_cena(world)  # cartão 293: a pista vai ao Diário como o narrador escreveu, nomes grudados também
+    limpas = [separar_nomes_colados(pista_texto.tirar_selos(_clip_text(item, 160)), nomes)
+              for item in clues[:3] if str(item or "").strip()]
     pistas = [p for p in limpas if p]
     if progresso.get("falhou") and not progresso.get("inimigoCaiu"):
         # Bug 14 (decisão da Sasa, 15/12): falha nunca entrega a pista do marco; no máximo uma parcial, com custo.
@@ -560,7 +576,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         updates["local"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
-        updates["pistas"] = _pistas_do_turno(clues, progresso or {})
+        updates["pistas"] = _pistas_do_turno(clues, progresso or {}, world)
     dangers = patch.pop("perigos", None)
     if isinstance(dangers, list):
         # Só perigo avisado antes pode levar a 0 PV (app/engine/testes.py).
@@ -634,6 +650,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
+    _marco_pelo_teste(world, player_text, accepted, progresso, abertura)
     marcos_por_evento(world, folded, avancou and not so_movimento(world, player_text), moved, progress, accepted, abertura)
     _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text, progresso)
     progress.update(accepted)
@@ -789,6 +806,16 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
         world["recompensaElegivel"] = True
 
 
+def _objetivo_do_narrador(world: dict, proposto: object) -> None:
+    """Troca o objetivo pelo que o <estado> do narrador propõe, menos se o novo entrega o que a cena ainda não revelou:
+    o chefe, a solução ou alguém ainda não apresentado (cartão 159, app/objetivo_revelado.py)."""
+    from app.objetivo_revelado import vaza
+
+    novo = _clip_text(proposto, 240)
+    if not vaza(world, novo):
+        world["objetivo"] = novo
+
+
 def apply_patch(world: dict, patch: dict) -> dict:
     updated = json.loads(json.dumps(world))
     previous_objective_status = updated.get("objetivoStatus") or "ativa"
@@ -838,7 +865,7 @@ def apply_patch(world: dict, patch: dict) -> dict:
             current.append(old)
         updated["npcs"] = current[:6]
     if patch.get("objetivo"):
-        updated["objetivo"] = _clip_text(patch["objetivo"], 240)
+        _objetivo_do_narrador(updated, patch["objetivo"])
     if "loja" in patch:
         updated["loja"] = bool(patch["loja"])
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
@@ -998,8 +1025,8 @@ def format_sheet(character: Character) -> str:
 
 
 REGRA_INIMIGOS = (
-    "Só o motor cria inimigos: ninguém fora desta lista ataca. Se o jogador procurar briga sem inimigo, "
-    "nada responde por enquanto; nem dê por derrotado um inimigo que o motor não derrubou."
+    "Só o motor cria inimigos: ninguém fora desta lista ataca nem surge na luta (reforço, ninhada). "
+    "Briga sem inimigo: nada responde; nem dê por derrotado quem o motor não derrubou."
 )
 
 REGRA_PRESENTES = (
@@ -1280,8 +1307,20 @@ def separar_nomes_colados(text: str, nomes: list[str]) -> str:
         if len(nome) >= 4:
             termos.add(nome)
         termos.update(p for p in re.split(r"[\s,]+", nome) if len(p) >= 4 and p[:1].isupper())
+    # Quando faltam os dois espaços ("aMaíraresponde"), nenhuma das bordas
+    # abaixo existe. Separe primeiro o nome antes de uma fala conhecida.
     for termo in sorted(termos, key=len, reverse=True):
         alvo = re.escape(termo)
+        # Um nome pode ser o começo de outro na mesma cena (Maria e Mariana).
+        # Só o final colado (Maria|na); "Dalva Gamboge" é o mesmo nome e não pode bloquear "verDalva".
+        finais = [re.escape(t[len(termo):]) for t in termos if t != termo and t.startswith(termo) and t[len(termo)].isalpha()]
+        if finais:
+            alvo += "(?!" + "|".join(sorted(finais)) + ")"
+        if termo[:1].isupper():
+            text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?={_FALA}\b)", r" \1", text)
+            # Cartão 290c (Cinzário): "OEscavador" (artigo maiúsculo) e "aMaíracomo" (colado dos dois lados).
+            text = re.sub(rf"(?<!\w)(Os|As|O|A)(?={alvo})", r"\1 ", text)
+            text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?=[a-zà-öø-ÿ])", r" \1 ", text)
         text = re.sub(rf"(?<!\w)({alvo})(?=[a-zà-öø-ÿ])", r"\1 ", text)
         if termo[:1].isupper():
             text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?!\w)", r" \1", text)
@@ -1300,6 +1339,8 @@ def separar_frases_coladas(text: str) -> str:
 def nomes_da_cena(*mundos: dict, extras: tuple = ()) -> list[str]:
     """Nomes que o narrador costuma pôr em destaque (e às vezes grudar): NPCs, inimigos e o lugar, antes e depois
     do turno (bug 13, 15/12: "atéGaleria da lanterna" era o lugar novo, que só existia no mundo de depois)."""
+    from app.engine.apresentacao import _pessoas
+
     nomes = [str(x) for x in extras if x]
     for mundo in mundos:
         mundo = mundo or {}
@@ -1309,6 +1350,9 @@ def nomes_da_cena(*mundos: dict, extras: tuple = ()) -> list[str]:
         # Playtest do Farol (21/12): "caixa deMaíra". Maíra ainda não estava no painel; estava na caixa.
         nomes.extend(str(o.get(k)) for o in mundo.get("objetos") or [] if isinstance(o, dict)
                      for k in ("nome", "portador") if o.get(k) and o.get(k) != "protagonista")
+        # Cartão 293 (Horto, 27/12): "verDalvaGamboge". O elenco da missão (atores, quem a escolha e os pontos nomeiam)
+        # ainda não está nos NPCs antes de entrar em cena.
+        nomes.extend(_pessoas(mundo))
     return list(dict.fromkeys(nomes))
 
 
@@ -1651,7 +1695,11 @@ def contaminada(narrativa: str) -> bool:
 # conserto próprio (preencher_cd_vazia), por isso frase com "CD" fica.
 _LACUNA = re.compile(
     r"(?<![\w\d])d\s*\+|\+\s*=|=\s*(?:[.,;:!?]|$)|\btotal de\s*(?:[.,;:!?]|$)"
-    r"|\b(?:é de|máxima de|mínima de|restam|resta|sobram)\s+(?:PV|PE|pontos de vida)\b", re.IGNORECASE)
+    r"|\b(?:é de|máxima de|mínima de|restam|resta|sobram)\s+(?:PV|PE|pontos de vida)\b"
+    # Cartão 290 (mesa do Quati, 28/12): a moldura do número sem o número ("com / de vida", "tem vida / e",
+    # "reduzida para /", "com /24"). Barra com espaço de um lado não é "8/12" nem "e/ou".
+    r"|(?:^|\s)/|/(?=\s|[.,;:!?…]|$)"
+    r"|\b(?:com|para|em)\s+(?:de vida|PV|PE|pontos de vida)\b", re.IGNORECASE)
 # Lacuna fraca ("é ." ou "de ,"): só conta numa frase que fala de número (dano, rolagem, vida...).
 _LACUNA_FRACA = re.compile(r"\b(?:é|igual a|ficou em|de)\s*[.,;:]")
 _FALA_DE_NUMERO = re.compile(r"\b(?:dano|rolagem|resultado|total|vida|PV|PE|dados?)\b", re.IGNORECASE)
@@ -1676,6 +1724,16 @@ def sem_lacunas(texto: str) -> str:
     return "".join(saida).strip()
 
 
+_FIM_DE_FRASE = re.compile(r"[.!?…][\"'”»)\]]*")
+
+
+def _ate_a_ultima_frase(texto: str) -> str:
+    """Prosa que parou no meio (a <narrativa> abriu e nunca fechou): termina na última frase completa. Sem nenhuma
+    frase completa, fica o que chegou."""
+    fins = list(_FIM_DE_FRASE.finditer(texto))
+    return texto[:fins[-1].end()].strip() if fins else texto
+
+
 def parse_narration(raw: str) -> ParsedTurn:
     raw = sem_raciocinio(raw)
     narrative_match = _NARRATIVE.search(raw)
@@ -1683,6 +1741,9 @@ def parse_narration(raw: str) -> ParsedTurn:
         narrative = _sem_metadados(narrative_match.group(1))
     else:
         narrative = _sem_metadados(_STATE.sub("", raw))
+        if re.search(r"<\s*narrativa\s*>", raw, re.IGNORECASE) and not re.search(r"<\s*/?\s*estado\b", raw,
+                                                                                    re.IGNORECASE):
+            narrative = _ate_a_ultima_frase(narrative)  # cartão 290: prosa cortada (tokens ou prazo)
     narrative = sem_lacunas(narrative)
     if contaminada(narrative):
         # Rede de segurança: vazia, a prosa reprova em _usable_prose e entra a nova tentativa ou a reserva.

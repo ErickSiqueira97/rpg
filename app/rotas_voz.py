@@ -7,6 +7,7 @@ Erro aqui nunca é do turno: o jogo lê a frase com a voz do aparelho.
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 from fastapi import Request
@@ -23,6 +24,14 @@ def pasta_das_vozes(settings) -> Path:
     if settings.database_path == ":memory:":
         return Path("data") / "vozes"
     return Path(settings.database_path).resolve().parent / "vozes"
+
+
+def aquecer_no_boot(vozes: Vozes, settings) -> asyncio.Task | None:
+    """Cartão 274: com o bot configurado, aquece a voz dele ao subir (o bot não reinicia junto com o deploy,
+    então nada mais aqueceria). Fora do ``create_app`` de propósito: lá ela engordava a catraca."""
+    if not settings.bot_segredo:
+        return None
+    return asyncio.create_task(vozes.aquecer(settings.voz_bot_motor, settings.voz_bot_nome))
 
 
 def instalar(app, c) -> None:
