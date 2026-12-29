@@ -28,9 +28,15 @@ async def test_prova_e_feira_pela_api_valor_unico_e_escala_explicada(tmp_path, d
     sid = (await j.client.get("/api/sagas", headers=j.h)).json()[0]["id"]
     prova = (await _mundo(j, sid))["recompensa"]
     # Um valor só, já final: o que o servidor grava é o que a tela escreve (nada de 137/35 no meio).
-    assert (prova["xp"]["ganho"], prova["runas"]["ganho"], prova["runas"]["saldo"]) == (198, 50, 50)
+    assert (prova["runas"]["ganho"], prova["runas"]["saldo"]) == (50, 50)
     assert prova["xp"]["cartao"] == 180  # o cartão da Prova (rank E)
-    assert prova["xp"]["escala"] == "Valor da missão: 180 XP, pago cheio; o resto é bônus (Chamado do Poço)."
+    # O Chamado do Poço "Conclua uma missão" depende dos objetivos sorteados no dia: com ele, 198 (os 110% da Sol)
+    # e a escala diz de onde veio o resto; sem ele, 180 = o cartão, e não há o que explicar.
+    if any(p["rotulo"] == "Chamado do Poço" for p in prova["xp"]["parcelas"]):
+        assert prova["xp"]["ganho"] == 180 + prova["xp"]["parcelas"][1]["xp"]
+        assert prova["xp"]["escala"] == "Valor da missão: 180 XP, pago cheio; o resto é bônus (Chamado do Poço)."
+    else:
+        assert (prova["xp"]["ganho"], prova["xp"]["escala"]) == (180, None)
     assert (await _mundo(j, sid))["recompensa"] == prova  # reler não troca número
 
     feira = (await j.jogar(pid, "contrato-feira-horas-vagas"))["mundo"]["recompensa"]
