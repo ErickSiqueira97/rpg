@@ -481,6 +481,10 @@ def _fechar_teste(character, world, sheet, action, lines, roll, intent, success,
     risco = not success and intent.get("falha") in RISK_DICE and _hazard_check(intent)
     poupar = risco and falha_repetida.ja_cobrou(world)
     falha_repetida.registrar(world, sucesso=success, cobrou=risco and not poupar)
+    # Rolagem que não cumpriria marco nem vencendo (olhar geral, só ir até lá) espera a próxima falha que cumpriria.
+    if not success and falha_repetida.deve_avancar(world) and not intent.get("contraOChefe") \
+            and not roll.get("olharGeral") and not roll.get("semMarco"):
+        return _avancar_com_custo(character, world, sheet, action, lines, roll, intent, seed, mode, profile)
     if poupar:
         lines.append("A falha se repete no mesmo ponto: desta vez, sem perder PV.")
     res = _finish(character, world, sheet, action, lines, roll, intent, success=success, seed=seed, mode=mode, profile=profile,
@@ -489,3 +493,27 @@ def _fechar_teste(character, world, sheet, action, lines, roll, intent, success,
         res["linhas"].extend(falha_repetida.linhas_da_saida(world, sheet))
         world["ultimaLinhas"] = list(res["linhas"])
     return res
+
+
+def _avancar_com_custo(character, world, sheet, action, lines, roll, intent, seed, mode, profile) -> dict:
+    """Cartão 312: a terceira falha seguida no mesmo ponto passa com custo e a história anda (como o desafio repetido,
+    mas valendo para abordagens diferentes). O custo cresce na missão (app/engine/falha_repetida.py)."""
+    pv = falha_repetida.custo_do_avanco(world)
+    roll.update({"resultado": "sucesso", "comCusto": True})
+    roll.pop("pista", None)
+    entry = (world.get("desafios") or {}).get(roll.get("desafio") or "")
+    if isinstance(entry, dict):
+        entry.update({"resolvido": True, "ultimo": "sucesso", "comCusto": True})
+    pv, _poupado = testes.limitar_dano_sem_aviso(world, pv, False, sempre=True)  # o avanço nunca derruba
+    custo = "tempo e barulho, sem perder PV"
+    if pv:
+        _apply_damage(world, pv, mode=mode, profile=profile, crit=False, sheet=sheet)
+        custo = f"-{pv} PV. Vida {world.get('vida')}/{world.get('vidaMax')}"
+    roll["custoPv"] = pv
+    lines.append(f"↷ Depois de {falha_repetida.FALHAS_PARA_AVANCAR} falhas neste ponto, a história anda: você consegue, "
+                 f"mas com custo ({custo}).")
+    falha_repetida.avancar_o_marco(world, action, lines)
+    # Sem o sucesso no _finish: a falha nos dados não rende Inspiração nem conta no Chamado do Poço.
+    return _finish(character, world, sheet, action, lines, roll, intent, success=False, seed=seed, mode=mode,
+                   profile=profile, damage_already=True)
+
