@@ -338,7 +338,6 @@ export function minhaPosicao(eu) {
     ]),
     jogar,
   ].filter(Boolean));
-  if (liga.recrutaProtegido) caixa.append(el("p", { className: "rk-minha-nota", textContent: "No Recruta da Guilda, derrota não tira Fragmento." }));
   return caixa;
 }
 
