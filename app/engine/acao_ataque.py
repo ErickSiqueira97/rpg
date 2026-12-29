@@ -355,19 +355,13 @@ def _somadas(notas: list[str]) -> set[str]:
     return {nota for nota in notas if _notas_com_numero([nota])}
 
 
-_POR_QUE_VARIA = {
-    "forjado": ("Forjado na Luta", "+1 por erro seguido, até +3; zera no acerto"),
-    "corrente": ("Corrente de Golpes", "+1 por acerto seguido, até +3; zera no erro"),
-}
-
-
 def _origem_do_bonus(character, world: dict, sheet: dict, a, g, notas_extra: list[str]) -> str:
     """Cartão 166: de onde vem o bônus do golpe, "bônus +5: Agilidade +3 (Arco curto), proficiência +2".
 
     A arma (e o atributo) seguem a zona: de longe o arco e a Agilidade, no corpo a corpo a arma de mão e a Força. Sem
     a origem, o bônus pulava de +2 para +5 no meio da luta sem explicação. As partes somam o bônus do placar."""
     from app.engine.combat import equipped_weapon
-    from app.engine.dados import NOMES_ATRIBUTO, _notas_com_numero
+    from app.engine.dados import NOMES_ATRIBUTO, _notas_com_numero, rotulo_com_porque
     from app.engine.itens_uso import _nome_limpo
 
     mod = modifier(character.attributes.get(a.ability, 10))
@@ -379,9 +373,8 @@ def _origem_do_bonus(character, world: dict, sheet: dict, a, g, notas_extra: lis
         partes.append(f"especialização +{proficiency_bonus(sheet)}")
         resto -= proficiency_bonus(sheet)
     for rotulo, valor in _notas_com_numero([*a.notes, *notas_extra]):
-        # O que muda de um golpe para o outro diz o porquê (a variação +4/+5/+6 do Bambu na Escolta).
-        porque = _POR_QUE_VARIA.get(rotulo.lower())
-        partes.append(f"{porque[0]} {_signed(valor)} ({porque[1]})" if porque else f"{rotulo[:1].lower()}{rotulo[1:]} {_signed(valor)}")
+        nome = rotulo_com_porque(rotulo)
+        partes.append(f"{nome if nome != rotulo else rotulo[:1].lower() + rotulo[1:]} {_signed(valor)}")
         resto -= valor
     if resto:
         teto = any(str(nota).startswith("teto ") for nota in a.notes)

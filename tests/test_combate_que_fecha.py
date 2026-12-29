@@ -7,6 +7,7 @@
 import re
 
 from app.catalog import ensure_level_one_marks
+from app.engine.dados import resumo_mecanico
 from app.engine.resolve import resolve_action
 from app.engine.sheet import blank_sheet
 from app.story import Character
@@ -160,8 +161,12 @@ def test_forjado_na_luta_que_sobe_e_zera_e_nomeado_com_o_porque():
         linha = _linha_do_ataque(res)
         bonus = int(re.search(r"bônus ([+-]\d+):", linha)[1])
         vistos.append(bonus)
-        forjado = re.search(r"Forjado na Luta \+(\d) \(\+1 por erro seguido, até \+3; zera no acerto\)", linha)
+        forjado = re.search(r"Forjado na Luta \(\+1 por erro seguido, até \+3; zera no acerto\) \+(\d)", linha)
         assert bonus == 5 + (int(forjado[1]) if forjado else 0), linha
+        # O cartão da mesa (o que o jogador vê ao vivo; a linha do ataque só volta no histórico) diz o mesmo.
+        mods = {m["rotulo"]: m["valor"] for m in resumo_mecanico(res["rolagem"])["modificadores"]}
+        assert sum(mods.values()) == bonus, mods
+        assert mods.get("Forjado na Luta (+1 por erro seguido, até +3; zera no acerto)", 0) == (int(forjado[1]) if forjado else 0)
     assert {5, 6, 7} <= set(vistos), vistos
 
 
@@ -170,4 +175,4 @@ def test_corrente_de_golpes_nomeada_com_o_porque():
     heroi.sheet.setdefault("habilidades", []).append("combo")
     world = _livro_caixa(corrente=2)
     res = _atacar(world, "ataco o contrabandista", "Contrabandista de Sal", heroi=heroi)
-    assert "Corrente de Golpes +2 (+1 por acerto seguido, até +3; zera no erro)" in _linha_do_ataque(res)
+    assert "Corrente de Golpes (+1 por acerto seguido, até +3; zera no erro) +2" in _linha_do_ataque(res)

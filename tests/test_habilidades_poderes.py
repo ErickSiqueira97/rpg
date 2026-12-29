@@ -80,7 +80,7 @@ def test_corrente_de_golpes_sobe_e_zera():
     world = mundo(corrente=2)
     res = turno("ataco o guarda", ficha("combo"), world=world, intent=ATAQUE)
     texto = " ".join(res["linhas"])
-    assert "Corrente de Golpes +2" in texto  # cartão 166: a parcela nomeada na origem do bônus
+    assert "Corrente de Golpes (+1 por acerto seguido, até +3; zera no erro) +2" in texto  # cartão 166: a parcela nomeada na origem do bônus
     esperado = 3 if res["rolagem"]["resultado"] == "sucesso" else 0
     assert res["mundo"]["corrente"] == esperado
 
