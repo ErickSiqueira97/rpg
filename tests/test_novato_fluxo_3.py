@@ -147,9 +147,9 @@ async def test_progresso_das_missoes_marca_etapas_e_contador_do_mapa(tmp_path):
             assert data["farol-de-vespera"]["feitos"] == ["causaDescoberta", "guardiaoDerrotado"]
             assert data["farol-de-vespera"]["rotulos"]["guardiaoDerrotado"] == "Guardião superado"
             assert set(data["farol-de-vespera"]["rotulos"]) == set(data["farol-de-vespera"]["feitos"])
-            assert data["farol-de-vespera"]["mapa"]["resumo"] == "2 de 3 objetivos concluídos"
+            assert data["farol-de-vespera"]["mapa"]["resumo"] == "2 objetivos concluídos"
             assert data["livro-do-sal"]["feitos"] == ["ladraoIdentificado"]
-            assert data["livro-do-sal"]["mapa"]["resumo"] == "1 de 3 objetivos concluídos"
+            assert data["livro-do-sal"]["mapa"]["resumo"] == "1 objetivo concluído"
             no = next(n for n in data["farol-de-vespera"]["mapa"]["nos"] if n["id"] == "obj-guardiaoDerrotado")
             assert no["estado"] == "concluido" and no["titulo"] == "Guardião superado"  # no passado
             assert not any(n["tipo"] == "jogador" for n in data["farol-de-vespera"]["mapa"]["nos"])  # ainda é prévia

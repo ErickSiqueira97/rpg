@@ -740,8 +740,8 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
             "fundo": fundo_versionado(fundo), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
             "nevoa": veu, "leyenda": _legenda_da_missao(bool(world), veu is not None)}
     objetivos_feitos = sum(1 for n in nos if n["tipo"] == "objetivo" and n["estado"] == "concluido")
-    total = sum(1 for n in nos if n["tipo"] == "objetivo")
-    mapa["resumo"] = f"{objetivos_feitos} de {total} objetivos concluídos" + (f"; você está em {_nome_do_ponto(alvo)}" if world else "")
+    # Missão 31, D1 (Erick, 23/12): sem total de objetivos — o tamanho do arco é segredo; só os feitos.
+    mapa["resumo"] = f"{objetivos_feitos} {'objetivo concluído' if objetivos_feitos == 1 else 'objetivos concluídos'}" + (f"; você está em {_nome_do_ponto(alvo)}" if world else "")
     return _filtrar_segredos(mapa)
 
 

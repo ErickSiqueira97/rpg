@@ -552,7 +552,8 @@
       return abertos + " de " + atos.length + " atos " + (abertos === 1 ? "disponível" : "disponíveis");
     }
     const objs = contar("objetivo");
-    return objs.filter((n) => n.estado === "concluido").length + " de " + objs.length + " objetivos concluídos";
+    const feitos = objs.filter((n) => n.estado === "concluido").length; // Missão 31, D1: sem total, só os feitos
+    return feitos + (feitos === 1 ? " objetivo concluído" : " objetivos concluídos");
   }
 
   function montar(op) {

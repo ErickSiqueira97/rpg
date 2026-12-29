@@ -761,7 +761,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     && Boolean(document.querySelector(s)), cartao);
   const volta = await ver(), iniciar = await p.evaluate(() => document.querySelector("#aventura-janela[open] #prep-iniciar")?.textContent);
   await p.keyboard.press("Escape"); await esperar(p, SEM_JANELA);
-  ok(some && naLista === 0 && /Etapas 0\//.test(volta?.numeros) && !volta.selo && iniciar === "Iniciar", `${tag}: sai de Em andamento e volta para Para jogar do começo (${volta?.numeros}, ${iniciar})`);
+  ok(some && naLista === 0 && !/Etapas/.test(volta?.numeros) && !volta.selo && iniciar === "Iniciar", `${tag}: sai de Em andamento e volta para Para jogar do começo (${volta?.numeros}, ${iniciar})`);
   // A sala de espera aberta por engano: o mesmo botão fecha a sala.
   await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: nilo.id, convidados: [] }, conta.token);
   await p.evaluate(() => rpgGrupo.carregar()); await abrir("andamento");

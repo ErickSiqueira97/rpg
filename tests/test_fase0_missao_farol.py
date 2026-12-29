@@ -147,7 +147,7 @@ async def test_missao_do_farol_de_ponta_a_ponta(tmp_path, dados_no_maximo):
         mundo = r["mundo"]
         assert mundo["progressoConclusao"]["escolhaFinal"]
         assert mundo["objetivoStatus"] == "concluida"
-        assert mundo["mapa"]["resumo"].startswith("3 de 3 objetivos")
+        assert mundo["mapa"]["resumo"].startswith("3 objetivos concluídos")
         assert mundo.get("xpPago") is True
     app.state.store.close()
 

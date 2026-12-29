@@ -172,6 +172,8 @@ const normalizarRank = (rank) => { const r = String(rank || "").toUpperCase().re
 const semTipo = (titulo) => String(titulo || "").replace(/^Rotina [EDCBAS]: /, "");
 const dia = (segundos) => (segundos ? new Date(segundos * 1000).toLocaleDateString("pt-BR") : "");
 const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+// Missão 31, D1 (Erick, 23/12): antes do fim, nada de total de etapas ("2/5" conta o tamanho do arco); só os feitos.
+const etapasFeitas = (n) => (n > 0 ? plural(n, "etapa feita", "etapas feitas") : "");
 const vistaAtual = () => $("#aventuras-vistas [aria-selected=true]").id.replace("aventuras-vista-", "");
 const heroiAtual = () => (fichasAtuais || []).find((f) => f.id === cidadePersonagemId) || null;
 
@@ -413,19 +415,19 @@ function cartao(item, vista) {
     if (partida.solo) {
       const marcos = Object.values(partida.solo.marcos || {});
       antes = [partida.solo.personagemNome || "Personagem", dia(partida.quando)].filter(Boolean).join(" · ");
-      numeros = [marcos.length ? "Etapas " + marcos.filter(Boolean).length + "/" + marcos.length : "",
+      numeros = [etapasFeitas(marcos.filter(Boolean).length),
         partida.solo.vida != null && partida.solo.vidaMax ? "Vida " + partida.solo.vida + "/" + partida.solo.vidaMax : ""];
     } else {
       const m = partida.mesa;
       antes = [m.jogadores.map((j) => j.nome || "um herói").join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
-      numeros = [m.ato && m.ato.total > 1 ? "Etapas " + (m.ato.numero - 1) + "/" + m.ato.total : "", m.rodada ? "Rodada " + m.rodada : ""];
+      numeros = [m.ato && m.ato.total > 1 ? etapasFeitas(m.ato.numero - 1) : "", m.rodada ? "Rodada " + m.rodada : ""];
     }
     linhas = [partida.titulo !== item.titulo ? partida.titulo : "", item.partidas.length > 1 ? "Mais " + plural(item.partidas.length - 1, "partida", "partidas") + " nos detalhes." : ""];
   } else {
     const feitas = item.etapas.filter((e) => e.estado === "feita").length;
     const soItens = item.status === "concluida";
     const recompensa = textoRecompensa(item.recompensa, soItens);
-    numeros = [item.nivel ? "Nível " + item.nivel : "", item.etapas.length ? "Etapas " + (soItens ? item.etapas.length : feitas) + "/" + item.etapas.length : ""];
+    numeros = [item.nivel ? "Nível " + item.nivel : "", soItens && item.etapas.length ? "Etapas " + item.etapas.length + "/" + item.etapas.length : etapasFeitas(feitas)];
     linhas = [item.sugerida ? "Comece por aqui." : "", item.aviso,
       [recompensa ? (soItens ? "Você ganhou: " : "Recompensa: ") + recompensa : "", (item.recompensa || {}).epicoTexto].filter(Boolean).join(" · ")];
   }
