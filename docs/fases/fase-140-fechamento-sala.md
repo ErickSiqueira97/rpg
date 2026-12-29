@@ -32,3 +32,7 @@ Branch `conta3/140-fechamento-sala`, base main 64428f31. Sucede a `fase-bambu-fe
 - O cartão de Aventuras de quem só ficou não ganha selo. O aviso fica dentro da mesa, durante a rodada da troca. Depois disso, a crônica basta.
 - O `checar-mesa-encerrar` segue fora do CI, como já estava.
 - O cartão 140 não tem item no `mapa-do-que-falta.md` (as linhas 275/277 são da sala de espera, já marcadas).
+
+## CI do PR #710
+- Head 5eda5f6c: 14 verdes. 'testes de tela (paineis)' caiu no passo 'painel Aventuras (4.1)', o mesmo flake do #706
+  (o PR não toca `aventuras.js`). Local, no mesmo head, `checar-aventuras.mjs` deu 345/345 OK duas vezes. Re-disparado com este commit.
