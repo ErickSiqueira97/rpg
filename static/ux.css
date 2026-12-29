@@ -1098,7 +1098,7 @@ body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
   box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
 }
 #lobby .carta-acoes > .carta-acao:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--tinta)); }
-#lobby .carta-acoes > .carta-detalhes { color: var(--carmim); border: 1px solid var(--carmim); font-style: normal; } /* o fundo é o do .botao-contorno */
+#lobby .carta-acoes > .carta-detalhes { color: var(--carmim); border: 1px solid var(--carmim); font-style: normal; font-weight: 700; } /* o fundo é o do .botao-contorno; o peso deixa o contorno tão legível quanto o botão cheio ao lado (cartão 181) */
 /* Abandonar (só em andamento): sozinho na linha de baixo, longe do Continuar. */
 #lobby .carta-acoes > .carta-abandonar { flex-basis: 100%; }
 
@@ -2095,6 +2095,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 @media (max-width: 40rem) {
   #jogo .atalhos .atalho.atalho-sobra { grid-column: 1 / -1; }
 }
+/* Cartão 198: a frase de "sem ideias" ocupa a faixa toda, sem cara de botão. */
+#jogo .atalhos .atalhos-vazio { grid-column: 1 / -1; margin: 0; }
 @media (min-width: 40.01rem) {
   #jogo .atalhos:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
   #jogo .atalho { width: 100%; min-height: var(--botao-altura); justify-content: center; text-align: center; }
@@ -2416,6 +2418,8 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
      a rolagem da coluna, e a ação continua presa embaixo. */
   /* 22/12: o mínimo de 45% vale só em combate (o caso do playtest); fora dele a moldura acompanha o texto. */
   #jogo:has(#cena-combate:not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }
+  /* Cartão 297 (Wendel, 28/12): no fim da missão, o painel das recompensas espremia a narração nos 7rem. */
+  #jogo:has(#fim-missao:not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }
   /* Cartão 285 (Erick, 26/12): a faixa Missão · Mochila · Árvore · Diário fica presa no alto da coluna que rola. A
      coluna começa logo abaixo do HUD (ou da vida do inimigo, que mora fora dela): presa no topo da coluna, a faixa
      fica sempre embaixo do que estiver acima, e não sai da tela quando o app leva a narração até o fim. Fundo de

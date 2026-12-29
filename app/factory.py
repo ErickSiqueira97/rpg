@@ -244,6 +244,7 @@ def create_app(
         if isinstance(gateway, LiteLLMGateway):
             asyncio.create_task(asyncio.to_thread(carregar_litellm))
         vigia = asyncio.create_task(vigiar_laco()) if settings.vigia_laco_segundos > 0 else None
+        app.state.aquecimento_voz = rotas_voz.aquecer_no_boot(app.state.vozes, settings)
         yield
         if tarefa is not None:
             tarefa.cancel()

@@ -41,6 +41,8 @@ const ZOOM_MAX = 2.4;
 const GALHOS = [["ataque", "Golpe"], ["area", "Devastação"], ["condicao", "Domínio"], ["vigor", "Guarda"],
   ["cura", "Restauração"], ["utilidade", "Ofício"], ["reacao", "Reflexo"]];
 const ROMANOS = ["I", "II", "III", "IV", "V", "VI"];
+// ARV4: "IV — Assinatura" é rótulo de título; numa frase a camada vai como "IV (Assinatura)" (camada_na_frase do servidor).
+const camadaNaFrase = (nome) => String(nome).replace(/ — (.+)/, " ($1)");
 const ESTADOS = {
   aceso: "Aceso — é sua", heranca: "Herança — você já sabia", caminho: "Caminho de herança",
   suspenso: "Suspensa", concedida: "Concedida (kit ou recompensa)", disponivel: "Disponível — pronta para aprender", travado: "Bloqueada",
@@ -1079,7 +1081,7 @@ class Teia {
   }
 
   conteudoDaCarta(n) {
-    const partes = [this.topoDaCarta(this.arteDaCarta(n), n.nome, `${n.troncoNome} · ${n.galhoNome} · camada ${n.camadaNome}`)];
+    const partes = [this.topoDaCarta(this.arteDaCarta(n), n.nome, `${n.troncoNome} · ${n.galhoNome} · camada ${camadaNaFrase(n.camadaNome)}`)];
     const estado = h("p", { className: "arv-carta-estado", textContent: ESTADOS[n.estado] || n.estado });
     estado.dataset.estado = n.estado;
     partes.push(estado);
@@ -1147,7 +1149,7 @@ class Teia {
     arte.append(s("svg", { viewBox: "-40 -40 80 80", "aria-hidden": "true" }, [s("g", { class: "arv-portao", "data-estado": m.estado }, [
       s("circle", { class: "arv-portao-aro", r: 30 }), s("path", { class: "arv-portao-coroa", d: "M-15 9h30M-14 9-16 -7l8 6 8-12 8 12 8-6-2 16" })])]));
     const estados = { concluido: "Concluído", pronto: "Pronto para concluir", falta_taxa: "Falta a taxa", falta_investimento: "Falta investimento", falta_anterior: "Falta o Mestre anterior" };
-    const partes = [this.topoDaCarta(arte, m.nome, "Portão da camada " + m.camadaNome), h("p", { className: "arv-carta-estado", textContent: estados[m.estado] || m.estado })];
+    const partes = [this.topoDaCarta(arte, m.nome, "Portão da camada " + camadaNaFrase(m.camadaNome)), h("p", { className: "arv-carta-estado", textContent: estados[m.estado] || m.estado })];
     const numeros = h("dl", { className: "arv-carta-numeros" });
     numeros.append(h("div", {}, [h("dt", { textContent: "Investimento" }), h("dd", { textContent: m.temProprios + "/" + m.nosProprios + " técnicas da sua Via" })]),
       h("div", {}, [h("dt", { textContent: "Taxa" }), h("dd", { textContent: rotuloRunas(m.runas) })]));

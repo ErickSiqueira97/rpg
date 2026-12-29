@@ -160,10 +160,8 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 @media (prefers-reduced-motion: reduce) { .rk-pip-novo { animation: none; } }
 
 /* ---------- Minha posição: o que é só seu (o carrossel já mostra a liga e os pips) */
-.rk-minha {
-  display: grid; gap: var(--espaco-grupo); padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio);
-  background: var(--papel);
-}
+/* Plana (Regra 10): o mini-duelo dentro dela é o único elemento com borda. */
+.rk-minha { display: grid; gap: var(--espaco-grupo); padding: var(--espaco); }
 .rk-minha-topo { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: var(--espaco); }
 .rk-minha-quem { display: grid; gap: var(--espaco-minimo); min-width: 0; }
 #lobby .rk-minha-topo h3 { display: flex; align-items: baseline; gap: var(--espaco-compacto); margin: 0; font: 400 var(--fs-3xl)/1.05 var(--titulo); }
@@ -171,7 +169,7 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-ordinal, .rk-linha-voce .rk-pos-num { color: var(--ouro-texto); }
 .rk-minha-topo h3 .rk-var { font: var(--fs-sm)/1 var(--texto); }
 .rk-minha-rotulo { margin: 0; color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); }
-.rk-minha-sub, .rk-minha-nota, .rk-minha-vazio { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
+.rk-minha-sub, .rk-minha-vazio { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
 /* A Guilda do herói (21/12 22:04): rank e "Pedir reavaliação" sob Minha posição, separados por uma linha —
    sem segundo cartão em volta (Regra 10). */
 .rk-guilda { display: grid; gap: var(--espaco-grupo); padding: var(--espaco); border-top: 1px solid var(--filete); }
@@ -211,6 +209,7 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
   min-height: var(--toque); width: 100%; margin: 0; padding: var(--espaco-grupo) var(--espaco-amplo); border: 1px solid var(--carmim); border-radius: var(--raio);
   background: var(--carmim); color: var(--carmim-tinta); font: 700 var(--fs-md)/1.1 var(--texto); box-shadow: none; cursor: pointer;
 }
+.gravura .rk-minha .rk-jogar { background: var(--fixo-carmim); color: var(--fixo-marfim); border-color: var(--ouro); }
 .gravura .rk-jogar:hover { filter: brightness(1.05); }
 .rk-jogar:focus-visible, .rk-duelo:focus-visible, .rk-podio-botao:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 

@@ -4740,7 +4740,8 @@ function preencherPainel(mundo, resumo, ficha) {
   });
   if (!npcs.childElementCount) {
     const item = document.createElement("li");
-    item.textContent = "Nenhum NPC conhecido.";
+    item.className = "muted";
+    item.textContent = "Nenhum NPC conhecido ainda. Quem você encontrar na história aparece aqui: explore e converse com quem estiver na cena.";
     npcs.append(item);
   }
   preencherVitais(mundo);
@@ -6488,7 +6489,9 @@ function atualizarAtalhos(mundo) {
     lista.append(botao);
   });
   const viagens = atualizarViagens(mundo, inimigos.length > 0);
-  caixa.hidden = !ideias.length && !viagens;
+  // Cartão 198: cena sem sugestão diz de onde elas vêm, em vez de a faixa sumir.
+  if (!ideias.length && !viagens) lista.append(Object.assign(document.createElement("p"), { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
+  caixa.hidden = false;
   // UX5-05 (E7): a sugestão que sobra sozinha na última linha (total ímpar) ocupa a largura toda no celular.
   const todas = [...caixa.querySelectorAll(".atalho")];
   todas.forEach((b, i) => b.classList.toggle("atalho-sobra", todas.length % 2 === 1 && i === todas.length - 1));
