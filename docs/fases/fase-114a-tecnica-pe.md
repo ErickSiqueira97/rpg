@@ -24,8 +24,14 @@ custo, balanceamento nem tela.
 
 - [x] Reprodução: sonda + leitura do caminho (botão → `opcoes_de_combate` → `_sanity_intent` → `_technique` →
       `escolher`).
-- [ ] Teste de regressão (falha na base).
-- [ ] Correção em `escolher`.
-- [ ] Gates: `ruff check .`, `python scripts/catraca.py`, testes focados + vizinhança.
-- [ ] Push + PR draft.
+- [x] PR draft #687 aberto com este documento (`2cbdd6d3`).
+- [x] Teste de regressão `tests/test_cartao114a_botao_tecnica_arvore.py` (`83a1a510`): 5 falham na base, 5 passam
+      com a correção. Cobre: botão → Lança de Luz acesa rola, cobra o custo uma vez e fere (3 classificações do
+      árbitro); com 1 PE, "PE insuficiente (1/x).", nada rola, nada gasto.
+- [x] Correção em `escolher` (`dbe0f4af`): o laço do modo pedido percorre `citaveis(sheet)` em vez do deck só.
+      Sonda (toda Via × nível 1/3/5 × deck inicial/vazio/sem ataque × 3 classificações): 0 falhas (antes: 30 no "sem ataque").
+- [x] `ruff check .` limpo; `python scripts/catraca.py` saída 0 (54 funções acima de 12, mypy 0; "3 itens
+      melhoraram" não gravado, não é desta frente). Focados (114A + A3 + Farol Bambu + bug05): 119 passaram.
+- [ ] Vizinhança (testes que citam técnica/deck/Árvore/escolher): rodando.
+- [ ] Push do código.
 - [ ] Reteste jogado (mesa).
