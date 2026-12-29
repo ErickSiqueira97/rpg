@@ -145,13 +145,8 @@ for (const [w, h] of tamanhos) {
   const q = await c2.newPage();
   q.on("pageerror", (e) => erros.push(String(e)));
   await q.goto(BASE + "/"); await q.waitForTimeout(2000);
-  const vazio = await q.evaluate(() => {
-    const quadro = document.querySelector("#herois-vazio").getBoundingClientRect();
-    const carta = document.querySelector(".herois-vazio-carta").getBoundingClientRect();
-    const meio = (x) => x.top + x.height / 2;
-    return Math.abs(meio(quadro) - meio(carta));
-  });
-  if (vazio > 2) falha(onde + " lobby vazio", "a carta \"?\" não está no meio do quadro (" + Math.round(vazio) + " px)");
+  // Cartão 199: a carta "?" (retrato vazio decorativo) saiu do estado vazio; o quadro só precisa aparecer.
+  if (!(await q.evaluate(() => document.querySelector("#herois-vazio").offsetHeight > 0))) falha(onde + " lobby vazio", "o quadro de herói vazio não aparece");
   await q.screenshot({ path: `${out}/lobby-vazio-${onde}.png` });
   await q.evaluate(() => document.querySelector("#abrir-ficha").click());
   await q.waitForTimeout(1200);
