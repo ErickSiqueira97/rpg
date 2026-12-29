@@ -390,6 +390,9 @@
       cartao.querySelector(".duelo-modo-botao").addEventListener("click", () => {
         const vaiAbrir = cartao.dataset.dueloAberto !== "true";
         cartoes.forEach((c) => definir(c, c === cartao && vaiAbrir));
+        // Cartão 210: o cartão aberto sobe para o topo, com o botão principal (Treinar, Desafiar) à vista sem rolar.
+        // Dois quadros, depois do definir: no computador o cartão aberto muda de linha na grade.
+        if (vaiAbrir) requestAnimationFrame(() => requestAnimationFrame(() => cartao.scrollIntoView({ block: "start", behavior: semMovimento ? "auto" : "smooth" })));
         if (grade) grade.dataset.temAberto = cartoes.some((c) => c.dataset.dueloAberto === "true") ? "true" : "false";
         resumoTreino();
       });
