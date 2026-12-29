@@ -2116,11 +2116,12 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 /* Aventuras com poucos cartões: ficam no centro da largura, sem a coluna vazia à direita. */
 /* Amigos no computador (E3): adicionar e pedidos à esquerda, a lista à direita; sem a metade vazia. */
 @media (min-width: 64rem) {
-  #lobby #amigos { display: grid; grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr); column-gap: var(--espaco-largo); align-items: start; }
+  /* Cartão 178: a coluna da direita é um bloco só (#amigos-seus) que atravessa todas as linhas; a última
+     linha (1fr) engole a sobra, e a lista começa colada no título, sem herdar a altura de "Adicionar amigo". */
+  #lobby #amigos { display: grid; grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr; column-gap: var(--espaco-largo); align-items: start; }
   #lobby #amigos > * { grid-column: 1; }
-  #lobby #amigos > :is(h3, #amigos-lista, #amigos-vazio) { grid-column: 2; }
-  #lobby #amigos > h3 { grid-row: 1; margin-top: 0; }
-  #lobby #amigos > #amigos-lista, #lobby #amigos > #amigos-vazio { grid-row: 2 / span 6; }
+  #lobby #amigos > #amigos-seus { grid-column: 2; grid-row: 1 / -1; }
+  #lobby #amigos-seus > h3 { margin-top: 0; }
   #lobby #amigos .amigos-acoes { max-width: none; }
   #lobby #amigos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--espaco-grupo); }
 }
