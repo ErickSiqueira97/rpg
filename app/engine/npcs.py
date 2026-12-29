@@ -1254,6 +1254,22 @@ def marcar_olhar_geral(contexto: dict | None, folded: str, intent: dict) -> bool
     return geral
 
 
+def _acao_cumpre_o_marco(world: dict, alvo: dict, contexto: dict, folded: str) -> bool:
+    """Cartão 321 (Erick, Longa Geada): a tela pede uma ação ("Ler as marcas na neve depois da garganta"); feita com o
+    teste vencido, ela cumpre o marco ligado ao ator, mesmo que a pista liberada não some o peso da identidade."""
+    pista = next((p for p in alvo.get("pistas") or [] if p.get("id") == contexto.get("pista")), None)
+    chave = alvo.get("marcoAoIdentificar")
+    if alvo.get("revelado") or not chave or not (pista or {}).get("revelada") \
+            or contexto.get("metodo") not in {"investigar", "observar", "arredores", "conversar"}:
+        return False
+    from app.desfecho import _marcos, raizes_do_marco
+    from app.marco_acao import so_movimento
+
+    marco = next((m for m in _marcos(world) if m["id"] == chave), None)
+    palavras = {w[:5] for w in re.findall(r"\w+", _fold(folded)) if len(w) >= 4}
+    return marco is not None and bool(raizes_do_marco(world, marco) & palavras) and not so_movimento(world, folded)
+
+
 def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None, contexto: dict | None,
                    tipo_acao: str, seed: str) -> dict:
     """Aplica investigação, furtividade e as reações dos NPCs. Devolve linhas visíveis e notas ao narrador.
@@ -1275,6 +1291,8 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
 
     if alvo is not None and contexto is not None and roll and not roll.get("repetida"):
         _aplicar_metodo(world, alvo, contexto, roll, g, situacao, estimulos, linhas, notas)
+        if g in {"sucesso", "critico"} and _acao_cumpre_o_marco(world, alvo, contexto, folded):
+            _revelar(world, alvo, linhas, "pistas")
     _travessia_as_claras(world, folded, contexto, tipo_acao, estimulos, linhas)
 
     linhas += chamar_aliado_do_heroi(world, folded)
