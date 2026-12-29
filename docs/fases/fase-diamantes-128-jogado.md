@@ -50,4 +50,5 @@ numa conta criada depois do #561, esta causa não explica o caso e o cartão vol
 - [x] Os dois testes novos e a trava antiga também passaram sobre PostgreSQL 16 local (teste descartável, fora do commit).
 - [x] pytest focado (7 arquivos da carteira/Loja/estorno): 56 passaram, 1 pulado (PG da migração); ruff limpo;
   catraca exit 0.
-- [ ] PR draft e cartão 128 no Painel.
+- [x] PR draft #718 (sem merge).
+- [ ] Cartão 128 no Painel: sessão sem ferramenta de Artifact; nota sugerida no relato final.
