@@ -36,7 +36,7 @@ p, dd, li { text-wrap-style: pretty; }
   border: 1px solid var(--filete); color: var(--tinta-suave); font: 700 var(--fs-xl)/1 var(--texto);
 }
 .menu-mais > summary::-webkit-details-marker { display: none; }
-.gravura .menu-mais > summary::before { content: none; display: none; }
+.gravura :is(.menu-mais, .amigo-mais) > summary::before { content: none; display: none; }
 .menu-mais > summary:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .menu-mais-lista {
   position: absolute; z-index: 70; right: 0; top: calc(100% + 0.3rem); min-width: 13rem; padding: var(--espaco-compacto);
@@ -1098,7 +1098,7 @@ body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
   box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
 }
 #lobby .carta-acoes > .carta-acao:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--tinta)); }
-#lobby .carta-acoes > .carta-detalhes { color: var(--carmim); border: 1px solid var(--carmim); font-style: normal; } /* o fundo é o do .botao-contorno */
+#lobby .carta-acoes > .carta-detalhes { color: var(--carmim); border: 1px solid var(--carmim); font-style: normal; font-weight: 700; } /* o fundo é o do .botao-contorno; o peso 700 fica (legibilidade ao lado do botão cheio) — exceção mantida no revert do #690 */
 /* Abandonar (só em andamento): sozinho na linha de baixo, longe do Continuar. */
 #lobby .carta-acoes > .carta-abandonar { flex-basis: 100%; }
 
@@ -1134,7 +1134,7 @@ body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
    docs/ux/sistema-de-design.md). Sobrepõe os ajustes antigos de gravura.css.
    ===================================================================== */
 
-/* Barra de cima: Feedback, Loja e Aparência com o mesmo losango, a mesma altura e vãos iguais,
+/* Barra de cima: Feedback, Loja e Aparência sem sinal (cartão 183), com a mesma altura e vãos iguais,
    encostados na margem direita (nada cortado na borda). */
 body:has(#lobby:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 0 var(--espaco); }
 body:has(#lobby:not([hidden])) > .barra-superior > .aparencia { margin: 0; }
@@ -1145,10 +1145,7 @@ body > .barra-superior .aparencia > summary {
   font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.02em; text-transform: none;
 }
 body > .barra-superior .botao-loja::before,
-body > .barra-superior .aparencia > summary::before {
-  content: ""; flex: none; display: block; width: 0.6rem; height: 0.6rem; margin: 0; font-size: var(--fs-md);
-  background: var(--sepia); -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat;
-}
+body > .barra-superior .aparencia > summary::before { content: none; display: none; }
 
 /* Topo do lobby: Perfil, Sair e Changelog no padrão secundário, mesma altura e largura; o título inteiro. */
 #lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]) {
@@ -1574,7 +1571,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
    UX5-03: ícones e barra de baixo.
    ===================================================================== */
 /* I1 — Contadores: sempre redondos, mesmo tamanho, número no meio. Cheio em carmim quando é ação sua
-   (data-urgente="true": sua vez, convite, pedido); um ponto pequeno quando é só informativo. */
+   (data-urgente="true": convite ou pedido esperando resposta, cartão 106); um ponto pequeno no resto. */
 #lobby .contador, .contador {
   display: inline-grid; place-items: center; box-sizing: border-box; min-width: 1.25rem; height: 1.25rem; padding: 0 var(--espaco-minimo);
   border: 0; border-radius: 999px; background: var(--carmim); color: var(--carmim-tinta);
@@ -1585,6 +1582,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
   box-shadow: 0 0 0 2px var(--papel);
 }
 .contador[hidden], #lobby .contador[hidden] { display: none; }
+#lobby .lobby-abas[data-agregado="true"] .contador { display: none; }
 /* O selo de "duelo esperando" no Início das telas de jogo segue o mesmo desenho. */
 #jogo #inicio[data-pendente]:not([data-pendente=""])::after,
 #duelo #duelo-voltar[data-pendente]:not([data-pendente=""])::after {
@@ -1649,7 +1647,8 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 .amigo-cartao .amigo-status::before { display: none; }
 .amigo-cartao:has(> .avatar) { flex-wrap: nowrap; }
 .amigo-cartao:has(> .avatar) .amigo-info { flex: 1 1 auto; }
-@media (max-width: 30rem) { .amigo-cartao:has(> .avatar) { flex-wrap: wrap; } .amigo-cartao:has(> .avatar) .amigo-info { flex-basis: calc(100% - 3.5rem); } }
+/* Cartão 207: base 0 deixa o ⋯ na linha do nome; só o menu aberto (flex-basis 100%) desce. */
+@media (max-width: 30rem) { .amigo-cartao:has(> .avatar) { flex-wrap: wrap; } .amigo-cartao:has(> .avatar) .amigo-info { flex-basis: 0; } }
 .saguao-assento:has(> .avatar) { grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--espaco); align-items: center; }
 .saguao-assento > .avatar { grid-row: 1 / span 3; align-self: start; }
 .saguao-assento:has(> .avatar) > :not(.avatar) { grid-column: 2; }
@@ -1935,7 +1934,9 @@ dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] .loja-cartao-a
 /* Na grade, a régua de dado da Loja (dialog.loja … .loja-d20 { width: 4rem }) é mais específica: repete a do tabuleiro. */
 dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] .loja-miniatura-mesa .loja-d20 { width: calc(var(--mesa-dado) * 1cqh); height: auto; }
 dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] .loja-miniatura-mesa .loja-mesa-nome { line-height: 1.15; }
-.loja-miniatura .loja-mesa-nome {
+/* Cartão 302: só a folha põe o nome solto sobre a mesa; na grade ele é a etiqueta de papel (loja-visuais.css), e a
+   sombra escura vazava nela — tinta escura com sombra escura no tema claro. */
+.loja-folha-mesa .loja-mesa-nome {
   position: relative; z-index: 1; max-width: 100%; margin: 0; text-align: center; text-wrap: balance;
   color: var(--fixo-nata); text-shadow: 0 1px 2px var(--fixo-breu), 0 0 6px var(--fixo-breu);
 }
@@ -2095,6 +2096,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 @media (max-width: 40rem) {
   #jogo .atalhos .atalho.atalho-sobra { grid-column: 1 / -1; }
 }
+/* Cartão 198: a frase de "sem ideias" ocupa a faixa toda, sem cara de botão. */
+#jogo .atalhos .atalhos-vazio { grid-column: 1 / -1; margin: 0; }
 @media (min-width: 40.01rem) {
   #jogo .atalhos:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
   #jogo .atalho { width: 100%; min-height: var(--botao-altura); justify-content: center; text-align: center; }
@@ -2418,6 +2421,8 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
      a rolagem da coluna, e a ação continua presa embaixo. */
   /* 22/12: o mínimo de 45% vale só em combate (o caso do playtest); fora dele a moldura acompanha o texto. */
   #jogo:has(#cena-combate:not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }
+  /* Cartão 297 (Wendel, 28/12): no fim da missão, o painel das recompensas espremia a narração nos 7rem. */
+  #jogo:has(#fim-missao:not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }
   /* Cartão 285 (Erick, 26/12): a faixa Missão · Mochila · Árvore · Diário fica presa no alto da coluna que rola. A
      coluna começa logo abaixo do HUD (ou da vida do inimigo, que mora fora dela): presa no topo da coluna, a faixa
      fica sempre embaixo do que estiver acima, e não sai da tela quando o app leva a narração até o fim. Fundo de
@@ -2515,7 +2520,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   #lobby #duelos .duelos-acoes > * { min-width: 0; }
 }
 /* Nível, Dificuldade e Oponente só valem para a Arena: o grupo tem título próprio, sem moldura (regra 10). */
-#lobby #duelos .treino-arena { margin: 0 0 var(--espaco-grupo); }
+#lobby #duelos .treino-arena { margin: var(--espaco-grupo) 0; }
 #lobby #duelos .treino-arena > h4 { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 #lobby #duelos .treino-arena > p { margin: 0.1rem 0 var(--espaco-compacto); font-size: var(--fs-sm); }
 #lobby #duelos .treino-arena .treino-campo > label { margin-top: 0; }
@@ -2612,12 +2617,33 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #perfil-bestiario .bestiario-etapa { font-size: var(--fs-xs); line-height: 1.1; color: var(--sepia); }
 #perfil-bestiario .bestiario-carta[data-etapa="3"] .bestiario-etapa { color: var(--carmim); }
 #perfil-bestiario .bestiario-carta.rastro .bestiario-sigilo { border-style: dashed; color: var(--sepia); }
-#perfil-bestiario .bestiario-colecao { margin: var(--espaco) 0 0; }
-#perfil-bestiario .bestiario-colecao summary { cursor: pointer; font: 400 var(--fs-md)/1.4 var(--titulo); }
-#perfil-bestiario .bestiario-colecao h4 { margin: var(--espaco-grupo) 0 var(--espaco-minimo); font: 400 var(--fs-base)/1.2 var(--titulo); }
-#perfil-bestiario .bestiario-colecao-lista { margin: 0; padding: 0; list-style: none; }
-#perfil-bestiario .bestiario-colecao-lista li { padding: var(--espaco-minimo) 0; border-bottom: 1px solid var(--filete); font-size: var(--fs-base); overflow-wrap: anywhere; }
-#perfil-bestiario .bestiario-colecao-lista p { margin: var(--espaco-minimo) 0 0; }
+/* Coleção e prêmios (cartão 182): painel de jogo, tudo à vista. Borda só no cartão (folha): o trilho da barra é tinta
+   rala, sem contorno. Ouro = conquistado (mundo completo, título conquistado). */
+#perfil-bestiario .bestiario-colecao { margin: var(--espaco-amplo) 0 0; }
+#perfil-bestiario .bestiario-colecao h4 { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
+#perfil-bestiario .bestiario-colecao h5 { margin: var(--espaco) 0 0; font: 400 var(--fs-md)/1.2 var(--titulo); }
+#perfil-bestiario .bestiario-colecao > p.muted { margin: var(--espaco-minimo) 0 var(--espaco-grupo); font-size: var(--fs-sm); }
+#perfil-bestiario :is(.bestiario-mundos, .bestiario-titulos) { display: grid; gap: var(--espaco-grupo); margin: 0; padding: 0; list-style: none; }
+#perfil-bestiario .bestiario-mundos { grid-template-columns: minmax(0, 1fr); }
+#perfil-bestiario .bestiario-titulos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 40rem) {
+  #perfil-bestiario .bestiario-mundos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #perfil-bestiario .bestiario-titulos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+#perfil-bestiario :is(.bestiario-mundo, .bestiario-titulo) { display: grid; align-content: start; gap: var(--espaco-minimo); min-width: 0; margin: 0; padding: var(--espaco-grupo); border: 1px solid var(--filete); border-radius: var(--raio); }
+#perfil-bestiario :is(.bestiario-mundo.completo, .bestiario-titulo.conquistado) { border-color: var(--ouro); }
+#perfil-bestiario .bestiario-colecao-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--espaco-minimo) var(--espaco-grupo); margin: 0; font: 400 var(--fs-md)/1.2 var(--titulo); }
+#perfil-bestiario .bestiario-colecao-conta { font: 400 var(--fs-sm)/1.25 var(--texto); color: var(--sepia); }
+#perfil-bestiario .bestiario-progresso { display: block; height: var(--espaco-minimo); background: color-mix(in srgb, var(--tinta) 12%, transparent); }
+#perfil-bestiario .bestiario-progresso > span { display: block; height: 100%; background: var(--tinta); }
+#perfil-bestiario :is(.completo, .conquistado) .bestiario-progresso > span { background: var(--ouro); }
+#perfil-bestiario .bestiario-premio { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--espaco-minimo); margin: 0; font-size: var(--fs-sm); }
+#perfil-bestiario .bestiario-premio-rotulo { color: var(--sepia); }
+#perfil-bestiario .bestiario-premio-nome { font-family: var(--titulo); color: var(--tinta); }
+#perfil-bestiario .bestiario-mundo > .botao-selo { width: 100%; margin: 0; }
+#perfil-bestiario .bestiario-mundo > .bestiario-lore { margin: 0; font-size: var(--fs-sm); }
+#perfil-bestiario .bestiario-titulo-nome { font: 400 var(--fs-md)/1.2 var(--titulo); overflow-wrap: anywhere; }
+#perfil-bestiario .bestiario-titulo { grid-template-rows: auto 1fr auto; } /* a barra no pé, alinhada entre cartões da mesma linha */
 #jogo .bestiario-novidade[hidden] { display: none; }
 /* Wendel (20/12): selo de uma linha assentado no fio de cima da moldura da narração. Fora do
    fluxo (altura 0): não desce nem espreme o texto. Se tomasse altura, o foco no botão rolaria a coluna até o fim
@@ -2749,8 +2775,8 @@ button[data-motivo]:disabled::after { content: attr(data-motivo); display: block
 #lobby .aventuras-ranks > [data-rank="B"] { --rank-cor: var(--rank-b); }
 #lobby .aventuras-ranks > [data-rank="A"] { --rank-cor: var(--rank-a); }
 #lobby .aventuras-ranks > [data-rank="S"] { --rank-cor: var(--rank-s); }
-#lobby .aventuras-ranks .rank-letra { position: relative; isolation: isolate; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; color: var(--fixo-nata); font: 700 var(--fs-3xl)/1 var(--texto); }
-#lobby .aventuras-ranks .rank-letra::before { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+#lobby .aventuras-ranks .rank-letra, .rec-cerimonia .rank-letra { position: relative; isolation: isolate; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; color: var(--fixo-nata); font: 700 var(--fs-3xl)/1 var(--texto); }
+#lobby .aventuras-ranks .rank-letra::before, .rec-cerimonia .rank-letra::before { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   background: linear-gradient(160deg, var(--rank-cor) 0%, color-mix(in srgb, var(--rank-cor) 70%, black) 100%); }
 #lobby .aventuras-ranks .rank-conta { display: inline-flex; align-items: center; gap: var(--espaco-minimo); min-height: 1.25rem; color: var(--tinta-suave); }
 #lobby .aventuras-ranks > [aria-pressed="true"] { border-color: var(--rank-cor); background: color-mix(in srgb, var(--rank-cor) 16%, var(--papel)); box-shadow: 0 0 0 2px var(--rank-cor); }

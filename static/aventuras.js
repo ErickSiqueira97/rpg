@@ -8,7 +8,7 @@
 //   no rodapé preso, as ações. A lista fica atrás, intacta: abrir e fechar a janela não redesenham nada nem pedem ao servidor.
 // Este arquivo só baixa quando Aventuras abre. O servidor decide tudo (rank, o que está liberado pela régua do portão, o
 // progresso). Sem banner da Prova (régua única, decisão do Erick de 20/12/2026): o cadeado e a sequência mostram o caminho.
-// Usa do app.js: missoesCatalogo, missoesProgresso, sagasLista, sagasDasCampanhas, mesasDaConta, fichasAtuais,
+// Usa do app.js: missoesCatalogo, missoesForaDoQuadro, missoesProgresso, sagasLista, sagasDasCampanhas, mesasDaConta, fichasAtuais,
 // cidadePersonagemId, api, say, abrirSaga, criarMissao, descartarSaga, aventurasCargas, conferirDeck, rpgConfirmar,
 // travarSemTurnos, restamTurnosHoje e cotaTurnosHoje.
 
@@ -254,8 +254,11 @@ function conteudos() {
   partidas().forEach((p) => {
     const dono = indice.get(p.roteiro) || { id: p.roteiro || p.titulo, titulo: p.titulo };
     if (!todos.has(dono.id)) {
-      todos.set(dono.id, { id: dono.id, titulo: semTipo(dono.titulo), rank: normalizarRank(dono.rank), liberada: true, faltam: [], fatos: [],
-        mapas: [], etapas: [], partidas: [], catalogo: false });
+      // Cartão 300: fora do quadro (a Prova feita, a rotina de ontem), o cartão vem do servidor sem o "Iniciar".
+      const fora = missoesForaDoQuadro.find((m) => m.id === dono.id);
+      todos.set(dono.id, fora ? { ...daMissao(fora), liberada: true, faltam: [], iniciar: null, mesa: null, partidas: [], catalogo: false }
+        : { id: dono.id, titulo: semTipo(dono.titulo), rank: normalizarRank(dono.rank), liberada: true, faltam: [], fatos: [],
+          mapas: [], etapas: [], partidas: [], catalogo: false });
     }
     todos.get(dono.id).partidas.push(p);
   });

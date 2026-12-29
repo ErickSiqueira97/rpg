@@ -17,7 +17,7 @@ from app.carteira_admin import conceder_diamantes
 from app.missions import mission_by_id
 from app.sagas import ATO_1
 from app.db import Store
-from app.wallet import RECOMPENSAS, pagar_recompensa
+from app.wallet import RECOMPENSAS, estornar_diamantes_de_missao, pagar_recompensa
 from tests.test_fase0_missao_farol import dados_no_maximo  # noqa: F401 (fixture)
 from tests.test_fase1d_campanha_frente_a import _comecar, _vencer_noite, mesa  # noqa: F401 (fixture)
 from tests.test_guilda_jornada import FICHA, Jornada, _fala
@@ -66,6 +66,28 @@ def test_lancamento_antigo_de_missao_fica_no_saldo_e_nao_se_repete(tmp_path):
         pagar_recompensa(store, character_id="p1", tipo="missao", missao_id="m2", now=12)
         assert _diamantes(store, "u1") == 5
         assert _lancamentos_de_diamante(store, "u1") == [("missao", 5)]
+    finally:
+        store.close()
+
+
+def _diamante_antigo_de_missao(store, user_id, missao_id, now):
+    """O que o `pagar_recompensa` de antes do Cartão 128 gravava na conta (mesma chave, mesmo motivo)."""
+    store.wallet_apply("conta", user_id, "diamantes", 5, reason="Recompensa de missão concluída", source_type="missao",
+                       source_id=missao_id, key=f"recompensa:diamantes:{missao_id}", now=now)
+
+
+def test_estorno_tira_so_o_diamante_de_missao_uma_vez(tmp_path):
+    store = Store(str(tmp_path / "rpg.sqlite"))
+    try:
+        store.wallet_apply("conta", "u1", "diamantes", 7, reason="Compra", source_type="compra", key="compra:p1", now=1)
+        _diamante_antigo_de_missao(store, "u1", "prova", 2)
+        _diamante_antigo_de_missao(store, "u1", "feira", 3)
+        _diamante_antigo_de_missao(store, "u2", "farol", 2)  # u2 gastou: saldo 3, deve 5
+        store.wallet_apply("conta", "u2", "diamantes", -2, reason="Cosmético", source_type="cosmetico", key="c:u2", now=3)
+        assert estornar_diamantes_de_missao(store, now=10) == {"u1": 10, "u2": 3}
+        assert estornar_diamantes_de_missao(store, now=11) == {}
+        assert (_diamantes(store, "u1"), _diamantes(store, "u2")) == (7, 0)
+        assert _lancamentos_de_diamante(store, "u1")[-1] == ("correcao", -10)
     finally:
         store.close()
 
@@ -175,6 +197,45 @@ async def test_concluir_missoes_pela_api_nao_mexe_nos_diamantes(tmp_path, dados_
         await checar("ato de saga", lambda: _concluir(j, pid, ATO_1.id))
 
         assert _lancamentos_de_diamante(store, uid) == [("admin", SALDO_COMPRADO)]
+    finally:
+        await j.client.aclose()
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_caso_jogado_conta_com_diamante_antigo_de_missao(tmp_path, dados_no_maximo):  # noqa: F811
+    """O caso da Sol (29/12): a conta tinha jogado Prova e Feira antes do #561 (+5 e +5 no extrato). Jogar de novo não
+    mexe nos Diamantes, Runas e XP sobem; o estorno deixa só o comprado."""
+    j = Jornada(tmp_path)
+    store = j.app.state.store
+    await j.entrar(cadastro=True)
+    pid = (await j.client.post("/api/personagens", headers=j.h, json=FICHA)).json()["id"]
+    uid = store.user_by_token(j.h["Authorization"].split(" ", 1)[1]).id
+    conceder_diamantes(store, "lume_teste", SALDO_COMPRADO, "Saldo inicial do teste", chave="teste:saldo")
+    for missao in ("prova-de-25-12", "feira-de-25-12"):
+        _diamante_antigo_de_missao(store, uid, missao, j.agora)
+    saldo = SALDO_COMPRADO + 10
+
+    def ficha():
+        sheet = store.get_character(uid, pid).sheet
+        return int(sheet.get("nivel") or 1), int(sheet.get("xp") or 0), store.wallet_balance("personagem", pid, "runas")
+
+    async def checar(nome, jogar):
+        nivel, xp, runas = ficha()
+        await jogar()
+        depois = ficha()
+        assert _diamantes(store, uid) == saldo, nome
+        assert depois[2] > runas and depois[:2] > (nivel, xp), nome
+
+    try:
+        await checar("farol", lambda: _concluir(j, pid, "farol-de-vespera"))
+        j.narrador.roteiro = None
+        await checar("prova", lambda: j.prova(pid))
+        await checar("feira", lambda: _concluir(j, pid, "contrato-feira-horas-vagas"))
+        assert estornar_diamantes_de_missao(store, now=j.agora) == {uid: 10}
+        assert _diamantes(store, uid) == SALDO_COMPRADO
+        carteira = (await j.client.get(f"/api/carteira?personagemId={pid}", headers=j.h)).json()
+        assert carteira["diamantes"]["saldo"] == SALDO_COMPRADO
     finally:
         await j.client.aclose()
         store.close()

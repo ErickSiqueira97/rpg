@@ -8,6 +8,8 @@
 //      carta ocupa pelo menos 55% da altura do cartão (antes, um retrato de 78 px num cartão de 200 px);
 //   4. os tipos de visual numa régua só: até 2 fileiras no celular e 1 no computador, cada tipo com 44 px de toque,
 //      inteiro à vista, sem caixa em volta da régua (Regra 10: borda só no elemento folha) e nenhum coberto;
+//   6. (cartão 303) a moldura sai com o herói do jogador: sem foto, a gravura da raça; com foto, a foto dele — na grade e
+//      na "Prévia" da folha;
 //   e, sempre: nada vaza para o lado, todo cartão à vista recebe o toque no meio dele, sem erro de JavaScript.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 CADASTRO_MAX_POR_IP=50 PORT=8765 python -m app.main
 //   NODE_PATH=<pasta com playwright>/node_modules node scripts/ux/checar-loja-visuais.mjs [pasta-de-capturas]
@@ -31,9 +33,15 @@ async function api(caminho, corpo, token) {
 }
 const usuario = "lojav" + Date.now().toString(36).slice(-6);
 const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123", termo: true });
-await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
+const heroi = await api("/api/personagens", { nome: "Taro", raca: "estelar", corpo: "masculino", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
-ok(Boolean(token), "semente: conta com herói");
+ok(Boolean(token && heroi.id), "semente: conta com herói");
+// Cartão 303: a foto de teste (uma imagem do repositório que não é gravura de raça), enviada como o celular envia.
+const FOTO = fs.readFileSync(new URL("../../static/img/tecnicas/grimorio-vida-falsa-256.webp", import.meta.url));
+const enviarFoto = async () => (await (await fetch(BASE + `/api/personagens/${heroi.id}/retrato`, { method: "POST", body: FOTO,
+  headers: { "content-type": "image/webp", authorization: "Bearer " + token } })).json()).ficha?.retrato?.url || "";
+// O endereço da arte dentro de cada moldura (a gravura baixa tarde: o endereço espera em data-href).
+const artes = (sel) => [...document.querySelectorAll(sel + " .cosmetico-previa > svg image")].map((i) => i.getAttribute("href") || i.dataset.href || "");
 
 const medirRegua = () => {
   const regua = document.querySelector("#mesa-filtros");
@@ -69,6 +77,14 @@ const medirGrade = () => {
     if (Math.abs((n.left + n.right) / 2 - (mini.left + mini.right) / 2) > 2) ruins.push(nome + ": nome fora do centro");
     if (!dentro(selo)) ruins.push(nome + ": preço fora da prévia");
     if (r.bottom - mini.bottom > 2) ruins.push(nome + ": fileira embaixo da prévia (" + Math.round(r.bottom - mini.bottom) + " px)");
+    // Cartão 302: no tabuleiro, o dado no centro do anel (50% 52% da mesa) e o nome na etiqueta sem a sombra da folha.
+    const mesa = c.querySelector(".loja-miniatura-mesa");
+    if (mesa) {
+      const m = mesa.getBoundingClientRect(), d = mesa.querySelector(".loja-d20").getBoundingClientRect();
+      const fora = Math.hypot((d.left + d.right) / 2 - (m.left + m.width / 2), (d.top + d.bottom) / 2 - (m.top + 0.52 * m.height));
+      if (fora > 1.5) ruins.push(nome + ": dado " + fora.toFixed(1) + " px fora do centro do anel");
+      if (getComputedStyle(c.querySelector(".loja-cartao-nome")).textShadow !== "none") ruins.push(nome + ": nome com sombra");
+    }
     const retrato = c.querySelector(".cosmetico-previa > svg");
     if (retrato && document.querySelector('#mesa-filtros > [aria-pressed="true"]').textContent === "Moldura da carta") {
       moldura = Math.min(moldura, retrato.getBoundingClientRect().height / r.height);
@@ -116,10 +132,47 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       `${tam} itens 2 e 3 · ${tipos[i]}: ${g.n} cartões com o nome no topo da prévia, sem fileira embaixo, prévia ${g.proporcoes.join("/")} (esperado ${proporcao}), nada vaza${g.ruins.length ? " — " + g.ruins.slice(0, 4).join("; ") : ""}`);
     if (tipos[i] === "Moldura da carta") {
       ok(g.moldura >= 0.55, `${tam} item 5: a moldura da carta ocupa ${Math.round(g.moldura * 100)}% da altura do cartão (mínimo 55%)`);
+      const gravuras = await p.evaluate(artes, "#mesa-encaixes");
+      ok(gravuras.length === g.n && gravuras.every((h) => h.includes("/retratos/racas/estelar")),
+        `${tam} item 6: sem foto, as ${g.n} molduras levam a gravura da raça do herói (${gravuras[0] || "nada"})`);
+      // A gravura entra quando a carta aparece: a captura espera a primeira de verdade baixar (sem cair no capuz).
+      const baixou = await esperar(p, () => { const i = document.querySelector("#mesa-encaixes .cosmetico-previa > svg image[href]");
+        return i && performance.getEntriesByName(new URL(i.getAttribute("href"), location.href).href).some((e) => e.responseEnd > 0); });
+      ok(baixou, `${tam} item 6: a gravura da raça baixou dentro da moldura`);
+      await p.waitForTimeout(300);
+      await p.screenshot({ path: `${out}/moldura-gravura-${tam}.png` });
       await p.screenshot({ path: `${out}/moldura-${tam}.png` });
     }
     if (i === 0) await p.screenshot({ path: `${out}/tabuleiro-${tam}.png` });
   }
+  // Item 6 com foto: o jogador sobe a foto, a Loja abre de novo e a moldura (grade e "Prévia" da folha) sai com ela.
+  const foto = await enviarFoto();
+  await p.reload();
+  await esperar(p, () => document.querySelector("#abrir-loja")?.checkVisibility());
+  await p.evaluate(() => document.querySelector("#abrir-loja").click());
+  await esperar(p, () => document.querySelector("#mesa-encaixes .loja-cartao"));
+  await p.evaluate(() => [...document.querySelectorAll("#mesa-filtros > .loja-filtro")].find((b) => b.textContent === "Moldura da carta").click());
+  await esperar(p, () => document.querySelector('#mesa-encaixes .loja-cartao[data-encaixe="moldura"]'));
+  const naGrade = await p.evaluate(artes, "#mesa-encaixes");
+  ok(Boolean(foto) && naGrade.length > 0 && naGrade.every((h) => h === foto), `${tam} item 6: com foto, as ${naGrade.length} molduras da grade levam a foto do jogador (${foto})`);
+  const gm = await p.evaluate(medirGrade);
+  ok(gm.moldura >= 0.55 && !gm.ruins.length && !gm.vaza, `${tam} item 6: com a foto, a grade segue inteira (moldura ${Math.round(gm.moldura * 100)}% do cartão, nada vaza)`);
+  await p.screenshot({ path: `${out}/moldura-foto-${tam}.png` });
+  await p.evaluate(() => document.querySelector('#mesa-encaixes .loja-cartao[data-encaixe="moldura"]:last-child .loja-cartao-abrir').click());
+  await esperar(p, () => [...document.querySelectorAll("dialog.folha-baixo[open] button")].some((b) => b.textContent === "Prévia" && b.checkVisibility()));
+  await p.evaluate(() => [...document.querySelectorAll("dialog.folha-baixo[open] button")].find((b) => b.textContent === "Prévia" && b.checkVisibility()).click());
+  await esperar(p, () => document.querySelector("dialog.folha-baixo[open] .loja-folha-previa:not([hidden]) .cosmetico-previa svg"));
+  const naFolha = await p.evaluate(artes, "dialog.folha-baixo[open] .loja-folha-previa");
+  const folha = await p.evaluate(() => {
+    const f = document.querySelector("dialog.folha-baixo[open] .loja-folha-previa .cosmetico-previa > svg").getBoundingClientRect();
+    const d = document.querySelector("dialog.folha-baixo[open]").getBoundingClientRect();
+    return { dentro: f.left >= d.left - 0.5 && f.right <= d.right + 0.5, altura: Math.round(f.height), vaza: document.documentElement.scrollWidth > innerWidth + 1 };
+  });
+  ok(naFolha.length === 1 && naFolha[0] === foto && folha.dentro && !folha.vaza && folha.altura > 100,
+    `${tam} item 6: a "Prévia" da folha mostra a foto na moldura (${folha.altura} px de altura, dentro da folha, nada vaza)`);
+  await p.locator("dialog.folha-baixo[open] .loja-folha-previa").scrollIntoViewIfNeeded();
+  await p.screenshot({ path: `${out}/moldura-folha-foto-${tam}.png` });
+  await api(`/api/personagens/${heroi.id}/retrato`, { galeria: "raca:estelar" }, token); // a próxima régua começa sem foto
   ok(!erros.length, `${tam} sem erro de JavaScript${erros.length ? ": " + erros.join(" | ") : ""}`);
   await ctx.close();
 }

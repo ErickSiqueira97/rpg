@@ -42,7 +42,7 @@ def test_diferenca_numa_linha_curta_com_o_texto_inteiro_no_interrogacao():
 
 def test_escolhas_ficam_no_grupo_da_arena():
     """Nível, Dificuldade e Oponente só vão no POST /api/arena: a tela diz isso, em texto e para o leitor de tela."""
-    grupo = HTML[HTML.index('<div class="treino-arena" role="group"'):HTML.index('<div class="treino-acoes">')]
+    grupo = HTML[HTML.index('<div class="treino-arena" role="group"'):HTML.index('<details class="regra-curta treino-regra">')]
     assert 'aria-labelledby="treino-arena-titulo" aria-describedby="treino-arena-nota"' in grupo
     assert '<h4 id="treino-arena-titulo">Opções da Arena</h4>' in grupo
     assert "O Treino não usa estas escolhas." in grupo
@@ -57,3 +57,10 @@ def test_cartao_diz_o_prazo_de_retomada():
     aviso = HTML[HTML.index('<p id="treino-retomada"'):HTML.index('<details class="regra-curta treino-regra">')]
     assert f"{RETOMADA_SEGUNDOS // 3600} h do último lance" in aviso
     assert "Um treino aberto por vez" in aviso and "expira e a luta recomeça do zero" in aviso
+
+
+def test_treinar_antes_das_opcoes_da_arena():
+    """Cartão 210: no celular o Treinar ficava abaixo da dobra, depois das Opções da Arena (que o Treino não usa).
+    Os botões vêm logo depois do herói; e o cartão de modo que abre sobe para o topo."""
+    assert HTML.index('id="treino-heroi"') < HTML.index('<div class="treino-acoes">') < HTML.index('<div class="treino-arena"')
+    assert 'requestAnimationFrame(() => cartao.scrollIntoView({ block: "start"' in (RAIZ / "static" / "duelos.js").read_text(encoding="utf-8")
