@@ -57,7 +57,8 @@ function d20(aparencia) {
 }
 // rotulos (só tabuleiro): { nome, selo }. Cartão 141 (e): o nome vai DENTRO da mesa, centralizado, sem fileira
 // própria; na folha, o selo (preço ou "Em uso") também. A caixa é aria-hidden: quem lê ouve o rótulo do botão/folha.
-function miniatura(encaixeId, visual, rotulos) {
+// heroi (cartão 303): o herói ativo, para a Moldura sair com a foto dele; null cai na carta de exemplo.
+function miniatura(encaixeId, visual, rotulos, heroi) {
   const caixa = no("div", "loja-miniatura");
   caixa.setAttribute("aria-hidden", "true");
   if (encaixeId === "aparencia") {
@@ -70,7 +71,7 @@ function miniatura(encaixeId, visual, rotulos) {
     if (rotulos && rotulos.nome) mesa.append(no("span", "loja-cartao-nome loja-mesa-nome", rotulos.nome));
     caixa.append(mesa);
   } else if (SEM_DADOS.includes(encaixeId) && window.rpgCosmeticos) {
-    caixa.append(window.rpgCosmeticos.previa(encaixeId, visual));
+    caixa.append(window.rpgCosmeticos.previa(encaixeId, visual, heroi));
   } else {
     caixa.append(d20(APARENCIAS.padrao));
     caixa.dataset.movimento = encaixeId;
@@ -192,7 +193,7 @@ function botoesDe(op, encaixe, dados, ctx, caixaPrevia) {
   ver.addEventListener("click", () => {
     if (SEM_DADOS.includes(encaixe.id) && window.rpgCosmeticos) {
       fecharPrevia();
-      caixaPrevia.replaceChildren(no("p", "loja-nota", "Prévia de " + op.nome + "."), window.rpgCosmeticos.previa(encaixe.id, op.visual));
+      caixaPrevia.replaceChildren(no("p", "loja-nota", "Prévia de " + op.nome + "."), window.rpgCosmeticos.previa(encaixe.id, op.visual, ctx.heroi && ctx.heroi()));
       caixaPrevia.hidden = false;
       caixaPrevia.scrollIntoView({ block: "nearest" });
       return;
@@ -259,7 +260,7 @@ function cartao(op, encaixe, dados, ctx) {
   abrir.type = "button";
   abrir.setAttribute("aria-haspopup", "dialog");
   abrir.setAttribute("aria-label", `${op.nome}, ${op.emUso ? "em uso" : selo}: ver detalhes`);
-  abrir.append(miniatura(encaixe.id, op.visual, naMesa ? { nome: op.nome } : null));
+  abrir.append(miniatura(encaixe.id, op.visual, naMesa ? { nome: op.nome } : null, ctx.heroi && ctx.heroi()));
   if (!naMesa) abrir.append(no("span", "loja-cartao-nome", op.nome));
   item.append(no("span", "loja-cartao-selo", selo), abrir);
   // Na grade, os botões ficam fora da vista (a ação é na folha); continuam no cartão para quem lê a lista.
@@ -290,7 +291,8 @@ function cartao(op, encaixe, dados, ctx) {
 // raiz: a janela da Loja. api: a função api() do app. aoMudar(emUso): avisa o app do visual em uso.
 // ritmo(): ritmo da rolagem do perfil ("normal" | "rapido"), para a prévia tocar igual ao jogo.
 // som(): { volume, mudo } do perfil; aoMudarSom(mudança): salva no perfil.
-export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, aoMudarSom }) {
+// heroi(): o herói ativo {nome, nivel, retrato, racaId, corpo} ou null (cartão 303: a prévia da Moldura).
+export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, aoMudarSom, heroi }) {
   const filtros = raiz.querySelector("#mesa-filtros");
   const grade = raiz.querySelector("#mesa-encaixes");
   const caixaPrevia = raiz.querySelector("#mesa-previa");
@@ -310,7 +312,7 @@ export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, ao
       });
       return botao;
     }));
-    const ctx = { api, avisar, desenhar, caixaPrevia, ritmo, som, aoMudarSom };
+    const ctx = { api, avisar, desenhar, caixaPrevia, ritmo, som, aoMudarSom, heroi };
     if (encaixeAberto === "conjuntos") {
       grade.replaceChildren(...dados.conjuntos.map((c) => cartaoConjunto(c, dados, ctx)));
       return;
