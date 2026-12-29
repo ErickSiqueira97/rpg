@@ -2162,7 +2162,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 :is(body, #_ #_ #_) .botao-selo:hover:not(:disabled) { background: var(--relevo-primario); background-color: var(--carmim); filter: brightness(1.07) saturate(1.05); }
 :is(body, #_ #_ #_) .botao-contorno {
   min-height: var(--botao-altura); border-radius: var(--botao-raio);
-  background: color-mix(in srgb, var(--carmim) 14%, var(--papel)); color: var(--carmim); /* da paleta: o branco misturado virava cinza no escuro */
+  background: transparent; color: var(--carmim); /* contorno de verdade (cartão 206): o fundo rosado lia como desabilitado */
   border: 1px solid var(--carmim); box-shadow: 0 1px 2px color-mix(in srgb, var(--fixo-tinta) 16%, transparent);
   font-family: var(--titulo); font-style: normal; text-decoration: none; cursor: pointer;
 }
