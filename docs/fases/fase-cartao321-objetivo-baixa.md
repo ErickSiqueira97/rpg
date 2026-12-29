@@ -13,9 +13,11 @@ clicou na decisão. Ordem do dono: corrigir no motor, para todas as missões.
 - [x] Provas: 3 testes novos reprovam na main e passam com a correção; os 3 guardas (parcial, falha, pista que não é
   a ação do marco) passam nos dois lados
 - [x] Gates: ruff e `scripts/catraca.py` limpos
-- [ ] CI do head verde
-- [ ] Suíte inteira local
-- [ ] Resultado em `sasa-321-resultado.md` (retomada pela Sasa: a Conta 2 ficou sem assinatura)
+- [ ] CI do head verde: **bloqueado**. O conector recusou `create_pull_request` (permissão de escrita não concedida) e o
+  `gh` está sem login. O CI só roda em `pull_request`. Branch publicada; falta abrir o PR em draft
+- [x] Suíte inteira local (fora do tmpfs): 7495 passam; só `test_carga` (p95 > 30 s) reprova, e ele oscila igual na
+  main (main 31,6 s reprovou numa rodada; a correção passou em 30,1 s e 31,8 s)
+- [x] Resultado em `sasa-321-resultado.md` (retomada pela Sasa: a Conta 2 ficou sem assinatura)
 
 ## Reprodução (main f6b62e4a)
 
