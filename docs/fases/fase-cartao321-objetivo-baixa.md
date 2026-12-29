@@ -9,11 +9,13 @@ clicou na decisão. Ordem do dono: corrigir no motor, para todas as missões.
 
 - [x] Reproduzido na main (f6b62e4a) pela API, com o narrador roteirizado da Geada (`tests/test_objetivo_da_baixa.py`)
 - [x] Causa raiz nomeada (abaixo)
-- [ ] Correção no motor
-- [ ] Provas: os testes novos reprovam na main e passam com a correção
-- [ ] Gates: ruff, `scripts/catraca.py`, testes vizinhos
+- [x] Correção no motor (`_acao_cumpre_o_marco` em `app/engine/npcs.py`, chamada em `depois_da_acao`)
+- [x] Provas: 3 testes novos reprovam na main e passam com a correção; os 3 guardas (parcial, falha, pista que não é
+  a ação do marco) passam nos dois lados
+- [x] Gates: ruff e `scripts/catraca.py` limpos
 - [ ] CI do head verde
-- [ ] Resultado em `conta2-321-resultado.md`
+- [ ] Suíte inteira local
+- [ ] Resultado em `sasa-321-resultado.md` (retomada pela Sasa: a Conta 2 ficou sem assinatura)
 
 ## Reprodução (main f6b62e4a)
 
@@ -47,4 +49,8 @@ parcial (falha por pouco, cartão 163) e a pista de brinde do crítico de observ
 
 ## Parentesco
 
-PR #728 (cartão 312, fail-forward): ver a seção no resultado.
+PR #728 (cartão 312, fail-forward): merge limpo com este PR, e os testes dos dois passam juntos. Sobreposição de
+comportamento: no #728, a terceira falha seguida vira `resultado: "sucesso"` com `comCusto`, então `npcs.grau` lê
+"sucesso". Com os dois na main, a terceira falha numa ação que cita o marco do ator (ler as marcas três vezes e errar)
+fecha o marco pelo avanço com custo, e não só libera a pista, como o #728 prevê hoje. Decidir no PR que entrar por
+último: aceitar (a história anda) ou excluir `comCusto` em `_acao_cumpre_o_marco`. Não resolvido aqui.
