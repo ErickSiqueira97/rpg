@@ -39,5 +39,7 @@ O relatório do Quati (D3) com a frase exata não estava à mão; o trabalho cob
   — "ataco" sem inimigo rolava. Causa: `ATTACK_WORDS` com `|` solto; `acao_vida.py:95` concatena um sufixo de alvo que
   passou a valer só para a última alternativa. Correção: alternação agrupada `(?:...)` em `ATTACK_WORDS` e `VIOLENCIA`.
   Não era o flake do Aventuras (paineis verde). Rebase na main 5e6a0d71.
-- [ ] Gates: ruff ✅, catraca ✅, suíte completa local rodando; push e CI
-- [ ] Resultado em `conta3-315-resultado.md`
+- [x] Gates: ruff ✅, catraca ✅, focados 152/152 (auditoria_regressao, cartao315, ajustes_narrador). Rebase na main
+  f6b62e4a; CI do head a4cec2f7: 15/16 verdes + balanceamento pulado (só na main). Suíte local parada em 58%: a
+  máquina estava saturada (load 40, OOM derrubando workers do xdist); o CI cobriu a suíte inteira.
+- [x] Resultado em `conta3-315-resultado.md`. PR segue DRAFT, sem merge.
