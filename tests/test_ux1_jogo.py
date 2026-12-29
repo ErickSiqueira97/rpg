@@ -173,3 +173,9 @@ def test_npcs_em_chips_e_falar_so_para_quem_esta_na_cena():
     js = _app()
     assert 'item.className = "npc-chip";' in js
     assert "if (!fora && npc.apresentado !== false) {" in js and 'falar.textContent = "Falar";' in js
+    assert "if (!fora && npc.apresentado !== false) {" in js and 'falar.textContent = "Falar";' in js
+
+
+def test_moldura_sem_narracao_nao_ocupa_lugar():
+    # Cartão 189: na abertura, antes do primeiro lance, a moldura vazia era um bloco de 7rem entre as abas e a ação.
+    assert "#jogo .log-moldura:has(> #log:empty) { display: none; }" in _ux()

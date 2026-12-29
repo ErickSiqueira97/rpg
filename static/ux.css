@@ -168,6 +168,8 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .log-moldura > #log > :first-child { margin-top: auto; }
 #jogo .cena-combate:not([hidden]) { flex: none; max-height: 30dvh; overflow-y: auto; }
 #jogo .fim-missao { flex: none; }
+/* Cartão 189: sem narração ainda, a moldura não ocupa lugar (era um bloco vazio de 7rem entre as abas e a ação). */
+#jogo .log-moldura:has(> #log:empty) { display: none; }
 
 /* Tutorial fora do fluxo: cartão por cima do fim da narração, nunca entre a narração e a ação. */
 #jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) {
