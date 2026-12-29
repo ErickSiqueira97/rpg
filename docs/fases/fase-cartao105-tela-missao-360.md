@@ -43,6 +43,11 @@ Erick). Critérios C-01..C-24 no fim deste documento.
   completa", opções de 52 px, "Faltam N de M" (um só); sem "Votar na decisão"; faixa "Faltam N de M: nomes" +
   Marcar pronto na bandeja; objetivo 1 linha → aba Missão (que agora traz o objetivo inteiro); "Sair da mesa" só no ⋯.
   `checar-aventuras.mjs` e `sugestao-um-clique.test.mjs` acompanham o desenho novo.
-- [ ] Rolagem: Rápida × Longa nas faixas de tempo; primeira rolagem da sessão Longa; toque pula; fecha sozinha.
+- [x] Rolagem: ritmos Longa × Rápida (nomes do desenho); lance preso na faixa (`duracaoDoLance`: Longa 2,8–3,6 s,
+  Rápida 0,9–1,4 s; 3D e 2D); fecha ~1.200 ms (Longa) / ~600 ms (Rápida) depois do resultado; toque pula e mostra o
+  resultado 400 ms antes de fechar; quem nunca escolheu = Longa na 1ª rolagem da sessão e Rápida depois
+  (`ritmoMesaEscolhido`); ⋯ → Rolagem troca entre as duas e guarda no perfil. Medido no app real (360×640, servidor
+  falso): 2D Longa 2.884 ms → fecha +1.130; Rápida 963 → +584; pulada → +401. 3D (swiftshader) Longa 3.098 → +1.219;
+  Rápida 1.287 → +765; pulada → +493. HUD, bandeja e ⋯ cobertos durante todo o palco; folha já na narração nas 3.
 - [ ] Testes, gates (ruff, catraca, focados), prova visual nas 3 réguas.
 - [ ] Resultado em `~/workspace/orquestracao-claude/sasa-105-resultado.md`.
