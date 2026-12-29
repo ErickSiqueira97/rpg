@@ -315,7 +315,7 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 /* Cartão 307: os "Ir:" num recolhível fechado por padrão, a linha inteira da bandeja; o título é linha sem caixa e só as
    escolhas de dentro têm borda (regra 10). */
 #jogo .atalhos-ir { grid-column: 1 / -1; }
-#jogo .atalhos-ir > summary { min-height: 48px; display: flex; align-items: center; font: italic var(--fs-md)/1.2 var(--titulo-italico); color: var(--tinta-suave); cursor: pointer; }
+#jogo .atalhos-ir > summary { min-height: var(--toque); display: flex; align-items: center; font: italic var(--fs-md)/1.2 var(--titulo-italico); color: var(--tinta-suave); cursor: pointer; }
 #jogo .atalhos-ir > .atalho { width: 100%; margin-top: var(--espaco-compacto); }
 /* PE só quando há o que custe PE (uma escolha com custo) ou em combate (a linha leva Ação · Bônus · Reação). */
 #jogo #acao:not(:has(.atalho[data-custa-pe])) > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
