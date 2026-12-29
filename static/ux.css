@@ -1933,7 +1933,9 @@ dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] .loja-cartao-a
 /* Na grade, a régua de dado da Loja (dialog.loja … .loja-d20 { width: 4rem }) é mais específica: repete a do tabuleiro. */
 dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] .loja-miniatura-mesa .loja-d20 { width: calc(var(--mesa-dado) * 1cqh); height: auto; }
 dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] .loja-miniatura-mesa .loja-mesa-nome { line-height: 1.15; }
-.loja-miniatura .loja-mesa-nome {
+/* Cartão 302: só a folha põe o nome solto sobre a mesa; na grade ele é a etiqueta de papel (loja-visuais.css), e a
+   sombra escura vazava nela — tinta escura com sombra escura no tema claro. */
+.loja-folha-mesa .loja-mesa-nome {
   position: relative; z-index: 1; max-width: 100%; margin: 0; text-align: center; text-wrap: balance;
   color: var(--fixo-nata); text-shadow: 0 1px 2px var(--fixo-breu), 0 0 6px var(--fixo-breu);
 }
