@@ -256,7 +256,7 @@ class TelaDaMesa:
         if achado is None:
             return None
         grupo, dono, expira = achado
-        if grupo["state"] in {"lobby", "ativo"} and expira > self.now() and self._dono_pronto(self._membros(grupo["id"]), dono):
+        if grupo["state"] in {"lobby", "ativo"} and expira > self.now() and self._dono_pronto(grupo, self._membros(grupo["id"]), dono):
             return grupo["id"]
         return None
 
@@ -333,8 +333,9 @@ class TelaDaMesa:
         campanha = historia_por_id(grupo["script_id"])
         link, link_expira = "", 0
         eu = next((m for m in self._membros(grupo["id"]) if m["user_id"] == user.id), None)
-        if grupo["state"] == "lobby" and eu is not None and eu["state"] == "aceito":
-            # Cartão 147 (parte 2): cada pronto tem o próprio link, anfitrião ou convidado (app/grupo_links.py).
+        if grupo["state"] == "lobby" and eu is not None and self._dono_pronto(grupo, [eu], user.id):
+            # Cartão 147 (parte 2): cada pronto tem o próprio link, anfitrião ou convidado (app/grupo_links.py); o
+            # anfitrião, desde que abre a sala (cartão 332).
             link, link_expira = self._garantir_link(grupo, user.id)
         nomes: dict[str, str] = {}
         herois: dict[str, str] = {}
