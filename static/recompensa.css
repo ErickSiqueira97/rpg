@@ -45,7 +45,7 @@
 #fim-missao[data-cerimonia="prova"] > #fim-missao-texto > br:first-child { display: none; }
 #fim-missao[data-cerimonia="prova"] .fim-recompensa { margin: 0; padding: 0; border: 0; background: none; }
 .rec-cerimonia { display: grid; justify-items: center; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-amplo); text-align: center; }
-.rec-cerimonia .rank-letra { --rank-cor: var(--rank-e); width: 10rem; height: 10rem; font-size: 4.5rem; }
+.rec-cerimonia .rank-letra { --rank-cor: var(--rank-e); width: 10rem; height: 10rem; font-size: var(--fs-vitrine); }
 .rec-cerimonia .rank-letra[data-rank="D"] { --rank-cor: var(--rank-d); }
 .rec-cerimonia .rank-letra[data-rank="C"] { --rank-cor: var(--rank-c); }
 .rec-cerimonia .rank-letra[data-rank="B"] { --rank-cor: var(--rank-b); }
