@@ -70,7 +70,10 @@ fechado, aba Missão com título e objetivo inteiros (232 letras), Diário com a
 - [x] Implementação (commits `4d1c81e0`, `219f90a0`, `b614d40d` + teste do saguão).
 - [x] Medida DEPOIS + prova jogada no 360.
 - [x] Gates locais.
-- [ ] CI do #714; resultado em `conta2-307-resultado.md`; cartão 307 no Painel.
+- [x] CI do #714 em `084bb23c`: 15 verdes + "balanceamento" pulado (só na main), 0 vermelhos.
+- [x] Resultado em `~/workspace/orquestracao-claude/conta2-307-resultado.md`.
+- [ ] Cartão 307 no Painel: esta sessão não tem a ferramenta de Artifact; a nota pronta (≤ 1000) está no resultado.
+- Segue devido: decisão do Erick sobre os 47% do 360 e sobre a mesa; prova no celular de verdade. Sem merge.
 
 ## Divergências
 
