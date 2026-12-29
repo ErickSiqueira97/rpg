@@ -34,7 +34,28 @@
 /* Anime.js Onda 1: a entrada dos itens e do nível saiu daqui (era rec-entra) e é uma só, pelo ajudante da casa
    (static/animar.js, chamado por recompensa.js): cascata das linhas e cerimônia do nível. O estado final é este CSS. */
 
-/* Fase 2, item 26: convite da Guilda no fim da Prova. */
-.rec-convite { margin-top: var(--espaco); padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete); }
-.rec-convite h4 { margin: 0 0 var(--espaco-minimo); font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--tinta); }
-.rec-convite p { margin: 0 0 var(--espaco-grupo); }
+
+/* Cartão 106: a cerimônia da Prova (C-13 a C-17). Tela própria e plana: a coluna da missão mostra só a cerimônia,
+   sem o "Missão concluída." em itálico e sem caixa dentro de caixa; o botão principal fica preso embaixo. */
+#jogo:has(#fim-missao[data-cerimonia="prova"]:not([hidden])) :is(.jogo-folhas, #cena, #cena-estado, #cena-combate, #bestiario-novidade, .log-moldura, #dicas-primeiro-turno) { display: none; }
+#jogo #fim-missao[data-cerimonia="prova"] { display: block; box-sizing: border-box; width: 100%; max-width: 34rem; margin: 0 auto; padding: var(--espaco) 0 0; border: 0; }
+#fim-missao[data-cerimonia="prova"] > :is(.fim-missao-acoes, .fim-gancho, #fim-missao-texto:empty) { display: none; }
+#fim-missao[data-cerimonia="prova"] > #fim-missao-texto { margin: 0 0 var(--espaco); font: var(--fs-md)/1.4 var(--texto); color: var(--tinta-suave); text-align: center; }
+#fim-missao[data-cerimonia="prova"] > #fim-missao-texto > br:first-child { display: none; }
+#fim-missao[data-cerimonia="prova"] .fim-recompensa { margin: 0; padding: 0; border: 0; background: none; }
+.rec-cerimonia { display: grid; justify-items: center; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-amplo); text-align: center; }
+.rec-cerimonia .rank-letra { --rank-cor: var(--rank-e); width: 10rem; height: 10rem; font-size: 4.5rem; }
+.rec-cerimonia .rank-letra[data-rank="D"] { --rank-cor: var(--rank-d); }
+.rec-cerimonia .rank-letra[data-rank="C"] { --rank-cor: var(--rank-c); }
+.rec-cerimonia .rank-letra[data-rank="B"] { --rank-cor: var(--rank-b); }
+.rec-cerimonia-nome { margin: var(--espaco-grupo) 0 0; font: 400 1.5rem/1.2 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.rec-cerimonia-linha { margin: 0; font: italic var(--fs-md)/1.3 var(--titulo-italico); color: var(--tinta-suave); }
+/* Recompensas em lista plana: uma linha de 44 px por ganho, quantidade e nome inteiros, só o filete entre elas. */
+#fim-missao[data-cerimonia="prova"] .rec-numeros { flex-direction: column; gap: 0; }
+#fim-missao[data-cerimonia="prova"] :is(.rec-contador, .rec-item, .rec-nivel) {
+  min-height: 2.75rem; margin: 0; padding: var(--espaco-minimo) 0; border: 0; border-bottom: 1px solid var(--filete); box-shadow: none; background: none; align-content: center; }
+#fim-missao[data-cerimonia="prova"] .rec-itens { gap: 0; margin: 0; }
+#fim-missao[data-cerimonia="prova"] .rec-valor { font-size: var(--fs-xl); }
+#fim-missao[data-cerimonia="prova"] .rec-convite { position: sticky; bottom: 0; display: grid; gap: var(--espaco-minimo); margin: var(--espaco) 0 0; padding: var(--espaco-grupo) 0; border: 0; background: var(--papel); }
+#fim-missao[data-cerimonia="prova"] .rec-convite .botao-selo { width: 100%; min-height: 3.25rem; margin: 0; }
+.rec-cerimonia-lobby { min-height: var(--toque); margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--tinta); font: var(--fs-md)/1.2 var(--texto); text-decoration: underline; text-underline-offset: 0.2em; text-transform: none; letter-spacing: 0; }
