@@ -1,0 +1,50 @@
+# Cartão 321: o objetivo dá baixa quando a ação é feita
+
+Relato do Erick (29/12 17:40, produção, A Longa Geada de Vau das Candeias). A tela mostrava "Falta: ler as marcas na
+neve depois da garganta, em Trilha de cascos acima da garganta". Ele clicou na ação, a narração leu as marcas e a
+linha "Falta" ficou. Depois ele derrubou Rimo-Pardo e o confronto não levou ao fim: a missão só concluiu quando ele
+clicou na decisão. Ordem do dono: corrigir no motor, para todas as missões.
+
+## Checkpoint
+
+- [x] Reproduzido na main (f6b62e4a) pela API, com o narrador roteirizado da Geada (`tests/test_objetivo_da_baixa.py`)
+- [x] Causa raiz nomeada (abaixo)
+- [ ] Correção no motor
+- [ ] Provas: os testes novos reprovam na main e passam com a correção
+- [ ] Gates: ruff, `scripts/catraca.py`, testes vizinhos
+- [ ] CI do head verde
+- [ ] Resultado em `conta2-321-resultado.md`
+
+## Reprodução (main f6b62e4a)
+
+Depois da garganta, o jogador manda o texto do botão: "Ler as marcas na neve depois da garganta".
+
+- O motor rola Sobrevivência 17 vs CD 12 (sucesso) e libera a pista "pegadas": "🔎 Pista: Na neve depois da garganta…".
+- `marcasNoChao` continua `False`, e `dicaPendente` continua "Falta: ler as marcas na neve depois da garganta…".
+- Com o chefe derrubado (`cervoSuperado: True`), `fase` não vira `desfecho`: o passo das marcas, ainda aberto, segura
+  o fim. A decisão só aparece depois, pelo caminho de fim travado.
+
+## Causa raiz
+
+`marcasNoChao` não é um marco narrativo comum. É o `marcoAoIdentificar` do ator Gerlo Cardo. Quem o grava é só
+`_revelar` (`app/engine/npcs.py`), chamado por `_liberar_pista` quando a soma do `peso` das pistas reveladas do ator
+chega a `pistasParaIdentificar` (3). Enquanto isso não acontece, `marco_bloqueado` faz `validate_narrator_patch`
+recusar o marco, mesmo que o narrador o mande.
+
+A tela, porém, pede uma ação só: o "pendente" do mapa ("Ler as marcas na neve depois da garganta"). Essa ação libera
+uma pista de peso 2. Então fazer exatamente o que a tela pede nunca basta: falta 1 de peso, e ninguém diz isso ao
+jogador. O mesmo molde (marco ligado à identificação de um ator) está em mais de 100 atores do catálogo.
+
+O chefe não tem defeito próprio. `_mark_engine_progress` (`app/engine/resolve.py`) grava o marco de inimigo quando o
+PV chega a 0. Mas `em_desfecho` exige todos os marcos do meio, e o das marcas seguia aberto. Para o jogador, o
+confronto não contou.
+
+## Correção (no motor, todas as missões)
+
+Quando a ação do jogador cita o objetivo do marco ligado a um ator, as palavras de `raizes_do_marco` batem, a ação não
+é só andar, e o teste vence e libera a pista desse ator, o motor revela o ator e o marco dá baixa no mesmo turno. O
+parcial (falha por pouco, cartão 163) e a pista de brinde do crítico de observar continuam sem fechar.
+
+## Parentesco
+
+PR #728 (cartão 312, fail-forward): ver a seção no resultado.
