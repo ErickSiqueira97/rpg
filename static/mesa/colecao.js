@@ -9,11 +9,17 @@ import { jogarPedido } from "./mesa-jogo.js?v=23";
 import { APARENCIAS } from "./temas.js";
 
 
-// Sem saldo (UX5-01): o botão fica desligado e diz quanto falta ("Faltam 150 ◆"). Comprar Diamantes
-// segue na aba Diamantes da mesma janela.
+// Sem saldo (UX5-01): o botão fica desligado e diz quanto falta ("Faltam 150" + a gema do saldo). Comprar Diamantes
+// segue na aba Diamantes da mesma janela. Cartão 304: a gema é a moeda-diamante.svg do saldo, não um losango.
 function botaoFaltam(preco, saldo) {
   const falta = preco - saldo;
-  const b = no("button", "loja-cartao-comprar loja-faltam", `Faltam ${falta} ◆`);
+  const b = no("button", "loja-cartao-comprar loja-faltam", `Faltam ${falta} `);
+  const gema = no("img", "loja-faltam-gema");
+  gema.src = "/static/art/moeda-diamante.svg";
+  gema.alt = "";
+  gema.width = gema.height = 20; // 1.25rem, o tamanho da gema do "?" de Diamantes na mesma janela
+  gema.style.verticalAlign = "middle"; // CSSOM: a CSP barra o atributo style
+  b.append(gema);
   b.type = "button";
   b.disabled = true;
   b.setAttribute("aria-label", `Faltam ${falta} Diamantes para comprar`);
@@ -181,7 +187,7 @@ function cartaoConjunto(c, dados, ctx) {
   return item;
 }
 
-// Botões de um visual: testar, usar ou comprar (ou "Faltam N ◆" sem saldo). Feitos para o cartão e para a folha.
+// Botões de um visual: testar, usar ou comprar (ou "Faltam N" com a gema, sem saldo). Feitos para o cartão e para a folha.
 function botoesDe(op, encaixe, dados, ctx, caixaPrevia) {
   const { api, avisar, desenhar } = ctx;
   const botoes = no("div", "loja-cartao-botoes");
