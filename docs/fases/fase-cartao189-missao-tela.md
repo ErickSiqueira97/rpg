@@ -9,10 +9,14 @@ Base: `ssh/main` `e07c3077`. Branch `caju/cartao189-missao`. Sequência com o #7
   (`#fim-missao ~ #dicas-primeiro-turno`) e o selo "na base" caía em cima da bandeja de 230 px do #686.
 - [x] Antes medido nas 3 réguas (servidor falso local, conta nova por régua, abertura pedida como o `criarMissao`).
 - [x] Item 2: moldura sem narração não renderiza (`3c2fb546`).
-- [x] Itens 1 e 3: tutorial no fluxo, acima da narração (`feb017c0`).
+- [x] Itens 1 e 3: tutorial no fluxo (`feb017c0`, acima da narração), corrigido para ENTRE o fim da narração e a ação
+  (`d62c1521`): acima dela, a coluna do 360 rola até o último lance e o cartão subia para baixo das abas, e as dicas
+  existem para aparecer na hora em que o assunto acontece (DECISOES §3).
 - [x] Item 4: selo abaixo do HUD (`03cdf3e4`).
 - [x] Item 5: resolvido pelo #714 (o objetivo sai da tela principal); conferido na aba Missão da branch do #714.
-- [x] Depois medido nas 3 réguas + uma missão jogada no 360.
+- [x] Depois medido nas 3 réguas + uma missão jogada no 360 até o Desfecho (semente do Sal, toque real numa escolha).
+- [x] Merge de teste sobre o head do #714 (`c2da6854`): automático, sem conflito.
+- [x] Gates: `ruff check` ok, `catraca.py` ok, trava anti-IA (stylelint) sem piora, 1163 testes focados verdes.
 - [ ] CI do PR.
 
 ## Causas
@@ -30,8 +34,9 @@ Base: `ssh/main` `e07c3077`. Branch `caju/cartao189-missao`. Sequência com o #7
 ## Correção
 
 - `ux.css`: `#jogo .log-moldura:has(> #log:empty) { display: none; }`.
-- `index.html`: os dois `<aside>` de dica sobem para antes da narração. `ux.css`/`hud-missao.css`: as regras de
-  sobreposição saem; fica `flex: none`. `desfecho.css`: a regra que esconde a dica no fim troca o `~` por `:has()`.
+- `ux.css`/`hud-missao.css`: as regras que punham os cartões de dica por cima da narração (`position: absolute`, no
+  celular `fixed`, e o teto de altura do #686) saem; fica `flex: none`. O HTML não muda: os cartões já vinham entre a
+  narração e a ação.
 - `gravura.css`: `.celebracao` em `inset: 5rem 0 auto` (abaixo do HUD de até 68 px).
 
 ## Medidas (px; "dica × narração" = o cartão cruza a moldura da narração)
@@ -42,8 +47,8 @@ Base: `ssh/main` `e07c3077`. Branch `caju/cartao189-missao`. Sequência com o #7
 | 412 | abertura sem narração | moldura vazia 112 | não renderiza |
 | 1366 | abertura sem narração | moldura vazia 112 | não renderiza |
 | 360 | abertura + dica | dica × narração: sim | não |
-| 412 | abertura + dica | narração inteira atrás da dica, vão de 375 acima | narração à vista, dica no topo |
-| 1366 | abertura + dica | dica × narração: sim | não |
+| 412 | abertura + dica | narração inteira atrás da dica, vão de 375 acima | narração à vista; vão 132 |
+| 1366 | abertura + dica | dica × narração: sim; vão 344 | não; vão 153 |
 | 360/412/1366 | dica do tutorial após 2 turnos | dica × narração: sim | não |
 | 360/412/1366 | selo | selo × HUD: sim | não |
 
@@ -51,8 +56,10 @@ Prints: `~/workspace/orquestracao-claude/189-trabalho/provas/{antes,depois}/` (`
 
 ## Ressalvas
 
-- No 360, na abertura com a dica, os dois não cabem juntos acima da bandeja (sobram ~300 px para 252 de dica + 112 de
-  narração). A coluna rola, como no combate (cartão 285): nada cobre nada, mas o topo do cartão pode ficar sob a fileira
-  de abas até o jogador tocar "Entendi". Com o #714 (sem a linha do objetivo) sobram mais 28 px.
+- No 360, com o cartão "Como jogar um turno" aberto, cartão e narração não cabem juntos acima da bandeja (sobram
+  ~300 px para 252 de cartão + 112 de narração; na bandeja do Desfecho, menos ainda). A coluna rola, como no combate
+  (cartão 285): nada cobre nada, o cartão fica à vista logo acima da ação, e o começo da narração fica acima, alcançado
+  com a rolagem, até o jogador tocar "Entendi". Antes, a narração ficava ATRÁS do cartão. Um cartão mais compacto no 360
+  seria uma decisão de desenho para o Erick. Com o #714 (sem a linha do objetivo) sobram mais 28 px.
 - Com narração curta, ainda sobra papel acima do texto, porque a narração é ancorada embaixo (decisão do Erick, 21/12).
   Não mexi nessa decisão.
