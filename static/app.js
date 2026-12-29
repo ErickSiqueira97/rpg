@@ -37,6 +37,7 @@ let cidadePersonagemId = "";
 let combateEmCurso = false;
 let cidadeData = null;
 let missoesCatalogo = null;
+let missoesForaDoQuadro = []; // cartão 300: o que o herói jogou e saiu do quadro (a Prova feita)
 let fichasAtuais = [];
 
 // A linha de status pertence à tela em que nasceu (U2): ao trocar de tela (entrada, lobby, missão,
@@ -2791,6 +2792,7 @@ async function carregarMissoes() {
   if (!data) return missoesCatalogo;
   missoesHeroi = cidadePersonagemId || "";
   missoesCatalogo = data.missoes || [];
+  missoesForaDoQuadro = data.foraDoQuadro || [];
   atualizarPainel();
   return missoesCatalogo;
 }
