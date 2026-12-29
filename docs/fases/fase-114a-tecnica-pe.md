@@ -32,6 +32,7 @@ custo, balanceamento nem tela.
       Sonda (toda Via × nível 1/3/5 × deck inicial/vazio/sem ataque × 3 classificações): 0 falhas (antes: 30 no "sem ataque").
 - [x] `ruff check .` limpo; `python scripts/catraca.py` saída 0 (54 funções acima de 12, mypy 0; "3 itens
       melhoraram" não gravado, não é desta frente). Focados (114A + A3 + Farol Bambu + bug05): 119 passaram.
-- [ ] Vizinhança (testes que citam técnica/deck/Árvore/escolher): rodando.
-- [ ] Push do código.
+- [x] Vizinhança (102 arquivos que citam técnica/deck/Árvore/escolher/opcoes_de_combate): 2053 passaram, 0 falhas.
+- [x] Push do código (#687, draft).
+- [ ] CI 16/16 do #687.
 - [ ] Reteste jogado (mesa).
