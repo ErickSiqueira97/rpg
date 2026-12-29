@@ -35,5 +35,9 @@ O relatório do Quati (D3) com a frase exata não estava à mão; o trabalho cob
 - [x] Correção — 108/108 no arquivo novo
 - [x] Contra-provas de não-ataque (11 frases × 2 rótulos)
 - [x] Prova jogada pela API (Prova da Guilda, árbitro rotula Atletismo, golpe tira PV do Boneco)
-- [ ] Gates: ruff ✅, catraca ✅, vizinhança (70 arquivos) rodando
+- [x] CI do head fc56f832 vermelho (3.12 grupo 1, 3.13): `test_auditoria_regressao::test_ataque_sem_inimigo_ativo_nao_rola...`
+  — "ataco" sem inimigo rolava. Causa: `ATTACK_WORDS` com `|` solto; `acao_vida.py:95` concatena um sufixo de alvo que
+  passou a valer só para a última alternativa. Correção: alternação agrupada `(?:...)` em `ATTACK_WORDS` e `VIOLENCIA`.
+  Não era o flake do Aventuras (paineis verde). Rebase na main 5e6a0d71.
+- [ ] Gates: ruff ✅, catraca ✅, suíte completa local rodando; push e CI
 - [ ] Resultado em `conta3-315-resultado.md`
