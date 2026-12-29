@@ -110,10 +110,11 @@ GOLPE_DECLARADO = (
     r"(cravo|crava|enfio|enfia|meto|mete|finco|desco|desce|baixo|brando|brande|uso|usa|giro|lanco|arremesso|atiro)"
     r"\s+(a|o|minha|meu|sua|seu)\s+" + ARMAS + r")\b"
 )
+# Agrupado: quem concatena um sufixo (acao_vida: "ataco o X") tem de pegar todas as alternativas.
 ATTACK_WORDS = (
-    r"\b(ataco|ataque|atacar|atacando|golpe|golpeio|golpear|corto|cortar|soco|socar|chuto|chutar|"
+    r"(?:\b(ataco|ataque|atacar|atacando|golpe|golpeio|golpear|corto|cortar|soco|socar|chuto|chutar|"
     r"disparo|disparar|atiro|atirar|flecha|flechada|esfaqueio|apunhalo|investida|arremesso|"
-    r"luto|lutar|mato|matar|acerto o|acertar o|acertar a|acerto a)\b|" + GOLPE_DECLARADO
+    r"luto|lutar|mato|matar|acerto o|acertar o|acertar a|acerto a)\b|" + GOLPE_DECLARADO + ")"
 )
 
 

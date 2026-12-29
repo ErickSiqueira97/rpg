@@ -76,8 +76,8 @@ SOCIAL = (
 
 # Verbos que só podem ser violência (sem "golpe", "ataque" ou "flecha" como substantivo).
 VIOLENCIA = (
-    r"\b(ataco|atacar|golpeio|golpear|corto|cortar|soco|socar|chuto|chutar|disparo|disparar|atiro|atirar|"
-    r"esfaqueio|apunhalo|mato|matar|acerto o|acerto a|acertar o|acertar a|luto|lutar)\b|" + GOLPE_DECLARADO
+    r"(?:\b(ataco|atacar|golpeio|golpear|corto|cortar|soco|socar|chuto|chutar|disparo|disparar|atiro|atirar|"
+    r"esfaqueio|apunhalo|mato|matar|acerto o|acerto a|acertar o|acertar a|luto|lutar)\b|" + GOLPE_DECLARADO + ")"
 )
 
 AMEACA = r"\b(ameac\w*|intimid\w*|pression\w*|encost\w*|aponto|exijo|exigir)\b"
