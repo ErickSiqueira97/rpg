@@ -26,7 +26,7 @@ Branch `conta3/140-fechamento-sala`, base main 64428f31. Sucede a `fase-bambu-fe
 - [x] `scripts/ux/checar-mesa-encerrar.mjs` ganhou o passo 3 (aviso à vista sem rolar, para quem assumiu e para quem ficou).
       Com o servidor antigo: 12 FALHAs, exatamente os passos novos (96 OK). Com a correção: 108/108 OK, em 3 tamanhos × claro/escuro.
 - [x] Gates: ruff limpo, `scripts/catraca.py` exit 0, JS 536/536.
-- [ ] Vizinhança Python (arquivos que tocam `/api/grupos`/anfitrião), rodando.
+- [x] Vizinhança Python (arquivos que tocam `/api/grupos`/anfitrião): 753 passed, 102 skipped (PG), 7 min 40 s.
 
 ## Não feito (de propósito)
 - O cartão de Aventuras de quem só ficou não ganha selo. O aviso fica dentro da mesa, durante a rodada da troca. Depois disso, a crônica basta.
