@@ -457,6 +457,8 @@ def _death_save(character, world, sheet, seed, mode, profile) -> dict:
         linhas.extend(_inimigos_no_caido(world, sheet, mode, profile))
     elif caido and not _active_enemies(world):
         linhas.append("A luta acabou, mas você segue caído: com 3 sucessos contra a morte fica estável e se levanta com 1 PV.")
+    elif caido and ninguem_luta_por_voce(world):
+        linhas.append("Você segue caído e sem aliado de pé na luta: com 3 sucessos contra a morte fica estável e se levanta com 1 PV.")
     elif caido:
         linhas.append("Você segue caído: com 3 sucessos contra a morte fica estável e se levanta com 1 PV quando a luta acabar.")
     roll = {"dados": dice, "modo": modo, "usado": rolled, "total": rolled, "cd": 10, "resultado": "sucesso" if rolled >= 10 else "falha",
@@ -565,19 +567,31 @@ def aviso_caido(world: dict) -> str:
 
 def _fim_da_queda(world: dict) -> str:
     """Como termina a queda depois de estabilizar, e o perigo até lá. Sem inimigo de pé, não fala em "luta"."""
-    if not _active_enemies(world):
+    if not _active_enemies(world) or ninguem_luta_por_voce(world):
         return "."
     perigo = (" Até lá, os inimigos de pé seguem atacando você no chão: cada golpe conta 1 falha, ou 2 de perto."
               if golpeiam_o_caido(world) else "")
     return " quando a luta acabar." + perigo
 
 
+def ninguem_luta_por_voce(world: dict) -> bool:
+    """Cartão 313: ninguém golpeia o caído (regra da mesa) e nenhum aliado de pé na mesma frente: o colega saiu da
+    mesa, caiu ou está em outra frente, ou é a missão solo que guardou a marca da mesa (rodadaGrupo/heroiChave).
+    Ninguém vai acabar a luta pelo caído, então ela não pode ser o que ele espera para se levantar. Duelo fica de fora:
+    lá a 0 PV a luta já acaba (app/pvp.py)."""
+    if world.get("pvp") or golpeiam_o_caido(world):
+        return False
+    return not any(isinstance(a, dict) and a.get("dePe") and a.get("perto") for a in world.get("aliadosDaMesa") or [])
+
+
 def levantar_se_estavel(world: dict) -> str:
     """SRD 5.2: quem está estável a 0 PV recupera 1 PV depois de um tempo. Aqui: sem luta, volta
     com 1 PV, sem Inconsciente e Caído, testes zerados. Com inimigo de pé não há recuo: ele segue
-    caído até a luta acabar (na missão e na saga, apanhando no chão: golpeiam_o_caido)."""
+    caído até a luta acabar (na missão e na saga, apanhando no chão: golpeiam_o_caido). Na mesa, sem
+    ninguém de pé lutando por ele (cartão 313), se levanta já: senão ficaria a 0 PV para sempre."""
     if (int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota")
-            or not (world.get("morte") or {}).get("estavel") or _active_enemies(world)):
+            or not (world.get("morte") or {}).get("estavel")
+            or (_active_enemies(world) and not ninguem_luta_por_voce(world))):
         return ""
     world["vida"] = 1
     _sair_do_chao(world)
