@@ -195,7 +195,8 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
   display: grid; gap: var(--espaco-compacto); width: 100%; margin: 0; padding: var(--espaco-grupo); border: 1px solid var(--filete);
   border-radius: var(--raio); background: var(--papel); color: var(--tinta); font: inherit; text-align: left; box-shadow: none; cursor: pointer;
 }
-.rk-duelo-topo { display: flex; align-items: center; gap: var(--espaco-grupo); padding: var(--espaco-grupo); border-radius: var(--raio); background: var(--papel); font-size: var(--fs-sm); }
+/* Cartão 132: quem lidera não tem rival; a frase é uma linha do próprio cartão, sem caixa (Regra 10). */
+.rk-duelo-topo { display: flex; align-items: center; gap: var(--espaco-compacto); margin: 0; font-weight: 600; font-size: var(--fs-sm); color: var(--tinta); }
 .rk-duelo-faixa { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--espaco-compacto); }
 .rk-duelo-lado { display: flex; align-items: center; gap: var(--espaco-compacto); min-width: 0; }
 .rk-duelo-ele { flex-direction: row-reverse; text-align: right; }

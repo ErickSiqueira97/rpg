@@ -285,7 +285,7 @@ function duelo(eu) {
   const geral = eu.posicoes && eu.posicoes.liga;
   if (!rival) {
     if (!geral || geral.posicao !== 1) return null;
-    return el("p", { className: "rk-duelo rk-duelo-topo" }, [trono("rk-trono-pequeno"), el("span", { textContent: "Você lidera a liga. Segure o 1º lugar." })]);
+    return el("p", { className: "rk-duelo-topo" }, [trono("rk-trono-pequeno"), el("span", { textContent: "Você lidera a liga. Segure o 1º lugar." })]);
   }
   const lado = (heroi, moldura, liga, nome, pos, classe) => el("span", { className: "rk-duelo-lado " + classe }, [
     avatar(heroi, moldura, liga), el("span", { className: "rk-duelo-nome" }, [el("strong", { textContent: nome }), el("small", { textContent: pos + "º" })])]);

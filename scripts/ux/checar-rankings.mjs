@@ -279,6 +279,40 @@ c.commit()`, process.env.DATABASE_PATH || "/tmp/rpg-rk.sqlite", heroiFim.id], { 
   await p.screenshot({ path: `${out}/guilda-reavaliacao.png` });
   await ctx.close();
 }
+// Cartão 132: quem lidera a liga (sem rival) vê "Você lidera a liga" como uma linha do cartão Minha posição,
+// sem caixa própria e sem vazar a borda (herdava width:100% + padding + borda do botão do duelo: 6 px para fora).
+{
+  const lider = await api("/api/cadastro", { usuario: "rklider" + sufixo, senha: "senha-de-teste-123", termo: true });
+  await api("/api/personagens", { nome: "Herói Líder", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "anda", atributos: ATRIBUTOS }, lider.token);
+  await api("/api/rankings/eu", null, lider.token);
+  execFileSync("python3", ["-c", `import sqlite3, sys
+c = sqlite3.connect(sys.argv[1], timeout=20)
+t = c.execute("SELECT id FROM liga_temporadas WHERE estado = 'ativa'").fetchone()[0]
+uid = c.execute("SELECT id FROM users WHERE username = ?", (sys.argv[2],)).fetchone()[0]
+c.execute("INSERT INTO liga_jogadores (temporada_id, user_id, liga, fragmentos, total, vitorias, chegou_em) VALUES (?, ?, 1, 1, 9, 3, 1) "
+          "ON CONFLICT DO UPDATE SET liga = 1, fragmentos = 1, total = 9, vitorias = 3", (t, uid))
+c.commit()`, process.env.DATABASE_PATH || "/tmp/rpg-rk.sqlite", "rklider" + sufixo], { stdio: "inherit" });
+  for (const [w, h] of [[360, 640], [412, 892]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: true, hasTouch: true });
+    await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+    await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, lider.token);
+    const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+    await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+    await p.evaluate(() => document.querySelector("#tela-tab-rankings").click());
+    await p.waitForSelector("#tela-rankings .rk-minha .rk-duelo-topo", { timeout: 8000 }).catch(() => {});
+    const f = await p.evaluate(() => {
+      const caixa = document.querySelector("#tela-rankings .rk-minha"), faixa = caixa && caixa.querySelector(".rk-duelo-topo");
+      if (!faixa) return null;
+      const c = caixa.getBoundingClientRect(), r = faixa.getBoundingClientRect(), cs = getComputedStyle(faixa);
+      return { vaza: Math.max(r.right - c.right, c.left - r.left), borda: parseFloat(cs.borderTopWidth), fundo: cs.backgroundColor, texto: faixa.textContent };
+    });
+    ok(f && /Você lidera a liga/.test(f.texto), `lider ${w}x${h}: "Você lidera a liga" em Minha posição`);
+    ok(f && f.vaza <= 0.5, `lider ${w}x${h}: a frase não vaza do cartão (${f ? f.vaza.toFixed(1) : "?"} px)`);
+    ok(f && f.borda === 0 && /rgba\(0, 0, 0, 0\)|transparent/.test(f.fundo), `lider ${w}x${h}: sem caixa dentro do cartão (borda ${f && f.borda}, fundo ${f && f.fundo})`);
+    await p.locator("#tela-rankings .rk-minha").screenshot({ path: `${out}/lider-${w}x${h}.png` });
+    await ctx.close();
+  }
+}
 await b.close();
 console.log(falhas ? `\n${falhas} falha(s).` : `\nTudo certo. Capturas em ${out}`);
 process.exit(falhas ? 1 : 0);
