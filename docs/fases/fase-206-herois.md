@@ -25,3 +25,7 @@ Achados de `varredura-visual-resultado.md` (seção Heróis) e `varredura-206-re
 - [x] Diagnóstico nas 3 vistas (prints `sasa-varredura2/prints/206-{base,novo}_*`)
 - [x] `static/ux.css`: `.botao-contorno` com fundo transparente
 - [x] Gates: ruff ok, catraca ok, trava anti-IA ux.css 0→0, 380 testes que citam ux.css ou botao-contorno verdes
+- [x] CI vermelho em `painel Aventuras (4.1)` (`checar-aventuras.mjs`): Detalhes/Abandonar do cartão são
+  `.botao-contorno`, e o checador do #322 exige fundo opaco da paleta nesses dois. Correção: o par do cartão
+  (`.carta-acoes > .botao-contorno`) mantém o tom de 14%; o resto do jogo fica com o contorno transparente.
+  Local: checar-aventuras OK; ruff, catraca e os 380 testes de ux.css verdes.
