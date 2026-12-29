@@ -23,7 +23,8 @@ Base: `ssh/main` `e07c3077`. Branch `caju/cartao189-missao`. Sequência com o #7
   "testes de tela (paineis)" caiu; o "portão do CI" só agrega os `needs` e caiu junto, sem causa própria. Flake:
   `1d0f7b49` difere de `273caa6f` (verde no mesmo job) só numa linha deste documento, e o checador passou 2× local
   no `1d0f7b49` (banco novo cada vez, 351/351 OK, rc=0). Sem mudança de código; este commit refaz o CI.
-- [ ] CI verde no head novo.
+- [x] CI verde em `cb4680d2` (o commit da prova): 15/16 success, "testes de tela (paineis)" e "portão do CI"
+  inclusos, + "balanceamento (só na main)" skipped.
 
 ## Causas
 
