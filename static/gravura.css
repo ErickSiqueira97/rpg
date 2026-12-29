@@ -1309,8 +1309,8 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #jogo .ate-aqui > summary { min-height: var(--toque); display: flex; align-items: center; font: italic var(--fs-md)/1.2 var(--titulo-italico); color: var(--tinta-suave); cursor: pointer; }
 #jogo .ate-aqui ol { margin: 0 0 var(--espaco-compacto); padding-left: var(--espaco-largo); color: var(--tinta); }
 #jogo .ate-aqui li { margin: var(--espaco-minimo) 0; }
-/* O painel lateral não repete o que a cena já mostra. */
-#jogo #painel-vitais, #jogo #objetivo, #jogo #painel-local, #jogo #mundo { display: none; }
+/* O painel lateral não repete o que a cena já mostra. Objetivo, título e local moram nele (cartão 307). */
+#jogo #painel-vitais, #jogo #mundo { display: none; }
 
 /* Lances: cada jogada é um pequeno capítulo, separado por um florão. */
 #jogo #log .lance { margin: 0; }

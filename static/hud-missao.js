@@ -197,19 +197,6 @@
       obs.observe(contexto);
       if (folhas) obs.observe(folhas);
     }
-    // Cartão 105: o objetivo é 1 linha no alto da narração; o toque (ou Enter/Espaço) abre a aba Missão, com o texto inteiro.
-    const objetivo = document.querySelector("#cena-objetivo");
-    if (objetivo) {
-      objetivo.tabIndex = 0;
-      objetivo.setAttribute("role", "button");
-      objetivo.title = "Ver o objetivo completo";
-      const abrirObjetivo = () => {
-        const aba = document.querySelector('#jogo .jogo-folhas [data-folha-aba="tab-missao"]');
-        (aba && aba.checkVisibility() ? aba : document.querySelector("#tab-missao")).click();
-      };
-      objetivo.addEventListener("click", abrirObjetivo);
-      objetivo.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); abrirObjetivo(); } });
-    }
     return hud;
   }
 

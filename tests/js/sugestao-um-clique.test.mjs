@@ -39,6 +39,7 @@ class Elemento {
   replaceChildren(...nos) { this.children = nos; }
   setAttribute(k, v) { this.atributos[k] = String(v); }
   getAttribute(k) { return this.atributos[k]; }
+  closest() { return null; }
   addEventListener(tipo, fn) { (this.ouvintes[tipo] ||= []).push(fn); }
   querySelector(sel) {
     if (sel === ".atalhos-lista") return this.children.find((c) => c.className === "atalhos-lista") || null;

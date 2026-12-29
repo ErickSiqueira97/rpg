@@ -4516,7 +4516,7 @@ async function abrirSaga(id, opcoes = {}) {
   document.querySelector("#saga-titulo").textContent = saga.titulo;
   mundoAtual = saga.mundo;
   renderizarHistorico(saga.mensagens);
-  document.querySelector("#objetivo").textContent = textoObjetivo(saga);
+  preencherMissaoAtiva(saga);
   document.querySelector("#mundo").textContent = resumoMundo(saga.mundo);
   preencherPainel(saga.mundo, saga.resumo, fichaAtual);
   document.querySelector("#comecar").hidden = saga.mensagens.length > 0 || missaoEncerrada(saga.mundo);
@@ -4547,6 +4547,16 @@ function textoObjetivo(data) {
     line += " (fim do roteiro: " + data.objetivoOriginal + ")";
   }
   return line;
+}
+
+// Cartão 307: título e objetivo inteiros na aba Missão e o registro da missão ativa no Diário (saíram da tela principal).
+function preencherMissaoAtiva(dados) {
+  const titulo = document.querySelector("#saga-titulo").textContent.trim();
+  const objetivo = textoObjetivo(dados);
+  document.querySelector("#painel-missao-titulo").textContent = titulo;
+  document.querySelector("#objetivo").textContent = objetivo;
+  document.querySelector("#diario-missao-titulo").textContent = titulo;
+  document.querySelector("#diario-missao-objetivo").textContent = objetivo;
 }
 
 function resumoMundo(mundo) {
@@ -4879,7 +4889,7 @@ function preencherVitais(mundo) {
   cheio.style.width = Math.max(0, Math.min(100, (vida / vidaMax) * 100)) + "%";
   barra.append(cheio);
   vitais.append(linha, barra);
-  document.querySelector("#painel-local").textContent = mundo.local ? "Você está em: " + mundo.local : "";
+  document.querySelector("#painel-local").textContent = mundo.local ? "Você está em: " + linhaDoLocal(mundo) : "";
   const marcos = document.querySelector("#painel-marcos");
   marcos.replaceChildren();
   const alvoMapa = document.querySelector("#missao-mapa");
@@ -5982,11 +5992,16 @@ function estadoDoInimigo(vida, maximo) {
   return { id: "a-beira", nome: "À beira" };
 }
 
-function atualizarCena(mundo, resumo) {
-  if (!mundo) return;
+// Local · momento · procurado · Runas: a linha que vivia no alto da cena e agora mora na aba Missão (cartão 307).
+function linhaDoLocal(mundo) {
   const lugar = mundo.local || mundo.lugar || "";
   const extras = [mundo.quando && mundo.quando !== "depois" ? mundo.quando : "", mundo.procurado ? "procurado " + mundo.procurado + "★" : "", mundo.runas ? rotuloRunas(mundo.runas) : ""].filter(Boolean);
-  document.querySelector("#cena-local").textContent = (lugar ? lugar : "Lugar desconhecido") + (extras.length ? " · " + extras.join(" · ") : "");
+  return (lugar ? lugar : "Lugar desconhecido") + (extras.length ? " · " + extras.join(" · ") : "");
+}
+
+function atualizarCena(mundo, resumo) {
+  if (!mundo) return;
+  document.querySelector("#cena-local").textContent = linhaDoLocal(mundo);
   const objetivo = document.querySelector("#cena-objetivo");
   objetivo.textContent = mundo.objetivo ? rotuloObjetivo(mundo.objetivoStatus) + ": " + mundo.objetivo : "";
 
@@ -6518,7 +6533,7 @@ function atualizarAtalhos(mundo) {
   if (!ideias.length && !viagens) lista.append(Object.assign(document.createElement("p"), { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
   caixa.hidden = false;
   // UX5-05 (E7): a sugestão que sobra sozinha na última linha (total ímpar) ocupa a largura toda no celular.
-  const todas = [...caixa.querySelectorAll(".atalho")];
+  const todas = [...caixa.querySelectorAll(".atalho")].filter((b) => !b.closest(".atalhos-ir")); // os do recolhível não contam
   todas.forEach((b, i) => b.classList.toggle("atalho-sobra", todas.length % 2 === 1 && i === todas.length - 1));
   caixa.classList.toggle("atalhos-duas", todas.length > 2); // cartão 105: 2 colunas no computador com 3 ou mais
 }
@@ -6535,7 +6550,14 @@ function atualizarViagens(mundo, emCombate) {
     grupo.setAttribute("aria-label", "Viajar pelo mapa");
     caixa.append(grupo);
   }
+  // Cartão 307: os "Ir:" (voltar a pontos já visitados) moram num recolhível, fechado por padrão; "Seguir" fica à vista.
+  const aberto = Boolean(grupo.querySelector(".atalhos-ir")?.open);
   grupo.replaceChildren();
+  const ir = document.createElement("details");
+  ir.className = "atalhos-ir";
+  ir.open = aberto;
+  const irTitulo = document.createElement("summary");
+  ir.append(irTitulo);
   // Navio em viagem: "Seguir viagem" passa um dia (só o motor faz o navio chegar). Sem o atalho, quem não
   // escrevia "seguimos viagem" ficava preso no mar (relato do Wendel no fruto que não apodrece).
   const navio = mundo && mundo.viagemNavio;
@@ -6564,9 +6586,12 @@ function atualizarViagens(mundo, emCombate) {
     botao.append(rotulo);
     botao.setAttribute("aria-label", (n.acao.tipo === "seguir" ? "Seguir para " : "Ir para ") + n.titulo);
     botao.disabled = envioDeAcao.ocupado();
-    botao.addEventListener("click", () => irParaNoMapa(n.acao));
-    grupo.append(botao);
+    botao.addEventListener("click", () => { ir.open = false; irParaNoMapa(n.acao); });
+    (n.acao.tipo === "irPara" ? ir : grupo).append(botao);
   });
+  const nIr = ir.childElementCount - 1;
+  irTitulo.textContent = "Ir para (" + nIr + ")";
+  if (nIr) grupo.append(ir);
   grupo.hidden = !grupo.childElementCount;
   return grupo.childElementCount;
 }
@@ -6899,9 +6924,9 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           premio.textContent = data.recompensa;
           (contexto.lance || renderizado).after(premio);
         }
-        document.querySelector("#objetivo").textContent = textoObjetivo(data);
         document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
         document.querySelector("#saga-titulo").textContent = data.titulo || document.querySelector("#saga-titulo").textContent;
+        preencherMissaoAtiva(data);
         preencherPainel(data.mundo, data.resumo, fichaAtual);
         const nivelAntes = fichaAtual && Number(fichaAtual.nivel);
         try {

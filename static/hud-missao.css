@@ -293,13 +293,10 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 #jogo #log .mesa-jogo-fim { padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio); }
 #jogo #log .mesa-jogo-fim .mesa-placar-selo { padding: 0; border: 0; box-shadow: none; background: none; }
 #jogo #log .mesa-jogo-fim .mesa-placar-selo[data-tom="critico"] { color: var(--carmim); }
-/* Objetivo: 1 linha no alto da narração; o toque abre a aba Missão, com o texto inteiro (hud-missao.js). */
+/* Cartão 307: objetivo, título e local saem da tela principal; moram, inteiros, na aba Missão (e o Diário registra a
+   missão ativa). A narração fica com a altura. */
 #jogo .cena { padding: 0; }
-#jogo .cena-local { display: none; }
-#jogo .cena-objetivo:not(:empty) {
-  display: block; margin: 0; min-height: 28px; font: italic var(--fs-md)/28px var(--titulo-italico);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; -webkit-line-clamp: none;
-}
+#jogo :is(.cena-local, .cena-objetivo) { display: none; }
 /* Bandeja: linha com filete no alto (sem caixa); escolhas em corpo normal, sem versalete. */
 #jogo #acao { padding-top: var(--espaco-compacto); }
 #jogo .atalhos:not([hidden]) { margin: 0 0 var(--espaco-compacto); }
@@ -315,6 +312,11 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 #jogo .atalho-viagem[data-tipo="seguir"] { order: -1; }
 #jogo .atalho-viagem > span::before { content: none; }
 #jogo .atalho-viagem[data-tipo="seguir"] > span::after { content: " →"; color: var(--carmim); }
+/* Cartão 307: os "Ir:" num recolhível fechado por padrão, a linha inteira da bandeja; o título é linha sem caixa e só as
+   escolhas de dentro têm borda (regra 10). */
+#jogo .atalhos-ir { grid-column: 1 / -1; }
+#jogo .atalhos-ir > summary { min-height: 48px; display: flex; align-items: center; font: italic var(--fs-md)/1.2 var(--titulo-italico); color: var(--tinta-suave); cursor: pointer; }
+#jogo .atalhos-ir > .atalho { width: 100%; margin-top: var(--espaco-compacto); }
 /* PE só quando há o que custe PE (uma escolha com custo) ou em combate (a linha leva Ação · Bônus · Reação). */
 #jogo #acao:not(:has(.atalho[data-custa-pe])) > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
 @media (max-width: 59.99rem) {
