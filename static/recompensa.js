@@ -1,9 +1,9 @@
 // Fase 2, Frente C: o momento de recompensa (itens 19 a 21). Carregado tarde (rpgCarregarTardio), nunca na
 // primeira tela. Só anima números que vieram do servidor (world.recompensa, app/recompensa.py):
-// - XP, Runas e Diamantes sobem do valor de antes até o final; Diamantes com a origem;
+// - XP, Runas e Diamantes já no valor final (cartão 164: nada conta, nada troca); Diamantes com a origem;
 // - itens do comum ao lendário, com destaque crescente, nome, origem e o que muda na ficha;
 // - subida de nível tem um cartão próprio com o que destravou; o eco da escolha fecha a tela.
-// Anime.js Onda 1: tudo nasce de uma vez no estado final; a cascata, a contagem e a cerimônia do nível vêm por cima,
+// Anime.js Onda 1: tudo nasce de uma vez no estado final; a cascata e a cerimônia do nível vêm por cima,
 // pelo ajudante da casa (static/animar.js). Com movimento reduzido ou sem o ajudante, fica o estado final.
 // Nenhum som bloqueia a leitura.
 (function () {
@@ -26,17 +26,6 @@
     if (classe) no.className = classe;
     if (texto != null) no.textContent = texto;
     return no;
-  }
-
-  // Anime.js Onda 1: o "+N" conta pelo ajudante (static/animar.js, rpgAnimar.contar), de "antes" até o número do
-  // servidor. O número final é escrito primeiro: sem o ajudante, com movimento reduzido (prefers-reduced-motion) ou no
-  // toque, é ele que fica; o último texto é sempre o do servidor.
-  function contar(no, antes, total, prefixo, opcoes) {
-    const fim = Number(total) || 0;
-    const ini = Math.min(Number(antes) || 0, fim);
-    const escrever = (v) => { no.textContent = (prefixo || "") + v.toLocaleString("pt-BR"); };
-    if (!window.rpgAnimar || reduzido()) { escrever(fim); return false; }
-    return window.rpgAnimar.contar(ini, fim, escrever, opcoes);
   }
 
   const esperar = (ms) => (reduzido() ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
@@ -83,7 +72,7 @@
     host.dataset.revelado = "true";
     garantirCss();
     // Lição do A1 (cartão 164): só a primeira revelação de cada missão anima. Se o servidor mandar outra recompensa
-    // (o painel se redesenha), ela vem pronta, sem contar de novo, e a animação em curso termina antes.
+    // (o painel se redesenha), ela vem pronta, sem animar de novo, e a animação em curso termina antes.
     const missao = host.dataset.missao || "";
     const anima = host.dataset.animado !== missao;
     host.dataset.animado = missao;
@@ -111,7 +100,8 @@
     if (dia) nums.append(dia.linha);
     const numeros = [[xp, (r.xp && r.xp.ganho) || 0], [runas, runas && r.runas.ganho], [dia, dia && r.diamantes.ganho]]
       .filter(([c]) => c);
-    numeros.forEach(([c, ganho]) => contar(c.valor, ganho, ganho, "+")); // o final, já escrito
+    // Cartão 164: o número do servidor, escrito uma vez; nada conta nem troca depois.
+    numeros.forEach(([c, ganho]) => { c.valor.textContent = "+" + (Number(ganho) || 0).toLocaleString("pt-BR"); });
     const parcelas = parcelasDoXp(r.xp);
     if (parcelas) host.append(parcelas);
     const itens = Array.isArray(r.itens) ? r.itens.map(cartaoItem) : [];
@@ -164,17 +154,17 @@
     if (anima) animarPainel(numeros, itens, nivel, r);
   }
 
-  // A cascata das linhas ganhas (a mesma do PR 1: 45 ms entre linhas, teto de 600 ms) com cada "+N" contando junto da
-  // sua linha; depois, a cerimônia do nível. Sem o ajudante ou com movimento reduzido, nada disso roda.
-  const PASSO = 45;
+  // A cascata das linhas ganhas (a mesma do PR 1: 45 ms entre linhas, teto de 600 ms); depois, a cerimônia do nível.
+  // Sem o ajudante ou com movimento reduzido, nada disso roda.
+  // Cartão 164: o "+N" não conta mais. Contando de 0, a tela mostrava por ~1 s números parciais (+137 XP e +35 Runas
+  // ao lado do saldo final 110) que "corrigiam sozinhos". A cascata só mexe em opacidade e posição: o número que
+  // aparece é o do servidor desde a primeira pintura e não muda depois.
   const CASCATA = 600;
   function animarPainel(numeros, itens, nivel, r) {
     const A = window.rpgAnimar;
     if (!A || reduzido()) return;
     const linhas = [...numeros.map(([c]) => c.linha), ...itens];
-    if (A.cascata(linhas)) {
-      numeros.forEach(([c, ganho], i) => contar(c.valor, 0, ganho, "+", { duracao: 900, atraso: Math.min(i * PASSO, CASCATA - 300) }));
-    }
+    A.cascata(linhas);
     if (nivel) cerimonia(nivel, r, linhas.length ? CASCATA : 0);
   }
 
@@ -229,5 +219,5 @@
     tom("nivel");
   }
 
-  window.rpgRecompensa = { revelar, critico, nivel, contar };
+  window.rpgRecompensa = { revelar, critico, nivel };
 })();

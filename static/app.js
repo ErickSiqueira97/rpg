@@ -6573,7 +6573,7 @@ function atualizarViagens(mundo, emCombate) {
   return grupo.childElementCount;
 }
 
-const RECOMPENSA_JS = "/static/recompensa.js?v=5";
+const RECOMPENSA_JS = "/static/recompensa.js?v=6";
 
 function atualizarFimMissao(mundo) {
   const fim = document.querySelector("#fim-missao");
