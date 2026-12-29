@@ -22,4 +22,11 @@ Branch `caju/cartao173-novidades`. Sem merge nesta frente (decisão do Caju).
 - [x] 7bbf315e — entrega (prova no Chromium 19/19 em 360×640, 412×892, 1366×768).
 - [x] 29/12 — merge da main 365bfda3: conflito com a entrada `2026.12.26` resolvido mantendo as duas
       (26 no topo, 25 logo abaixo); teste fica o da main (ordem decrescente, sumário = versões) + 2026-12-25.
-- [ ] PR em draft publicado, CI verde.
+- [x] PR #729 em draft publicado (head 4fd90ba0).
+- [x] CI do head 4fd90ba0 verde: 15 success + `balanceamento (só na main)` skipped. O `testes de tela (paineis)`
+      (com "painel Aventuras (4.1)") passou de primeira, sem flake neste ciclo.
+- [x] Gates locais: `ruff check .` ok; `scripts/catraca.py` ok (3 melhoraram, sem `--gravar`); pytest focado 65 passed.
+- Nota: 3 rodadas locais do `checar-aventuras.mjs` (29/12) não serviram de prova: a máquina estava com load 41 em
+  4 núcleos e sem RAM livre; as 3 caíram por ambiente (navegador fechado, Chromium sem abrir, servidor sem subir),
+  com 0 linhas FALHA. Como o CI passou, não havia vermelho a separar.
+- [ ] Merge: fora desta frente (fila/Caju).
