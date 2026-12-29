@@ -38,8 +38,8 @@ painel corrigiu sozinho para +198/+50. O XP veio a 110% do cartão na Prova e a 
 2. [x] Painel sem contagem de número (recompensa.js) + teste JS (primeira pintura = final, nenhuma troca depois).
 3. [x] `xp.cartao`/`xp.escala` no servidor (`app/recompensa.py`) + teste pela API (Prova e Feira).
 4. [x] Linha de escala no painel (plana, regra 10) + teste JS.
-5. [ ] Pins `?v=`, ruff, catraca, suíte focada + vizinhança fora do tmpfs.
-6. [ ] Push, CI do head, resultado em `conta3-164-resultado.md`.
+5. [x] Pins `?v=`, ruff, catraca, JS 552/552, vizinhança de 85 arquivos (2 falhas corrigidas na causa: pin do motivo e Chamado do Poço sorteado no dia).
+6. [x] Push; CI do head `bf326593` pelo conector: 15 success + `balanceamento (só na main)` skipped; resultado em `conta3-164-resultado.md`. Sem merge.
 
 ## Divergências do plano / testes que mudaram
 
