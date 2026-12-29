@@ -67,3 +67,10 @@ Esta frente fica fora dessas regiões: mexe em `dons()`, `aplicarCamera()`/`enqu
   na missão; o aviso do herói sem Via fora da vista em 640×360 e 1366×768): defeitos anteriores, fora deste cartão.
 - `node --test tests/js/*.test.mjs` 383/383; pytest focado (10 arquivos que leem `arvore.*`/`mapa.js` + árvore/mapas)
   136 passed; trava do Padrão: stylelint de `static/arvore.css` 29 → 29. Sem Python tocado (ruff/catraca sem objeto).
+
+## Publicação (29/12, Sasa)
+
+- `main` `5e6a0d71` entrou por merge (sem conflito, sem force push); push da branch e PR #727 em draft.
+- Entrada do `docs/mapa-do-que-falta.md` aponta para o PR #727.
+- Próximo: CI do head, gates locais (ruff, catraca, testes focados) e rodar `checar-arvore-zoom.mjs` de novo sobre a
+  main nova (#706/#694/#645/#646 tocaram a Árvore depois da base).
