@@ -34,9 +34,17 @@ painel corrigiu sozinho para +198/+50. O XP veio a 110% do cartão na Prova e a 
 
 ## Plano / checkpoint
 
-1. [x] Documento da fase + PR em draft.
-2. [ ] Painel sem contagem de número (recompensa.js) + teste JS (primeira pintura = final, nenhuma troca depois).
-3. [ ] `xp.cartao`/`xp.escala` no servidor (`app/recompensa.py`) + teste pela API (Prova e Feira).
-4. [ ] Linha de escala no painel (plana, regra 10) + teste JS.
+1. [x] Documento da fase + PR em draft — **PR #735** (draft).
+2. [x] Painel sem contagem de número (recompensa.js) + teste JS (primeira pintura = final, nenhuma troca depois).
+3. [x] `xp.cartao`/`xp.escala` no servidor (`app/recompensa.py`) + teste pela API (Prova e Feira).
+4. [x] Linha de escala no painel (plana, regra 10) + teste JS.
 5. [ ] Pins `?v=`, ruff, catraca, suíte focada + vizinhança fora do tmpfs.
 6. [ ] Push, CI do head, resultado em `conta3-164-resultado.md`.
+
+## Divergências do plano / testes que mudaram
+
+- `tests/js/recompensa-animacao.test.mjs`: dois testes fixavam a contagem do `+N` ("cada +N conta de 0 até o ganho" e
+  "+0 animando, +33 no meio"), que é o defeito do cartão. Eles passam a exigir o contrário (nenhuma contagem e o
+  número final desde a primeira escrita). Isso não enfraquece o teste: a regra mudou. `tests/test_fase2_frente_c.py`
+  pinava `function contar(` no recompensa.js e agora exige que ele não exista.
+- `rpgRecompensa.contar` saiu da API do painel (ninguém de fora usava).
