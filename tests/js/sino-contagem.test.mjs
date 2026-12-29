@@ -23,6 +23,8 @@ function montar(eventos) {
   const listaEventos = peca("ul", "avisos-eventos-lista", secao);
   const lista = peca("ul", "avisos-lista", sino);
   peca("p", "avisos-vazio", sino);
+  const abas = peca("div", "abas");
+  abas.className = "lobby-abas";
   globalThis.document = document;
   globalThis.window = { document, rpgEventosNoAr: eventos, matchMedia: () => ({ matches: true, addEventListener() {} }) };
   const arquivo = require.resolve("../../static/duelos.js");
@@ -30,7 +32,7 @@ function montar(eventos) {
   require(arquivo);
   globalThis.window.rpgRenderizarSino();
   const itens = listaEventos.children.length + lista.children.length;
-  return { selo: selo.hidden ? 0 : Number(selo.textContent || 0), itens, secao, rotulo: document.getElementById("avisos-sino").getAttribute("aria-label") };
+  return { selo: selo.hidden ? 0 : Number(selo.textContent || 0), itens, secao, rotulo: document.getElementById("avisos-sino").getAttribute("aria-label"), agregado: abas.dataset.agregado };
 }
 
 const GRIMDALE = { id: "grimdale-natal", titulo: "Grimdale", chamada: "Participe do evento de Natal", missaoId: "longa-geada",
@@ -52,4 +54,13 @@ test("selo = número de entradas com 0, 1 e 2 eventos", () => {
     assert.equal(r.itens, esperado, JSON.stringify(eventos.map((e) => e.id)));
     assert.equal(r.selo, r.itens, JSON.stringify(eventos.map((e) => e.id)));
   }
+});
+
+// Cartão 106 (M20-D4): com mais de 2 pendências o sino agrega e os ícones do menu ficam sem selo.
+test("mais de 2 pendências: o sino agrega e as abas ficam sem selo", () => {
+  const solo = { id: "solo", titulo: "Solo", chamada: "Venha", missaoId: "m1", missoes: [{ id: "m1", titulo: "M1" }] };
+  assert.equal(montar([GRIMDALE]).agregado, "false");
+  const r = montar([solo, GRIMDALE]);
+  assert.equal(r.agregado, "true");
+  assert.match(r.rotulo, /^Avisos: 3 por resolver/);
 });

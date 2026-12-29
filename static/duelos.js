@@ -174,9 +174,12 @@
     badge.hidden = !total;
     badge.textContent = total ? String(total) : "";
     $("#avisos-vazio").hidden = total > 0;
+    // Cartão 106 (M20-D4): com mais de 2 pendências o sino agrega e os ícones do menu ficam sem selo.
+    const abas = document.querySelector(".lobby-abas");
+    if (abas) abas.dataset.agregado = String(total > 2);
     const rotuloEventos = eventos.length === 1 ? "1 evento no ar" : eventos.length + " eventos no ar";
     $("#avisos-sino").setAttribute("aria-label",
-      total ? "Avisos: " + total + (eventos.length ? " (" + rotuloEventos + ")" : "") : "Avisos: nenhum");
+      total ? "Avisos: " + total + " por resolver" + (eventos.length ? " (" + rotuloEventos + ")" : "") : "Avisos: nenhum");
   }
   window.rpgRenderizarSino = renderizarSino;
   ["grupo", "amigos"].forEach((nome) => {
@@ -194,7 +197,7 @@
     // direto, pulando o painel; o que está em andamento mora em Aventuras › Em andamento, com o ponto na aba.
     $("#pendencias").hidden = lista.childElementCount === 0;
     const urgentes = vez.length + convites.length;
-    contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você");
+    contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você", convites.length > 0);
     contador("aventuras", sagasLobby.length, sagasLobby.length + " em andamento");
     contarAventurasNaAba();
     // Selo no botão Início das telas de jogo: lembra que há duelo esperando.
@@ -209,18 +212,18 @@
   // Aba Aventuras: mesa esperando você (convite ou a sua vez) é ação sua e mostra o número; sem isso, só o ponto.
   function contarAventurasNaAba() {
     const mesas = Number((document.querySelector('[data-contador="grupo"]') || {}).textContent || 0) || 0;
+    // O convite de mesa já fica vermelho em Amigos; aqui a mesa esperando é ponto neutro (M20-D4).
     contador("aventuras", mesas || sagasLobby.length, mesas ? mesas + (mesas === 1 ? " mesa esperando" : " mesas esperando") + " você" : sagasLobby.length + " em andamento");
-    if (mesas) document.querySelector('[data-contador="aventuras"]').dataset.urgente = "true";
   }
 
-  function contador(nome, valor, rotulo) {
+  function contador(nome, valor, rotulo, urgente) {
     const span = document.querySelector('[data-contador="' + nome + '"]');
     if (!span) return;
     span.hidden = !valor;
     span.textContent = valor ? String(valor) : "";
     span.setAttribute("aria-label", rotulo);
-    // Cheio (carmim) quando é ação sua; "aventuras em andamento" é só informativo e vira um ponto.
-    span.dataset.urgente = nome === "duelos" && valor ? "true" : "false";
+    // Cartão 106 (M20-D4): cheio (carmim) só para convite esperando resposta; o resto é ponto neutro.
+    span.dataset.urgente = urgente && valor ? "true" : "false";
   }
 
   // Fase 4 (T, duelo ao vivo): abrir a aba Duelos confere a lista na hora. Antes, com a página já aberta, um
