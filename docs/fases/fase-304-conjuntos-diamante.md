@@ -14,6 +14,7 @@ colocar o diamante, o desenho do diamante".
       "Faltam N Diamantes para comprar"). Tudo fica em `colecao.js` (import dinâmico, fora do peso da primeira tela).
       O cache do módulo sobe de `?v=18` para `?v=19` em `app.js`.
 - [x] Teste: `tests/test_ux4_secundarias.py` fixava o `◆`; agora confere a gema e que o `◆` saiu.
+- [x] PR #700 (draft), aberto pelo conector.
 - [ ] CI verde.
 
 ## Outros pontos de compra
