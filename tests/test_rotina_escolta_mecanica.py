@@ -265,3 +265,17 @@ def test_sem_teste_vencido_ou_antes_da_oferta_a_rota_segue_em_aberto():
     outra = "Abro a carga para ver o que levo."
     assert registrar(world, outra, resolvido=_vencido(world, outra)) == []
     assert not world["progressoConclusao"].get("rotaEscolhida")
+
+
+@pytest.mark.parametrize("acao", ["Leio o terreno antes de escolher a rota.", "Observo os dois caminhos da rota.",
+                                  "Pergunto aos moradores qual rota é mais segura."])
+def test_ler_o_terreno_mirando_a_rota_nao_escolhe_nem_cobra(acao):
+    """Cartão 142: o passo convida a ler o terreno ou ouvir os moradores antes de escolher; vencer esse teste não
+    grava a rota longa padrão nem cobra o desgaste dela. A escolha segue aberta, com os chips."""
+    world = _mundo()
+    registrar(world, "", abertura=True)
+    vida_heroi = world["vida"]
+    linhas = registrar(world, acao, resolvido=_vencido(world, acao))
+    assert not any(ln.startswith("⚖️ Sem uma saída dita") for ln in linhas)
+    assert world["vida"] == vida_heroi and not world.get("escolhasFeitas")
+    assert not world["progressoConclusao"].get("rotaEscolhida") and aberta(world) is not None
