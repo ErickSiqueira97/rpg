@@ -11,6 +11,7 @@ import httpx
 import pytest
 
 from app.config import Settings
+from app.engine import npcs
 from app.factory import create_app
 from tests.test_geada_conclusao import MISSAO, PASSOS, NarradorRoteirizado, _p, d20_em_15  # noqa: F401
 
@@ -85,3 +86,57 @@ async def test_derrubar_o_chefe_cumpre_o_confronto_na_hora(tmp_path, d20_em_15):
         assert "dicaPendente" not in mundo
         assert (mundo.get("decisaoFinal") or {}).get("ativa") is True
     app.state.store.close()
+
+
+# ---------------------------------------------------------------- motor puro: os vizinhos da correção
+
+
+def _trilha():
+    from app.story import initial_world
+    from tests.test_geada_conclusao import ROTEIRO
+    from tests.test_marco_so_com_sucesso import heroi
+
+    world = initial_world(heroi(), ROTEIRO)
+    world["local"] = "Trilha de cascos acima da garganta"
+    for ator in npcs.atores(world):
+        ator["emCena"] = True
+    return world
+
+
+def _rolar(world, texto, *, natural, margem):
+    folded = npcs._fold(texto)
+    intent = {"tipo": "pericia", "pericia": "sobrevivencia"}
+    contexto = npcs.contexto_do_teste(world, intent, folded)
+    roll = {"tipo": "teste", "pericia": "sobrevivencia", "usado": natural, "margem": margem,
+            "resultado": "sucesso" if margem >= 0 else "falha"}
+    res = npcs.depois_da_acao(world, intent=intent, folded=folded, roll=roll, contexto=contexto,
+                              tipo_acao="pericia", seed="c321")
+    return contexto, res
+
+
+def test_vencer_o_teste_da_acao_pedida_revela_o_ator_e_grava_o_marco():
+    world = _trilha()
+    contexto, res = _rolar(world, "Ler as marcas na neve depois da garganta", natural=15, margem=3)
+    assert contexto["pista"] == "pegadas"
+    assert world["progressoConclusao"]["marcasNoChao"] is True and npcs.atores(world)[0]["revelado"] is True
+    assert any(linha.startswith("🧩") for linha in res["linhas"])
+
+
+def test_falha_por_pouco_na_acao_pedida_nao_da_baixa():
+    world = _trilha()  # cartão 163: o parcial dá a pista, não o marco
+    _contexto, res = _rolar(world, "Ler as marcas na neve depois da garganta", natural=9, margem=-1)
+    assert res["grau"] == "parcial"
+    assert world["progressoConclusao"]["marcasNoChao"] is False and npcs.atores(world)[0]["revelado"] is False
+
+
+def test_falha_na_acao_pedida_nao_da_baixa():
+    world = _trilha()
+    _rolar(world, "Ler as marcas na neve depois da garganta", natural=3, margem=-9)
+    assert world["progressoConclusao"]["marcasNoChao"] is False
+
+
+def test_pista_vencida_que_nao_e_a_acao_do_marco_segue_somando_peso():
+    world = _trilha()  # o lampião (peso 2 de 3) não é "ler as marcas": a identidade segue pelas pistas
+    contexto, _res = _rolar(world, "Examino o lampião de Gerlo", natural=15, margem=3)
+    assert contexto["pista"] == "lampiao"
+    assert world["progressoConclusao"]["marcasNoChao"] is False and npcs.atores(world)[0]["revelado"] is False
