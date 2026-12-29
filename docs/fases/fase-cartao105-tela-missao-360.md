@@ -32,12 +32,17 @@ Erick). Critérios C-01..C-24 no fim deste documento.
 ## Checkpoint (fonte da verdade)
 
 - [x] Desenho lido inteiro; fases vizinhas lidas (hud-missao, 285, 270); linha de base medida nas 3 réguas.
-- [ ] PR em draft com este documento.
-- [ ] Narração plana (sem moldura dupla, sem fundo próprio), blocos da narração sem caixa dupla.
-- [ ] Objetivo em 1 linha no alto da narração; toque abre o texto completo.
-- [ ] Bandeja: plana com filete no alto; PE só com custo (ou em combate); escolhas 1 coluna, 48 px, corpo normal;
-  "Seguir" vira a primeira escolha com seta; mais de 4 rolam dentro da bandeja.
-- [ ] Mesa em grupo: votação em folha própria com a bandeja recolhida; sem "Votar na decisão"; um "Faltam" por vez.
+- [x] PR #686 em draft com este documento.
+- [x] Narração plana (sem moldura dupla), "Sua jogada" só com filete de 3 px, rolagem resolvida = única folha com
+  borda (selo vira texto). Commit `Cartão 105: narração plana...`.
+- [x] Objetivo em 1 linha (28 px) no alto da narração; toque/Enter abre a aba Missão (texto inteiro).
+- [x] Bandeja: filete no alto; PE só com custo (`data-custa-pe`) ou em combate (chips); escolhas 1 coluna, 48 px,
+  corpo normal; "Seguir" primeira escolha com seta (sem prefixo de rótulo); mais de 4 rolam dentro da bandeja;
+  campo de uma linha. Medido (360×640): narração 353 px com 2 escolhas, 245 px com 4 (base: 121 px).
+- [x] Mesa em grupo: votação em folha própria embaixo, bandeja recolhida, pergunta em 2 linhas + "Ver pergunta
+  completa", opções de 52 px, "Faltam N de M" (um só); sem "Votar na decisão"; faixa "Faltam N de M: nomes" +
+  Marcar pronto na bandeja; objetivo 1 linha → aba Missão (que agora traz o objetivo inteiro); "Sair da mesa" só no ⋯.
+  `checar-aventuras.mjs` e `sugestao-um-clique.test.mjs` acompanham o desenho novo.
 - [ ] Rolagem: Rápida × Longa nas faixas de tempo; primeira rolagem da sessão Longa; toque pula; fecha sozinha.
 - [ ] Testes, gates (ruff, catraca, focados), prova visual nas 3 réguas.
 - [ ] Resultado em `~/workspace/orquestracao-claude/sasa-105-resultado.md`.
