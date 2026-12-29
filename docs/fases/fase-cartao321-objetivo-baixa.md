@@ -43,9 +43,18 @@ confronto não contou.
 
 ## Correção (no motor, todas as missões)
 
-Quando a ação do jogador cita o objetivo do marco ligado a um ator, as palavras de `raizes_do_marco` batem, a ação não
-é só andar, e o teste vence e libera a pista desse ator, o motor revela o ator e o marco dá baixa no mesmo turno. O
-parcial (falha por pouco, cartão 163) e a pista de brinde do crítico de observar continuam sem fechar.
+`_acao_cumpre_o_marco` (`app/engine/npcs.py`), chamada em `depois_da_acao`: o motor revela o ator e o marco dá baixa
+no mesmo turno quando cinco condições valem juntas. Divergência do plano acima: a primeira versão aceitava **uma**
+raiz de `raizes_do_marco` e quebrou 5 testes de contratos com duas pistas de propósito (Contrapeso, Estrada de Brasa,
+Horto, Pedágio). Neles, "o ritmo" ou "o casarão" é um dos pontos que somam. Ficou a regra estreita:
+
+1. a ação cita **todas** as raízes do objetivo que a tela mostra (o `pendente` sem o verbo);
+2. o teste é vencido (sucesso ou crítico);
+3. a pista desse ator sai no mesmo turno;
+4. o método é investigar, observar, arredores ou conversar;
+5. a ação não é só andar.
+
+O parcial (cartão 163), a falha e citar só um pedaço do objetivo ("olho a neve em volta") continuam somando peso.
 
 ## Parentesco
 
