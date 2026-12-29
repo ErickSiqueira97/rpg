@@ -80,3 +80,14 @@ A regra geral `.gravura details > summary::before` (`static/gravura.css`) põe a
 (losango carmim de 8 px, que gira ao abrir) em todo `<summary>`: é a seta de sanfona do jogo. O ⋯
 do cartão de amigo é um `<details class="amigo-mais">`, então herdou a marca. Ali ela não diz nada (o
 ⋯ já é o botão "Mais opções") e o outro menu ⋯ do jogo, `.menu-mais`, já a tira. Decisão: remover.
+
+## Retomada 29/12 (depois do reinício da VM)
+
+- A branch estava intacta: 4 commits + merge da main (`35666669`), nada solto.
+- **◆: já resolvido na main pelo #699 (cartão 183)**, que pôs `.amigo-mais` na regra de `ux.css:39`.
+  Com o merge, essa parte do diff desta branch sumiu: o PR ficou só com o vão.
+- **Vão: não resolvido na main.** Medido de novo na main `19f0c81e`: 1366×768 = **116 px**
+  (360 e 412: 6 px). Na branch: **6 px nas 3 réguas**, e o ◆ ausente nas 3.
+- Nenhuma branch remota mexe nessa grade (varridas as que tocam `#amigos` em `ux.css`).
+- Gates locais: `ruff check` limpo; `catraca.py` ok; 1180 testes focados passando
+  (tudo que cita amigos/ux.css/index.html).
