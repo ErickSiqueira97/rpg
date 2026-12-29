@@ -32,3 +32,6 @@ Achados de `varredura-visual-resultado.md` (seção Heróis) e `varredura-206-re
 - [x] Main (8dc95f70) trazida por merge, sem conflito. Segundo vermelho, `pytest (grupo 2)`:
   `tests/test_paleta_fixa.py::test_hex_soltos_so_diminuem` contou o `#322` do meu comentário como cor hex
   (16 > teto 15). Comentário reescrito como "PR 322"; o teste não mudou.
+- [x] Prova da causa: `checar-aventuras` no head original (1eced7a7) falha sempre em "nenhum cinza" (Detalhes com
+  `opaco: 0`); no head corrigido, 5 de 5 verdes (banco novo a cada rodada). O vermelho do CI em 0c5f712b no mesmo
+  passo é a instabilidade que também derruba a main (203c005f, 0d84b381) e outros PRs: fora do escopo do 206.
