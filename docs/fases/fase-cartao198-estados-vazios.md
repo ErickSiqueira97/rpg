@@ -22,8 +22,17 @@ componente novo, sem borda (regra 10). O `vazio-cta` com arte fica só onde já 
 ## Passos (checkpoint)
 
 - [x] 1. Diagnóstico e documento da fase.
-- [ ] 2. NPC: frase com o próximo passo (missão e Pessoas da mesa).
-- [ ] 3. Ideias: a faixa mostra a frase em vez de sumir (missão e mesa).
-- [ ] 4. Amigos online (Heróis): próximo passo na frase.
-- [ ] 5. Testes focados + peso da primeira tela + prints 360/412/1366.
-- [ ] 6. Push e PR draft.
+- [x] 2. NPC: frase com o próximo passo (missão `static/app.js`, Pessoas da mesa `static/tela-jogo.js`). `42d5a3fe`
+- [x] 3. Ideias: a faixa mostra a frase em vez de sumir (missão `static/app.js` + regra de largura em `static/ux.css`;
+  mesa `static/grupo-ferramentas.js`). `2afd4a40`
+- [x] 4. Amigos online (Heróis): próximo passo na frase (`static/index.html`). `579b30f0`
+- [x] 5. Gates: `node --test tests/js/*.test.mjs` 534/534; pytest focado (amigos, NPCs, HUD, tela do jogo, grupo,
+  CSP, peso da primeira tela e testes que leem index.html/ux.css/grupo-ferramentas/tela-jogo) 550 passed;
+  `trava_padrao.py` sem piora (ux.css 0 → 0). Prints 360/412/1366 da missão (Ideias vazia e NPCs) e da aba Heróis.
+- [x] 6. Push e PR draft #682.
+
+## Não verificado
+
+- Faixa de Ideias vazia na mesa em grupo só por leitura de código (sem print): lá a faixa é `flex-wrap` (gravura.css),
+  a frase quebra na largura toda.
+- Prova jogada em produção: é da mesa.
