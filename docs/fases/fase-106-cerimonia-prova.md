@@ -30,3 +30,7 @@ Fora: rótulo sempre visível nos ícones (C-07), ampulheta (C-09), entrada/cria
 - [x] Provas em 360×640, 412×892, 1366×768 (servidor falso local, semente com o mundo da Prova concluído; ranks E e D)
 - [x] Gates: ruff ok, catraca ok (sem regressão), 119 testes focados + todos os `tests/js` verdes, peso da 1ª tela ok
 - [x] CI "padrão anti-IA" (head 4843e9ac acusou `font-size: 4.5rem` solto em `static/recompensa.css:48`): token novo `--fs-vitrine` em `static/styles.css`; trava local verde nos 3 CSS mudados
+- [x] CI "python 3.12 · grupo 1" e "python 3.13" (head 31cc942d): `test_combate_alvo_unico.py::test_caixinhas_do_turno_dizem_o_estado_em_palavra_e_o_que_sao`
+  fixa a guarda do cartão 212 em `colunaAteOFim`; a condição da cerimônia tinha sido colada nela. Foi para linha própria
+  (f220aebb), teste intacto. Main trazida por merge (4a0f099b).
+- [ ] Suíte completa local na árvore com a main + push + CI verde
