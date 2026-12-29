@@ -119,6 +119,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] Cartão 200 · F6 (varredura da Loja, cartão 272): aba Diamantes plana. Pro e Pacote Inicial com a mesma altura e o botão no pé; sem caixa tracejada, filete solto nem moldura de pacote (caixa dentro de caixa 3 → 0); "Pix ou cartão à vista" dito uma vez, no pé da aba — PR #629.
 - [x] Cartão 200 · F7 (varredura da Loja, cartão 272): cabeçalho da Loja. Cada "?" mostra a moeda que explica; a explicação abre sob as abas, sem empurrá-las; "◆" separado do texto; a Loja abre com o foco no título; com a Loja aberta, o crédito do SRD do rodapé some — PR #630.
 - [x] Cartão 200 · F8 (varredura da Loja, cartão 272): detalhe de item no celular. O botão de compra fica preso no pé da folha, sempre acima da barra de navegação; a comparação mostra só o que muda e, quando nada muda, diz numa linha ("Comparado com Espada curta: nada muda.") — PR #631.
+- [x] Cartão 183 (varredura): o losango ◆ vira um sinal só — ouro = seu/conquistado/selecionado; com número = Diamantes; expandir é ›; marcador de linha é traço; sem ◆ no `h2`, na barra de cima e no ⋯ do Amigo — PR #699.
 
 ### 5d. Auditoria de UX de 09/12 (UX5): seis PRs, nesta ordem
 - [x] UX5-01: bloqueio único na Campanha, status sem vazar entre telas, Saga e Aventuras vazias com caminho, Loja sem "Comprar" ativo sem saldo e o Pro sem "turnos sem teto" — PR #98.

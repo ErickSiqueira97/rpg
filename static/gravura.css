@@ -242,8 +242,8 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 .gravura details > summary::-webkit-details-marker { display: none; }
 .gravura details > summary::before {
-  content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat;
-  color: var(--carmim);
+  content: "›"; display: inline-block; margin: 0 0.4em 0 0.1em;
+  color: var(--tinta-suave);
   font-style: normal;
   transition: transform 0.15s ease;
 }
@@ -276,7 +276,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   left: 0; top: 0.75rem; bottom: 0.75rem;
   border-left: 1px solid var(--carmim);
 }
-.gravura .catalog-option[aria-current="true"] h4::after { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--carmim); font-size: 0.8em; }
+.gravura .catalog-option[aria-current="true"] h4::after { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-size: 0.8em; }
 .gravura .catalog-option:focus-within { border-color: var(--filete); }
 /* Verbete: nome à esquerda, "escolher" discreto à direita na mesma linha. */
 .gravura .catalog-option { display: grid; grid-template-columns: 1fr auto; column-gap: var(--espaco); align-items: center; }
@@ -503,7 +503,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 #jogo [role="tab"][aria-selected="true"] { color: var(--tinta); font-weight: 400; border-bottom: 1px solid var(--carmim); }
 #jogo [role="tabpanel"] { padding-top: var(--espaco-grupo); }
 #jogo #objetivo { margin: var(--espaco-compacto) 0; font: italic var(--fs-lg)/1.45 var(--titulo-italico); }
-#jogo #objetivo:not(:empty)::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--sepia); font-style: normal; }
+#jogo #objetivo:not(:empty)::before { content: "–"; margin: 0 0.4em 0 0.1em; color: var(--sepia); font-style: normal; }
 #jogo #mundo { color: var(--tinta-suave); font-size: var(--fs-base); }
 #jogo [role="tabpanel"] h3 { margin: var(--espaco-amplo) 0 var(--espaco-minimo); font: 400 var(--fs-xl)/1.2 var(--titulo); }
 #jogo [role="tabpanel"] ul { margin: 0; padding: 0; list-style: none; }
@@ -767,7 +767,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 .topo.gravura { border-bottom: 3px double var(--filete); padding-bottom: var(--espaco-grupo); }
 article.gravura { max-width: 42rem; font: 400 var(--fs-lg)/1.6 var(--texto); }
 article.gravura h2 { font: 400 var(--fs-2xl)/1.2 var(--titulo); margin: var(--espaco-largo) 0 var(--espaco-compacto); }
-article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--carmim); }
 
 @media (prefers-reduced-motion: reduce) {
   #lobby .card-personagem { transition: none; }
@@ -924,7 +923,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #duelo #duelo-log .narrador { font-size: var(--fs-lg); line-height: 1.65; }
 #duelo #duelo-log .jogador { padding-left: var(--espaco); border-left: 2px solid var(--carmim); font-style: italic; color: var(--tinta-suave); }
 #duelo #duelo-log .sistema { font: italic var(--fs-base)/1.4 var(--titulo-italico); color: var(--tinta-suave); text-align: center; }
-#duelo #duelo-log .sistema::before, #duelo #duelo-log .sistema::after { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--sepia); font-style: normal; }
+#duelo #duelo-log .sistema::before, #duelo #duelo-log .sistema::after { content: "–"; margin: 0 0.4em 0 0.1em; color: var(--sepia); font-style: normal; }
 #duelo #duelo-log .narrando { color: var(--tinta-suave); font-style: italic; }
 #duelo #duelo-acao button[type="submit"] {
   background: var(--carmim); color: var(--carmim-tinta); border-color: var(--carmim);
@@ -1021,7 +1020,7 @@ body > .barra-superior { margin: 0 0 var(--espaco-minimo); }
   font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
   border-bottom: 1px solid transparent;
 }
-.aparencia > summary::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--sepia); font-size: var(--fs-md); text-transform: none; }
+.aparencia > summary::before { content: "›"; display: inline-block; margin: 0 0.4em 0 0.1em; color: var(--tinta-suave); font-size: var(--fs-md); text-transform: none; }
 .aparencia[open] > summary { border-bottom-color: var(--filete); }
 .aparencia-painel {
   background-color: var(--papel); background-image: var(--grao);
@@ -1069,7 +1068,7 @@ body > .barra-superior { margin: 0 0 var(--espaco-minimo); }
 }
 #lobby .pendencia[data-destaque="true"] { border-color: var(--carmim); border-left: 1px solid var(--carmim); }
 #lobby .pendencia p { margin: 0; flex: 1 1 14rem; font: italic var(--fs-lg)/1.35 var(--titulo-italico); color: var(--tinta); }
-#lobby .pendencia[data-destaque="true"] p::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--carmim); font-style: normal; }
+#lobby .pendencia[data-destaque="true"] p::before { content: "–"; margin: 0 0.4em 0 0.1em; color: var(--carmim); font-style: normal; }
 
 /* Selo "duelo esperando" no botão Início das telas de jogo. */
 #jogo #inicio[data-pendente]:not([data-pendente=""])::after,
@@ -1236,7 +1235,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 .gravura .aviso-regra { margin: var(--espaco) 0 0; padding: var(--espaco-grupo) var(--espaco); border-left: 1px solid var(--filete); font: italic var(--fs-md)/1.45 var(--titulo-italico); color: var(--tinta); }
 .gravura .aviso-regra[data-grave="true"] { border-left-color: var(--carmim); color: var(--carmim); }
 .gravura .campo-erro { margin: var(--espaco-compacto) 0 0; color: var(--carmim); font: italic var(--fs-md)/1.4 var(--titulo-italico); }
-.gravura .campo-erro::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; font-style: normal; }
+.gravura .campo-erro::before { content: "–"; margin: 0 0.4em 0 0.1em; font-style: normal; }
 .gravura #nome[aria-invalid="true"] { border-bottom-color: var(--carmim); }
 .gravura .atributo button[data-bonus][data-permitido="true"] { border-color: var(--carmim); color: var(--tinta); }
 
@@ -1295,7 +1294,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #jogo .cena { margin: 0 0 var(--espaco); padding: 0 0 var(--espaco-grupo); border-bottom: 1px solid var(--filete); }
 #jogo .cena p { margin: 0; }
 #jogo .cena-local { font: 600 var(--fs-min)/1.4 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
-#jogo .cena-local::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--sepia); }
+#jogo .cena-local::before { content: "–"; margin: 0 0.4em 0 0.1em; color: var(--sepia); }
 #jogo .cena-objetivo:not(:empty) { margin-top: var(--espaco-minimo); font: italic var(--fs-lg)/1.4 var(--titulo-italico); color: var(--tinta); }
 :is(#jogo, #grupo-mesa) .cena-estado { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-minimo) var(--espaco); margin-top: var(--espaco-grupo); font-variant-numeric: lining-nums; }
 #jogo .cena-condicao { padding: 0 var(--espaco-compacto); border: 1px solid var(--carmim); color: var(--carmim); font: italic var(--fs-sm)/1.5 var(--titulo-italico); }
@@ -1400,7 +1399,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #duelo .placar-lado .barra-vida { margin: var(--espaco-minimo) 0; }
 #duelo .placar-extra { font-size: var(--fs-sm); color: var(--tinta-suave); }
 #duelo .placar-vez { margin-top: var(--espaco-minimo) !important; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--carmim); }
-#duelo .placar-vez::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--carmim); }
+#duelo .placar-vez::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #duelo .placar-centro { display: grid; place-items: center; align-content: center; gap: 0.1rem; }
 #duelo .placar-x { font: 400 var(--fs-3xl)/1 var(--titulo); color: var(--tinta-suave); }
 #duelo .placar-rodada { font: italic var(--fs-min)/1 var(--titulo-italico); color: var(--tinta-suave); white-space: nowrap; }
@@ -1530,7 +1529,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 .conjuntos ul { margin: var(--espaco-minimo) 0 0; padding: 0; list-style: none; }
 .conjuntos li { padding: var(--espaco-minimo) 0; font: italic var(--fs-base)/1.4 var(--titulo-italico); color: var(--tinta-suave); border: 0; }
 .conjuntos li[data-ativo="true"] { color: var(--tinta); }
-.conjuntos li[data-ativo="true"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--tinta); font-style: normal; }
+.conjuntos li[data-ativo="true"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-style: normal; }
 
 /* F3: a lista antiga de técnicas deu lugar ao hub (fim do arquivo, "Hub de Técnicas"). */
 #lobby .tecnica .tecnica-voto select { min-height: var(--toque); max-width: 100%; }
@@ -1672,7 +1671,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .inv-bloco { margin: var(--espaco) 0 0; }
 .gravura .inv-bloco-titulo { margin: 0 0 var(--espaco-minimo); font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .inv-lista li { font-size: var(--fs-base); }
-.gravura .inv-lista li::before { content: "◆ "; color: var(--filete); font-size: 0.7em; }
+.gravura .inv-lista li::before { content: "– "; color: var(--sepia); font-size: 0.7em; }
 .gravura .inv-lista .inv-req-ok::before { content: "✓ "; font-size: 1em; }
 .gravura .inv-lista .inv-req-nao, .gravura .inv-lista .inv-req-nao::before { color: var(--carmim); }
 .gravura .inv-lista .inv-req-nao::before { content: "✗ "; font-size: 1em; }
@@ -1695,7 +1694,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .inv-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--espaco-compacto); }
 .gravura .inv-bloco-opcoes { margin-top: var(--espaco); }
 .gravura .inv-bonus li[data-ativo="true"] { color: var(--tinta); }
-.gravura .inv-bonus li[data-ativo="true"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--tinta); font-size: 1em; }
+.gravura .inv-bonus li[data-ativo="true"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-size: 1em; }
 .gravura .inv-bonus li[data-ativo="false"] { color: var(--tinta-suave); font-style: italic; }
 .gravura .inventario .inv-opcao {
   display: flex; align-items: center; gap: var(--espaco-grupo); width: 100%; min-height: var(--toque); padding: var(--espaco-minimo) var(--espaco-grupo); text-align: left;

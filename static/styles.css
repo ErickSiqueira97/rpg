@@ -109,7 +109,9 @@
   --vida: var(--fixo-carmim);
 }
 
-/* Ornamento único (docs/arte/ART-BIBLE.md): o frisão nos cabeçalhos de seção; o losango como sinal. */
+/* Ornamento único (docs/arte/ART-BIBLE.md): o frisão nos cabeçalhos de seção; o losango como sinal.
+   Régua do losango (cartão 183): ◆ ouro = seu/conquistado/selecionado; ◆ com número = Diamantes; expandir é ›;
+   marcador de linha é traço. */
 :root {
   --marca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 L10 5 L5 10 L0 5 Z'/%3E%3C/svg%3E");
   --frisao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M0 5.4h50v1.2H0zM70 5.4h50v1.2H70z'/%3E%3Cpath d='M60 1 L65 6 L60 11 L55 6 Z'/%3E%3Ccircle cx='51.5' cy='6' r='1.4'/%3E%3Ccircle cx='68.5' cy='6' r='1.4'/%3E%3C/svg%3E");
