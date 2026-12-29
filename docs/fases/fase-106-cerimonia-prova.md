@@ -29,3 +29,4 @@ Fora: rótulo sempre visível nos ícones (C-07), ampulheta (C-09), entrada/cria
 - [x] Cerimônia da Prova (`static/app.js`, `static/recompensa.js`, `static/recompensa.css`, `static/ux.css`)
 - [x] Provas em 360×640, 412×892, 1366×768 (servidor falso local, semente com o mundo da Prova concluído; ranks E e D)
 - [x] Gates: ruff ok, catraca ok (sem regressão), 119 testes focados + todos os `tests/js` verdes, peso da 1ª tela ok
+- [x] CI "padrão anti-IA" (head 4843e9ac acusou `font-size: 4.5rem` solto em `static/recompensa.css:48`): token novo `--fs-vitrine` em `static/styles.css`; trava local verde nos 3 CSS mudados
