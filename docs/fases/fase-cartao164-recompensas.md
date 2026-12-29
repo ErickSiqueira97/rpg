@@ -48,3 +48,11 @@ painel corrigiu sozinho para +198/+50. O XP veio a 110% do cartão na Prova e a 
   número final desde a primeira escrita). Isso não enfraquece o teste: a regra mudou. `tests/test_fase2_frente_c.py`
   pinava `function contar(` no recompensa.js e agora exige que ele não exista.
 - `rpgRecompensa.contar` saiu da API do painel (ninguém de fora usava).
+
+## Prova na tela de verdade (Chrome, 3 réguas, com movimento)
+
+Capturas em `../conta3-164-tmp/cap/` (fora do repositório): o painel lido a cada quadro por 1,5 s depois de nascer
+(MutationObserver + rAF), Prova e Feira, 360×640, 412×892 e 1366×768.
+- Main `38f8e523`: FALHA — leituras `+0 +0`, `+4 +0`, `+7 +0`… (a contagem visível), sem linha de escala.
+- Branch: OK — 11 a 80 leituras por caso, todas `+198 +50` / `+112 +50`; escala à vista, dentro da tela, sem borda,
+  fundo nem sombra (regra 10); sem rolagem horizontal.
