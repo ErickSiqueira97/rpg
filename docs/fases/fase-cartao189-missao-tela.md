@@ -19,6 +19,11 @@ Base: `ssh/main` `e07c3077`. Branch `caju/cartao189-missao`. Sequência com o #7
 - [x] Gates: `ruff check` ok, `catraca.py` ok, trava anti-IA (stylelint) sem piora, 1163 testes focados verdes.
 - [x] PR #721 (draft).
 - [x] CI do PR verde em `273caa6f`: 15/16 success + "balanceamento (só na main)" skipped.
+- [x] Portão vermelho em `1d0f7b49` (29/12): só o passo "painel Aventuras (4.1)" (`checar-aventuras.mjs`) do job
+  "testes de tela (paineis)" caiu; o "portão do CI" só agrega os `needs` e caiu junto, sem causa própria. Flake:
+  `1d0f7b49` difere de `273caa6f` (verde no mesmo job) só numa linha deste documento, e o checador passou 2× local
+  no `1d0f7b49` (banco novo cada vez, 351/351 OK, rc=0). Sem mudança de código; este commit refaz o CI.
+- [ ] CI verde no head novo.
 
 ## Causas
 
