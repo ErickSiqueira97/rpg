@@ -212,7 +212,7 @@ async function vista(b, [w, h, toque]) {
       await tela(p, "missao-" + a, { espera: "#jogo .coluna-painel", raiz: w < 960 ? "#jogo .coluna-painel" : undefined });
     }
     await p.evaluate(() => { const f = document.querySelector("#jogo .folha-fechar"); if (f && f.checkVisibility()) f.click(); document.querySelector("#tab-missao").click(); });
-    await p.evaluate(() => (innerWidth < 960 ? document.querySelector("#jogo-abrir-mapa") : document.querySelector("#missao-mapa .mp-expandir"))?.click());
+    await p.evaluate(() => (innerWidth < 960 ? document.querySelector("#missao-mapa-tela") : document.querySelector("#missao-mapa .mp-expandir"))?.click());
     await tela(p, "missao-mapa", { espera: "dialog.mp-tela-cheia[open]", raiz: "dialog.mp-tela-cheia" });
     const carta = await p.evaluate(() => document.querySelector("dialog.mp-tela-cheia .mp-quadro").getBoundingClientRect().width / innerWidth);
     ok(carta >= (w > h ? 0.55 : 0.9), `${tag} missao-mapa: a carta usa a largura da tela (${Math.round(carta * 100)}%)`);

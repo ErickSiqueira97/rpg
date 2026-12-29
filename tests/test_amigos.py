@@ -204,6 +204,8 @@ async def test_status_online_em_missao_em_campanha(jogo):
     assert [a["usuario"] for a in (await _lista(client, p, "rizzo"))["amigos"]][-1] == "lia"
     # Em campanha: está numa campanha em grupo rodando (mesmo com a tela em outro lugar).
     gid = (await _post(client, p, "sasa", "/api/grupos", {"historiaId": HISTORIA, "personagemId": p["sasa"]["c"], "convidados": ["lia"]})).json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await _post(client, p, "sasa", f"/api/grupos/{gid}/aceitar", {"personagemId": p["sasa"]["c"]})
     await _post(client, p, "lia", f"/api/grupos/{gid}/aceitar", {"personagemId": p["lia"]["c"]})
     await _post(client, p, "sasa", f"/api/grupos/{gid}/iniciar")
     amigos = {a["usuario"]: a for a in (await _lista(client, p, "rizzo"))["amigos"]}
@@ -230,6 +232,8 @@ async def test_aviso_do_lobby_conta_pedidos_e_convites(jogo):
 async def _campanha(client, p, convidados=("sasa",)):
     gid = (await _post(client, p, "rizzo", "/api/grupos", {"historiaId": HISTORIA, "personagemId": p["rizzo"]["c"],
                                                          "convidados": list(convidados)})).json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await _post(client, p, "rizzo", f"/api/grupos/{gid}/aceitar", {"personagemId": p["rizzo"]["c"]})
     for nome in convidados:
         await _post(client, p, nome, f"/api/grupos/{gid}/aceitar", {"personagemId": p[nome]["c"]})
     assert (await _post(client, p, "rizzo", f"/api/grupos/{gid}/iniciar")).status_code == 200

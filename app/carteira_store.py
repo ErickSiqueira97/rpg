@@ -169,14 +169,15 @@ class CarteiraStoreMixin:
                            (user_id, item_id, now, f"conjunto:{bundle_id}"))
             return {"ok": True, "jaTinha": False, "saldo": moved["saldo"], "pecas": faltam}
 
-    def wallet_history(self, owner_type: str, owner_id: str, currency: str, limit: int = 20) -> list[dict]:
+    def wallet_history(self, owner_type: str, owner_id: str, currency: str, limit: int | None = None) -> list[dict]:
+        """Extrato da mais nova para a mais antiga. Cartão 282: sem limite, o histórico vem inteiro (as entradas
+        antigas de Diamantes sumiam depois da 20ª); `limit` fica para quem só quer as últimas."""
+        corte = " LIMIT ?" if limit is not None else ""
         with self._lock:
             rows = self._db.execute(
-                """
-                SELECT id, amount, balance_after, reason, source_type, source_id, created_at FROM wallet_transactions
-                WHERE owner_type = ? AND owner_id = ? AND currency = ? ORDER BY created_at DESC, rowid DESC LIMIT ?
-                """,
-                (owner_type, owner_id, currency, int(limit)),
+                "SELECT id, amount, balance_after, reason, source_type, source_id, created_at FROM wallet_transactions"
+                " WHERE owner_type = ? AND owner_id = ? AND currency = ? ORDER BY created_at DESC, rowid DESC" + corte,
+                (owner_type, owner_id, currency, *(() if limit is None else (int(limit),))),
             ).fetchall()
         return [dict(row) for row in rows]
 

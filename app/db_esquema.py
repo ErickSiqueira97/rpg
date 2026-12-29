@@ -4,6 +4,11 @@ Saiu do ``app/db.py`` na Fase 3 do plano de melhoria. As colunas novas continuam
 ``ALTER TABLE``, e as tabelas de cada parte (pagamentos, memória, admin) continuam nos seus mixins.
 """
 
+# Cartão 281: a ordem em que a partida se relê (Rever, narrador). Jogada e narração do turno gravam no mesmo segundo;
+# `seq` é a ordem de gravação dentro da saga. Linhas de antes do `seq` (nulo) desempatam pelo papel: no turno, a
+# jogada vem antes da narração. Sem isso, o PostgreSQL devolvia o empate em qualquer ordem.
+ORDEM_DAS_MENSAGENS = "created_at, COALESCE(seq, 0), CASE WHEN role = 'player' THEN 0 ELSE 1 END"
+
 ESQUEMA_BASE = """
         CREATE TABLE IF NOT EXISTS bestiario (
             user_id TEXT NOT NULL,
@@ -56,7 +61,8 @@ ESQUEMA_BASE = """
             saga_id TEXT NOT NULL REFERENCES sagas(id),
             role TEXT NOT NULL,
             content TEXT NOT NULL,
-            created_at INTEGER NOT NULL
+            created_at INTEGER NOT NULL,
+            seq INTEGER
         );
         CREATE INDEX IF NOT EXISTS idx_messages_saga ON messages(saga_id, created_at);
         CREATE TABLE IF NOT EXISTS turns (

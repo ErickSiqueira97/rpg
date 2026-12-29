@@ -63,6 +63,8 @@ async def _comecar(client, p, nomes=("ana", "bia"), historia="grupo-provas-dos-n
     anfitriao, *convidados = nomes
     gid = (await client.post("/api/grupos", headers=p[anfitriao]["h"], json={
         "historiaId": historia, "personagemId": p[anfitriao]["c"], "convidados": list(convidados)})).json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p[anfitriao]["h"], json={"personagemId": p[anfitriao]["c"]})
     for nome in convidados:
         await client.post(f"/api/grupos/{gid}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
     r = await client.post(f"/api/grupos/{gid}/iniciar", headers=p[anfitriao]["h"])
@@ -151,15 +153,22 @@ async def test_recompensa_mostra_o_motivo_do_xp_menor_e_a_noite_nao_paga_diamant
 
 
 @pytest.mark.asyncio
-async def test_quem_saiu_da_sala_volta_pelo_link_ja_sentado(mesa):
+async def test_quem_saiu_da_sala_nao_volta_pelo_link_mas_volta_pelo_convite(mesa):
     client, p, _clock, _app = mesa
     sala = (await client.post("/api/grupos", headers=p["ana"]["h"], json={
         "historiaId": "grupo-provas-dos-novatos", "personagemId": p["ana"]["c"], "convidados": []})).json()
-    gid, link = sala["id"], sala["link"]
+    gid = sala["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados; o link é de quem está pronto
+    # (parte 2), então vem na resposta do aceite.
+    link = (await client.post(f"/api/grupos/{gid}/aceitar", headers=p["ana"]["h"], json={"personagemId": p["ana"]["c"]})).json()["link"]
     entrou = (await client.post("/api/salas/entrar", headers=p["bia"]["h"], json={"token": link})).json()
     assert entrou["meuEstado"] == "aceito"
     await client.post(f"/api/grupos/{gid}/sair", headers=p["bia"]["h"])
-    voltou = (await client.post("/api/salas/entrar", headers=p["bia"]["h"], json={"token": link})).json()
+    # Parte 2 (decisão 5): quem saiu não volta pelo link; o anfitrião chama de novo pelo nome e ela senta.
+    barrado = await client.post("/api/salas/entrar", headers=p["bia"]["h"], json={"token": link})
+    assert barrado.status_code == 404 and barrado.json()["codigo"] == "link"
+    assert (await client.post(f"/api/grupos/{gid}/convidar", headers=p["ana"]["h"], json={"usuario": "bia"})).status_code == 200
+    voltou = (await client.post(f"/api/grupos/{gid}/aceitar", headers=p["bia"]["h"], json={"personagemId": p["bia"]["c"]})).json()
     assert voltou["meuEstado"] == "aceito"
     assert [j["estado"] for j in voltou["jogadores"]] == ["aceito", "aceito"]
 

@@ -8,7 +8,7 @@
 //   no rodapé preso, as ações. A lista fica atrás, intacta: abrir e fechar a janela não redesenham nada nem pedem ao servidor.
 // Este arquivo só baixa quando Aventuras abre. O servidor decide tudo (rank, o que está liberado pela régua do portão, o
 // progresso). Sem banner da Prova (régua única, decisão do Erick de 20/12/2026): o cadeado e a sequência mostram o caminho.
-// Usa do app.js: missoesCatalogo, missoesProgresso, sagasLista, sagasDasCampanhas, mesasDaConta, fichasAtuais,
+// Usa do app.js: missoesCatalogo, missoesForaDoQuadro, missoesProgresso, sagasLista, sagasDasCampanhas, mesasDaConta, fichasAtuais,
 // cidadePersonagemId, api, say, abrirSaga, criarMissao, descartarSaga, aventurasCargas, conferirDeck, rpgConfirmar,
 // travarSemTurnos, restamTurnosHoje e cotaTurnosHoje.
 
@@ -43,7 +43,6 @@ const ESTILO = `
   padding: 0.6rem 0.75rem 0.6rem 1.25rem; border-bottom: 1px solid var(--filete); }
 #aventura-janela .aventura-janela-topo h2 { margin: 0; min-width: 0; font: 400 var(--fs-2xl)/1.15 var(--titulo); overflow-wrap: break-word; }
 #aventura-janela .aventura-janela-topo small { display: block; color: var(--tinta-suave); font: 600 var(--fs-md)/1.3 var(--texto); letter-spacing: 0; }
-#aventura-janela .aventura-janela-topo > .fechar-x { outline-offset: -4px; }
 /* max-content: com a janela mais baixa que o conteúdo, nenhuma linha encolhe (a capa e o mapa escondem o que transborda e
    encolheriam até zero); o corpo rola. */
 #aventura-janela .aventura-janela-corpo { display: grid; grid-auto-rows: max-content; align-content: start; gap: 0.75rem; flex: 1 1 auto; min-height: 0; margin: 0; padding: 0 1.25rem 1.25rem;
@@ -66,10 +65,12 @@ const ESTILO = `
 @keyframes aventura-fundo-entra { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #aventura-janela[open], #aventura-janela[open]::backdrop { animation: none; } }
 #aventura-janela .saga-sabido > ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
-/* Celular: a janela ocupa quase a tela toda, com uma fresta da lista à volta para lembrar que ela está atrás. */
+/* Celular: a janela ocupa quase a tela toda; a fresta à volta é só o fundo para tocar e fechar. O véu fica quase opaco
+   (cartão 194): a 65% as abas da lista vazavam cortadas no meio acima da janela. */
 @media (max-width: 40rem) {
   #aventura-janela[open] { position: fixed; inset: 0; width: calc(100vw - 1rem); height: calc(100dvh - 1rem); max-height: none; margin: auto;
     border: 1px solid var(--filete); }
+  #aventura-janela[open]::backdrop { background: rgb(27 18 10 / 94%); }
   #aventura-janela .aventura-janela-topo { padding-left: 1rem; }
   #aventura-janela .aventura-janela-corpo { padding-inline: 1rem; }
   #aventura-janela .aventura-janela-corpo > .carta-capa { margin-inline: -1rem; }
@@ -80,11 +81,31 @@ const ESTILO = `
 #lobby .aventura-mapas .prep-mapa { max-width: none; margin: 0; }
 #lobby .aventura-mapas .mp-quadro { box-shadow: none; }
 #lobby .aventura-mapas :is(.mp-contador-g, .mp-rotulo, .mp-plaqueta) { display: none; }
-#lobby .aventura-mapas .mp-abrir { justify-self: start; margin: 0; }
+/* A prévia é um botão só (cartão 194): tocar nela abre o mapa; "Abrir mapa" fica dentro dela, no canto, e o número dos
+   pontos sob a névoa (o nome acessível "Terra incógnita N") não aparece na miniatura. */
+#lobby .aventura-mapa { position: relative; }
+#lobby .aventura-mapa > .prep-mapa { cursor: pointer; }
+#lobby .aventura-mapas .mp-num { display: none; }
+#lobby .aventura-mapas .mp-abrir { position: absolute; right: 0.5rem; bottom: 0.5rem; margin: 0; }
+/* Objetivos como trilha da aventura (cartão 194): um marco por objetivo ligado ao próximo, sem número nem fio de formulário.
+   O número segue no leitor de tela. Cumprido: o marco cheio em ouro. */
 #lobby .aventura-etapas { display: grid; margin: 0; padding: 0; list-style: none; }
-#lobby .aventura-etapas > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 0.6rem; margin: 0; padding: 0.45rem 0; border-bottom: 1px dotted var(--filete); }
-#lobby .aventura-etapas > li > .etapa-numero { min-width: 1.5rem; color: var(--ouro-texto, var(--ouro)); font: 600 var(--fs-md)/1.4 var(--texto); }
-#lobby .aventura-etapas p { grid-column: 2; margin: 0; color: var(--tinta-suave); }
+#lobby .aventura-etapas > li { position: relative; display: grid; gap: 0.15rem; margin: 0; padding: 0 0 0.85rem 1.6rem; }
+#lobby .aventura-etapas > li:last-child { padding-bottom: 0; }
+#lobby .aventura-etapas > li::before { content: ""; position: absolute; left: 0.15rem; top: 0.38em; box-sizing: border-box; width: 0.75rem; height: 0.75rem;
+  border: 2px solid var(--ouro-texto, var(--ouro)); border-radius: 50%; background: var(--papel); }
+#lobby .aventura-etapas > li:not(:last-child)::after { content: ""; position: absolute; left: calc(0.525rem - 1px); top: calc(0.38em + 0.75rem); bottom: 0;
+  border-left: 2px solid color-mix(in srgb, var(--filete) 45%, transparent); }
+#lobby .aventura-etapas > li[data-estado="feita"]::before { background: var(--ouro); border-color: var(--ouro); }
+#lobby .aventura-etapas > li > .etapa-numero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#lobby .aventura-etapas > li > strong { font: 600 var(--fs-md)/1.35 var(--texto); }
+#lobby .aventura-etapas p { margin: 0; color: var(--tinta-suave); }
+/* Recompensa como os prêmios da aventura (cartão 194): um título e cada prêmio por si, sem o "+" de texto corrido. */
+#aventura-janela .aventura-recompensa { display: grid; gap: 0.4rem; }
+#lobby .aventura-premios { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin: 0; padding: 0; list-style: none; }
+#lobby .aventura-premios > li { display: flex; align-items: baseline; gap: 0.4rem; margin: 0; font: 400 var(--fs-md)/1.35 var(--texto); }
+#lobby .aventura-premios > li::before { content: ""; flex: none; align-self: center; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--ouro-texto, var(--ouro)); }
+#lobby .aventura-premios strong { font-weight: 600; }
 #lobby .aventura-etapas > li[data-estado="feita"] > strong { color: var(--tinta-suave); font-weight: 400; text-decoration: line-through; }
 #lobby .aventura-etapas > li[data-estado="travada"] > strong { color: var(--tinta-suave); font-weight: 400; }
 #lobby .prep-acao { display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -95,7 +116,11 @@ const ESTILO = `
   #lobby .prep-acao > #prep-abandonar { margin-left: auto; min-width: 0; }
   #lobby .aventuras-achar { max-width: 24rem; }
 }
+#aventura-janela .aventura-partidas { display: grid; gap: 0.25rem; }
 #lobby .mesas-lista { display: grid; margin: 0; padding: 0; list-style: none; }
+#aventura-janela .mesas-lista > .mesa-linha:last-child { border-bottom: 0; padding-bottom: 0; }
+#aventura-janela .aventura-janela-corpo > section:last-child { border-bottom: 0; padding-bottom: 0; }
+@media (min-width: 40.01rem) { #aventura-janela .mesa-linha-acoes > * { flex: 0 0 9.5rem; } }
 #lobby .mesa-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0; padding: 0.75rem 0; border-bottom: 1px solid var(--filete); }
 #lobby .mesa-linha-info { flex: 1 1 14rem; min-width: 0; }
 #lobby .mesa-linha-info > * { margin: 0; overflow-wrap: anywhere; }
@@ -165,10 +190,14 @@ function partidas() {
   const peso = (p) => (p.urgente ? 2 : 0) - (p.solo && p.solo.vazia ? 1 : 0);
   return [...solo, ...mesas].sort((a, b) => peso(b) - peso(a) || b.quando - a.quando);
 }
+// Cartão 147: quem abre a sala nasce convidado dela e aceita o próprio convite no saguão. Essa sala já é a mesa dele
+// (Ir para a sala, Abandonar); convite, com escolha do herói aqui no detalhe, é só o de outra pessoa.
+const conviteDeOutro = (m) => m.meuEstado === "convidado" && !m.anfitriao;
+const naMesa = (m) => m.meuEstado === "aceito" || (m.meuEstado === "convidado" && Boolean(m.anfitriao));
 // As do herói escolhido, que valem para o estado do cartão em Para jogar e Todas (convite ainda não aceito não conta).
 // A mesa conta só para o herói que sentou nela: com dois heróis, a do outro deixava o Farol "Concluída" para quem
 // não o fez (cartões 153/156).
-const doHeroi = (p) => (p.mesa ? p.mesa.meuEstado === "aceito" && p.mesa.personagemId === cidadePersonagemId
+const doHeroi = (p) => (p.mesa ? naMesa(p.mesa) && p.mesa.personagemId === cidadePersonagemId
   : p.solo.personagemId === cidadePersonagemId);
 
 // ------------------------------------------------------------------ o catálogo, num formato só
@@ -228,8 +257,11 @@ function conteudos() {
   partidas().forEach((p) => {
     const dono = indice.get(p.roteiro) || { id: p.roteiro || p.titulo, titulo: p.titulo };
     if (!todos.has(dono.id)) {
-      todos.set(dono.id, { id: dono.id, titulo: semTipo(dono.titulo), rank: normalizarRank(dono.rank), liberada: true, faltam: [], fatos: [],
-        mapas: [], etapas: [], partidas: [], catalogo: false });
+      // Cartão 300: fora do quadro (a Prova feita, a rotina de ontem), o cartão vem do servidor sem o "Iniciar".
+      const fora = missoesForaDoQuadro.find((m) => m.id === dono.id);
+      todos.set(dono.id, fora ? { ...daMissao(fora), liberada: true, faltam: [], iniciar: null, mesa: null, partidas: [], catalogo: false }
+        : { id: dono.id, titulo: semTipo(dono.titulo), rank: normalizarRank(dono.rank), liberada: true, faltam: [], fatos: [],
+          mapas: [], etapas: [], partidas: [], catalogo: false });
     }
     todos.get(dono.id).partidas.push(p);
   });
@@ -313,7 +345,7 @@ function irAMesa(id) {
 function acaoDaPartida(p) {
   if (p.mesa) {
     const m = p.mesa;
-    if (m.meuEstado === "convidado") return null;
+    if (conviteDeOutro(m)) return null;
     return { texto: !p.aberta ? "Rever" : m.estado === "lobby" ? "Ir para a sala" : p.urgente ? "Sua ação" : "Entrar na mesa", aoClicar: () => irAMesa(m.id) };
   }
   const s = p.solo;
@@ -323,13 +355,13 @@ function acaoDaPartida(p) {
 
 // Abandonar: a faxina da lista. Só a partida aberta, e nunca um convite (esse se recusa na linha dele).
 function podeAbandonar(p) {
-  return Boolean(p && p.aberta && !(p.mesa && p.mesa.meuEstado === "convidado"));
+  return Boolean(p && p.aberta && !(p.mesa && p.mesa.meuEstado === "convidado" && !p.mesa.anfitriao));
 }
 async function abandonar(p) {
   if (p.mesa) { await rpgGrupo.abandonar(p.mesa); return; }
   const ok = await rpgConfirmar({
-    titulo: "Abandonar " + p.titulo + "?",
-    texto: "O progresso desta partida de " + (p.solo.personagemNome || "seu herói") + " é descartado e a aventura volta para Para jogar. Não custa nada e não conta contra o herói.",
+    titulo: "Abandonar a partida solo?", // cartão 194: não se confunde com o "Fechar a sala?" da mesa da mesma aventura
+    texto: "O progresso de " + (p.solo.personagemNome || "seu herói") + " em " + p.titulo + " é descartado e a aventura volta para Para jogar. Não custa nada e não conta contra o herói.",
     confirmar: "Abandonar",
     cancelar: "Voltar",
   });
@@ -341,7 +373,7 @@ async function abandonar(p) {
 function seloDaPartida(p) {
   if (p.solo) return p.solo.vazia ? "Sem turnos" : ROTULO_PARTIDA[p.solo.objetivoStatus || "ativa"] || "Em andamento";
   const m = p.mesa;
-  if (m.meuEstado === "convidado") return "Convite de " + m.anfitriaoNome;
+  if (conviteDeOutro(m)) return "Convite de " + m.anfitriaoNome;
   if (m.estado === "lobby") return "Na sala de espera";
   // A anfitriã saiu no meio e a mesa passou para você: o aviso fica aqui até você abrir a mesa (Bambu, cartão 11).
   if (m.anfitriaoPassou) return "Agora você é o anfitrião";
@@ -439,14 +471,18 @@ function buscarMapas(id) {
 function blocoDosMapas(item) {
   const caixa = no("div", "aventura-mapas");
   const reduzir = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const montar = (mapas) => caixa.replaceChildren(...mapas.flatMap((mapa, i) => {
+  const montar = (mapas) => caixa.replaceChildren(...mapas.map((mapa, i) => {
+    const bloco = no("div", "aventura-mapa");
     const alvo = no("div", "prep-mapa");
     alvo.setAttribute("aria-label", "Prévia do mapa" + (mapas.length > 1 ? " " + (i + 1) : ""));
     alvo.setAttribute("role", "group");
     rpgMapa.montar({ alvo, dados: mapa, somenteLeitura: true, reduzirMovimento: true });
-    const abrir = botao("botao-contorno mp-abrir", mapas.length > 1 ? "Abrir mapa " + (i + 1) : "Abrir mapa", () => rpgMapa.abrir({ dados: mapa, reduzirMovimento: reduzir,
-      onAcao: item.mapaJoga ? (acao) => { rpgMapa.fechar(); if (acao.id === item.iniciar) $("#prep-iniciar")?.click(); } : undefined }));
-    return [alvo, abrir];
+    const abrirMapa = () => rpgMapa.abrir({ dados: mapa, reduzirMovimento: reduzir,
+      onAcao: item.mapaJoga ? (acao) => { rpgMapa.fechar(); if (acao.id === item.iniciar) $("#prep-iniciar")?.click(); } : undefined });
+    // A miniatura não tem pontos para tocar um a um: tocar nela abre o mapa inteiro (cartão 194).
+    alvo.addEventListener("click", abrirMapa);
+    bloco.append(alvo, botao("botao-contorno mp-abrir", mapas.length > 1 ? "Abrir mapa " + (i + 1) : "Abrir mapa", abrirMapa));
+    return bloco;
   }));
   if (item.mapas) montar(item.mapas);
   else {
@@ -465,9 +501,11 @@ function blocoDosObjetivos(item) {
   item.etapas.forEach((e, i) => {
     const li = no("li");
     const feita = tudoFeito || e.estado === "feita";
+    // Concluída, o passo que a prévia guarda (o chefe, a decisão final) diz só que foi cumprido (cartão 279).
+    const guardada = feita && e.titulo === "Por descobrir.";
     li.dataset.estado = feita ? "feita" : e.estado;
-    li.append(no("span", "etapa-numero", feita ? "✓" : String(i + 1)), no("strong", "", e.titulo));
-    if (feita) li.append(no("span", "visually-hidden", " (cumprido)"));
+    li.append(no("span", "etapa-numero", feita ? "✓" : String(i + 1)), no("strong", "", guardada ? "Etapa cumprida" : e.titulo));
+    if (feita && !guardada) li.append(no("span", "visually-hidden", " (cumprido)"));
     if (e.resumo && !feita) li.append(no("p", "", e.resumo));
     lista.append(li);
   });
@@ -475,10 +513,32 @@ function blocoDosObjetivos(item) {
   return caixa;
 }
 
+// A recompensa como os prêmios da aventura (cartão 194): "Recompensa" (ou "Você ganhou") e cada prêmio por si.
+function blocoDaRecompensa(item) {
+  const r = item.recompensa || {};
+  const soItens = item.status === "concluida";
+  const premios = [];
+  const numero = (valor, unidade) => { const li = no("li"); li.append(no("strong", "", String(valor)), document.createTextNode(" " + unidade)); return li; };
+  if (!soItens && r.xp) premios.push(numero(r.xp, "XP"));
+  if (!soItens && r.runas) premios.push(numero(r.runas, Number(r.runas) === 1 ? "Runa" : "Runas"));
+  (r.itens || []).filter(Boolean).forEach((t) => premios.push(no("li", "", t)));
+  if (!premios.length && !r.epicoTexto) return null;
+  const caixa = no("section", "aventura-recompensa");
+  caixa.append(no("h3", "", soItens ? "Você ganhou" : "Recompensa"));
+  if (premios.length) { const ul = no("ul", "aventura-premios"); ul.append(...premios); caixa.append(ul); }
+  if (r.epicoTexto) caixa.append(no("p", "muted", r.epicoTexto));
+  return caixa;
+}
+
+// Com mais de uma partida (ou um convite), cada uma tem a sua linha com as ações dela: o rodapé não repete nenhuma.
+const listaDePartidas = (item) => item.partidas.length > 1 || Boolean(item.partidas[0] && item.partidas[0].mesa && conviteDeOutro(item.partidas[0].mesa));
+// O botão de sair diz o que acontece: a sala fecha, você sai da sala ou da mesa; a partida solo se abandona.
+const rotuloSair = (p) => (p.mesa ? rpgGrupo.rotuloSair(p.mesa) : "Abandonar");
+
 function blocoDaAcao(item, vista) {
   const acoes = no("div", "prep-acao");
   const p = item.status === "andamento" || vista === "historico" ? item.partidas[0] : null;
-  const daPartida = p && acaoDaPartida(p);
+  const daPartida = p && !listaDePartidas(item) && acaoDaPartida(p);
   const comHeroi = Boolean(cidadePersonagemId);
   let principal = null;
   if (daPartida) {
@@ -496,29 +556,35 @@ function blocoDaAcao(item, vista) {
   }
   // Abandonar a partida do botão de cima, ao lado dele. Com várias partidas, cada linha tem o seu.
   if (p && item.partidas.length === 1 && podeAbandonar(p)) {
-    const sair = botao("botao-contorno", "Abandonar", () => abandonar(p));
+    const sair = botao("botao-contorno", rotuloSair(p), () => abandonar(p));
     sair.id = "prep-abandonar";
-    sair.setAttribute("aria-label", "Abandonar: " + p.titulo);
+    sair.setAttribute("aria-label", rotuloSair(p) + ": " + p.titulo);
     acoes.append(sair);
   }
   return acoes.childElementCount ? acoes : null;
 }
 
-// Uma linha por partida: só quando o botão de cima não dá conta (mais de uma, ou convite).
-function linhaDaPartida(p) {
-  const sair = podeAbandonar(p) ? botao("botao-contorno", "Abandonar", () => abandonar(p)) : null;
-  if (sair) sair.setAttribute("aria-label", "Abandonar: " + p.titulo);
+// Uma linha por partida: só quando o botão de cima não dá conta (mais de uma, ou convite). A linha se chama pelo que ela é
+// (mesa em grupo ou partida solo) quando o nome seria o mesmo do topo da janela (cartão 194).
+function linhaDaPartida(p, titulo) {
+  const nome = p.titulo !== titulo ? p.titulo : p.mesa ? "Mesa em grupo" : "Partida solo";
+  const sair = podeAbandonar(p) ? botao("botao-contorno", rotuloSair(p), () => abandonar(p)) : null;
+  if (sair) sair.setAttribute("aria-label", rotuloSair(p) + ": " + nome);
   if (p.mesa) {
     const linha = rpgGrupo.linha(p.mesa);
+    linha.querySelector(".mesa-linha-info > strong").textContent = nome;
     if (sair) linha.querySelector(".mesa-linha-acoes").append(sair);
     return linha;
   }
+  // A partida solo na mesma forma da linha da mesa: o nome, o estado e o herói (sem data nem rótulo de sistema).
   const li = no("li", "mesa-linha");
   const info = no("div", "mesa-linha-info");
-  info.append(no("strong", "", p.titulo), no("p", "muted", [p.solo.personagemNome || "Personagem", seloDaPartida(p), dia(p.quando)].filter(Boolean).join(" · ")));
+  info.append(no("strong", "", nome), no("p", "muted", p.solo.vazia ? "Ainda não começou" : seloDaPartida(p)),
+    no("p", "grupo-jogadores", p.solo.personagemNome || "Seu herói"));
   const acoes = no("div", "mesa-linha-acoes");
   const acao = acaoDaPartida(p);
-  const b = botao("botao-contorno", acao.texto, acao.aoClicar);
+  const b = botao("botao-selo", acao.texto, acao.aoClicar);
+  b.setAttribute("aria-label", acao.texto + ": " + nome);
   acoes.append(b);
   if (sair) acoes.append(sair);
   li.append(info, acoes);
@@ -565,9 +631,8 @@ function detalhe(item, vista) {
   if (item.status === "bloqueada") nos.push(blocoDaTrava(item));
   if (!item.mapas || item.mapas.length) nos.push(blocoDosMapas(item));
   if (item.etapas.length) nos.push(blocoDosObjetivos(item));
-  const soItens = item.status === "concluida";
-  const recompensa = [textoRecompensa(item.recompensa, soItens), (item.recompensa || {}).epicoTexto].filter(Boolean).join(" · ");
-  if (recompensa) nos.push(no("p", "aventura-recompensa", (soItens ? "Você ganhou: " : "Recompensa: ") + recompensa));
+  const premios = blocoDaRecompensa(item);
+  if (premios) nos.push(premios);
   const acao = blocoDaAcao(item, vista);
   const rodape = [];
   // Modo único (20/12): só quando o botão começa uma partida nova (Iniciar ou Jogar de novo), o aviso da queda vai
@@ -578,12 +643,13 @@ function detalhe(item, vista) {
     rodape.push(queda);
   }
   if (acao) rodape.push(acao);
-  const p = item.partidas;
-  if (p.length > 1 || (p[0] && p[0].mesa && p[0].mesa.meuEstado === "convidado")) {
+  if (listaDePartidas(item)) {
+    const secao = no("section", "aventura-partidas");
     const ul = no("ul", "mesas-lista");
     ul.setAttribute("aria-label", "Partidas desta aventura");
-    ul.append(...p.map(linhaDaPartida));
-    nos.push(ul);
+    ul.append(...item.partidas.map((p) => linhaDaPartida(p, item.titulo)));
+    secao.append(no("h3", "", item.partidas.length > 1 ? "Suas partidas" : "Seu convite"), ul);
+    nos.push(secao);
   }
   if (item.saga) nos.push(...blocoDoQueSeSabe(item.saga));
   return { corpo: nos, acao: rodape };
@@ -770,6 +836,17 @@ function cartaoGuardado(item, vista, novos) {
   return vale.li;
 }
 
+// Anime.js PR 1 (cartão 135): as cartas entram em cascata quando um rank abre pela primeira vez e a cada troca de
+// rank (static/animar.js). Reentrar na aba, buscar ou recarregar os dados no mesmo rank não repete. A cascata parte
+// do CSS normal e volta a ele: sem o Anime.js, ou com movimento reduzido, as cartas só aparecem.
+let cascataFeita = ""; // vista e rank da última cascata
+function cascataDoRank(vista, rank, nos, secao) {
+  const chave = vista + "|" + rank;
+  if (!rank || !nos.length || chave === cascataFeita || !secao.getClientRects().length) return;
+  cascataFeita = chave;
+  if (window.rpgAnimar) window.rpgAnimar.cascata(nos);
+}
+
 function desenhar() {
   if (!pronto()) { desenharEspera(); return; }
   const vista = vistaAtual();
@@ -812,6 +889,7 @@ function desenhar() {
   const nos = lista.map((x) => cartaoGuardado(x, vista, novos)); // só cartões: o detalhe mora na janela
   cartoes = novos;
   $("#aventuras-lista").replaceChildren(...nos);
+  cascataDoRank(vista, rank, nos, secao);
   const vazia = $("#aventuras-lista-vazia");
   vazia.hidden = lista.length > 0;
   vazia.textContent = busca ? "Nenhuma aventura com esse nome no rank " + rank + "." : VAZIO[vista] + " no rank " + rank + ".";
@@ -894,7 +972,7 @@ export async function abrirGuilda() {
 // ------------------------------------------------------------------ abrir mesa
 // A mesa aberta (sala de espera ou em jogo) desta conta para um roteiro, se houver.
 function mesaAberta(id) {
-  return (mesasDaConta || []).find((m) => m.historiaId === id && m.meuEstado === "aceito" && (m.estado === "lobby" || m.estado === "ativo")) || null;
+  return (mesasDaConta || []).find((m) => m.historiaId === id && naMesa(m) && (m.estado === "lobby" || m.estado === "ativo")) || null;
 }
 
 // O erro aparece na página, no meio da tela: a linha de status do topo fica fora da vista de quem rolou.
@@ -941,7 +1019,7 @@ async function abrirMesa(id, titulo) {
     if (erro.data && erro.data.codigo === "mesas_abertas") {
       // Uma mesa ativa por vez: em vez de travar, leva para a mesa atual (a sala dele, em jogo ou pausada).
       await rpgGrupo.carregar().catch(() => {});
-      const minha = mesasDaConta.find((m) => m.estado !== "encerrado" && m.meuEstado === "aceito");
+      const minha = mesasDaConta.find((m) => m.estado !== "encerrado" && (m.meuEstado === "aceito" || (m.meuEstado === "convidado" && m.anfitriao)));
       if (minha) atalho = { texto: minha.estado === "lobby" && minha.anfitriao ? "Ir para minha sala aberta" : "Ir para a mesa atual", aoClicar: () => irAMesa(minha.id) };
     }
     erroDaMesa(erro.message || "Não deu para abrir a mesa. Tente de novo.", atalho);

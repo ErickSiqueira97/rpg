@@ -26,7 +26,9 @@
       "subtitulo": "Última ponte do Rasgo",
       "x": 640,
       "y": 300,
-      "pendente": "Encarar o Mestre da Caçada Pálida"
+      "pendente": "Cruzar a última ponte do Rasgo com Ilka",
+      "pendenteRevelado": "Encarar o Mestre da Caçada Pálida",
+      "revelaQuando": "confiancaDeIlka"
     },
     {
       "marco": "destinoDeIlka",

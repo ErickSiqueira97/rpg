@@ -51,13 +51,18 @@ def test_botoes_da_comunidade_vao_para_o_fluxo_no_celular():
     assert re.search(r"@media \(max-width: 40rem\) \{\s*#auth \.auth-comunidade \{ position: static;", css)
 
 
-def test_rodape_srd_vira_link_licenca_srd_sem_perder_o_credito():
-    for pagina in ("index.html", "changelog.html"):
-        html = _ler(pagina)
-        rodape = _bloco(html, "<footer>\n    <details", "</footer>")
-        assert "<summary>Licença SRD</summary>" in rodape
-        assert "System Reference Document 5.2.1" in rodape and "Creative Commons Attribution 4.0" in rodape
-    assert 'a[href="#credito-srd"]' in _ler("app.js"), "o link 'créditos' de Técnicas abre a dobra"
+def test_credito_srd_mora_so_nos_creditos_e_changelog_mantem_a_dobra():
+    # Cartão 186: no app o crédito SRD é UM só, na folha de Créditos — nada de dobra solta
+    # no rodapé, na Loja ou no Bestiário, e nenhum link apontando pra dobra.
+    html = _ler("index.html")
+    assert "credito-srd" not in html, "index.html sem nenhuma dobra/cópia do crédito SRD"
+    assert 'href="#credito-srd"' not in _ler("app.js") and 'href="#credito-srd"' not in _ler("tecnicas.js")
+    creditos = _ler("creditos.js")
+    assert "System Reference Document 5.2.1" in creditos and "Creative Commons Attribution 4.0" in creditos
+    # As páginas avulsas são documentos: a dobra no fim da página continua lá.
+    rodape = _bloco(_ler("changelog.html"), "<footer>\n    <details", "</footer>")
+    assert "<summary>Licença SRD</summary>" in rodape
+    assert "System Reference Document 5.2.1" in rodape and "Creative Commons Attribution 4.0" in rodape
 
 
 # ------------------------------------------------------------------ Aparência e Feedback
@@ -100,19 +105,23 @@ def test_visuais_sem_saldo_tem_botao_desligado_com_o_quanto_falta():
     # UX5-01 (auditoria de 09/12): sem saldo, "Comprar" ativo parecia possível; agora fica desligado e diz quanto falta.
     colecao = _ler("mesa/colecao.js")
     funcao = colecao[colecao.index("function botaoFaltam(preco, saldo)"):colecao.index("// Confirmação no estilo")]
-    assert 'no("button", "loja-cartao-comprar loja-faltam", `Faltam ${falta} ◆`)' in funcao
+    assert 'no("button", "loja-cartao-comprar loja-faltam", `Faltam ${falta} `)' in funcao
+    # Cartão 304 (Erick, 29/12): a gema do saldo (moeda-diamante.svg), não o losango "◆".
+    assert 'gema.src = "/static/art/moeda-diamante.svg";' in funcao and "◆" not in funcao
     assert "b.disabled = true;" in funcao
     assert colecao.count("botoes.append(...botaoFaltam(") == 2
     assert '"Só visual" + (' not in colecao, "o aviso 'Só visual' fica no topo da aba, não em todo cartão"
 
 
-def test_runas_sem_saldo_diz_quanto_falta_com_saldo_ao_lado_e_mais_filtros():
+def test_runas_sem_saldo_diz_quanto_falta_com_saldo_ao_lado_e_filtros_a_vista():
     loja = _ler("loja.js")
-    # Auditoria de UX (A11): o plural vem de rotuloRunas ("Faltam 1 Runa", "Comprar por 2 Runas").
-    assert '"Comprar por " + rotuloRunas(oferta.preco)' in loja and 'falta > 0 ? "Faltam " + rotuloRunas(falta) :' in loja
+    # Auditoria de UX (A11) + cartão 200 (R1): plural e concordância de verdade ("Falta 1 Runa", "Faltam 2 Runas",
+    # "Comprar por 2 Runas"); comportamento com 0, 1 e 2 em tests/js/loja-textos.test.mjs.
+    assert '"Comprar por " + rotuloRunas(oferta.preco)' in loja and "falta > 0 ? maiuscula(faltamRunas(falta)) :" in loja
     assert "comprar.disabled = jaTem || falta > 0;" in loja
     assert '"loja-saldo-ao-lado"' in loja
-    assert '"details", "loja-mais-filtros"' in loja and "extras.append(ordem, conjunto, rotulo)" in loja
+    # Cartão 200 (R3): "minha classe" e conjunto à vista, sem filtro escondido atrás de "Mais filtros".
+    assert "loja-mais-filtros" not in loja and "extras.append(rotulo, conjunto)" in loja
 
 
 def test_abas_e_filtros_da_loja_numa_linha_que_rola():
@@ -162,8 +171,11 @@ def test_changelog_em_linha_do_tempo_com_sumario_e_nada_perdido():
     sumario = _bloco(html, '<nav class="changelog-sumario"', "</nav>")
     assert re.findall(r'href="#(v[\d-]+)"', sumario) == versoes
     assert html.count('<article class="gravura versao-cartao">') == len(versoes)
-    assert re.findall(r'<time datetime="(\d{4}-\d{2}-\d{2})">', html)[0] == "2026-12-15"  # a mais nova: a Robustez do rochoso (plano de 15/12, item 7)
-    assert html.count("<p>") >= 39, "nenhuma novidade some na troca de layout"
+    datas = re.findall(r'<time datetime="(\d{4}-\d{2}-\d{2})">', html)
+    assert datas == sorted(set(datas), reverse=True)
+    assert versoes == [f"v{data}" for data in datas]
+    assert "2026-12-26" in datas
+    assert html.count("<p>") >= 41, "nenhuma novidade some na troca de layout"
     assert "/static/ux.css" in html
 
 

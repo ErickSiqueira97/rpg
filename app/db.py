@@ -16,7 +16,7 @@ from pathlib import Path
 
 from app.admin_herois_store import AdminHeroisStoreMixin
 from app.admin_store import AdminStoreMixin
-from app.db_esquema import ESQUEMA_BASE
+from app.db_esquema import ESQUEMA_BASE, ORDEM_DAS_MENSAGENS
 from app.db_target import resolve_database_target
 from app.engine import apresentacao
 from app.engine.world import mission_terminal, objective_status
@@ -188,11 +188,18 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                     self._db.execute("UPDATE characters SET sheet_json = ? WHERE id = ?",
                                      (json.dumps(sheet, ensure_ascii=False), row["id"]))
 
+    def _migrate_seq_das_mensagens(self) -> None:
+        """Cartão 281: jogada e narração do turno têm o mesmo created_at; a ordem de gravação desempata (no PG a tabela
+        não tem rowid). Linhas antigas ficam com seq nulo e desempatam pelo papel (ORDEM_DAS_MENSAGENS)."""
+        if "seq" not in {row[1] for row in self._db.execute("PRAGMA table_info(messages)")}:
+            self._db.execute("ALTER TABLE messages ADD COLUMN seq INTEGER")
+
     def _migrate(self) -> None:
         self._db.executescript(ESQUEMA_BASE)
         if "chave_fp" not in {row[1] for row in self._db.execute("PRAGMA table_info(narrador_pausa)")}:
             # Pausas guardadas antes da impressão da chave: ficam com '' e são descartadas ao carregar.
             self._db.execute("ALTER TABLE narrador_pausa ADD COLUMN chave_fp TEXT NOT NULL DEFAULT ''")
+        self._migrate_seq_das_mensagens()
         columns = {row[1] for row in self._db.execute("PRAGMA table_info(sagas)")}
         if "kind" not in columns:
             self._db.execute("ALTER TABLE sagas ADD COLUMN kind TEXT NOT NULL DEFAULT 'missao'")
@@ -942,17 +949,14 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
             ).fetchone()
             if row is None:
                 return None
+            # Cartão 282: a partida inteira, sem corte das 200 mais novas (o começo de uma missão longa sumia no Rever).
             messages = self._db.execute(
-                """
-                SELECT role, content, created_at FROM messages
-                WHERE saga_id = ? ORDER BY created_at DESC LIMIT 200
-                """,
+                f"SELECT role, content, created_at FROM messages WHERE saga_id = ? ORDER BY {ORDEM_DAS_MENSAGENS}",
                 (saga_id,),
             ).fetchall()
-        ordered = list(reversed(messages))
         payload = self._saga_fields(row)
         payload["mensagens"] = [
-            {"papel": item["role"], "texto": item["content"], "em": item["created_at"]} for item in ordered
+            {"papel": item["role"], "texto": item["content"], "em": item["created_at"]} for item in messages
         ]
         apresentacao.recuperar(payload["mundo"], [m["content"] for m in messages if m["role"] == "narrator"])
         return payload
@@ -967,7 +971,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
             if row is None:
                 return None
             messages = self._db.execute(
-                "SELECT role, content FROM messages WHERE saga_id = ? ORDER BY created_at",
+                f"SELECT role, content FROM messages WHERE saga_id = ? ORDER BY {ORDEM_DAS_MENSAGENS}",
                 (saga_id,),
             ).fetchall()
         payload = self._saga_fields(row)
@@ -1029,15 +1033,15 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                     "SELECT 1 FROM messages WHERE saga_id = ? LIMIT 1", (saga_id,)
                 ).fetchone():
                     raise AberturaJaGravada(saga_id)
-                if player_text:
-                    self._db.execute(
-                        "INSERT INTO messages (id, saga_id, role, content, created_at) VALUES (?, ?, 'player', ?, ?)",
-                        (str(uuid.uuid4()), saga_id, player_text, now),
-                    )
-                self._db.execute(
-                    "INSERT INTO messages (id, saga_id, role, content, created_at) VALUES (?, ?, 'narrator', ?, ?)",
-                    (str(uuid.uuid4()), saga_id, narrative, now),
-                )
+                seq = int(self._db.execute("SELECT COALESCE(MAX(seq), 0) FROM messages WHERE saga_id = ?",
+                                           (saga_id,)).fetchone()[0])
+                for role, texto in (("player", player_text), ("narrator", narrative)):
+                    if role == "narrator" or texto:
+                        seq += 1
+                        self._db.execute(
+                            "INSERT INTO messages (id, saga_id, role, content, created_at, seq) VALUES (?, ?, ?, ?, ?, ?)",
+                            (str(uuid.uuid4()), saga_id, role, texto, now, seq),
+                        )
                 self._db.execute(
                     """
                     UPDATE sagas
@@ -1208,3 +1212,33 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                 (user_id, day),
             )
             self._db.commit()
+
+    def refund_turns(self, user_id: str, day: str, quantos: int) -> int:
+        """Devolve vários turnos do dia numa operação só (válvula 3: metade dos turnos da missão derrotada).
+
+        Mesma chave de dia e mesmo piso do refund_turn: o contador nunca fica negativo. Devolve quantos
+        turnos saíram de fato do contador (menos que ``quantos`` quando o dia tinha menos usados)."""
+        quantos = max(0, int(quantos or 0))
+        if quantos == 0:
+            return 0
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._db.execute(
+                    "SELECT turns FROM daily_turns WHERE user_id = ? AND day = ?",
+                    (user_id, day),
+                ).fetchone()
+                devolvidos = min(quantos, max(0, int(row["turns"]) if row else 0))
+                if devolvidos:
+                    self._db.execute(
+                        """
+                        UPDATE daily_turns SET turns = CASE WHEN turns > ? THEN turns - ? ELSE 0 END
+                        WHERE user_id = ? AND day = ?
+                        """,
+                        (devolvidos, devolvidos, user_id, day),
+                    )
+                self._db.execute("COMMIT")
+                return devolvidos
+            except Exception:
+                self._db.execute("ROLLBACK")
+                raise

@@ -5,15 +5,21 @@
 // não chama o servidor e não consome nada.
 
 // Mesma URL (com a versão) que app.js, duelos.js e grupo.js usam: um só módulo, sem cache velho.
-import { jogarPedido } from "./mesa-jogo.js?v=21";
+import { jogarPedido } from "./mesa-jogo.js?v=23";
 import { APARENCIAS } from "./temas.js";
 
 
-// Sem saldo (UX5-01): o botão fica desligado e diz quanto falta ("Faltam 150 ◆"). Comprar Diamantes
-// segue na aba Diamantes da mesma janela.
+// Sem saldo (UX5-01): o botão fica desligado e diz quanto falta ("Faltam 150" + a gema do saldo). Comprar Diamantes
+// segue na aba Diamantes da mesma janela. Cartão 304: a gema é a moeda-diamante.svg do saldo, não um losango.
 function botaoFaltam(preco, saldo) {
   const falta = preco - saldo;
-  const b = no("button", "loja-cartao-comprar loja-faltam", `Faltam ${falta} ◆`);
+  const b = no("button", "loja-cartao-comprar loja-faltam", `Faltam ${falta} `);
+  const gema = no("img", "loja-faltam-gema");
+  gema.src = "/static/art/moeda-diamante.svg";
+  gema.alt = "";
+  gema.width = gema.height = 20; // 1.25rem, o tamanho da gema do "?" de Diamantes na mesma janela
+  gema.style.verticalAlign = "middle"; // CSSOM: a CSP barra o atributo style
+  b.append(gema);
   b.type = "button";
   b.disabled = true;
   b.setAttribute("aria-label", `Faltam ${falta} Diamantes para comprar`);
@@ -57,7 +63,8 @@ function d20(aparencia) {
 }
 // rotulos (só tabuleiro): { nome, selo }. Cartão 141 (e): o nome vai DENTRO da mesa, centralizado, sem fileira
 // própria; na folha, o selo (preço ou "Em uso") também. A caixa é aria-hidden: quem lê ouve o rótulo do botão/folha.
-function miniatura(encaixeId, visual, rotulos) {
+// heroi (cartão 303): o herói ativo, para a Moldura sair com a foto dele; null cai na carta de exemplo.
+function miniatura(encaixeId, visual, rotulos, heroi) {
   const caixa = no("div", "loja-miniatura");
   caixa.setAttribute("aria-hidden", "true");
   if (encaixeId === "aparencia") {
@@ -70,7 +77,7 @@ function miniatura(encaixeId, visual, rotulos) {
     if (rotulos && rotulos.nome) mesa.append(no("span", "loja-cartao-nome loja-mesa-nome", rotulos.nome));
     caixa.append(mesa);
   } else if (SEM_DADOS.includes(encaixeId) && window.rpgCosmeticos) {
-    caixa.append(window.rpgCosmeticos.previa(encaixeId, visual));
+    caixa.append(window.rpgCosmeticos.previa(encaixeId, visual, heroi));
   } else {
     caixa.append(d20(APARENCIAS.padrao));
     caixa.dataset.movimento = encaixeId;
@@ -130,6 +137,7 @@ async function previa(host, visual, encaixeId, ritmo, natural, som = {}) {
   try {
     await jogarPedido(host, pedidoDeExemplo(encaixeId, natural), {
       ...visual, ritmo, titulo: "Exemplo de combate", semClique: true, sinal: controle.signal,
+      telaCheia: false, // Onda 2: a prévia fica dentro da Loja (a tela cheia é da rolagem de verdade)
       // Som do perfil (volume e mudo); o botão de som da prévia salva no perfil, como no jogo.
       som: som.atual, aoMudarSom: som.aoMudar,
       // A explicação da iniciativa é do jogo de verdade: a prévia não gasta as vezes dela.
@@ -180,7 +188,7 @@ function cartaoConjunto(c, dados, ctx) {
   return item;
 }
 
-// Botões de um visual: testar, usar ou comprar (ou "Faltam N ◆" sem saldo). Feitos para o cartão e para a folha.
+// Botões de um visual: testar, usar ou comprar (ou "Faltam N" com a gema, sem saldo). Feitos para o cartão e para a folha.
 function botoesDe(op, encaixe, dados, ctx, caixaPrevia) {
   const { api, avisar, desenhar } = ctx;
   const botoes = no("div", "loja-cartao-botoes");
@@ -191,7 +199,7 @@ function botoesDe(op, encaixe, dados, ctx, caixaPrevia) {
   ver.addEventListener("click", () => {
     if (SEM_DADOS.includes(encaixe.id) && window.rpgCosmeticos) {
       fecharPrevia();
-      caixaPrevia.replaceChildren(no("p", "loja-nota", "Prévia de " + op.nome + "."), window.rpgCosmeticos.previa(encaixe.id, op.visual));
+      caixaPrevia.replaceChildren(no("p", "loja-nota", "Prévia de " + op.nome + "."), window.rpgCosmeticos.previa(encaixe.id, op.visual, ctx.heroi && ctx.heroi()));
       caixaPrevia.hidden = false;
       caixaPrevia.scrollIntoView({ block: "nearest" });
       return;
@@ -258,10 +266,9 @@ function cartao(op, encaixe, dados, ctx) {
   abrir.type = "button";
   abrir.setAttribute("aria-haspopup", "dialog");
   abrir.setAttribute("aria-label", `${op.nome}, ${op.emUso ? "em uso" : selo}: ver detalhes`);
-  abrir.append(miniatura(encaixe.id, op.visual, naMesa ? { nome: op.nome } : null));
+  abrir.append(miniatura(encaixe.id, op.visual, naMesa ? { nome: op.nome } : null, ctx.heroi && ctx.heroi()));
   if (!naMesa) abrir.append(no("span", "loja-cartao-nome", op.nome));
   item.append(no("span", "loja-cartao-selo", selo), abrir);
-  const kb = pesoExtra(encaixe.id, op.visual);
   // Na grade, os botões ficam fora da vista (a ação é na folha); continuam no cartão para quem lê a lista.
   item.append(botoesDe(op, encaixe, dados, ctx, ctx.caixaPrevia));
   abrir.addEventListener("click", () => {
@@ -269,8 +276,6 @@ function cartao(op, encaixe, dados, ctx) {
     const caixa = no("div", "loja-folha-previa");
     caixa.hidden = true;
     const corpo = [no("p", "loja-cartao-desc", op.descricao)];
-    // "Só visual" já está no topo da aba: aqui fica só o peso, quando há download extra.
-    if (kb) corpo.push(no("p", "loja-cartao-peso", `+${kb} KB ao usar`));
     corpo.push(caixa, botoesDe(op, encaixe, dados, ctx, caixa));
     const sub = op.emUso ? "Em uso" : selo;
     if (naMesa) {
@@ -292,7 +297,8 @@ function cartao(op, encaixe, dados, ctx) {
 // raiz: a janela da Loja. api: a função api() do app. aoMudar(emUso): avisa o app do visual em uso.
 // ritmo(): ritmo da rolagem do perfil ("normal" | "rapido"), para a prévia tocar igual ao jogo.
 // som(): { volume, mudo } do perfil; aoMudarSom(mudança): salva no perfil.
-export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, aoMudarSom }) {
+// heroi(): o herói ativo {nome, nivel, retrato, racaId, corpo} ou null (cartão 303: a prévia da Moldura).
+export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, aoMudarSom, heroi }) {
   const filtros = raiz.querySelector("#mesa-filtros");
   const grade = raiz.querySelector("#mesa-encaixes");
   const caixaPrevia = raiz.querySelector("#mesa-previa");
@@ -312,7 +318,7 @@ export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, ao
       });
       return botao;
     }));
-    const ctx = { api, avisar, desenhar, caixaPrevia, ritmo, som, aoMudarSom };
+    const ctx = { api, avisar, desenhar, caixaPrevia, ritmo, som, aoMudarSom, heroi };
     if (encaixeAberto === "conjuntos") {
       grade.replaceChildren(...dados.conjuntos.map((c) => cartaoConjunto(c, dados, ctx)));
       return;
@@ -321,7 +327,13 @@ export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, ao
     grade.replaceChildren(...encaixe.opcoes.map((op) => cartao(op, encaixe, dados, ctx)));
   };
 
-  desenhar(await api("/api/mesa/cosmeticos"));
+  // Até a vitrine chegar, a grade mostra o "Abrindo a loja…" do index.html (cartão 165), que o desenho substitui.
+  // Se o pedido falhar, o aviso sai (o app mostra o erro): ele não fica prometendo uma vitrine que não vem.
+  const dados = await api("/api/mesa/cosmeticos").catch((erro) => {
+    grade.querySelectorAll(":scope > .abrindo").forEach((aviso) => aviso.remove());
+    throw erro;
+  });
+  desenhar(dados);
 }
 
 // Fecha a prévia em andamento (ao fechar a janela da loja), liberando a GPU.

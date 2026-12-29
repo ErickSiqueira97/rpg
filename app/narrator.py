@@ -22,14 +22,14 @@ from app.llm import (
     mensagem_ocupado,
     player_failure_text,
 )
-from app import diario_guilda, reputacao, retorno
+from app import diario_guilda, reputacao, retorno, rever
 from app.moderation import fade_to_black
 from app.genero import ajustar as ajustar_genero
 from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, mensagens_unicas, narracao_escolhida
 from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
-from app.limite_ia import limite_unico, mensagem_limite
+from app.limite_ia import devolucao_da_derrota, limite_unico, mensagem_limite
 from app.llm_provedores import ROTA_SIMPLES
 from app.plans import day_key, effective_plan, llm_route, next_reset_at
 from app.roteamento import rota_do_turno
@@ -97,7 +97,7 @@ PROTECTED_WORLD = (
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "ultimaSemTeste", "julgamentoDisponivel",
-    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "recompensa", "itensGanhos", "turnosNaMissao", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
+    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "recompensa", "fichaNoFim", "xpParcelas", "itensGanhos", "turnosNaMissao", "turnosDevolvidosDerrota", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
     "prova", "provaRankAplicado", "viagem", "decisaoAntecipada", "ambicaoVer", "ambicaoFerro", "miraPaciente",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "aliados", "chamado", "feridoNaLuta", "bencao", "marcaAlvo", "halo", "coragem", "companheiro", "casacaTinta",
@@ -409,7 +409,8 @@ class Narrator:
         try:
             # No teto, a ação repetida (sem IA) ainda responde, sem gastar nada.
             cobrar = cobrar and not self._repetida_no_teto(user, saga_id, key, memory, player_text, limit, day)
-            consumed, barrado = self._cobrar_turno(user, day, plan, limit, now, cobrar, barrado=None)
+            consumed, barrado = self._pagar_turno(user, day, plan, limit, now, cobrar, abertura=abertura,
+                                                  mensagens_gravadas=message_count)
             if barrado is not None:
                 relogio.registrar(saga_id, "limite_ia")
                 yield barrado
@@ -492,6 +493,7 @@ class Narrator:
             contar_turno(world, abertura=abertura, conta=not repetida and not encerrar and bool(player_text))
             linhas_queda, premio_guardiao = self._atualizar_ficha(user, character, memory, locked_world, world,
                                                                   saga_id, now)
+            rever.gravar_retrato(world, character.sheet)  # cartão 281: o Rever lê a ficha do fim, não a de hoje
             if linhas_queda:
                 narrative = "\n".join([narrative, "", *linhas_queda])
                 yield GameEvent("troca", {"texto": narrative})
@@ -508,6 +510,9 @@ class Narrator:
             if id_turno and not abertura:
                 # Reenviar o mesmo envio devolve este turno em vez de jogar outro (ver play()).
                 world["ultimoIdTurno"] = id_turno
+            # Válvula 3 do orçamento: a derrota devolve metade dos turnos da missão. A marca vai no mundo gravado
+            # junto com o turno (uma vez só); o crédito cai no contador do dia depois que o turno foi salvo.
+            devolver_na_derrota = devolucao_da_derrota(world, limit)
             try:
                 self.store.save_turn(
                     user_id=user.id,
@@ -534,6 +539,7 @@ class Narrator:
                 return
             saved = True
             consumed = self._devolver_se_reserva(user, day, consumed, narracao_de_reserva and not repetida)
+            turnos_devolvidos = self.store.refund_turns(user.id, day, devolver_na_derrota)
             fresh_user_turns = self._depois_de_gravar(user, character, saga_id, world, day)
             diario_guilda.sincronizar(self.store, character_id=character.id, saga_id=saga_id, world=world,
                                       turno=message_count)
@@ -551,6 +557,7 @@ class Narrator:
                 "tempos": tempos,
                 "narracaoReserva": narracao_de_reserva and not repetida,
                 "cota": self._cota_do_turno(user, day, plan, limit, fresh_user_turns),
+                **({"turnosDevolvidos": turnos_devolvidos} if turnos_devolvidos else {}),
             })
         finally:
             if consumed and not saved:
@@ -776,6 +783,23 @@ class Narrator:
         if not allowed:
             return False, self._quota(plan, used, limit, now)
         return True, None
+
+    def _pagar_turno(self, user, day: str, plan: str, limit, now: int, cobrar: bool, *, abertura: bool,
+                     mensagens_gravadas: int) -> tuple[bool, GameEvent | None]:
+        """Orçamento de turnos. Válvula 1 (25/12): no teto, a saga já aberta continua (o turno conta, mas não barra);
+        só a abertura de saga nova barra (a criação no teto já é recusada em POST /api/sagas). Válvula 2 (25/12): a
+        abertura é setup e não gasta turno; no teto, segue recusada. Devolve (se gastou, o aviso que barra o turno)."""
+        if abertura:
+            return False, self._abertura_no_teto(user, day, plan, limit, now)
+        teto_do_turno = None if _saga_ja_aberta(abertura, mensagens_gravadas) else limit
+        return self._cobrar_turno(user, day, plan, teto_do_turno, now, cobrar, barrado=None)
+
+    def _abertura_no_teto(self, user, day: str, plan: str, limit, now: int) -> GameEvent | None:
+        """Válvula 2: a abertura não cobra, mas no teto (usados >= limite) sai o mesmo aviso cota que a cobrança daria."""
+        if limit is None:
+            return None
+        used = self.store.daily_turns(user.id, day)
+        return self._quota(plan, used, limit, now) if used >= limit else None
 
     def _devolver_turno_se_repetida(self, user, day: str, *, consumed: bool, repetida: bool) -> bool:
         """Ação repetida não gasta turno do dia. Devolve se o turno continua gasto."""
@@ -1069,6 +1093,12 @@ class Narrator:
             },
             402,
         )
+
+
+def _saga_ja_aberta(abertura: bool, mensagens_gravadas: int) -> bool:
+    """Válvula 1: a saga está em andamento quando o turno não é a abertura e ela já tem mensagens gravadas (a abertura
+    foi narrada). Missão encerrada nem chega aqui (missao_encerrada); saga sem a abertura narrada ainda vai começar."""
+    return not abertura and mensagens_gravadas > 0
 
 
 def _anotar_uso(uso: UsoIA, piece) -> None:

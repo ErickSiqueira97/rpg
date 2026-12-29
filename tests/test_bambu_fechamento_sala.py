@@ -54,6 +54,8 @@ async def _post(client, p, quem, url, corpo=None):
 async def _sala(client, p, convidados=("rita", "nina")):
     gid = (await _post(client, p, "luna", "/api/grupos", {
         "historiaId": HISTORIA, "personagemId": p["luna"]["c"], "convidados": list(convidados)})).json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    assert (await _post(client, p, "luna", f"/api/grupos/{gid}/aceitar", {"personagemId": p["luna"]["c"]})).status_code == 200
     for nome in convidados:
         assert (await _post(client, p, nome, f"/api/grupos/{gid}/aceitar", {"personagemId": p[nome]["c"]})).status_code == 200
     return gid

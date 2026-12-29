@@ -892,7 +892,7 @@ def equip_item(world: dict, name: object, class_id: str = "", attributes: dict |
     inventory = list(world.get("inventario") or [])
     matching = next((entry for entry in inventory if item_id(entry) == requested_id), None)
     if not item or matching is None:
-        return {"ok": False, "linhas": ["Esse item não está no inventário ou não tem regra de equipamento."]}
+        return {"ok": False, "linhas": ["Esse item não está na Mochila ou não tem regra de equipamento."]}
     motivo = requisito_para_equipar(item, class_id, attributes) or conflito_de_maos(world, item)
     if not motivo and item.get("feito") and item["feito"] not in (feitos or []):
         motivo = "Essa arma escolhe o dono: só aceita quem cumpriu o feito dela."

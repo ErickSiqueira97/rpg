@@ -5,7 +5,7 @@ import {
   TIPOS, LADOS, modelo, simetria, quatRotate, quatMul, direcoes, dot, norm,
   expandirPedido, valorDeJogo, valorDeCima,
 } from "../../static/mesa/geometria.js";
-import { simularLance } from "../../static/mesa/fisica.js";
+import { simularLance, limitesDaMesa } from "../../static/mesa/fisica.js";
 
 const N = Number(process.env.MESA_ROLAGENS || 1000);
 
@@ -91,6 +91,33 @@ test("vários dados de uma vez: cada um no seu valor", () => {
       assert.deepEqual(r.visiveis, combo.map(([, f]) => f), `combo ${k} semente ${s}`);
     }
   });
+});
+
+// Cartão 295: celular em pé no palco, a bandeja fica estreita e comprida (o dado grande, sem vazio em volta).
+test("bandeja em pé (palco do celular): cada dado no seu valor, dentro da mesa e parado", () => {
+  const combos = [[["d20", 20]], [["d20", 1], ["d20", 13]], [["d6", 5], ["d6", 2], ["d8", 7]],
+    [["d4", 4], ["d6", 6], ["d8", 8], ["d10", 0], ["d12", 12], ["d20", 20]], Array.from({ length: 10 }, (_, i) => ["d6", 1 + (i % 6)])];
+  for (const aspecto of [344 / 446, 396 / 698]) {
+    combos.forEach((combo, k) => {
+      const lim = limitesDaMesa(combo.length, aspecto);
+      assert.ok(lim.z > lim.x, "em pé: a bandeja é mais comprida que larga");
+      let semParar = 0;
+      for (let s = 0; s < 40; s++) {
+        const r = simularLance(combo.map(([tipo, face]) => ({ tipo, face })), { semente: 7000 + k * 100 + s, aspecto });
+        assert.deepEqual(r.limites, lim);
+        assert.deepEqual(r.visiveis, combo.map(([, f]) => f), `aspecto ${aspecto} combo ${k} semente ${s}`);
+        if (!r.parados) semParar++;
+        r.quadros.forEach((q) => {
+          const x = q[q.length - 7], y = q[q.length - 6], z = q[q.length - 5];
+          assert.ok(y >= 0 && Math.abs(x) <= lim.x && Math.abs(z) <= lim.z, `dado fora da mesa: combo ${k} semente ${s}`);
+        });
+      }
+      assert.ok(semParar <= 1, `combo ${k}: ${semParar} sem parar`);
+    });
+  }
+  // Tela deitada (desktop, cartão da narração): a bandeja de sempre.
+  assert.deepEqual(limitesDaMesa(1, 1366 / 564), limitesDaMesa(1));
+  assert.ok(limitesDaMesa(1, 396 / 698).x < limitesDaMesa(1).x, "em pé: mais estreita, o dado aparece maior");
 });
 
 test("d100: convenção 00 + 0 = 100 e ida e volta de 1 a 100", () => {

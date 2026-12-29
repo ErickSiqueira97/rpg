@@ -38,6 +38,7 @@ await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, A.token);
 async function mesa(X) {
   const m = await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: X.ficha, convidados: [B.usuario] }, X.token);
   if (!m.id) console.log("  mesa recusada: " + JSON.stringify(m));
+  else await api(`/api/grupos/${m.id}/aceitar`, { personagemId: X.ficha }, X.token);  // cartão 147: entra pelo próprio convite
   return m.id;
 }
 const rodando = await mesa(A);

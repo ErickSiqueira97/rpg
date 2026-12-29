@@ -76,9 +76,10 @@
 
   // Barras de navegação: o aviso nunca fica por cima delas. Embaixo, sobe acima da barra fixa de abas
   // (com a safe area); em cima, desce abaixo da barra do topo (Feedback · Loja · Aparência) quando
-  // ela está na tela.
+  // ela está na tela, e da fileira de abas da missão (Poço · Missão · Mochila · Árvore · Diário; no computador,
+  // as abas ficam no topo da coluna da direita, bem onde o aviso aparece).
   const BARRAS_BAIXO = ["#lobby:not([hidden]) .lobby-nav", "[data-barra-fixa-baixo]"];
-  const BARRA_TOPO = "body > .barra-superior";
+  const BARRAS_TOPO = ["body > .barra-superior", "#jogo:not([hidden]) .jogo-folhas", "#jogo:not([hidden]) [role=tablist]:has(#tab-missao)"];
   const FOLGA = 8;
 
   function visivel(el) {
@@ -100,9 +101,14 @@
     }));
     if (base) caixa.style.setProperty("--aviso-baixo", Math.ceil(base + FOLGA) + "px");
     else caixa.style.removeProperty("--aviso-baixo");
-    const topo = document.querySelector(BARRA_TOPO);
-    const r = visivel(topo) ? topo.getBoundingClientRect() : null;
-    if (r && r.bottom > 0) caixa.style.setProperty("--aviso-topo", Math.ceil(r.bottom + FOLGA) + "px");
+    let topo = 0;
+    BARRAS_TOPO.forEach((sel) => document.querySelectorAll(sel).forEach((el) => {
+      if (!visivel(el)) return;
+      const r = el.getBoundingClientRect();
+      // shortcut: só conta a barra na metade de cima da tela; uma fileira rolada para o meio fica de fora.
+      if (r.bottom > 0 && r.top < alto / 2) topo = Math.max(topo, r.bottom);
+    }));
+    if (topo) caixa.style.setProperty("--aviso-topo", Math.ceil(topo + FOLGA) + "px");
     else caixa.style.removeProperty("--aviso-topo");
   }
 

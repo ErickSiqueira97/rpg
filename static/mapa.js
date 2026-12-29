@@ -45,7 +45,7 @@
   // Forma por estado (forma + padrão + texto, nunca só cor).
   function marca(no) {
     const g = s("g", { class: "mp-marca" });
-    const r = no.tipo === "ato" ? 15 : no.tipo === "objetivo" ? 12 : 9;
+    const r = no.tipo === "ato" ? 15 : no.tipo === "objetivo" ? 12 : 9; // o anel de escolha (mp-escolha) repete este raio + 6
     // Marcador escolhido na Loja (cosmético) para o "Você está aqui".
     const marcador = no.tipo === "jogador" && typeof visualDaMesa === "function" ? (visualDaMesa() || {}).marcador : "";
     const desenho = marcador && window.rpgCosmeticos ? window.rpgCosmeticos.marcadorD(marcador) : "";
@@ -125,11 +125,13 @@
   // fora da vista, some (o nome continua no título do ponto e no painel).
   const FOLGA_BORDA = 6; // px: a plaqueta passa 5 px do texto
   function evitarSobreposicao(inst) {
-    const rotulos = [...inst.svg.querySelectorAll(".mp-no .mp-rotulo")];
+    // A legenda "terra incógnita" da bruma (cartão 196) entra na mesma régua com o menor peso: nunca tira o lugar de
+    // um nome de verdade nem fica sob os botões; se não couber, some.
+    const rotulos = [...inst.svg.querySelectorAll(".mp-no .mp-rotulo, .mp-no .mp-letreiro")];
     rotulos.forEach((r) => { r.removeAttribute("data-oculto"); r.removeAttribute("data-acima"); r.setAttribute("transform", ""); });
     const peso = (r) => {
       const g = r.closest(".mp-no");
-      return (g.getAttribute("aria-pressed") === "true" ? 4 : 0) + (g.dataset.estado === "atual" || g.dataset.aqui === "true" ? 3 : 0)
+      return r.matches(".mp-letreiro") ? -1 : (g.getAttribute("aria-pressed") === "true" ? 4 : 0) + (g.dataset.estado === "atual" || g.dataset.aqui === "true" ? 3 : 0)
         + (g.dataset.estado === "disponivel" ? 2 : 0) + (g.dataset.importante === "true" ? 1 : 0);
     };
     const visiveis = rotulos.filter((r) => r.getBoundingClientRect().width > 0).sort((a, b) => peso(b) - peso(a));
@@ -254,7 +256,10 @@
         "data-visitado": no.visitado ? "true" : "false", "data-aqui": aqui ? "true" : "false", "data-recem": recem, "data-perigo": no.perigo ? "true" : "false",
         role: "button", tabindex: inst.somenteLeitura ? -1 : 0, "aria-label": rotuloAria(no) + (aqui ? ", você está aqui" : ""), "aria-pressed": inst.sel === no.id ? "true" : "false",
       });
-      g.append(s("title", {}, [document.createTextNode(no.titulo)]), s("circle", { r: 37, class: "mp-alvo" }), marca(no));
+      // Cartão 196: a área de toque (mp-alvo, 37) segue grande e invisível; quem marca a escolha é um anel justo ao
+      // marco (mp-escolha: o raio de marca() + 6; mude os dois juntos), em vez do círculo dourado de ~15% da largura.
+      g.append(s("title", {}, [document.createTextNode(no.titulo)]), s("circle", { r: 37, class: "mp-alvo" }),
+        s("circle", { r: (no.tipo === "ato" ? 15 : no.tipo === "objetivo" ? 12 : 9) + 6, class: "mp-escolha" }), marca(no));
       if (sobNevoa(no)) {
         // Terra incógnita numerada: cada ponto sob a névoa é distinto (o número está no nome acessível).
         const n = (String(no.titulo).match(/(\d+)\s*$/) || [])[1];
@@ -281,20 +286,21 @@
           feito ? [s("rect", { x: 12, y: -22, width: 26, height: 17, rx: 8.5, class: "mp-contador-selo" }), texto] : [texto]));
       }
       const rot = rotuloDoNo(no, dados.coord.largura, dados.coord.altura);
-      // Lugar sob a névoa não escreve nada na carta: o marco tracejado e o número bastam (o nome acessível é "Terra incógnita N").
+      // Lugar sob a névoa não escreve o nome na carta: o marco tracejado e o número o distinguem (o nome acessível é "Terra incógnita N").
       // Plaqueta de pergaminho atrás do nome, para ele não se perder na gravura (tamanho em ajustarPlaquetas).
-      // O objetivo sob a névoa (missão) segue a mesma regra.
-      if (!sobNevoa(no))
-        if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(s("rect", { class: "mp-plaqueta", rx: 4, "aria-hidden": "true" }), rot);
+      // O objetivo sob a névoa (missão) segue a mesma regra. Cartão 196: no lugar do nome, a bruma ganha a legenda de
+      // carta antiga ("terra incógnita"), em itálico sob o losango; não é o nome do lugar (esse a névoa guarda).
+      if (sobNevoa(no)) g.append(s("text", { y: 30, class: "mp-letreiro", "data-estilo": "subtitulo", "text-anchor": "middle", "aria-hidden": "true" }, [document.createTextNode("terra incógnita")]));
+      else if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(s("rect", { class: "mp-plaqueta", rx: 4, "aria-hidden": "true" }), rot);
       if (!inst.somenteLeitura) {
         const escolher = () => selecionar(inst, no.id);
         g.addEventListener("click", escolher);
         g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); escolher(); } });
       }
-      const camada = no.tipo === "jogador" ? camadas.jogador : no.tipo === "objetivo" ? camadas.objetivo : camadas.no;
-      camada.append(g);
+      (no.tipo === "objetivo" ? camadas.objetivo : camadas.no).append(g);
     });
     svg.replaceChildren(...Object.values(camadas));
+    if (window.rpgAnimar) rpgAnimar.descobrir(svg, dados, inst.antes); // Onda 4: a clareira abre e o ponto novo acende
   }
 
   // Cartão do ponto: nome, lugar, estado, progresso, o que falta, quem e o que está ali, e o botão da aventura.
@@ -306,7 +312,9 @@
     p.dataset.vazio = no ? "false" : "true";
     inst.alvo.dataset.selecionado = no ? "true" : "false";
     if (!no) {
-      p.append(h("p", "mp-dica", "Toque num ponto do mapa para ver onde fica e o que falta fazer."));
+      // Com véu, a névoa se explica aqui, à vista (cartão 167): antes só tocando num losango coberto.
+      const nevoa = inst.dados.nevoa ? "O que você ainda não explorou fica sob a névoa e se abre conforme você avança. " : "";
+      p.append(h("p", "mp-dica", nevoa + "Toque num ponto do mapa para ver onde fica e o que falta fazer."));
       return;
     }
     // Sem X próprio (Erick, 21/12): o único X é o de fechar o mapa na tela cheia. O painel fecha
@@ -580,27 +588,21 @@
       // embaixo da carta, vazavam por cima do conteúdo de baixo em tela cheia). Os rótulos tratam os botões como
       // obstáculo (evitarSobreposicao), então nenhum nome fica escondido sob eles.
       const zoomUi = h("div", "mp-zoom");
-      const botoesZoom = [["+", "Aproximar", () => zoom(inst, 0.8)], ["−", "Afastar", () => zoom(inst, 1.25)]];
+      // Cartão 196: cada botão leva o traço do seu ícone (24×24): aproximar, afastar e os quatro cantos de enquadrar/tela cheia.
+      const CANTOS = "M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5";
       // Um caminho só pra tela cheia (Erick, 21/12): onde quem monta oferece a tela cheia (o mapa da missão),
       // o botão de expandir do cluster É a tela cheia — e o botão solto embaixo do mapa some no computador.
       // Sem a oferta (a própria tela cheia, o mapa-múndi), o mesmo lugar do cluster é o "Enquadrar" de sempre.
-      if (inst.onTelaCheia) botoesZoom.push(["⤢", "Ver em tela cheia", () => inst.onTelaCheia()]);
-      else botoesZoom.push(["⤢", "Enquadrar o mapa todo", () => enquadrar(inst)]);
-      botoesZoom.forEach(([t, rot, fn]) => {
-        const b = h("button", "mp-zoom-botao", t);
+      // O 4º e o 5º campos: a classe e o texto (span) escrito quando o mapa é largo (no celular, só o ícone e o nome acessível).
+      [["M12 5.5v13M5.5 12h13", "Aproximar", () => zoom(inst, 0.8)], ["M5.5 12h13", "Afastar", () => zoom(inst, 1.25)],
+        inst.onTelaCheia ? [CANTOS, "Ver em tela cheia", () => inst.onTelaCheia(), "mp-expandir", h("span", "mp-zoom-texto", " Tela cheia")]
+          : [CANTOS, "Enquadrar o mapa todo", () => enquadrar(inst), "mp-enquadrar", h("span", "mp-zoom-texto", " Enquadrar")]].forEach(([t, rot, fn, classe, texto]) => {
+        // Cartão 196: ícone desenhado a traço (a linguagem da bússola), não o caractere da fonte num quadrado cinza.
+        const b = h("button", "mp-zoom-botao");
+        b.append(s("svg", { viewBox: "0 0 24 24", class: "mp-zoom-icone", "aria-hidden": "true" }, [s("path", { d: t })]));
         b.type = "button";
         b.setAttribute("aria-label", rot);
-        if (rot.startsWith("Enquadrar")) {
-          // "Enquadrar" escrito quando o mapa é largo; no celular, só o ícone (o nome acessível diz tudo).
-          b.classList.add("mp-enquadrar");
-          b.title = "Enquadrar o mapa todo";
-          b.append(h("span", "mp-zoom-texto", " Enquadrar"));
-        }
-        if (rot.startsWith("Ver em tela cheia")) {
-          b.classList.add("mp-expandir");
-          b.title = "Ver em tela cheia";
-          b.append(h("span", "mp-zoom-texto", " Tela cheia"));
-        }
+        if (classe) { b.classList.add(classe); b.append(texto); }
         b.addEventListener("click", fn);
         zoomUi.append(b);
       });
@@ -661,6 +663,7 @@
     const inst = instancias.get(alvo);
     if (!inst) return null;
     inst.estadosAntes = inst.dados ? estados(inst.dados) : null;
+    inst.antes = inst.dados;
     inst.dados = dados;
     if (inst.sel && !dados.nos.some((n) => n.id === inst.sel)) inst.sel = null;
     const resumo = inst.alvo.querySelector(".mp-resumo");
@@ -680,6 +683,7 @@
   }
 
   let telaCheia = null;
+  let voltaPendente = null; // o history.back() de um fechamento, até o popstate dele chegar
   function abrir(op) {
     fecharTelaCheia(true);
     const dialogo = document.createElement("dialog");
@@ -703,10 +707,18 @@
     // Os rótulos foram medidos com a carta ainda entrando (escala da animação): medidos de novo quando ela assenta.
     dialogo.addEventListener("animationend", () => { if (inst && instancias.get(corpo) === inst) escalarNos(inst); });
     // O voltar do celular fecha o mapa em vez de sair da página.
-    history.pushState({ rpgMapa: true }, "");
     const aoVoltar = () => fecharTelaCheia(false);
-    window.addEventListener("popstate", aoVoltar);
-    telaCheia = { dialogo, corpo, aoVoltar, aoFechar: op.aoFechar };
+    const t = { dialogo, corpo, aoVoltar, aoFechar: op.aoFechar };
+    telaCheia = t;
+    const empilhar = () => {
+      if (telaCheia !== t) return;
+      history.pushState({ rpgMapa: true }, "");
+      window.addEventListener("popstate", aoVoltar);
+      t.empilhado = true;
+    };
+    // O voltar do fechamento anterior ainda não chegou: empilhar agora deixaria o popstate dele fechar este mapa.
+    if (voltaPendente) voltaPendente.then(empilhar);
+    else empilhar();
     fechar.addEventListener("click", () => fecharTelaCheia(true));
     dialogo.addEventListener("cancel", (e) => {
       e.preventDefault();
@@ -725,7 +737,13 @@
     destruir(t.corpo);
     if (t.dialogo.open) t.dialogo.close();
     t.dialogo.remove();
-    if (voltarHistorico && history.state && history.state.rpgMapa) history.back();
+    if (voltarHistorico && t.empilhado && history.state && history.state.rpgMapa) {
+      // shortcut: 1 s de teto caso o popstate nunca venha; uma abertura nunca fica presa esperando por ele.
+      const volta = new Promise((pronto) => { window.addEventListener("popstate", pronto, { once: true }); setTimeout(pronto, 1000); })
+        .then(() => { if (voltaPendente === volta) voltaPendente = null; });
+      voltaPendente = volta;
+      history.back();
+    }
     if (t.aoFechar) t.aoFechar();
   }
   // Atualiza o mapa em tela cheia (ex.: a missão avançou com o mapa aberto).

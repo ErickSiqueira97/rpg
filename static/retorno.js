@@ -46,22 +46,34 @@
     if (convite) {
       const bloco = no("div", "convite-amigo");
       const link = new URL(convite.link, location.origin).href;
-      const campo = no("input");
-      campo.readOnly = true;
-      campo.value = link;
-      campo.setAttribute("aria-label", "Seu link de convite");
+      // Cartão 188: a URL não aparece na tela (era um campo com "127.0.0.1:8795/?convit…"). Fica a frase e o botão.
+      const pronto = no("span", "muted", "Seu link de convite está pronto para enviar.");
       const copiar = no("button", "botao-contorno", "Copiar link");
       copiar.type = "button";
       copiar.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(link); copiar.textContent = "Copiado"; } catch (_) { campo.select(); }
+        if (await copiarLink(link)) { copiar.textContent = "Copiado"; return; }
+        if (navigator.share) { navigator.share({ url: link }).catch(() => {}); return; }
+        say("Não deu para copiar o link aqui. Tente de novo em instantes.");
       });
       bloco.append(no("h3", null, "Convide um amigo"),
         no("p", "muted", "Quando ele concluir a primeira missão, os dois ganham o " + convite.recompensa + "."
-          + (convite.concluidos ? " Amigos que já chegaram lá: " + convite.concluidos + "." : "")), campo, copiar);
+          + (convite.concluidos ? " Amigos que já chegaram lá: " + convite.concluidos + "." : "")), pronto, copiar);
       partes.push(bloco);
     }
     caixa.replaceChildren(...partes);
     caixa.hidden = !partes.length;
+  }
+
+  // Área de transferência; se o navegador recusar, o comando antigo num campo fora da tela (some na hora).
+  async function copiarLink(texto) {
+    try { await navigator.clipboard.writeText(texto); return true; } catch (_) { /* plano B */ }
+    const campo = document.createElement("textarea");
+    campo.value = texto;
+    campo.setAttribute("readonly", "");
+    campo.style.cssText = "position:fixed;left:-9999px;opacity:0";
+    document.body.append(campo);
+    campo.select();
+    try { return document.execCommand("copy"); } catch (_) { return false; } finally { campo.remove(); }
   }
 
   window.rpgRetorno = { montar };

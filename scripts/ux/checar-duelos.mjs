@@ -118,6 +118,16 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768], [1440, 900]]) {
   const t1 = e.cartoes.find((c) => c.modo === "treino");
   ok(t1.aberto && !t1.oculto && e.cartoes.filter((c) => c.aberto).length === 1, `${tam} apertou, o Treino abriu (um só aberto)`);
   if (!celular) ok(t1.largura > w * 0.8, `${tam} o cartão aberto ocupa a largura (${t1.largura}px de ${w})`);
+  if (w <= 412) {
+    const grupos = await p.evaluate(() => [...document.querySelectorAll("#treino .chips-escolha")].map((grupo) => {
+      const botoes = [...grupo.querySelectorAll("button")];
+      const linhas = new Map();
+      for (const botao of botoes) linhas.set(botao.offsetTop, (linhas.get(botao.offsetTop) || 0) + 1);
+      return { linhas: [...linhas.values()].join("+"), cabe: botoes.every((b) => b.scrollWidth <= b.clientWidth + 1) };
+    }));
+    ok(grupos.map((g) => g.linhas).join("/") === "3/3/2+2+2" && grupos.every((g) => g.cabe),
+      `${tam} opções da Arena em fileiras completas e sem corte: ${JSON.stringify(grupos)}`);
+  }
   const m = await p.evaluate(() => {
     const caixa = (s) => { const el = document.querySelector(s); if (!el || !el.checkVisibility()) return null; const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
     const regra = document.querySelector("#treino .treino-regra");
@@ -159,6 +169,16 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768], [1440, 900]]) {
   ok(desafioVis && await personagemVisivel(p, "#desafio-personagem"), `${tam} formulário do Desafiar inteiro no cartão aberto`);
   ok(e.sw <= w && (await estado(p)).sw <= w, `${tam} sem rolagem horizontal com cartão aberto`);
   await p.screenshot({ path: `${out}/duelos-${w}x${h}.png`, fullPage: true });
+  // Cartão 275: o atalho dos Rankings abre a fila mesmo com outro modo aberto.
+  for (const origem of ["Desafiar", "Ranqueada"]) {
+    await p.evaluate(async () => {
+      const { jogarRanqueada } = await import("/static/rankings.js");
+      jogarRanqueada();
+    });
+    await p.waitForTimeout(700);
+    ok(await p.evaluate(() => document.activeElement.id === "ranqueada-entrar"
+      && document.activeElement.checkVisibility()), `${tam} atalho dos Rankings com ${origem} aberto mostra e foca a fila`);
+  }
   await ctx.close();
 }
 await b.close();

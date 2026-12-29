@@ -30,10 +30,12 @@
     },
     {
       "marco": "automatoSuperado",
-      "subtitulo": "Sala do Autômato",
+      "subtitulo": "Sala das engrenagens",
       "x": 650,
       "y": 300,
-      "pendente": "Encarar o Autômato do Contrapeso"
+      "pendente": "Passar pela última sala antes do pêndulo mestre",
+      "pendenteRevelado": "Encarar o Autômato do Contrapeso",
+      "revelaQuando": "galeriaAtravessada"
     },
     {
       "marco": "destinoDoPendulo",

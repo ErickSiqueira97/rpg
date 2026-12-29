@@ -26,7 +26,9 @@
       "subtitulo": "Alto do Arquivo",
       "x": 640,
       "y": 300,
-      "pendente": "Encarar o Escriba Sem Sombra"
+      "pendente": "Subir ao alto do arquivo, onde os nomes somem",
+      "pendenteRevelado": "Encarar o Escriba Sem Sombra",
+      "revelaQuando": "autorDescoberto"
     },
     {
       "marco": "destinoDoCaderno",

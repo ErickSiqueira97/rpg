@@ -367,6 +367,13 @@ class TorreStoreMixin:
                 return None
             participantes = self._db.execute(
                 "SELECT * FROM torre_participantes WHERE subida_id = ? ORDER BY assento", (subida_id,)).fetchall()
+            # Outra conexão pode encerrar a subida entre os dois SELECTs. Na solo, se o herói
+            # já saiu, releia o cabeçalho para devolver a mesma saída ao pedido repetido.
+            if (row["modalidade"] == "solo" and row["estado"] == "ativa" and participantes
+                    and participantes[0]["estado"] != "ativo"):
+                row = self._db.execute("SELECT * FROM torre_subidas WHERE id = ?", (subida_id,)).fetchone()
+                if row is None:
+                    return None
         subida = _dict(row, _JSON_SUBIDA)
         subida["participantes"] = [_dict(p, _JSON_PARTICIPANTE) for p in participantes]
         return subida

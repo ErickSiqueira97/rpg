@@ -27,8 +27,15 @@ from app.portraits import is_gallery_id, remove_upload, save_upload
 from app.vitrine import MOLDURAS_LIGA, TITULOS_LIGA, Vitrine, VitrineErro, foto_valida
 
 RANKINGS = ("liga", "nivel", "poder", "conquistas", "bestiario", "duelos")
+# As abas do painel: as pontuações por conta (RANKINGS, que também viram placas do perfil) e a Torre Infinita, que é
+# recorde por herói (o quadro Solo de app/torre_ranking.py, cartão 215) e não vira placa.
+CATALOGO = (*RANKINGS, "torre")
 NOMES = {"liga": "Liga Ranqueada", "nivel": "Nível e XP", "poder": "Poder", "conquistas": "Conquistas",
-         "bestiario": "Bestiário", "duelos": "Duelos"}
+         "bestiario": "Bestiário", "duelos": "Duelos", "torre": "Torre Infinita"}
+# O rótulo da aba e da placa do perfil. O catálogo (/api/rankings/temporada) é a única fonte das listas: o painel
+# desenha uma aba por item dele (cartão 168, auditoria 141-A10: nenhuma lista sem aba, nenhuma aba sem lista).
+CURTOS = {"liga": "Liga", "nivel": "Nível", "poder": "Poder", "conquistas": "Conquistas", "bestiario": "Bestiário",
+          "duelos": "Duelos", "torre": "Torre"}
 MUNDOS_RECORTE = ("Metrônomo", "Aquarela", "Cinzário", "Avesso", "Rasgo")
 RANKS_RECORTE = ("E", "D", "C", "B", "A", "S")
 HONRA = {"NORMAL": 10, "RARA": 25, "EPICA": 50, "LENDARIA": 100}
@@ -307,6 +314,8 @@ class RankingService:
 
     # ------------------------------------------------------------------ leitura pública
     def listar(self, user, ranking: str, recorte: str = "geral", limite: int = TOPO) -> dict:
+        if ranking == "torre":
+            return self._listar_torre(user, recorte, limite)
         if ranking not in RANKINGS:
             raise RankingErro(404, "ranking", "Ranking desconhecido.")
         filtro = self._filtro(recorte, user.id)
@@ -331,6 +340,28 @@ class RankingService:
         return {"ranking": ranking, "nome": NOMES[ranking], "recorte": recorte or "geral", "temporada": self.liga.temporada(),
                 "total": len(saida), "linhas": saida[:limite], "eu": eu, "euForaDoTopo": bool(eu and eu["posicao"] > limite)}
 
+    def _listar_torre(self, user, recorte: str, limite: int) -> dict:
+        """A Torre Infinita: o quadro Solo da temporada (``torre_ranking.quadro``, a ordem andar → turnos → data) no
+        formato das outras listas. Quem é cada herói (conta, Via/classe e nível) vem da ficha atual, como o módulo
+        monta. Sem recortes: a Torre é por herói, não por conta."""
+        from app import torre_ranking
+
+        if (recorte or "geral") != "geral":
+            raise RankingErro(400, "recorte", "A Torre não tem recortes: ela mostra o quadro geral.")
+        limite = max(1, min(TOPO, int(limite or TOPO)))
+        # shortcut: "eu" só dentro do topo 100 (o quadro é por herói, a conta pode ter vários); fora dele, sem âncora.
+        q = torre_ranking.quadro(self.store, torre_ranking.SOLO, liga=self.liga, limite=limite)
+        linhas = []
+        for r in q["linhas"]:
+            h = r.get("heroi") or {}
+            linhas.append({"posicao": r["posicao"], "usuario": h.get("usuario") or "", "heroi": h.get("nome") or "",
+                           "voce": bool(h.get("usuario")) and h.get("usuario") == user.username, "valor": r["andar"],
+                           "andar": r["andar"], "turnos": r["turnos"], "classe": h.get("classe") or "",
+                           "via": h.get("via") or "", "nivel": h.get("nivel"), "variacao": None, "novo": False})
+        eu = next((l for l in linhas if l["voce"]), None)
+        return {"ranking": "torre", "nome": NOMES["torre"], "recorte": "geral", "temporada": self.liga.temporada(),
+                "total": q["total"], "linhas": linhas, "eu": eu, "euForaDoTopo": False}
+
     def _posicoes(self, user_id: str) -> dict:
         saida = {}
         for ranking in RANKINGS:
@@ -341,7 +372,7 @@ class RankingService:
             pos = next((i for i, l in enumerate(todas, start=1) if l["userId"] == user_id), None)
             linha = todas[pos - 1] if pos else None
             antes = fotos.get(user_id)
-            saida[ranking] = {"nome": NOMES[ranking], "posicao": pos, "de": len(todas), "valor": linha["valor"] if linha else None,
+            saida[ranking] = {"nome": NOMES[ranking], "curto": CURTOS[ranking], "posicao": pos, "de": len(todas), "valor": linha["valor"] if linha else None,
                               "variacao": (antes - pos) if (antes and pos) else None}
         return saida
 
@@ -559,7 +590,7 @@ def instalar_rotas(app, servico: RankingService, *, authenticate, error, read_bo
     @app.get("/api/rankings/temporada")
     async def rankings_temporada(request: Request):
         return await run(request, lambda user: {"temporada": servico.liga.temporada(), "rankings": [
-            {"id": r, "nome": NOMES[r]} for r in RANKINGS], "mundos": list(MUNDOS_RECORTE), "ranks": list(RANKS_RECORTE)})
+            {"id": r, "nome": NOMES[r], "curto": CURTOS[r]} for r in CATALOGO], "mundos": list(MUNDOS_RECORTE), "ranks": list(RANKS_RECORTE)})
 
     @app.get("/api/rankings/ligas")
     async def rankings_ligas(request: Request):

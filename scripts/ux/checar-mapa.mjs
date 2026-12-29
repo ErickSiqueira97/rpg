@@ -139,7 +139,7 @@ for (const [w, h] of TELAS) {
 
     // Abre pela tela da missão (aba Mapa no celular; botão de expandir dos controles do mapa no computador) e mede no 1º quadro.
     const primeiro = await p.evaluate(() => new Promise((ok) => {
-      (innerWidth < 960 ? document.querySelector("#jogo-abrir-mapa") : document.querySelector("#missao-mapa .mp-expandir")).click();
+      (innerWidth < 960 ? document.querySelector("#missao-mapa-tela") : document.querySelector("#missao-mapa .mp-expandir")).click();
       const d = document.querySelector("dialog.mp-tela-cheia");
       const vb = d && d.querySelector(".mp-svg").getAttribute("viewBox");
       ok({ vb, animacao: d ? getComputedStyle(d).animationName : "", carta: d ? getComputedStyle(d.querySelector(".mp-quadro")).animationName : "" });
