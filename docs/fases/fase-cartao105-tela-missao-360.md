@@ -70,6 +70,9 @@ Erick). Critérios C-01..C-24 no fim deste documento.
   `checar-aventuras` 351/351.
 - [x] Checklist C-01..C-24 fechado abaixo.
 - [x] Resultado em `~/workspace/orquestracao-claude/conta2-105-resultado.md` (a frente trocou de cadeira).
+- [x] Merge de `ssh/main` (`64428f31`, 19 commits) limpo em `69946c29`; gates na árvore mesclada verdes (pytest 116
+  arquivos 1364 ok, JS 540/540); CI do #686 nesse head 15 verdes + balanceamento pulado. Segue devido: prova jogada
+  (C-12, C-18, C-22..C-24) e as decisões da divergência 5 e dos cantos de 12 px. Sem merge do PR.
 
 ## Prova visual (Conta 2, 29/12, servidor falso, Chromium headless 1243, 2D)
 
