@@ -21,7 +21,7 @@ barra de cima. Vaza ainda no ⋯ dos cartões de Amigo ("◆ ⋯").
 
 ## Passos
 
-- [x] PR em draft com este documento.
+- [x] PR #699 em draft com este documento.
 - [x] Aplicar a régua em `static/gravura.css` e `static/ux.css` (comentário da régua em `styles.css`).
 - [x] Ajustar `tests/test_design_d2.py` (a barra deixa de ter o losango por decisão deste cartão) + trava nova
   `tests/test_losango_regua.py` (todo `--marca` mascarado é ouro; expandir é ›; ⋯ do Amigo sem sinal).
