@@ -396,8 +396,10 @@
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
       const faltam = d.jogadores.filter(falta).map((j) => quem(j.nome, false, j.usuario));
       // O aviso de quem está sem turnos e o botão Pausar vêm de static/grupo-ferramentas.js (Fase 1d).
-      $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo
-        : (faltam.length ? `Faltam ${faltam.length} de ${d.jogadores.filter((j) => j.estado === "aceito").length}: ${faltam.join(", ")}.` : "Todos prontos.");
+      // A anfitriã saiu no meio (cartão 140): quem ficou lê a troca aqui, no painel fixo, não só na crônica.
+      const troca = d.anfitriaoTroca ? d.anfitriaoTroca.de + " saiu da mesa. Agora " + (d.anfitriao ? "você é" : d.anfitriaoTroca.para + " é") + " o anfitrião. " : "";
+      $("#grupo-status").textContent = troca + (d.narrando ? estadoPronto.motivo
+        : (faltam.length ? `Faltam ${faltam.length} de ${d.jogadores.filter((j) => j.estado === "aceito").length}: ${faltam.join(", ")}.` : "Todos prontos."));
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
     }
   }

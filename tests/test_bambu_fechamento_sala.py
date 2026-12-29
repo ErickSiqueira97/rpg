@@ -162,3 +162,41 @@ async def test_passar_anfitriao_de_proposito_nao_gera_o_aviso_de_saida(mesa):
     r = await _post(client, p, "luna", f"/api/grupos/{gid}/anfitriao", {"usuario": "rita"})
     assert r.status_code == 200, r.text
     assert (await _mesa_na_lista(client, p, "rita", gid))["anfitriaoPassou"] == ""
+
+
+# --------------------------------------------------------------------------- aviso de quem fica (cartão 140, 29/12)
+
+
+@pytest.mark.asyncio
+async def test_quem_fica_na_mesa_ve_a_troca_de_anfitriao(mesa):
+    """Bancada da Conta 3 (29/12): a anfitriã saiu no meio e quem ficou só tinha a linha da crônica, que no celular
+    rola para baixo do painel fixo. Agora a mesa diz a troca a todos que ficaram, durante a rodada em que ela aconteceu."""
+    client, p, app = mesa
+    gid = await _em_jogo(client, p)
+    assert (await _post(client, p, "luna", f"/api/grupos/{gid}/sair")).status_code == 200
+    for quem in ("rita", "nina"):  # a nova anfitriã e quem só ficou
+        visto = (await client.get(f"/api/grupos/{gid}", headers=p[quem]["h"])).json()
+        assert visto["anfitriaoTroca"] == {"de": "Luna", "para": "Rita"}, quem
+    # Abrir a mesa não apaga o aviso para os outros (o selo de Aventuras da Rita é que some).
+    assert (await client.get(f"/api/grupos/{gid}", headers=p["nina"]["h"])).json()["anfitriaoTroca"]["para"] == "Rita"
+    # Na rodada seguinte, a crônica basta.
+    app.state.store._db.execute("UPDATE grupos SET round = round + 1 WHERE id = ?", (gid,))
+    app.state.store._db.commit()
+    assert (await client.get(f"/api/grupos/{gid}", headers=p["nina"]["h"])).json()["anfitriaoTroca"] is None
+
+
+@pytest.mark.asyncio
+async def test_aviso_da_troca_some_quando_a_mesa_passa_de_novo(mesa):
+    client, p, _app = mesa
+    gid = await _em_jogo(client, p)
+    await _post(client, p, "luna", f"/api/grupos/{gid}/sair")
+    assert (await _post(client, p, "rita", f"/api/grupos/{gid}/anfitriao", {"usuario": "nina"})).status_code == 200
+    assert (await client.get(f"/api/grupos/{gid}", headers=p["nina"]["h"])).json()["anfitriaoTroca"] is None
+
+
+@pytest.mark.asyncio
+async def test_sem_saida_da_anfitria_nao_ha_aviso_de_troca(mesa):
+    client, p, _app = mesa
+    gid = await _em_jogo(client, p)
+    await _post(client, p, "nina", f"/api/grupos/{gid}/sair")  # sai quem não é anfitriã: nada muda de mãos
+    assert (await client.get(f"/api/grupos/{gid}", headers=p["rita"]["h"])).json()["anfitriaoTroca"] is None
