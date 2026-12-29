@@ -13,6 +13,7 @@ from app.engine.objetos import mesmo_local
 from app.engine import apresentacao, fuga
 from app.engine.resolve import format_locked, parse_intent, resolve_action
 from app.engine.sheet import grant_xp, recompute_pe
+from app.genero import ajustar_grupo, identidade_grupo
 from app.gate import GateFull, GateTimeout
 from app.grupo_comum import (
     _INVOCADO_SINO,
@@ -213,7 +214,8 @@ class NarracaoDaMesa:
                     (f"{nomes.get(m['user_id'], 'Jogador')}: " if m["role"] == "jogador" else ("Narrador: " if m["role"] == "narrador" else "Sistema: "))
                     + m["content"] for m in reversed(historico))
                 grupo_txt = "\n".join(
-                    f"- {f.name} ({f.archetype or (f.sheet or {}).get('classeId', '')}): vida {mundo['grupo']['herois'][uid].get('vida')}/"
+                    f"- {identidade_grupo(f.name, f.archetype or (f.sheet or {}).get('classeId', ''), f.sheet)}: "
+                    f"vida {mundo['grupo']['herois'][uid].get('vida')}/"
                     f"{mundo['grupo']['herois'][uid].get('vidaMax')}"
                     + (f" · frente: {nomes_frente.get(mundo['grupo']['herois'][uid].get('local'), '')}" if ato.frentes else "")
                     for uid, f in fichas.items() if uid in mundo["grupo"]["herois"])
@@ -255,6 +257,7 @@ class NarracaoDaMesa:
             parsed = parse_narration(bruto)
             texto = separar_nomes_colados(limpar_prosa(parsed.narrative.strip(), mundo), nomes_da_cena(mundo_antes, mundo, extras=tuple(
                 f.name for f in fichas.values())))
+            texto = ajustar_grupo(texto, [(f.name, f.sheet) for f in fichas.values()])
             if moralizes(texto):
                 texto = strip_moralizing(texto)
             if not abertura:
