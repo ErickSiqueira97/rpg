@@ -41,5 +41,6 @@ tirar os dados.
 - [x] Reprodução: `tests/test_cartao_300_fora_do_quadro.py` falhava na base (`KeyError: 'foraDoQuadro'`)
 - [x] Correção: servidor e front
 - [x] Gates locais: ruff, catraca, `node --check`, 46 testes focados (banners, peso do front, prova, carrossel, aventuras)
+- [x] PR #703 (draft), head 28281bf5
 - [ ] CI 16/16
 - [ ] Conferir na tela de celular (Todas, rank E, herói que já fez a Prova)
