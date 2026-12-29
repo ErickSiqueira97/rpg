@@ -330,3 +330,62 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
   #jogo .atalhos.atalhos-duas:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #jogo .atalhos-lista, #jogo .atalhos-viagens:not([hidden]) { display: contents; }
 }
+
+/* Cartão 105, mesa em grupo em jogo: o mesmo esqueleto da missão solo. */
+#grupo-mesa[data-em-jogo] #grupo-log { outline: 0; border: 0; box-shadow: none; }
+#grupo-mesa[data-em-jogo] .log-moldura { outline: 0; box-shadow: none; padding: 0; }
+#grupo-mesa[data-em-jogo] .grupo-objetivo {
+  margin: 0; min-height: 28px; font: italic var(--fs-md)/28px var(--titulo-italico);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+/* Bandeja: PE → campo → faixa do grupo (Faltam + Marcar pronto, 44 px) → escolhas. */
+#grupo-mesa[data-em-jogo] #grupo-acao:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--espaco-grupo); }
+#grupo-mesa[data-em-jogo] #grupo-acao > * { grid-column: 1 / -1; }
+#grupo-mesa[data-em-jogo] #grupo-acao > :is(label[for="grupo-texto"], #grupo-dica) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#grupo-mesa[data-em-jogo] #grupo-acao > #grupo-texto { order: 1; min-height: 48px; height: 48px; resize: none; }
+#grupo-mesa[data-em-jogo] #grupo-acao > #grupo-status { order: 2; grid-column: 1; margin: 0; min-height: 44px; line-height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#grupo-mesa[data-em-jogo] #grupo-acao > .acao-botoes { order: 2; grid-column: 2; margin: 0; }
+#grupo-mesa[data-em-jogo] #grupo-acao > #grupo-limite-ia { order: 3; }
+#grupo-mesa[data-em-jogo] #grupo-acao > #grupo-atalhos { order: 4; }
+#grupo-mesa[data-em-jogo] #grupo-atalhos .atalhos-rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#grupo-mesa[data-em-jogo] #grupo-atalhos:not([hidden]) {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-compacto); margin: 0;
+  max-height: calc(4 * 48px + 3 * var(--espaco-compacto)); overflow-y: auto; overscroll-behavior: contain;
+}
+#grupo-mesa[data-em-jogo] #grupo-atalhos .atalhos-lista { display: contents; }
+#grupo-mesa[data-em-jogo] #grupo-atalhos .atalho {
+  width: 100%; min-height: 48px; font: 400 var(--fs-md)/1.2 var(--texto); letter-spacing: 0; text-transform: none; font-variant: normal;
+}
+#grupo-mesa[data-em-jogo] #grupo-atalhos .atalho small { display: none; }
+#grupo-acao:not(:has(.atalho[data-custa-pe])) > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
+@media (min-width: 60rem) {
+  #grupo-mesa[data-em-jogo] #grupo-atalhos:has(.atalho ~ .atalho ~ .atalho):not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Votação aberta (A06): a bandeja recolhe inteira e a votação é uma folha própria, ancorada embaixo; a narração segue
+   à vista e rolável acima dela (o vão do fim da página guarda a altura da folha). Tocar fora não fecha: o voto é da mesa. */
+#grupo-mesa[data-em-jogo]:has(#grupo-votacao:not([hidden])) #grupo-acao { display: none !important; }
+#grupo-mesa[data-em-jogo]:has(#grupo-votacao:not([hidden]))::after { content: ""; display: block; height: 21rem; }
+#grupo-mesa[data-em-jogo] .grupo-votacao:not([hidden]) {
+  position: fixed; inset: auto 0 0; z-index: 40; max-height: min(22rem, 70dvh); overflow-y: auto; box-sizing: border-box;
+  margin: 0; padding: var(--espaco-amplo) var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--filete); border-radius: var(--raio) var(--raio) 0 0;
+  background-color: var(--papel); background-image: var(--grao); text-align: left;
+  box-shadow: 0 -0.5rem 1.5rem color-mix(in srgb, var(--fixo-breu) 18%, transparent);
+}
+#grupo-mesa[data-em-jogo] .grupo-votacao .grupo-votacao-pergunta {
+  margin: 0; font: 400 var(--fs-lg)/1.45 var(--texto); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+#grupo-mesa[data-em-jogo] .grupo-votacao[data-inteira] .grupo-votacao-pergunta { display: block; -webkit-line-clamp: none; }
+#grupo-mesa[data-em-jogo] .grupo-votacao .grupo-votacao-inteira { min-height: 44px; margin: 0; padding: 0; }
+#grupo-mesa[data-em-jogo] .grupo-votacao .grupo-votacao-opcoes { grid-template-columns: minmax(0, 1fr); margin: var(--espaco) 0 0; }
+#grupo-mesa[data-em-jogo] .grupo-votacao .grupo-voto { min-height: 52px; font: 400 var(--fs-md)/1.2 var(--texto); }
+#grupo-mesa[data-em-jogo] .grupo-votacao-rodape { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-grupo); min-height: 44px; margin: var(--espaco-grupo) 0 0; }
+#grupo-mesa[data-em-jogo] .grupo-votacao .grupo-votacao-faltam { margin: 0; color: var(--tinta-suave); }
+#grupo-mesa[data-em-jogo] .grupo-votacao-rodape > button { margin: 0; min-height: 44px; }
+@media (min-width: 64rem) {
+  #grupo-mesa[data-em-jogo] .grupo-votacao:not([hidden]) { left: 50%; right: auto; width: 480px; transform: translateX(-50%); border: 1px solid var(--filete); border-bottom: 0; }
+}
+/* "Sair da mesa" mora só no ⋯ (último item, com a confirmação de sempre); o botão da página sai de vista. */
+body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
+#grupo-mesa[data-em-jogo] #grupo-acao > .acao-botoes { flex-wrap: nowrap; gap: var(--espaco-grupo); }
+#grupo-mesa[data-em-jogo] #grupo-acao > .acao-botoes > button { min-height: 44px; padding: 0 var(--espaco); white-space: nowrap; font-size: var(--fs-sm); }

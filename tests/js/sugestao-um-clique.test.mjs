@@ -203,7 +203,7 @@ test("grupo: sugestão envia na hora via enviarAcao e fica desabilitada enquanto
   };
 
   const montar = new Function(
-    "$", "el", "window", "estadoDoPronto", "enviando", "enviarAcao", "escreverAcao", "irAVotacao",
+    "$", "el", "window", "estadoDoPronto", "enviando", "enviarAcao", "escreverAcao",
     `${fnIdeias}\n${fnDesenhar}\nreturn desenharIdeias;`,
   );
   const desenharIdeias = montar(
@@ -214,7 +214,6 @@ test("grupo: sugestão envia na hora via enviarAcao e fica desabilitada enquanto
     () => enviandoAgora,
     (texto) => enviados.push(texto),
     () => { throw new Error("sugestão de ação não deve preencher a caixa na mesa"); },
-    () => abertas.push("votacao"),
   );
 
   // Estado ativo normal: clicar envia imediatamente.
@@ -229,7 +228,8 @@ test("grupo: sugestão envia na hora via enviarAcao e fica desabilitada enquanto
   await falar.clicar();
   assert.deepEqual(enviados, ["Falo com Dona Ilda."]);
 
-  // Narrando: sugestões de ação ficam desabilitadas com motivo no title; votação segue livre.
+  // Narrando: sugestões de ação ficam desabilitadas com motivo no title. Cartão 105: a votação mora na folha própria
+  // (desenharVotacao); entre as ideias não há mais o atalho "Votar na decisão".
   desenharIdeias({
     estado: "ativo",
     narrando: true,
@@ -240,7 +240,7 @@ test("grupo: sugestão envia na hora via enviarAcao e fica desabilitada enquanto
   const btNarrando = caixa.querySelectorAll(".atalho");
   const btVoto = btNarrando.find((b) => b.atributos["aria-label"] === "Votar na decisão");
   const btAcao = btNarrando.find((b) => b.atributos["aria-label"] === "Falar com Dona Ilda");
-  assert.equal(btVoto.disabled, false);
+  assert.equal(btVoto, undefined, "a votação não vira ideia: é a folha da votação");
   assert.equal(btAcao.disabled, true);
   assert.equal(btAcao.title, "O mestre está narrando.");
   await btAcao.clicar();

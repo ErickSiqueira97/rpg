@@ -75,7 +75,9 @@ export function ideiasDaCena(mundo) {
 }
 
 // Votação da escolha da missão (app/grupo_votos.py): um botão por opção. Votar não gasta turno; o voto de cada um só
-// aparece no Diário depois de fechar. Sem caixa em volta (regra 10): só os botões têm borda.
+// aparece no Diário depois de fechar. Cartão 105 (desenho da Missão 19): é uma folha própria, embaixo, com a bandeja
+// recolhida enquanto o voto está aberto (hud-missao.css): pergunta curta (2 linhas, o resto a um toque), as opções e
+// um "Faltam" só, o dos votos. Só os botões têm borda.
 function desenharVotacao(d) {
   let caixa = $("#grupo-votacao");
   const v = d.estado === "ativo" && !d.pausa ? d.votacao : null;
@@ -100,18 +102,19 @@ function desenharVotacao(d) {
   }));
   opcoes.setAttribute("role", "group");
   opcoes.setAttribute("aria-label", v.pergunta);
-  const situacao = (v.meuVoto ? "Seu voto está guardado; dá para trocar. " : "") + (v.faltam.length ? "Faltam: " + v.faltam.join(", ") + "." : "");
+  const total = v.votaram.length + v.faltam.length;
+  const situacao = v.faltam.length ? `Faltam ${v.faltam.length} de ${total}` : "Todos votaram";
   const fechar = v.podeEncerrar && v.faltam.length ? el("button", { type: "button", className: "botao-contorno", textContent: "Encerrar a votação", disabled: Boolean(d.narrando) }) : null;
   if (fechar) fechar.addEventListener("click", () => enviar("/encerrar-votacao"));
-  caixa.replaceChildren(el("p", { className: "grupo-votacao-pergunta", textContent: "A mesa decide: " + v.pergunta }), opcoes,
-    el("p", { className: "muted", role: "status", textContent: situacao + " Votar não gasta turno; empate vale o voto do anfitrião." }), ...(fechar ? [fechar] : []));
-}
-
-function irAVotacao() {
-  const caixa = $("#grupo-votacao");
-  caixa.scrollIntoView({ block: "start", behavior: "smooth" });
-  const b = caixa.querySelector(".grupo-voto");
-  if (b) b.focus({ preventScroll: true });
+  const pergunta = el("p", { className: "grupo-votacao-pergunta", id: "grupo-votacao-pergunta", textContent: v.pergunta });
+  const inteira = el("button", { type: "button", className: "link grupo-votacao-inteira", textContent: "Ver pergunta completa", hidden: true });
+  inteira.setAttribute("aria-controls", "grupo-votacao-pergunta");
+  inteira.addEventListener("click", () => { caixa.dataset.inteira = "1"; inteira.hidden = true; });
+  delete caixa.dataset.inteira;
+  caixa.replaceChildren(pergunta, inteira, opcoes,
+    el("div", { className: "grupo-votacao-rodape" }, [el("p", { className: "grupo-votacao-faltam", role: "status", title: v.faltam.join(", "), textContent: situacao }), ...(fechar ? [fechar] : [])]));
+  // O "Ver pergunta completa" só aparece quando a pergunta passa das 2 linhas.
+  requestAnimationFrame(() => { inteira.hidden = pergunta.scrollHeight <= pergunta.clientHeight + 1; });
 }
 
 function desenharIdeias(d) {
@@ -127,12 +130,10 @@ function desenharIdeias(d) {
   // Bug 21 (15/12): a rerrolagem com Inspiração aparece na mesa em grupo, como na missão.
   // Fase 2, Prompt 1: a resposta à oferta é resolvida na hora, fora da rodada, sem gastar turno.
   if (d.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · não gasta turno", texto: "Uso minha inspiração." }, { rotulo: "Manter o resultado", nota: "guarda a Inspiração · não gasta turno", texto: "Mantenho o resultado e guardo a inspiração." });
-  // No celular o painel da ação cobre a votação: o primeiro atalho leva até ela.
-  if (d.votacao && !d.votacao.meuVoto && !d.pausa) ideias.unshift({ rotulo: "Votar na decisão", nota: "não gasta turno", votacao: true });
   const statusPronto = typeof estadoDoPronto === "function" ? estadoDoPronto(d) : { habilitado: !d.narrando && !d.limiteIa, motivo: "" };
   const bloqueado = !statusPronto.habilitado || (typeof enviando === "function" && enviando());
   ideias.forEach((ideia) => {
-    const semEnvio = Boolean(ideia.votacao || ideia.mochila);
+    const semEnvio = Boolean(ideia.mochila);
     const b = el("button", { type: "button", className: "atalho", title: !semEnvio && !statusPronto.habilitado && statusPronto.motivo ? statusPronto.motivo : ideia.rotulo + " (" + ideia.nota + ")" });
     b.setAttribute("aria-label", ideia.rotulo);
     if (semEnvio) b.dataset.semEnvio = "1";
@@ -141,7 +142,6 @@ function desenharIdeias(d) {
     nota.setAttribute("aria-hidden", "true");
     b.append(el("span", { textContent: ideia.rotulo }), nota);
     b.addEventListener("click", () => {
-      if (ideia.votacao) return irAVotacao();
       if (ideia.mochila) return window.rpgFolhaJogo.abrir("grupo-tab-mochila", $("#grupo-mesa"));
       if (b.disabled) return;
       const texto = String(ideia.texto || "").replace(/[ \t]{2,}/g, " ").trim();
@@ -271,7 +271,8 @@ export function atualizar(d) {
     vitais: { vida: mundo.vida, vidaMax: mundo.vidaMax, vidaTemp: mundo.vidaTemp, pe: mundo.pe, peMax: mundo.peMax, ca: ((det.estatisticas || []).find((e) => e.id === "ca") || {}).valor },
     mapa: mundo.mapa && window.rpgMapa ? mundo.mapa : null,
     abrirMapa: abrirMapa,
-    extraMissao: [marcosDaMesa(d)],
+    // Cartão 105: o objetivo inteiro mora aqui; na narração ele é uma linha só (o toque abre esta aba).
+    extraMissao: [el("p", { className: "grupo-objetivo-inteiro", textContent: d.objetivo || "" }), marcosDaMesa(d)],
     inventario: det.inventario,
     mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null,
       ler: ativo ? (linha) => escreverAcao(window.rpgInventario.textoDeLeitura(linha, alvo)) : null, aviso: ativo ? "" : "A partida acabou." },

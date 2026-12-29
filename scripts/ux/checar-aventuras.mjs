@@ -612,19 +612,27 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: amigo.ficha }, amigo.token);
     await api(`/api/grupos/${sala.id}/iniciar`, {}, token);
     // A tela do anfitrião descobre sozinha que a mesa começou (consulta o servidor de tempos em tempos).
-    await esperar(p, () => document.querySelector("#grupo-acao")?.checkVisibility() && document.querySelectorAll("#grupo-jogadores .grupo-heroi").length === 2);
-    ok(await p.evaluate(() => document.querySelector("#grupo-acao").checkVisibility() && document.querySelectorAll("#grupo-jogadores .grupo-heroi").length === 2), `${tag}: a missão começa na mesa com 2 heróis`);
+    // Cartão 105: a mesa abre com o voto da missão aberto, e a bandeja fica recolhida atrás da folha da votação.
+    const emJogo = () => document.querySelector("#grupo-mesa[data-em-jogo]") && !document.querySelector("#grupo-acao").hidden
+      && (document.querySelector("#grupo-acao").checkVisibility() || document.querySelector("#grupo-votacao")?.checkVisibility())
+      && document.querySelectorAll("#grupo-jogadores .grupo-heroi").length === 2;
+    await esperar(p, emJogo);
+    ok(await p.evaluate(emJogo), `${tag}: a missão começa na mesa com 2 heróis`);
     const vazaMesa = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     ok(vazaMesa[0] <= vazaMesa[1] + 1, `${tag} mesa: nada vaza para o lado`);
     await p.screenshot({ path: `${out}/mesa-${tag}.png` });
-    // A votação da mesa: o atalho leva até ela, e nenhum botão de voto fica coberto pelo painel da ação.
-    await p.evaluate(() => [...document.querySelectorAll("#grupo-atalhos button")].find((b) => /Votar/.test(b.textContent)).click());
-    // O atalho rola até a votação: espera os votos chegarem à vista (a mesma leitura da asserção abaixo, que segue igual).
+    // A votação da mesa (cartão 105): folha própria embaixo, com a bandeja da ação recolhida; nenhum botão de voto
+    // coberto, sem atalho "Votar na decisão" e um "Faltam" só na tela (o dos votos).
     await esperar(p, () => { const v = [...document.querySelectorAll(".grupo-voto")]; return v.length >= 2 && v.every((b) => { const r = b.getBoundingClientRect();
       const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return t === b || b.contains(t); }); });
     const votos = await p.evaluate(() => [...document.querySelectorAll(".grupo-voto")].map((b) => { const r = b.getBoundingClientRect();
       const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { livre: t === b || b.contains(t), altura: r.height }; }));
     ok(votos.length >= 2 && votos.every((v) => v.livre && v.altura >= 44), `${tag}: os ${votos.length} votos ficam à vista e com 44 px`);
+    const folhaVoto = await p.evaluate(() => ({ bandeja: document.querySelector("#grupo-acao").checkVisibility(),
+      atalho: [...document.querySelectorAll("button")].filter((b) => b.checkVisibility() && /Votar na decis/.test(b.textContent)).length,
+      faltam: [...document.querySelectorAll("#grupo-mesa *")].filter((e) => e.checkVisibility() && !e.children.length && /Faltam/.test(e.textContent)).length }));
+    ok(!folhaVoto.bandeja && folhaVoto.atalho === 0 && folhaVoto.faltam === 1,
+      `${tag}: com o voto aberto a bandeja recolhe, sem "Votar na decisão" e com um "Faltam" só (${folhaVoto.faltam})`);
     await p.screenshot({ path: `${out}/votacao-${tag}.png` });
     await p.evaluate(() => document.querySelector(".grupo-voto").click());
     await esperar(p, () => document.querySelector(".grupo-voto")?.getAttribute("aria-pressed") === "true");
