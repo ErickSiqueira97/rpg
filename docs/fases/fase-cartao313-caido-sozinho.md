@@ -21,6 +21,11 @@ Bloqueador de lançamento (playtest geral do Quati, 29/12). Dono: Conta 3. Branc
 ## Checkpoint
 
 - [x] Reproduzido: `tests/test_caido_sozinho_na_mesa.py` reprova na main (3 de 4; 40 ações a 0 PV).
-- [ ] Correção no motor + textos do caído sozinho.
-- [ ] Prova jogada pela mesa (API): colega sai, herói cai, estabiliza e volta a atacar.
-- [ ] Gates (ruff, catraca, testes focados), push, PR draft, resultado.
+- [x] PR #723 em draft aberto antes do código.
+- [x] Correção no motor + textos do caído sozinho (`1ddabb81`). Os 4 testes novos reprovam sem a correção.
+- [x] Prova jogada pela mesa (API): Bia sai, Ana estável a 0 PV com o Capanga de pé → próxima rodada de pé com
+  1 PV → rodada seguinte é ataque, mesa `ativo`. Sequência inteira no motor: cai, 3 sucessos, de pé, ataca.
+- [x] `test_duelo_e_grupo_nao_golpeiam_o_caido` (grupo): o mundo de teste ganhou o colega de pé que a mesa real
+  sempre manda em `aliadosDaMesa`; as asserções são as mesmas. `test_cartao150`: `aliados_da_mesa` traz `dePe`.
+- [x] Gates: ruff e catraca verdes (3 itens melhoraram, sem `--gravar`).
+- [ ] Varredura ampla (grupo/mesa/morte) e CI do PR.
