@@ -56,3 +56,15 @@ o botão vira "Rever" e a aventura volta a "Para jogar" (a derrota não conta co
 
 Testes: `tests/test_cartao169_derrota_fecha.py`, `tests/js/aventura-derrota.test.mjs` (falham sem a correção),
 `tests/test_cartao169_descoberta.py` (itens 1 e 2).
+
+## Checkpoint — retomada de 29/12 (a VM reiniciou no meio do merge)
+
+- A sessão anterior parou com um merge da main (`f6b62e4`, #727) em andamento. Os dois conflitos,
+  `static/ux.css` e `scripts/ux/checar-rankings.mjs`, já estavam resolvidos na árvore e só faltava o
+  `git add`. O resto do índice era o próprio merge. Fechei esse merge (`8fb11990`) e trouxe a main
+  `fdd2af96` (`b3a34cc1`).
+- Com a Torre, o lobby tem 7 abas. O rótulo inativo agora usa `width: max-content; overflow: visible`:
+  em 360 px "Aventuras" (55 px) passa um pouco da coluna (51 px) em vez de sair cortado. O checador de
+  Rankings ganhou a conferência de que nenhum rótulo encosta no vizinho.
+- `tests/test_cartao169_descoberta.py` confere as 7 abas e lê só o bloco do 169 no `ux.css`. Depois do
+  merge, o bloco do cartão 191 ficou atrás dele, e o `rindex` caía nesse bloco.
