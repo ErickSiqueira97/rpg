@@ -26,8 +26,22 @@ contorno com texto carmim fino ao lado do "Rever" cheio.
 
 ## Checkpoint
 
-- [x] Doc da fase e PR em draft
-- [ ] Compositor em gravura
-- [ ] Detalhes legível
-- [ ] Gates: ruff, catraca, testes de banner/histórias, test_csp_estilo
-- [ ] Prints 360×640, 412×892, 1366×768 (antes/depois)
+- [x] Doc da fase e PR em draft (#690)
+- [x] Compositor em gravura (`static/banner.js`): `motivo()` sem cor chapada (papel + contorno de tinta 3; acento =
+  hachura 45°; madeira = contra-hachura; luz limpa; sombra à direita por máscara na caixa de cada forma); composição
+  com o primeiro motivo ao centro e maior, todos de pé em `chao = hz + 34` com sombra projetada hachurada; fachadas,
+  morros e chão de `cena()` hachurados (fachadas a 45% para o motivo destacar). A lua segue no céu. Névoa intocada.
+- [x] Detalhes legível (`static/ux.css`, `.carta-detalhes` com peso 700)
+- [x] Gates: ruff ok, catraca ok, node `banner-pintura` + `carrossel-carta` 11/11, pytest `test_banners`,
+  `test_design_d1`, `test_fase41_aventuras`, `test_ux5_visual`, `test_csp_estilo` 39/39, trava do Padrão (stylelint
+  `ux.css` 0 → 0)
+- [x] Prints 360×640, 412×892, 1366×768 antes/depois + bancada com os 9 tipos de banner
+  (`orquestracao-claude/conta2-varredura-prints/181/`)
+
+## Notas para a mesa
+
+- Conta nova não vê a gravura do Krampus (cartão de rank A bloqueado manda banner de névoa): os prints do app trocam a
+  capa do 1º cartão pelo banner do Krampus desenhado pelo `rpgBanner` da própria página, no CSS real da capa.
+- O "Detalhes" só aparece em cartão jogável; o print desta frente não o captura (mudança de uma linha de CSS).
+- Gate de arte: Erick aprova a cara nova; a direção (gravura de código) não substitui a pintura, que segue cobrindo as
+  histórias da lista `IMAGENS`.
