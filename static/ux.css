@@ -2610,12 +2610,33 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #perfil-bestiario .bestiario-etapa { font-size: var(--fs-xs); line-height: 1.1; color: var(--sepia); }
 #perfil-bestiario .bestiario-carta[data-etapa="3"] .bestiario-etapa { color: var(--carmim); }
 #perfil-bestiario .bestiario-carta.rastro .bestiario-sigilo { border-style: dashed; color: var(--sepia); }
-#perfil-bestiario .bestiario-colecao { margin: var(--espaco) 0 0; }
-#perfil-bestiario .bestiario-colecao summary { cursor: pointer; font: 400 var(--fs-md)/1.4 var(--titulo); }
-#perfil-bestiario .bestiario-colecao h4 { margin: var(--espaco-grupo) 0 var(--espaco-minimo); font: 400 var(--fs-base)/1.2 var(--titulo); }
-#perfil-bestiario .bestiario-colecao-lista { margin: 0; padding: 0; list-style: none; }
-#perfil-bestiario .bestiario-colecao-lista li { padding: var(--espaco-minimo) 0; border-bottom: 1px solid var(--filete); font-size: var(--fs-base); overflow-wrap: anywhere; }
-#perfil-bestiario .bestiario-colecao-lista p { margin: var(--espaco-minimo) 0 0; }
+/* Coleção e prêmios (cartão 182): painel de jogo, tudo à vista. Borda só no cartão (folha): o trilho da barra é tinta
+   rala, sem contorno. Ouro = conquistado (mundo completo, título conquistado). */
+#perfil-bestiario .bestiario-colecao { margin: var(--espaco-amplo) 0 0; }
+#perfil-bestiario .bestiario-colecao h4 { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
+#perfil-bestiario .bestiario-colecao h5 { margin: var(--espaco) 0 0; font: 400 var(--fs-md)/1.2 var(--titulo); }
+#perfil-bestiario .bestiario-colecao > p.muted { margin: var(--espaco-minimo) 0 var(--espaco-grupo); font-size: var(--fs-sm); }
+#perfil-bestiario :is(.bestiario-mundos, .bestiario-titulos) { display: grid; gap: var(--espaco-grupo); margin: 0; padding: 0; list-style: none; }
+#perfil-bestiario .bestiario-mundos { grid-template-columns: minmax(0, 1fr); }
+#perfil-bestiario .bestiario-titulos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 40rem) {
+  #perfil-bestiario .bestiario-mundos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #perfil-bestiario .bestiario-titulos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+#perfil-bestiario :is(.bestiario-mundo, .bestiario-titulo) { display: grid; align-content: start; gap: var(--espaco-minimo); min-width: 0; margin: 0; padding: var(--espaco-grupo); border: 1px solid var(--filete); border-radius: var(--raio); }
+#perfil-bestiario :is(.bestiario-mundo.completo, .bestiario-titulo.conquistado) { border-color: var(--ouro); }
+#perfil-bestiario .bestiario-colecao-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--espaco-minimo) var(--espaco-grupo); margin: 0; font: 400 var(--fs-md)/1.2 var(--titulo); }
+#perfil-bestiario .bestiario-colecao-conta { font: 400 var(--fs-sm)/1.25 var(--texto); color: var(--sepia); }
+#perfil-bestiario .bestiario-progresso { display: block; height: var(--espaco-minimo); background: color-mix(in srgb, var(--tinta) 12%, transparent); }
+#perfil-bestiario .bestiario-progresso > span { display: block; height: 100%; background: var(--tinta); }
+#perfil-bestiario :is(.completo, .conquistado) .bestiario-progresso > span { background: var(--ouro); }
+#perfil-bestiario .bestiario-premio { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--espaco-minimo); margin: 0; font-size: var(--fs-sm); }
+#perfil-bestiario .bestiario-premio-rotulo { color: var(--sepia); }
+#perfil-bestiario .bestiario-premio-nome { font-family: var(--titulo); color: var(--tinta); }
+#perfil-bestiario .bestiario-mundo > .botao-selo { width: 100%; margin: 0; }
+#perfil-bestiario .bestiario-mundo > .bestiario-lore { margin: 0; font-size: var(--fs-sm); }
+#perfil-bestiario .bestiario-titulo-nome { font: 400 var(--fs-md)/1.2 var(--titulo); overflow-wrap: anywhere; }
+#perfil-bestiario .bestiario-titulo { grid-template-rows: auto 1fr auto; } /* a barra no pé, alinhada entre cartões da mesma linha */
 #jogo .bestiario-novidade[hidden] { display: none; }
 /* Wendel (20/12): selo de uma linha assentado no fio de cima da moldura da narração. Fora do
    fluxo (altura 0): não desce nem espreme o texto. Se tomasse altura, o foco no botão rolaria a coluna até o fim
