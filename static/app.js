@@ -4740,7 +4740,8 @@ function preencherPainel(mundo, resumo, ficha) {
   });
   if (!npcs.childElementCount) {
     const item = document.createElement("li");
-    item.textContent = "Nenhum NPC conhecido.";
+    item.className = "muted";
+    item.textContent = "Nenhum NPC conhecido ainda. Quem você encontrar na história aparece aqui: explore e converse com quem estiver na cena.";
     npcs.append(item);
   }
   preencherVitais(mundo);
