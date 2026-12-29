@@ -80,7 +80,20 @@ test("estado primeiro: sem o ajudante, o painel inteiro nasce de uma vez com os 
   assert.deepEqual(textos(host, "strong.rec-item-nome"), ["um broquel", "a lâmina do Cervo"]);
   assert.equal(host.querySelector("strong.rec-nivel-titulo").textContent, "Nível 2!");
   assert.equal(host.querySelectorAll("ul.rec-nivel-lista li").length, 3);
-  assert.equal(host.querySelector("section.rec-convite button").textContent, "Ver os contratos da Guilda"); // o botão não espera nada
+  assert.equal(host.querySelector("div.rec-convite button").textContent, "Ver as missões do rank E"); // o botão não espera nada
+});
+
+// Cartão 106 (C-13, C-16): o fim da Prova abre com o selo do rank e o nome; um botão principal e o link do lobby.
+test("cerimônia da Prova: selo do rank, nome do herói, um botão principal e o link de voltar", () => {
+  const { window, host } = tela({ ajudante: null });
+  window.rpgRecompensa.revelar(host, { ...RECOMPENSA, convite: "A Guilda quer você." }, { rank: "D", nome: "Ilsa Brasa" });
+  assert.equal(host.children[0].className, "rec-cerimonia"); // a cerimônia vem antes das recompensas
+  assert.equal(host.querySelector("span.rank-letra").textContent, "D");
+  assert.equal(host.querySelector("h2.rec-cerimonia-nome").textContent, "Ilsa Brasa");
+  assert.equal(host.querySelector("p.rec-cerimonia-linha").textContent, "Herói da Guilda — Rank D");
+  const botoes = host.querySelectorAll("div.rec-convite button").map((b) => [b.className, b.textContent]);
+  assert.deepEqual(botoes, [["botao-selo", "Ver as missões do rank D"], ["rec-cerimonia-lobby", "Voltar ao lobby"]]);
+  assert.equal(host.querySelectorAll("p").filter((p) => p.textContent === "A Guilda quer você.").length, 0);
 });
 
 test("cascata das linhas ganhas, na ordem, e cada +N conta de 0 até o ganho do servidor junto da sua linha", () => {

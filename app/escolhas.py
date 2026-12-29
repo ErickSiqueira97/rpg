@@ -171,13 +171,20 @@ def _aplicar_efeito(world: dict, efeito: dict) -> list[str]:
     return linhas
 
 
+# Cartão 142: quem lê o terreno ou ouve os moradores "antes de escolher a rota" ainda não escolheu (o passo da Escolta
+# convida a isso); vencer esse teste não pode gravar a padrão e cobrar o preço dela. A escolha segue aberta.
+_SO_SE_INFORMA = re.compile(
+    r"\b(?:lei[oa]|ler|lemos|observ|olh[oa]|examin|estud|analis|avali|investig|pergunt|ouc[oa]|ouv|escut|"
+    r"consult|compar|verific|sond|antes de (?:escolher|decidir))")
+
+
 def _padrao_do_marco(world: dict, escolha: dict, texto: str, resolvido: dict | None) -> dict | None:
     """A opção padrão da escolha presa a um marco, quando o jogador vence um teste mirando esse marco sem dizer a
     saída ("convenço o carregador: rota escolhida"). O marco só se cumpre pela escolha (app/engine/npcs.py,
     marco_bloqueado); sem isto, quem nunca escreve o gatilho de uma saída fica preso no passo para sempre, e a
     rotina da escolta não concluía pela API (CI do PR #517). A escolha já precisa ter sido oferecida antes."""
     padrao, marco = escolha.get("padrao"), escolha.get("marco")
-    if not padrao or not marco or "escolhaOferecida" not in world or not resolvido:
+    if not padrao or not marco or "escolhaOferecida" not in world or not resolvido or _SO_SE_INFORMA.search(_fold(texto)):
         return None
     from app.marco_acao import avanca
     from app.story_progresso import progresso_do_turno

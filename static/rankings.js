@@ -54,7 +54,7 @@ const faltam = (n) => (n === 1 ? "falta 1 Fragmento" : "faltam " + n + " Fragmen
 
 function carregarCss() {
   if (document.querySelector('link[data-rankings]')) return;
-  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=11" });
+  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=12" });
   link.dataset.rankings = "";
   document.head.append(link);
 }
@@ -240,7 +240,8 @@ function pips(liga, opcoes) {
   for (let i = 0; i < total; i++) {
     trilho.append(el("span", { className: "rk-pip" + (i < liga.fragmentos ? " rk-pip-cheio" : "") + (novos.includes(i) ? " rk-pip-novo" : "") }));
   }
-  caixa.append(trilho, el("strong", { className: "rk-pips-conta", ariaHidden: "true", textContent: liga.fragmentos + "/" + total }));
+  caixa.append(trilho, el("strong", { className: "rk-pips-conta", ariaHidden: "true", textContent: liga.fragmentos + "/" + total }),
+    el("span", { className: "rk-pips-rotulo", textContent: total === 1 ? "Fragmento" : "Fragmentos" }));
   return caixa;
 }
 

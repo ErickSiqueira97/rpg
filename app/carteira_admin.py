@@ -2,6 +2,7 @@
 
 Uso:
     python -m app.carteira_admin conceder --usuario rizzo --diamantes 50 --motivo "Evento de lançamento"
+    python -m app.carteira_admin estornar-missao   # Cartão 128: uma vez, tira o Diamante que missão pagou antes do #561
 
 Diamantes só compram cosméticos (app.wallet.gastar_diamantes). Toda concessão fica no
 histórico com motivo, data e chave única.
@@ -14,7 +15,7 @@ import time
 
 from app.config import load_settings
 from app.db import Store
-from app.wallet import WalletError, chave_unica
+from app.wallet import WalletError, chave_unica, estornar_diamantes_de_missao
 
 
 def conceder_diamantes(store: Store, usuario: str, quantidade: int, motivo: str, chave: str = "") -> dict:
@@ -39,9 +40,15 @@ def main() -> None:
     conceder.add_argument("--usuario", required=True)
     conceder.add_argument("--diamantes", type=int, required=True)
     conceder.add_argument("--motivo", required=True)
+    sub.add_parser("estornar-missao", help="Tira das contas o Diamante pago por missão antes do Cartão 128.")
     args = parser.parse_args()
-    store = Store(load_settings().database_path)
+    settings = load_settings()
+    store = Store(settings.database_path, settings.database_url)  # produção é PostgreSQL (DATABASE_URL)
     try:
+        if args.comando == "estornar-missao":
+            tirados = estornar_diamantes_de_missao(store, now=int(time.time()))
+            print(f"{len(tirados)} contas, {sum(tirados.values())} Diamantes tirados.")
+            return
         result = conceder_diamantes(store, args.usuario, args.diamantes, args.motivo)
         print(f"Saldo de Diamantes de {args.usuario}: {result['saldo']}")
     except WalletError as exc:

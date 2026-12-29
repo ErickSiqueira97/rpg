@@ -49,7 +49,7 @@
     marcarVista(marca);
     try {
       mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=23");
-      const visual = typeof visualDaMesa === "function" ? visualDaMesa() : {};
+      const visual = typeof visualDaMesa === "function" ? visualDaMesa(true) : {};
       const node = await mesaModulo.jogarPedido(host, rolagem.mesa, { ...visual, semClique: !comClique, titulo, ator });
       if (node) cartaoRolagem = { id: rolagem.id, node };
     } catch (error) {
@@ -119,8 +119,17 @@
     if (window.rpgFolhaJogo) window.rpgFolhaJogo.fechar($("#duelo"));
   }
   function painel(d) {
-    if (treino()) return;
+    if (treino()) return desmontarPainel();
     ferramentas().then((m) => m.painelDoDuelo(d, escreverJogada, (novo) => renderizarDuelo(novo))).catch((e) => console.warn("O painel do herói não abriu:", e));
+  }
+  // Cartão 278: o Treino usa a mesma tela do duelo e não pode herdar dele a faixa de painéis (celular) nem as abas do
+  // herói (computador). Desfaz o que o montarPainel (static/tela-jogo.js) pôs; o próximo duelo monta de novo.
+  function desmontarPainel() {
+    const tela = $("#duelo");
+    if (!tela.classList.contains("tela-jogo")) return;
+    if (window.rpgFolhaJogo) window.rpgFolhaJogo.fechar(tela);
+    tela.querySelectorAll(":scope .mesa > .coluna-painel[data-tela-jogo], :scope .mesa > .folha-fundo, :scope .jogo-folhas").forEach((e) => e.remove());
+    tela.classList.remove("tela-jogo");
   }
 
   let vozChave;  // última narração do duelo já entregue à voz

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from app.engine.acao_comum import ATTACK_WORDS, MOVE_WORDS, _active_enemies, _fold
+from app.engine.acao_comum import ATTACK_WORDS, GOLPE_DECLARADO, MOVE_WORDS, _active_enemies, _fold
 from app.engine.math import ATTR_NAMES, SKILLS
 
 # Cartão 280: a IA escreve a perícia e o atributo como se fala ("Investigação", "investigar", "Percepção",
@@ -76,8 +76,8 @@ SOCIAL = (
 
 # Verbos que só podem ser violência (sem "golpe", "ataque" ou "flecha" como substantivo).
 VIOLENCIA = (
-    r"\b(ataco|atacar|golpeio|golpear|corto|cortar|soco|socar|chuto|chutar|disparo|disparar|atiro|atirar|"
-    r"esfaqueio|apunhalo|mato|matar|acerto o|acerto a|acertar o|acertar a|luto|lutar)\b"
+    r"(?:\b(ataco|atacar|golpeio|golpear|corto|cortar|soco|socar|chuto|chutar|disparo|disparar|atiro|atirar|"
+    r"esfaqueio|apunhalo|mato|matar|acerto o|acerto a|acertar o|acertar a|luto|lutar)\b|" + GOLPE_DECLARADO + ")"
 )
 
 AMEACA = r"\b(ameac\w*|intimid\w*|pression\w*|encost\w*|aponto|exijo|exigir)\b"
@@ -199,6 +199,25 @@ def acao_declarada(intent: dict, folded: str) -> dict | None:
     if re.search(SOCIAL, folded) or re.search(INFLUENCIAR, folded):
         return _para_pericia(intent, "intimidacao" if re.search(AMEACA, folded) else "persuasao", "conversa_nao_e_ataque")
     return None
+
+
+# Negar o golpe ("não ataco", "nem golpeio") não é golpe.
+NEGA_GOLPE = r"\b(nao|nem)\b"
+
+
+def ataque_declarado(world: dict, intent: dict, folded: str) -> dict:
+    """Cartão 315: o golpe declarado contra um inimigo da luta, nomeado no texto, é ataque, seja qual for o rótulo do
+    árbitro (perícia, atributo ou nada). Sem o nome, com negação ou com outra ação no texto (observar, conversar),
+    vale o rótulo do árbitro, como antes."""
+    if (_ofensiva(intent) or intent.get("intencao") in {"fugir", "fuga", "escapar"} or not re.search(VIOLENCIA, folded)
+            or re.search(NEGA_GOLPE, folded) or familias_do_texto(folded)):
+        return intent
+    if not any(_posicoes(str(e.get("nome") or ""), folded) for e in _active_enemies(world)):
+        return intent
+    novo = {**intent, "tipo": "ataque", "intencao": "atacar", "atributo": intent.get("atributo") or "forca",
+            "pericia": "", "corrigido": "ataque_declarado"}
+    novo.pop("dispensado", None)
+    return novo
 
 
 def sem_ataque(intent: dict, folded: str) -> dict:

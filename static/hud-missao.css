@@ -278,3 +278,123 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 .hud-sem-turnos-acoes { display: grid; gap: var(--espaco-grupo); }
 .hud-sem-turnos-acoes > button { width: 100%; min-height: 44px; margin: 0; }
 @media (min-width: 48rem) { .hud-sem-turnos-acoes { grid-template-columns: 1fr 1fr; } }
+
+/* ---------------------------------------------------------------- cartão 105: a tela da missão (desenho da Missão 19)
+   Narração soberana e plana; bandeja com o PE junto da ação; escolhas em 1 coluna de 48 px no celular, em corpo normal;
+   "Seguir" é a primeira escolha. Regra de construção do desenho: um elemento é plano, ou folha com borda, ou linha com
+   filete — nunca dois. Mora aqui (baixa com a saga) para não pesar a primeira tela. */
+#jogo .log-moldura { outline: 0; box-shadow: none; padding: 0; }
+#jogo .log-moldura > #log { padding: var(--espaco-grupo) 0; }
+#jogo #log .narrador, #jogo #log .narrando { font-size: var(--fs-lg); line-height: 26px; }
+/* "Sua jogada": só o filete de 3 px, sem caixa e sem fundo. */
+#jogo #log .jogador { border-left-width: 3px; background: none; }
+/* A rolagem já resolvida é a única folha com borda da narração: 1 px, cantos no raio único da casa (--raio, 8 px), respiro de 12 px. O selo do
+   veredito, dentro dela, vira texto colorido (sem segunda caixa). */
+#jogo #log .mesa-jogo-fim { padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio); }
+#jogo #log .mesa-jogo-fim .mesa-placar-selo { padding: 0; border: 0; box-shadow: none; background: none; }
+#jogo #log .mesa-jogo-fim .mesa-placar-selo[data-tom="critico"] { color: var(--carmim); }
+/* Objetivo: 1 linha no alto da narração; o toque abre a aba Missão, com o texto inteiro (hud-missao.js). */
+#jogo .cena { padding: 0; }
+#jogo .cena-local { display: none; }
+#jogo .cena-objetivo:not(:empty) {
+  display: block; margin: 0; min-height: 28px; font: italic var(--fs-md)/28px var(--titulo-italico);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; -webkit-line-clamp: none;
+}
+/* Bandeja: linha com filete no alto (sem caixa); escolhas em corpo normal, sem versalete. */
+#jogo #acao { padding-top: var(--espaco-compacto); }
+#jogo .atalhos:not([hidden]) { margin: 0 0 var(--espaco-compacto); }
+/* Campo de ação de uma linha: o toque (44 px), sem respiro em cima e embaixo. É linha com filete (embaixo), não
+   caixa: o "Agir" dentro dele é a única folha com borda (C-07, nada de caixa dentro de caixa). */
+#jogo .acao-campo { padding-block: 0; border-width: 0 0 1px; background: none; }
+#jogo .acao-campo:focus-within { box-shadow: 0 1px 0 0 var(--foco); }
+#jogo .atalho, #jogo .atalho-viagem {
+  min-height: 48px; font: 400 var(--fs-md)/1.2 var(--texto); letter-spacing: 0; text-transform: none; font-variant: normal;
+  border-style: solid; border-color: var(--filete);
+}
+/* "Seguir" não é rótulo: é a primeira escolha, com a seta no fim. */
+#jogo .atalho-viagem[data-tipo="seguir"] { order: -1; }
+#jogo .atalho-viagem > span::before { content: none; }
+#jogo .atalho-viagem[data-tipo="seguir"] > span::after { content: " →"; color: var(--carmim); }
+/* PE só quando há o que custe PE (uma escolha com custo) ou em combate (a linha leva Ação · Bônus · Reação). */
+#jogo #acao:not(:has(.atalho[data-custa-pe])) > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
+@media (max-width: 59.99rem) {
+  /* Uma coluna, 48 px cada; mais de 4 rolam dentro da bandeja (a narração não desce de 240 px). */
+  #jogo .atalhos:not([hidden]) {
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: var(--espaco-compacto);
+    /* Até 4 à vista; e nunca a ponto de a narração ficar com menos de 240 px. A conta desconta o que está preso acima
+       (HUD + fileira: --folhas-fim; o alvo em combate: --topo-coluna − --folhas-altura), o campo, os respiros e a linha
+       do PE quando ela aparece. Com o mínimo de 1,5 escolha à vista, para nenhuma sumir de todo. */
+    max-height: max(72px, min(calc(4 * 48px + 3 * var(--espaco-compacto)),
+      calc(var(--vv-altura, 100dvh) - var(--folhas-fim, 7.5rem) - var(--topo-coluna, 0px) + var(--folhas-altura, 0px) - 240px - 4.25rem - var(--pe-linha, 0px))));
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  #jogo #acao:is(:has(.atalho[data-custa-pe]), :has(> .hud-pe-linha .hud-turno)):has(> .hud-pe-linha) { --pe-linha: 1.75rem; }
+  #jogo .atalhos-lista, #jogo .atalhos-viagens:not([hidden]) { display: contents; }
+  #jogo .atalho { height: auto; padding: var(--espaco-minimo) var(--espaco); font-size: var(--fs-md); line-height: 1.2; justify-content: center; text-align: left; align-items: flex-start; }
+  #jogo .atalho small { display: none; }
+}
+@media (min-width: 60rem) {
+  #jogo .atalhos:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-grupo); }
+  #jogo .atalhos.atalhos-duas:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #jogo .atalhos-lista, #jogo .atalhos-viagens:not([hidden]) { display: contents; }
+}
+
+/* Cartão 105, mesa em grupo em jogo: o mesmo esqueleto da missão solo. */
+#grupo-mesa[data-em-jogo] #grupo-log { outline: 0; border: 0; box-shadow: none; }
+#grupo-mesa[data-em-jogo] .log-moldura { outline: 0; box-shadow: none; padding: 0; }
+#grupo-mesa[data-em-jogo] .grupo-objetivo {
+  margin: 0; min-height: 28px; font: italic var(--fs-md)/28px var(--titulo-italico);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+/* Bandeja: PE → campo → faixa do grupo (Faltam + Marcar pronto, 44 px) → escolhas. */
+#grupo-mesa[data-em-jogo] #grupo-acao:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--espaco-grupo); }
+#grupo-mesa[data-em-jogo] #grupo-acao > * { grid-column: 1 / -1; }
+#grupo-mesa[data-em-jogo] #grupo-acao > :is(label[for="grupo-texto"], #grupo-dica) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#grupo-mesa[data-em-jogo] #grupo-acao > #grupo-texto { order: 1; min-height: 48px; height: 48px; resize: none; }
+#grupo-mesa[data-em-jogo] #grupo-acao > #grupo-status { order: 2; grid-column: 1; margin: 0; min-height: 44px; line-height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#grupo-mesa[data-em-jogo] #grupo-acao > .acao-botoes { order: 2; grid-column: 2; margin: 0; }
+#grupo-mesa[data-em-jogo] #grupo-acao > #grupo-limite-ia { order: 3; }
+#grupo-mesa[data-em-jogo] #grupo-acao > #grupo-atalhos { order: 4; }
+#grupo-mesa[data-em-jogo] #grupo-atalhos .atalhos-rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#grupo-mesa[data-em-jogo] #grupo-atalhos:not([hidden]) {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-compacto); margin: 0;
+  max-height: calc(4 * 48px + 3 * var(--espaco-compacto)); overflow-y: auto; overscroll-behavior: contain;
+}
+#grupo-mesa[data-em-jogo] #grupo-atalhos .atalhos-lista { display: contents; }
+#grupo-mesa[data-em-jogo] #grupo-atalhos .atalho {
+  width: 100%; min-height: 48px; font: 400 var(--fs-md)/1.2 var(--texto); letter-spacing: 0; text-transform: none; font-variant: normal;
+}
+#grupo-mesa[data-em-jogo] #grupo-atalhos .atalho small { display: none; }
+#grupo-acao:not(:has(.atalho[data-custa-pe])) > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
+@media (min-width: 60rem) {
+  #grupo-mesa[data-em-jogo] #grupo-atalhos:has(.atalho ~ .atalho ~ .atalho):not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Votação aberta (A06): a bandeja recolhe inteira e a votação é uma folha própria, ancorada embaixo; a narração segue
+   à vista e rolável acima dela (o vão do fim da página guarda a altura da folha). Tocar fora não fecha: o voto é da mesa. */
+#grupo-mesa[data-em-jogo]:has(#grupo-votacao:not([hidden])) #grupo-acao { display: none !important; }
+#grupo-mesa[data-em-jogo]:has(#grupo-votacao:not([hidden]))::after { content: ""; display: block; height: 21rem; }
+#grupo-mesa[data-em-jogo] .grupo-votacao:not([hidden]) {
+  position: fixed; inset: auto 0 0; z-index: 40; max-height: min(22rem, 70dvh); overflow-y: auto; box-sizing: border-box;
+  margin: 0; padding: var(--espaco-amplo);
+  /* A área segura do iPhone (barra de gestos) fica fora do texto: borda transparente, não respiro a mais. */
+  border-top: 1px solid var(--filete); border-bottom: env(safe-area-inset-bottom) solid transparent; border-radius: var(--raio) var(--raio) 0 0;
+  background-color: var(--papel); background-image: var(--grao); text-align: left;
+  box-shadow: 0 -0.5rem 1.5rem color-mix(in srgb, var(--fixo-breu) 18%, transparent);
+}
+#grupo-mesa[data-em-jogo] .grupo-votacao .grupo-votacao-pergunta {
+  margin: 0; font: 400 var(--fs-lg)/1.45 var(--texto); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+#grupo-mesa[data-em-jogo] .grupo-votacao[data-inteira] .grupo-votacao-pergunta { display: block; -webkit-line-clamp: none; }
+#grupo-mesa[data-em-jogo] .grupo-votacao .grupo-votacao-inteira { min-height: 44px; margin: 0; padding: 0; }
+#grupo-mesa[data-em-jogo] .grupo-votacao .grupo-votacao-opcoes { grid-template-columns: minmax(0, 1fr); margin: var(--espaco) 0 0; }
+#grupo-mesa[data-em-jogo] .grupo-votacao .grupo-voto { min-height: 52px; font: 400 var(--fs-md)/1.2 var(--texto); }
+#grupo-mesa[data-em-jogo] .grupo-votacao-rodape { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-grupo); min-height: 44px; margin: var(--espaco-grupo) 0 0; }
+#grupo-mesa[data-em-jogo] .grupo-votacao .grupo-votacao-faltam { margin: 0; color: var(--tinta-suave); }
+#grupo-mesa[data-em-jogo] .grupo-votacao-rodape > button { margin: 0; min-height: 44px; }
+@media (min-width: 64rem) {
+  #grupo-mesa[data-em-jogo] .grupo-votacao:not([hidden]) { left: 50%; right: auto; width: 480px; transform: translateX(-50%); border: 1px solid var(--filete); border-bottom: 0; }
+}
+/* "Sair da mesa" mora só no ⋯ (último item, com a confirmação de sempre); o botão da página sai de vista. */
+body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
+#grupo-mesa[data-em-jogo] #grupo-acao > .acao-botoes { flex-wrap: nowrap; gap: var(--espaco-grupo); }
+#grupo-mesa[data-em-jogo] #grupo-acao > .acao-botoes > button { min-height: 44px; padding: 0 var(--espaco); white-space: nowrap; font-size: var(--fs-sm); }

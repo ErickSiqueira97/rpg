@@ -180,10 +180,16 @@ for (const v of VISTAS) {
   ok(t.licenca === false, `${tag} HUD-23: a Licença SRD some na missão (#427)`);
   ok(t.vaza <= 0 && t.hudVaza <= 0, `${tag} HUD-24: nada vaza para o lado (página ${t.vaza}, HUD ${t.hudVaza})`);
 
-  // HUD-15: PE junto da ação, nunca no topo.
-  const pe = await p.evaluate(() => { const e = document.querySelector(".hud-pe"); const visTopo = [...document.querySelectorAll("#hud-missao *, #cena-estado .hud-medidor[data-tipo=pe]")].some((x) => x.checkVisibility() && /^PE\b/.test(x.textContent.trim()));
-    return { naAcao: !!e && e.checkVisibility() && !!e.closest("#acao, #grupo-acao"), noTopo: visTopo, texto: e && e.textContent }; });
-  ok(pe.naAcao && !pe.noTopo, `${tag} HUD-15: PE junto da ação («${pe.texto}»), nada de PE no topo`);
+  // HUD-15: PE junto da ação, nunca no topo. Cartão 105 (C-16): só com custo (uma escolha que gasta PE) ou em combate
+  // (a linha leva Ação · Bônus · Reação); na abertura, sem nada que custe PE, a linha some.
+  const lerPe = () => p.evaluate(() => { const e = document.querySelector(".hud-pe"); const visTopo = [...document.querySelectorAll("#hud-missao *, #cena-estado .hud-medidor[data-tipo=pe]")].some((x) => x.checkVisibility() && /^PE\b/.test(x.textContent.trim()));
+    return { vis: !!e && e.checkVisibility(), naAcao: !!e && !!e.closest("#acao, #grupo-acao"), noTopo: visTopo, texto: e && e.textContent }; });
+  const pe = await lerPe();
+  await p.evaluate(() => { const b = document.querySelector("#atalhos .atalho"); if (b) b.dataset.custaPe = "1"; });
+  const peComCusto = await lerPe();
+  await p.evaluate(() => { const b = document.querySelector("#atalhos .atalho[data-custa-pe]"); if (b) delete b.dataset.custaPe; });
+  ok(!pe.vis && peComCusto.vis && peComCusto.naAcao && !pe.noTopo && !peComCusto.noTopo,
+    `${tag} HUD-15/C-16: PE junto da ação só com custo («${peComCusto.texto}»; sem custo: ${pe.vis ? "à vista" : "fora"}), nada de PE no topo`);
 
   // HUD-11: XP grande abreviado e o exato no toque.
   await p.evaluate(() => { fichaAtual.detalhamento.progresso = { ...fichaAtual.detalhamento.progresso, xp: 12500, xpProximoNivel: 20000, nivelSeguinte: 5 }; hudSolo(); });
@@ -340,7 +346,7 @@ for (const v of VISTAS) {
   await p.screenshot({ path: `${out}/solo-menu-${tag}.png` });
   // Cartão 285 (Erick, 26/12): na missão solo o ⋯ não repete a faixa Missão · Mochila · Árvore · Diário (sem seção
   // Aventura); fica só o Sistema e o Abandonar.
-  ok(menu.secoes.length === 1 && /^Sistema:Preferências,Voz do narrador,Sons,Ajuda,Voltar à Guilda$/.test(menu.secoes[0]),
+  ok(menu.secoes.length === 1 && /^Sistema:Preferências,Voz do narrador,Sons,Rolagem,Ajuda,Voltar à Guilda$/.test(menu.secoes[0]),
     `${tag} HUD-17/285: ${menu.secoes.join(" | ")}`);
   ok(menu.abandonar && menu.abandonar.separado && menu.abandonar.texto === "Abandonar missão" && (([r, g, bb]) => r > g * 1.4 && r > bb * 1.4)(menu.abandonar.cor.match(/\d+/g).map(Number)) && menu.expandido === "true",
     `${tag} HUD-17: «${menu.abandonar && menu.abandonar.texto}» separado, em ${menu.abandonar && menu.abandonar.cor}; ⋯ aria-expanded=true`);
@@ -433,8 +439,10 @@ for (const v of VISTAS) {
   ok(tm.pv.cheio === t.pv.cheio && tm.xp.cheio === t.xp.cheio && tm.voltar.w === t.voltar.w && tm.mais.w === t.mais.w && tm.conteudoLargura === t.conteudoLargura,
     `${tag} HUD-22: mesmas medidas e cores do solo (conteúdo ${tm.conteudoLargura}px)`);
   ok(tm.licenca === false && tm.vaza <= 0, `${tag} HUD-23/24: na mesa a Licença some e nada vaza (${tm.vaza})`);
-  const peMesa = await m.p.evaluate(() => { const e = document.querySelector("#grupo-acao > .hud-pe-linha > .hud-pe"); return e ? e.checkVisibility() : null; });
-  ok(peMesa !== false, `${tag} HUD-15: na mesa o PE (quando a ficha tem) mora no painel da ação`);
+  // Cartão 105 (C-16): na mesa o PE também só aparece com custo ou em combate; quando existe, mora no painel da ação.
+  const peMesa = await m.p.evaluate(() => { const e = document.querySelector(".hud-pe"); const comCusto = document.querySelector("#grupo-atalhos .atalho[data-custa-pe]");
+    return { fora: !e || !!e.closest("#grupo-acao > .hud-pe-linha"), vis: !!e && e.checkVisibility(), deveVer: !!comCusto || !!document.querySelector("#grupo-acao .hud-turno") }; });
+  ok(peMesa.fora && (!peMesa.vis || peMesa.deveVer), `${tag} HUD-15/C-16: na mesa o PE mora no painel da ação e só aparece com custo ou em combate (${peMesa.vis ? "à vista" : "fora"})`);
   // Cartão 277: a ficha é compartilhada, mas a Mochila deve abrir na própria mesa.
   await m.p.evaluate(() => document.querySelector("#grupo-ficha").click());
   await m.p.click("#ficha-aventura[open] #ficha-abrir-inventario");

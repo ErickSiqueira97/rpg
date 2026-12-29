@@ -319,7 +319,7 @@ def _resumo_com_modificadores(rolagem: dict | None) -> dict | None:
         restante -= int(rolagem["especializacao"])
     # "Outros bônus" por origem (plano de 15/12): as notas do motor que trazem número ("aura +2", "exaustão −4").
     for rotulo, valor in _notas_com_numero(rolagem.get("notas")):
-        partes.append({"rotulo": rotulo, "valor": valor})
+        partes.append({"rotulo": rotulo_com_porque(rotulo), "valor": valor})
         restante -= valor
     tem_teto = any(str(n).startswith("teto ") for n in (rolagem.get("notas") or []))
     if restante or not partes:
@@ -336,6 +336,18 @@ def _rotulo_do_atributo(atributo: str, pericia: str) -> str:
     nome = NOMES_ATRIBUTO[atributo]
     da_pericia = SKILL_NAMES.get(pericia, "")
     return f"{da_pericia} ({nome})" if da_pericia and da_pericia != nome else nome
+
+
+# Cartão 166: o que muda de um golpe para o outro diz o porquê (a variação +4/+5/+6 do Bambu na Escolta).
+_POR_QUE_VARIA = {
+    "forjado": "Forjado na Luta (+1 por erro seguido, até +3; zera no acerto)",
+    "corrente": "Corrente de Golpes (+1 por acerto seguido, até +3; zera no erro)",
+}
+
+
+def rotulo_com_porque(rotulo: str) -> str:
+    """O nome inteiro e a regra de uma parcela que varia no meio da luta; as outras ficam como vêm."""
+    return _POR_QUE_VARIA.get(rotulo.lower(), rotulo)
 
 
 _NOTA_COM_NUMERO = re.compile(r"^(?P<rotulo>[^:]+?) (?P<sinal>[+−-])(?P<valor>\d+)$")

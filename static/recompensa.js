@@ -77,7 +77,8 @@
 
   // Estado primeiro (Anime.js Onda 1): o painel inteiro nasce de uma vez, já no estado final (números do servidor, todos
   // os itens, o nível, o eco e o convite com o botão). Nada espera animação; ela vem por cima (animarPainel).
-  function revelar(host, r) {
+  // Cartão 106: cerimonia = { rank, nome } no fim da Prova da Guilda; o painel abre com o selo do rank e o nome do herói.
+  function revelar(host, r, cerimonia) {
     if (!host || !r || host.dataset.revelado === "true") return;
     host.dataset.revelado = "true";
     garantirCss();
@@ -89,6 +90,15 @@
     if (window.rpgAnimar) window.rpgAnimar.encerrarTodas();
     host.replaceChildren();
     host.hidden = false;
+    const rank = (cerimonia && cerimonia.rank) || "E";
+    if (cerimonia) {
+      const cab = el("header", "rec-cerimonia");
+      const selo = el("span", "rank-letra", rank);
+      selo.dataset.rank = rank;
+      selo.setAttribute("aria-hidden", "true");
+      cab.append(selo, el("h2", "rec-cerimonia-nome", cerimonia.nome || "Seu herói"), el("p", "rec-cerimonia-linha", "Herói da Guilda — Rank " + rank));
+      host.append(cab);
+    }
     const titulo = el("h3", "rec-titulo", "Recompensas");
     const nums = el("div", "rec-numeros");
     host.append(titulo, nums);
@@ -119,18 +129,33 @@
       host.append(eco);
     }
     if (r.convite) {
-      // Fase 2, item 26: o fim da Prova convida para a Guilda e leva aos contratos.
-      const convite = el("section", "rec-convite");
-      const ir = el("button", "botao-selo", "Ver os contratos da Guilda");
+      // Fase 2, item 26 + cartão 106: o fim da Prova leva às missões do rank; um botão principal e o link do lobby.
+      const acoes = el("div", "rec-convite");
+      const ir = el("button", "botao-selo", "Ver as missões do rank " + rank);
       ir.type = "button";
       ir.addEventListener("click", () => {
-        const inicio = document.querySelector("#inicio");
-        if (inicio) inicio.click();
-        const aba = document.querySelector("#tela-tab-aventuras");
-        if (aba) aba.click();
+        voltar();
+        if (typeof irParaAventuras !== "function") return;
+        irParaAventuras();
+        // O rank escolhido pelo próprio botão do rank de Aventuras, com a lista e o rank novo do herói já carregados.
+        Promise.all([painelAventuras(), carregarMissoes()]).then(() => {
+          const botao = document.querySelector('#aventuras-ranks > button[data-rank="' + rank + '"]');
+          if (botao) botao.click();
+        }).catch(() => {});
       });
-      convite.append(el("h4", null, "Convite da Guilda"), el("p", null, r.convite), ir);
-      host.append(convite);
+      const lobby = el("button", "rec-cerimonia-lobby", "Voltar ao lobby");
+      lobby.type = "button";
+      lobby.addEventListener("click", voltar);
+      acoes.append(ir, lobby);
+      host.append(acoes);
+    }
+    // A cerimônia abre do começo: o selo à vista, logo abaixo do HUD (a coluna vinha rolada até o fim da narração).
+    // De novo quando o recompensa.css chega: é ele que tira a narração de cima.
+    if (cerimonia && host.scrollIntoView) {
+      const rolar = () => host.closest("#fim-missao").scrollIntoView({ block: "start" });
+      const css = document.querySelector("link[data-recompensa]");
+      rolar();
+      if (css && !css.sheet) css.addEventListener("load", rolar, { once: true });
     }
     // Os tons seguem a ordem de antes (os itens, depois o nível), sem segurar nada da tela.
     const raro = (r.itens || []).some((i) => ["epico", "lendario", "mitico"].includes(i.raridade));
@@ -173,6 +198,11 @@
     ];
     const teto = inicio + 1000 + Math.max(0, pontos.length - 1) * 140 + 260;
     window.rpgAnimar.sequencia(passos, teto);
+  }
+
+  function voltar() {
+    const inicio = document.querySelector("#inicio");
+    if (inicio) inicio.click();
   }
 
   function cartaoNivel(n) {

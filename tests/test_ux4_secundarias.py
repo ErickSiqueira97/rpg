@@ -175,7 +175,8 @@ def test_changelog_em_linha_do_tempo_com_sumario_e_nada_perdido():
     assert datas == sorted(set(datas), reverse=True)
     assert versoes == [f"v{data}" for data in datas]
     assert "2026-12-26" in datas
-    assert html.count("<p>") >= 41, "nenhuma novidade some na troca de layout"
+    assert "2026-12-25" in datas  # Árvore pra todos, voz no Discord, Grimdale (cartão 173)
+    assert html.count("<p>") >= 45, "nenhuma novidade some na troca de layout"
     assert "/static/ux.css" in html
 
 

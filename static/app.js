@@ -1352,6 +1352,7 @@ function mostrarJogador(jogador) {
   // Visual da mesa de dados em uso (validado pelo servidor: grátis ou da coleção da conta).
   visualMesa = (jogador.preferencias && jogador.preferencias.mesa) || {};
   ritmoMesa = (jogador.preferencias && jogador.preferencias.ritmoMesa) === "rapido" ? "rapido" : "normal";
+  ritmoEscolhido = Boolean(jogador.preferencias && jogador.preferencias.ritmoMesaEscolhido);
   const prefsSom = jogador.preferencias || {};
   somMesa = { volume: Number.isInteger(prefsSom.volumeMesa) ? prefsSom.volumeMesa : 35, mudo: prefsSom.somMudo === true };
   mostrarBotaoSom();
@@ -1387,9 +1388,22 @@ document.querySelector("#boas-vindas-fechar").addEventListener("click", () => {
 // Mesa de dados: visual em uso; a coleção fica na janela "Loja" (carregada só ao abrir).
 var visualMesa = {}; // var: mostrarJogador pode rodar antes desta linha
 var ritmoMesa; // preferência do perfil: "normal" ou "rapido" (sem valor inicial: ver visualMesa)
+var ritmoEscolhido = false; // a pessoa já escolheu o ritmo alguma vez (servidor: ritmoMesaEscolhido)
+var rolouNaSessao = false;
 var somMesa; // preferência do perfil: { volume 0-100, mudo }
-function visualDaMesa() {
-  return { ...visualMesa, ritmo: ritmoMesa || "normal", aoMudarRitmo: salvarRitmoMesa, som: somMesa || { volume: 35, mudo: false }, aoMudarSom: salvarSomMesa };
+// Cartão 105 (decisão do Erick, 23/12): quem nunca escolheu vê a Longa na 1ª rolagem da sessão e a Rápida nas outras.
+function ritmoDaRolagem() {
+  return ritmoEscolhido ? ritmoMesa || "normal" : rolouNaSessao ? "rapido" : "normal";
+}
+// paraRolar: a chamada é de uma rolagem de verdade (conta como a 1ª da sessão); o mapa só lê o marcador.
+function visualDaMesa(paraRolar) {
+  const ritmo = ritmoDaRolagem();
+  if (paraRolar) rolouNaSessao = true;
+  return { ...visualMesa, ritmo, aoMudarRitmo: salvarRitmoMesa, som: somMesa || { volume: 35, mudo: false }, aoMudarSom: salvarSomMesa };
+}
+// ⋯ → Rolagem (missão e mesa): só as duas opções, guardadas no perfil.
+function rolagemDoMenu() {
+  return { nome: () => (ritmoDaRolagem() === "rapido" ? "Rápida" : "Longa"), alternar: () => salvarRitmoMesa(ritmoDaRolagem() === "rapido" ? "normal" : "rapido") };
 }
 // Som dos dados (volume e mudo) fica no perfil. Nada toca antes do primeiro toque na página.
 function salvarSomMesa(mudanca) {
@@ -1573,6 +1587,7 @@ function alternarVoz(ligada) {
 // Só visual: os dados já vêm rolados pelo servidor.
 function salvarRitmoMesa(ritmo) {
   ritmoMesa = ritmo === "rapido" ? "rapido" : "normal";
+  ritmoEscolhido = true;
   if (!token) return;
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ ritmoMesa: ritmoMesa }) })
     .catch((error) => say("Não foi possível salvar o ritmo dos dados: " + error.message));
@@ -4665,6 +4680,8 @@ function colunaAteOFim() {
   const coluna = document.querySelector("#jogo .coluna-log");
   // Cartão 212: tocar numa caixinha do turno (foco) abre a dica; a coluna não pula para o fim debaixo do dedo.
   if (!coluna || !jogoEl || jogoEl.hidden || document.activeElement.dataset.dica) return;
+  // Cartão 106: a cerimônia da Prova fica do começo (recompensa.js), não rola até o fim.
+  if (coluna.querySelector("[data-cerimonia=prova]")) return;
   if (coluna.scrollHeight > coluna.clientHeight + 1) coluna.scrollTop = coluna.scrollHeight;
 }
 if (window.ResizeObserver) {
@@ -4871,12 +4888,11 @@ function preencherVitais(mundo) {
   const bussola = document.querySelector("#missao-bussola");
   mapaMissaoAtual = mundo.mapa || null;
   if (mundo.mapa && window.rpgMapa) {
-    // Bússola (celular): contador de objetivos; o mapa em tela cheia acompanha a missão.
-    const objetivos = mundo.mapa.nos.filter((n) => n.tipo === "objetivo");
-    const feitos = objetivos.filter((n) => n.estado === "concluido").length;
-    bussola.querySelector(".mp-bussola-contador").textContent = feitos + "/" + objetivos.length;
-    document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = feitos + "/" + objetivos.length; });
-    bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + feitos + " de " + objetivos.length + " objetivos");
+    // Bússola (celular): os objetivos feitos, sem o total (Missão 31, D1: o tamanho do arco é segredo).
+    const feitos = mundo.mapa.nos.filter((n) => n.tipo === "objetivo" && n.estado === "concluido").length;
+    bussola.querySelector(".mp-bussola-contador").textContent = feitos + "✓";
+    document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = feitos + "✓"; });
+    bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + feitos + (feitos === 1 ? " objetivo feito" : " objetivos feitos"));
     bussola.hidden = false;
     rpgMapa.atualizarTelaCheia(mundo.mapa);
     // Celular: miniatura só de leitura (não briga com a rolagem da página) e "Abrir mapa" em tela cheia.
@@ -6120,6 +6136,7 @@ function ligarHudSolo() {
     preferencias: abrirPreferencias,
     voz: { ligado: () => document.querySelector("#voz-alternar").getAttribute("aria-pressed") === "true", alternar: clicar("#voz-alternar") },
     sons: { ligado: () => !(somMesa && somMesa.mudo), alternar: clicar("#som-alternar") },
+    rolagem: rolagemDoMenu(),
     abandonar: { rotulo: "Abandonar missão", fn: () => abandonarMissao(), visivel: () => !document.querySelector("#abandonar").hidden },
   });
   hudSolo();
@@ -6473,6 +6490,7 @@ function atualizarAtalhos(mundo) {
     botao.setAttribute("aria-label", ideia.rotulo);
     botao.title = ideia.rotulo + " (" + ideia.nota + ")";
     botao.append(rotulo, nota);
+    if (/\bPE\b/.test(ideia.nota || "")) botao.dataset.custaPe = "1"; // cartão 105: o PE só aparece com custo
     if (ideia.desfecho) botao.classList.add("atalho-desfecho");
     if (ideia.encerrar) botao.classList.add("atalho-encerrar");
     botao.disabled = envioDeAcao.ocupado();
@@ -6503,6 +6521,7 @@ function atualizarAtalhos(mundo) {
   // UX5-05 (E7): a sugestão que sobra sozinha na última linha (total ímpar) ocupa a largura toda no celular.
   const todas = [...caixa.querySelectorAll(".atalho")];
   todas.forEach((b, i) => b.classList.toggle("atalho-sobra", todas.length % 2 === 1 && i === todas.length - 1));
+  caixa.classList.toggle("atalhos-duas", todas.length > 2); // cartão 105: 2 colunas no computador com 3 ou mais
 }
 
 // Chips de viagem, na mesma faixa das ideias: os pontos do mapa com "Ir para cá" (já visitados) e
@@ -6541,7 +6560,8 @@ function atualizarViagens(mundo, emCombate) {
     botao.className = "atalho atalho-viagem";
     botao.dataset.tipo = n.acao.tipo;
     const rotulo = document.createElement("span");
-    rotulo.textContent = (n.acao.tipo === "seguir" ? "Seguir: " : "Ir: ") + n.titulo;
+    // Cartão 105: "Seguir" é escolha (o passo da cena, com a seta), não rótulo.
+    rotulo.textContent = (n.acao.tipo === "seguir" ? "" : "Ir: ") + n.titulo;
     botao.append(rotulo);
     botao.setAttribute("aria-label", (n.acao.tipo === "seguir" ? "Seguir para " : "Ir para ") + n.titulo);
     botao.disabled = envioDeAcao.ocupado();
@@ -6561,10 +6581,13 @@ function atualizarFimMissao(mundo) {
   document.querySelector("#acao").hidden = encerrada;
   if (!encerrada) return;
   const status = String(mundo.objetivoStatus || "").toLowerCase();
+  // Cartão 106: a Prova concluída vira a cerimônia do rank (recompensa.js e recompensa.css), sem "Missão concluída.".
+  const prova = status === "concluida" && mundo.conviteGuilda;
+  fim.dataset.cerimonia = prova ? "prova" : "";
   let texto = "Missão encerrada.";
   if (mundo.morto) texto = "Seu herói caiu. A crônica desta missão termina aqui.";
   else if (mundo.derrota) texto = "Derrota. A missão terminou sem que o objetivo fosse cumprido. Você pode recomeçá-la do início, com a vida cheia.";
-  else if (status === "concluida") texto = "Missão concluída.";
+  else if (status === "concluida") texto = prova ? "" : "Missão concluída.";
   else if (status === "falhou") texto = "A missão falhou. Volte à cidade para preparar a próxima.";
   else if (status === "abandonada") texto = "Missão abandonada.";
   // O que a conclusão rendeu (XP, Runas, nível com o ganho de PV, Chamado do Poço), uma linha cada.
@@ -6591,7 +6614,7 @@ function atualizarFimMissao(mundo) {
       // não espera por ele (chegou tarde, a tela fica no estado final).
       host.dataset.missao = sagaId;
       prepararAnimacao();
-      carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, mundo.recompensa)).catch(() => {});
+      carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, mundo.recompensa, prova && { rank: prova.rank, nome: fichaAtual && fichaAtual.nome })).catch(() => {});
     }
   }
   // Derrota (inclusive por 3 falhas contra a morte), falha ou abandono: a mesma missão recomeça do
@@ -6983,7 +7006,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   try {
     mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=23");
     await mesaJogoModulo.jogarPedido(host, pedido, {
-      ...visualDaMesa(),
+      ...visualDaMesa(true),
       aoEsperar: (esperando) => {
         mesaEsperandoLance = esperando;
         envioDeAcao.dadoPendente(esperando);

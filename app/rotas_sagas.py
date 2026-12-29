@@ -179,7 +179,7 @@ def _rota_campanhas(app, c) -> None:
         em_andamento = {
             s["roteiroId"]: s.get("marcos") or {} for s in store.list_sagas(user.id)
             if character and s.get("personagemId") == character.id and not s.get("vazia")
-            and (s.get("objetivoStatus") or "ativa") != "concluida" and s.get("roteiroId")
+            and not s.get("encerrada") and s.get("roteiroId")
         }
         adm = _adm(c, user)
         return {"sagas": [_com_rank_da_saga({**publica_saga(saga, sheet), "mapa": mapa_da_saga(saga.id, sheet, em_andamento)},
@@ -369,8 +369,9 @@ def _rota_missoes_progresso(app, c) -> None:
         # list_sagas vem da mais recente para a mais antiga: a primeira aberta de cada roteiro vale.
         for s in store.list_sagas(user.id):
             roteiro = s.get("roteiroId")
+            # A encerrada (vitória, derrota ou abandono) não é progresso: a próxima corrida começa do zero (cartão 169).
             if (s.get("personagemId") != character.id or s.get("vazia") or roteiro not in MISSIONS_CATALOG
-                    or (s.get("objetivoStatus") or "ativa") in {"concluida", "abandonada"} or roteiro in progresso):
+                    or s.get("encerrada") or roteiro in progresso):
                 continue
             marcos = {k: True for k, v in (s.get("marcos") or {}).items() if v}
             rotulos = {k: r for k, r, _ in MISSIONS_CATALOG[roteiro].markers if k in marcos}

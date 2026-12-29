@@ -312,7 +312,9 @@
     p.dataset.vazio = no ? "false" : "true";
     inst.alvo.dataset.selecionado = no ? "true" : "false";
     if (!no) {
-      p.append(h("p", "mp-dica", "Toque num ponto do mapa para ver onde fica e o que falta fazer."));
+      // Com véu, a névoa se explica aqui, à vista (cartão 167): antes só tocando num losango coberto.
+      const nevoa = inst.dados.nevoa ? "O que você ainda não explorou fica sob a névoa e se abre conforme você avança. " : "";
+      p.append(h("p", "mp-dica", nevoa + "Toque num ponto do mapa para ver onde fica e o que falta fazer."));
       return;
     }
     // Sem X próprio (Erick, 21/12): o único X é o de fechar o mapa na tela cheia. O painel fecha
@@ -552,7 +554,8 @@
       return abertos + " de " + atos.length + " atos " + (abertos === 1 ? "disponível" : "disponíveis");
     }
     const objs = contar("objetivo");
-    return objs.filter((n) => n.estado === "concluido").length + " de " + objs.length + " objetivos concluídos";
+    const feitos = objs.filter((n) => n.estado === "concluido").length; // Missão 31, D1: sem total, só os feitos
+    return feitos + (feitos === 1 ? " objetivo concluído" : " objetivos concluídos");
   }
 
   function montar(op) {
