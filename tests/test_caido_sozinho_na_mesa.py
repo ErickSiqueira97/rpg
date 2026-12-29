@@ -55,3 +55,42 @@ def test_sozinho_na_mesa_cai_estabiliza_e_volta_a_lutar():
     res = _agir(mundo, acao="ataco o guardião", intent={"tipo": "ataque", "intencao": "atacar", "alvo": "Guardião"}, seed="q-golpe")
     assert res["rolagem"] and res["rolagem"].get("tipo") == "ataque"
     assert not any(linha.startswith("💀 Contra a morte") for linha in res["linhas"])
+
+
+# ------------------------------------------------------------------ prova jogada pela mesa (API)
+
+from test_campanha_pausa import _acao, _mundo, mesa  # noqa: E402,F401 (fixture)
+
+
+def _gravar_mundo(app, gid, mundo):
+    with app.state.store._db:
+        app.state.store._db.execute("UPDATE grupos SET world_json = ? WHERE id = ?", (json.dumps(mundo), gid))
+
+
+async def test_api_colega_sai_e_o_caido_estavel_volta_a_lutar_sem_abandonar(mesa):  # noqa: F811
+    """Bia deixa a mesa; Ana cai estável com o inimigo de pé. Antes: a rodada dela era "não consegue agir" para
+    sempre. Agora a próxima rodada a levanta com 1 PV, e a seguinte é um ataque, com a mesa ainda ativa."""
+    client, p, _clock, app, gid = mesa
+    assert (await client.post(f"/api/grupos/{gid}/sair", headers=p["bia"]["h"])).status_code == 200
+    mundo = _mundo(app, gid)
+    ana = mundo["grupo"]["herois"][p["ana"]["uid"]]
+    ana.update(vida=0, condicoes=["inconsciente", "caido"], caiuA0=True, morte=dict(ESTAVEL))
+    mundo["inimigos"] = [{"id": "capanga", "nome": "Capanga", "vida": 30, "vidaMax": 30, "ca": 10, "ativo": True,
+                          "zona": "corpo"}]
+    _gravar_mundo(app, gid, mundo)
+
+    r = await _acao(client, p, "ana", gid, texto="Tento me levantar")
+    assert r.status_code == 200, r.text
+    depois = _mundo(app, gid)
+    ana = depois["grupo"]["herois"][p["ana"]["uid"]]
+    assert ana["vida"] == 1 and "caido" not in ana["condicoes"] and not ana["morte"]["estavel"]
+    assert depois["grupo"]["herois"][p["bia"]["uid"]]["vida"] > 0  # o herói de quem saiu segue de pé no mundo comum
+
+    r = await _acao(client, p, "ana", gid, texto="Ataco o Capanga com a minha arma")
+    assert r.status_code == 200, r.text
+    linhas = " ".join(app.state.store._db.execute(
+        "SELECT content FROM grupo_mensagens WHERE grupo_id = ? AND role = 'sistema'", (gid,)).fetchone() or [""])
+    estado = app.state.store._db.execute("SELECT state FROM grupos WHERE id = ?", (gid,)).fetchone()[0]
+    assert estado == "ativo", linhas
+    ana = _mundo(app, gid)["grupo"]["herois"][p["ana"]["uid"]]
+    assert ana["ultimaRolagem"].get("tipo") == "ataque", ana["ultimaRolagem"]
