@@ -633,6 +633,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       faltam: [...document.querySelectorAll("#grupo-mesa *")].filter((e) => e.checkVisibility() && !e.children.length && /Faltam/.test(e.textContent)).length }));
     ok(!folhaVoto.bandeja && folhaVoto.atalho === 0 && folhaVoto.faltam === 1,
       `${tag}: com o voto aberto a bandeja recolhe, sem "Votar na decisão" e com um "Faltam" só (${folhaVoto.faltam})`);
+    // C-09/C-23: pergunta cortada em 2 linhas = "Ver pergunta completa" à vista (a 1ª medida perdia a corrida com o corte).
+    await esperar(p, () => { const q = document.querySelector(".grupo-votacao-pergunta"); return q && (q.scrollHeight <= q.clientHeight + 1 || document.querySelector(".grupo-votacao-inteira")?.checkVisibility()); });
+    const pergunta = await p.evaluate(() => { const q = document.querySelector(".grupo-votacao-pergunta");
+      return { cortada: q.scrollHeight > q.clientHeight + 1, botao: Boolean(document.querySelector(".grupo-votacao-inteira")?.checkVisibility()) }; });
+    ok(pergunta.botao === pergunta.cortada, `${tag}: pergunta ${pergunta.cortada ? "cortada" : "inteira"} em 2 linhas, "Ver pergunta completa" ${pergunta.botao ? "à vista" : "fora"}`);
     await p.screenshot({ path: `${out}/votacao-${tag}.png` });
     await p.evaluate(() => document.querySelector(".grupo-voto").click());
     await esperar(p, () => document.querySelector(".grupo-voto")?.getAttribute("aria-pressed") === "true");

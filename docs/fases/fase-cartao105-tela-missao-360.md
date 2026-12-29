@@ -28,6 +28,11 @@ Erick). Critérios C-01..C-24 no fim deste documento.
 3. **Botão "Lançar o d20" no palco da rolagem (cartão 270, 26/12).** O desenho pede palco sem botões; no ar, no ritmo
    com clique o palco abre já com o Lançar. Fica: sem botões só DURANTE o lance (C-17 lido assim).
 4. **Voltar à esquerda no HUD (HUD-05 da Missão 13, base que o próprio desenho declara).** Fica.
+5. **Desktop com painel lateral (achado na prova visual da Conta 2, 29/12; decisão da mesa).** O desenho pede, no
+   desktop, "mesma coluna centrada, ≤ 720 px". No ar, desde antes do 105 (`3ea94fb8`), a missão no desktop tem duas
+   colunas: narração + bandeja à esquerda (886 px em 1366×768, centro em 466 px) e o painel Missão · Mochila · Árvore ·
+   Diário à direita. O 105 não mexeu nesse esqueleto; refazer o desktop é decisão de desenho, fica fora desta frente.
+   C-04 cumpre o "412 nada muda de lugar" e as "2 colunas com 3+", e NÃO cumpre a coluna ≤ 720 px centrada.
 
 ## Checkpoint (fonte da verdade)
 
@@ -49,5 +54,73 @@ Erick). Critérios C-01..C-24 no fim deste documento.
   (`ritmoMesaEscolhido`); ⋯ → Rolagem troca entre as duas e guarda no perfil. Medido no app real (360×640, servidor
   falso): 2D Longa 2.884 ms → fecha +1.130; Rápida 963 → +584; pulada → +401. 3D (swiftshader) Longa 3.098 → +1.219;
   Rápida 1.287 → +765; pulada → +493. HUD, bandeja e ⋯ cobertos durante todo o palco; folha já na narração nas 3.
-- [ ] Testes, gates (ruff, catraca, focados), prova visual nas 3 réguas.
-- [ ] Resultado em `~/workspace/orquestracao-claude/sasa-105-resultado.md`.
+- [x] Troca de cadeira (29/12): a Sasa ficou sem sessão; a Conta 2 seguiu do checkpoint. Trabalho não commitado dela
+  resgatado em `03f24422`; refs `conta2/105-continuacao` e `sasa/105-tela-missao-360` no mesmo head. CI do #686 em
+  `03f24422`: 15 jobs verdes + "balanceamento" pulado (só roda na main).
+- [x] Gates locais em `03f24422` (TMPDIR fora do tmpfs): ruff 0; catraca 0; pytest focado (107 arquivos que tocam os
+  estáticos mexidos + `test_feedback_jogadores`) 1281 ok, 3 pulados; JS 538/538. `checar-hud-missao` 268/268 (1ª
+  rodada: HUD-12 em 1366 caiu por tempo, 1 de 268; repetida passou nas 5 telas em 800–810 ms; o 105 não toca o HUD-12);
+  `checar-aventuras` 348/348.
+- [x] Prova visual nas 3 réguas (medidas abaixo). Achado e corrigido: "Ver pergunta completa" sumia na votação.
+- [x] Correção (Conta 2): o "Ver pergunta completa" era decidido num só `requestAnimationFrame`; quando o corte de 2
+  linhas ou a fonte chegavam depois, o botão ficava escondido com a pergunta cortada (sonda: 360 e 1366 escondido com
+  77 px de texto em 51 px; 412 à vista). Agora `ResizeObserver` na pergunta mede de novo a cada mudança
+  (`grupo-ferramentas.js`), e o `checar-aventuras` (job "testes de tela") cobra "cortada ⇒ botão à vista" nas 3 réguas.
+  Depois: ruff 0, catraca 0, pytest dos estáticos (47 arquivos) 688 ok, JS 538/538, anti-IA "nada piorou",
+  `checar-aventuras` 351/351.
+- [x] Checklist C-01..C-24 fechado abaixo.
+- [x] Resultado em `~/workspace/orquestracao-claude/conta2-105-resultado.md` (a frente trocou de cadeira).
+
+## Prova visual (Conta 2, 29/12, servidor falso, Chromium headless 1243, 2D)
+
+Missão solo na abertura do Farol (as escolhas que o servidor deu: Investigar o farol → · Socorrer o guarda · Seguir o
+símbolo). "Narração" = do fim da fileira até o alto da bandeja. Com 2 e 4 escolhas: mesma tela, escondendo ou
+clonando escolhas (no desktop isso não refaz a conta das 2 colunas, que é do `app.js`; ali vale a linha do servidor).
+
+| Régua | HUD | Fim da fileira | Objetivo | Narração (2 / 3 / 4 escolhas) | Escolhas | Colunas | Vaza |
+|---|---|---|---|---|---|---|---|
+| 360×640 | 56 | 118 | 28 | **354** / 300 / **246** | 48 px | 1 | 0 |
+| 412×892 | 64 | 126 | 28 | 598 / 544 / 490 | 48 px | 1 | 0 |
+| 1366×768 | 68 | 120 | 28 | 535 / 479 / 423 | 48 px | 2 (com 3) | 0 |
+
+- Narração plana nas 3: `.log-moldura` sem sombra/contorno/borda e fundo transparente; `#log` sem borda e sem cor de
+  fundo. Fica só a sombra de rolagem de `ux.css` (gradiente da cor do papel em cima e embaixo, aparece quando há mais
+  texto) — não é fundo próprio. Na narração, borda só no filete de 1 px à esquerda do bloco "Escolha:"; o que tem borda
+  inteira são as folhas (escolhas, Agir). Medido por pixel no 1366: nenhum contorno em volta do `#log`.
+- Única caixa dentro de caixa achada na tela do jogador: as dicas do 1º turno ("Como jogar um turno" com o "Entendi"),
+  componente anterior ao 105, que aparece uma vez e some no "Entendi".
+- PE fora na abertura (sem custo, fora de combate) nas 3; "Seguir" é a 1ª escolha à vista com seta (ordem por CSS).
+- Mesa em grupo, voto aberto (`checar-aventuras` + sonda): bandeja recolhida, um "Faltam" só, nenhum "Votar na decisão";
+  pergunta em 2 linhas (51 px) + "Ver pergunta completa"; votos de 52 px. Folha: 360 → 260 px de altura (narração
+  324 px acima dela); 412 → 304 px (524 px); 1366 → cartão de 480 px centrado (x 443) e 260 px de altura (440 px).
+- Rolagem: as medidas no app real são as do item acima (Sasa, 29/12, em `0455ddc9`); o resgate `03f24422` não tocou o
+  JS da rolagem (só doc, `checar-hud-missao.mjs` e `hud-missao.css`), e o `checar-hud-missao` passou depois dele.
+
+## Critérios C-01..C-24 (teste = asserção que o CI roda; medido = sonda desta prova, sem asserção no CI; mesa = prova jogada)
+
+| C | Situação | Como |
+|---|---|---|
+| C-01 | ok | medido: 354 px com 2, 246 px com 4 (360) |
+| C-02 | ok | teste: `checar-hud-missao` HUD-01..04 (56/64/68, só PV e XP, ⋯) |
+| C-03 | ok, com ressalva | teste: HUD-22 (mesmas medidas solo × mesa); mesa: o anfitrião ainda vê "Encerrar para todos" na narração |
+| C-04 | parcial | medido: 412 mesma ordem; 2 colunas com 3+ (`app.js`, `atalhos-duas`). Coluna ≤ 720 centrada: NÃO (divergência 5) |
+| C-05 | ok | medido (ver acima; sombra de rolagem nomeada) |
+| C-06 | ok, com ressalva | medido: "Sua jogada" filete 3 px; folha da rolagem com borda 1 px, cantos `--raio` = 8 px (o desenho diz 12; ficou o token da casa, o anti-IA cobra token — decisão da mesa se quiser 12) |
+| C-07 | ok, com ressalva | medido: só as dicas do 1º turno (anteriores ao 105) |
+| C-08 | ok | teste: `checar-aventuras` "bandeja recolhe" (3 réguas) |
+| C-09 | ok | teste: votos ≥ 44 px (medido 52) e "cortada ⇒ Ver pergunta completa" (novo); medido: 2 linhas |
+| C-10 | ok | teste: um "Faltam", zero "Votar na decisão" (3 réguas) |
+| C-11 | ok | teste: votos à vista na folha com a bandeja recolhida |
+| C-12 | ok + mesa | medido: objetivo 28 px (1 linha); toque → aba Missão é prova jogada |
+| C-13 | ok | teste: `checar-hud-missao` "Sair da mesa" no ⋯ da mesa; `test_hud_missao.py` |
+| C-14 | ok (divergência 1) | teste: HUD-17/285 — as abas vivem na fileira, mesmos nomes e ordem |
+| C-15 | ok | medido: "Investigar o farol →" 1ª, 48 px, sem "Seguir:" de rótulo |
+| C-16 | ok | teste: `checar-hud-missao` HUD-15/C-16 (solo e mesa) |
+| C-17 | ok (divergência 3) | medido no app real (Sasa): HUD, bandeja e ⋯ cobertos durante o palco |
+| C-18 | mesa | o quique nas quinas e o assentar ao centro são de olho, no celular |
+| C-19 | ok | teste: `cartao105-rolagem.test.mjs` (fecha ~1.200 / ~600 ms); medido no app real |
+| C-20 | ok | teste: idem (toque pula, 400 ms); medido: pulada fecha +401 (2D) / +493 (3D) |
+| C-21 | ok | teste: faixas Longa 2,8–3,6 s e Rápida 0,9–1,4 s; ⋯ → Rolagem guarda no perfil |
+| C-22 | mesa | prova jogada (Bambu no 360) |
+| C-23 | mesa | prova jogada; a parte "lê a pergunta inteira" agora tem o botão garantido por teste |
+| C-24 | mesa | prova jogada |

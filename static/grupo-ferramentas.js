@@ -113,8 +113,11 @@ function desenharVotacao(d) {
   delete caixa.dataset.inteira;
   caixa.replaceChildren(pergunta, inteira, opcoes,
     el("div", { className: "grupo-votacao-rodape" }, [el("p", { className: "grupo-votacao-faltam", role: "status", title: v.faltam.join(", "), textContent: situacao }), ...(fechar ? [fechar] : [])]));
-  // O "Ver pergunta completa" só aparece quando a pergunta passa das 2 linhas.
-  requestAnimationFrame(() => { inteira.hidden = pergunta.scrollHeight <= pergunta.clientHeight + 1; });
+  // O "Ver pergunta completa" só aparece quando a pergunta passa das 2 linhas. Mede de novo a cada mudança de tamanho:
+  // no 1º quadro o corte de 2 linhas (data-em-jogo) ou a fonte podem não ter chegado, e o polling não redesenha.
+  const medir = () => { inteira.hidden = Boolean(caixa.dataset.inteira) || pergunta.scrollHeight <= pergunta.clientHeight + 1; };
+  if (window.ResizeObserver) new ResizeObserver(medir).observe(pergunta);
+  else requestAnimationFrame(medir);
 }
 
 function desenharIdeias(d) {
