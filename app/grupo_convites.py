@@ -7,6 +7,7 @@ import uuid
 
 from app.grupo_comum import (
     CAMPO_ANFITRIAO_PASSOU,
+    CAMPO_ANFITRIAO_TROCA,
     CAMPO_PAUSA,
     CONVITE_NEUTRO,
     CONVITE_SEGUNDOS,
@@ -275,6 +276,7 @@ class ConvitesDaMesa:
                             dados = json.loads(self.db.execute("SELECT dados_json FROM grupos WHERE id = ?",
                                                                (grupo_id,)).fetchone()["dados_json"] or "{}")
                             dados[CAMPO_ANFITRIAO_PASSOU] = {"para": restantes[0]["user_id"], "de": self._nome_na_mesa(grupo_id, user.id)}
+                            dados[CAMPO_ANFITRIAO_TROCA] = {**dados[CAMPO_ANFITRIAO_PASSOU], "rodada": int(grupo["round"])}
                             self.db.execute("UPDATE grupos SET host_user_id = ?, dados_json = ? WHERE id = ?",
                                             (restantes[0]["user_id"], json.dumps(dados, ensure_ascii=False), grupo_id))
                             novo_host = self._usuario(restantes[0]["user_id"])

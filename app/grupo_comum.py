@@ -40,6 +40,8 @@ CAMPO_PAUSA = "pausa"
 # Anfitrião que saiu no meio da campanha (Bambu, cartão 11): {"para": user_id de quem assumiu, "de": herói de quem
 # saiu} no dados_json, até quem assumiu abrir a mesa. É o aviso dele no saguão.
 CAMPO_ANFITRIAO_PASSOU = "anfitriaoPassou"
+# A mesma troca para todos que ficaram (cartão 140): {"para", "de", "rodada"}; a mesa a mostra durante aquela rodada.
+CAMPO_ANFITRIAO_TROCA = "anfitriaoTroca"
 TEXTO_PAUSA = {
     "inativa": ("A {que} foi pausada depois de 30 minutos sem nenhuma ação na mesa. Tudo fica salvo: "
                 "qualquer jogador da mesa pode tocar em \"Retomar de onde parou\" para seguir da mesma rodada."),

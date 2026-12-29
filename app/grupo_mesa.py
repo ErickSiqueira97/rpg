@@ -7,6 +7,7 @@ import json
 from app.grupo_comum import (
     CAMPANHA_INATIVA_SEGUNDOS,
     CAMPO_ANFITRIAO_PASSOU,
+    CAMPO_ANFITRIAO_TROCA,
     CAMPO_PAUSA,
     CHAT_GUARDAR,
     CHAT_MAX,
@@ -209,6 +210,8 @@ class TelaDaMesa:
             "sozinhoDecidido": dados.get("sozinho") == user.id,
             # Campanha pausada (Fase 1d): o estado está salvo; qualquer jogador sentado retoma de onde parou.
             "pausa": (dados.get(CAMPO_PAUSA) if grupo["state"] == "ativo" else None),
+            # A anfitriã saiu no meio (cartão 140): quem ficou lê a troca na linha de estado, durante aquela rodada.
+            "anfitriaoTroca": self._anfitriao_troca(grupo, dados),
             # Você usou os turnos com narrador de hoje: o aviso do solo; a mesa segue sem a sua ação.
             "limiteIa": (self._aviso_limite_ia(user.id)
                          if grupo["state"] == "ativo" and not (minha and minha["pronto"]) else None),
@@ -402,6 +405,14 @@ class TelaDaMesa:
         if grupo["state"] != "ativo" or passou.get("para") != user.id or grupo["host_user_id"] != user.id:
             return ""
         return str(passou.get("de") or "")
+
+    def _anfitriao_troca(self, grupo, dados: dict) -> dict | None:
+        """{de, para} (heróis) se a anfitriã saiu nesta rodada e quem assumiu ainda é o anfitrião; senão None."""
+        troca = dados.get(CAMPO_ANFITRIAO_TROCA) or {}
+        if (grupo["state"] != "ativo" or troca.get("rodada") != int(grupo["round"])
+                or troca.get("para") != grupo["host_user_id"]):
+            return None
+        return {"de": str(troca.get("de") or ""), "para": self._nome_na_mesa(grupo["id"], grupo["host_user_id"])}
 
     def _limpar_anfitriao_passou(self, grupo_id: str) -> None:
         with self.store._lock, self.db:
