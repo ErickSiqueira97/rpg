@@ -1,6 +1,6 @@
 /* Cartão 74 (QA do Erick, chamada de 22/12 23:42–23:46): Loja → Visuais mais enxuta no celular.
    Carregado com a Loja, fora da primeira tela. */
-#loja-dialog { --visuais-topo: 3.3rem; --visuais-pe: 2.2rem; --visuais-mesa-topo: 3rem; --visuais-mesa-pe: 1.8rem; --visuais-etiqueta: 0.12rem; }
+#loja-dialog { --visuais-topo: 3.3rem; --visuais-pe: 2.2rem; --visuais-etiqueta: 0.12rem; }
 /* 4. Os tipos de visual numa régua só, sem pílulas soltas: 4 por fileira no celular, uma fileira no
    computador. A régua não tem caixa; cada tipo é o elemento folha (linha embaixo, filete entre eles). */
 #loja-dialog #mesa-filtros.loja-filtros {
@@ -25,8 +25,6 @@
 #loja-dialog #mesa-encaixes .loja-cartao-abrir { display: block; position: relative; gap: 0; }
 #loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-miniatura { margin: 0; aspect-ratio: 4 / 5; height: auto; padding: var(--visuais-topo) var(--espaco-grupo) var(--visuais-pe); box-sizing: border-box; }
 #loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-miniatura:has(> .loja-miniatura-mesa) { padding: 0; }
-#loja-dialog #mesa-encaixes .loja-miniatura-mesa { padding: var(--visuais-mesa-topo) 0 var(--visuais-mesa-pe); box-sizing: border-box; }
-#loja-dialog #mesa-encaixes .loja-miniatura-mesa .loja-d20 { width: 4.4rem; height: 4.4rem; }
 #loja-dialog #mesa-encaixes .loja-miniatura[data-movimento] .loja-d20, #loja-dialog #mesa-encaixes .loja-miniatura > .loja-d20 { width: min(6.5rem, 75%); height: auto; aspect-ratio: 1; }
 #loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-miniatura:has(> .cosmetico-previa) { position: relative; }
 #loja-dialog #mesa-encaixes .loja-miniatura > .cosmetico-previa { position: absolute; inset: var(--visuais-topo) 0.5rem 1rem; height: auto; padding: 0; }

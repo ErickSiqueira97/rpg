@@ -122,3 +122,10 @@ def test_proxima_posicao_sobe_divisao_depois_liga_e_some_nas_lendas():
     assert m.proxima_posicao({"liga": m.RECRUTA, "divisao": 0}) == m.nome_da_posicao({"liga": m.RECRUTA, "divisao": 1})
     assert m.proxima_posicao({"liga": 2, "divisao": 2}) == m.nome_da_posicao({"liga": 3, "divisao": 0})
     assert m.proxima_posicao({"liga": m.LENDAS, "divisao": 0}) is None
+
+
+def test_faltam_nunca_negativo_quando_ja_passou_da_divisao():
+    """Cartão 203: estado gravado com a barra estourada (27/2 no Recruta) dava "faltam −25"."""
+    for frag in (2, 27):
+        assert m.faltam(_em(m.RECRUTA, fragmentos=frag)) is None
+    assert m.faltam(_em(m.RECRUTA, fragmentos=1)) == 1

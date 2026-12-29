@@ -284,7 +284,9 @@ const lerPergaminho = (p, sel, id) => p.evaluate(([s, i]) => {
     cobreNo, noNaTela, selecionado: Boolean(g && g.hasAttribute("data-selecionado")),
     trilha: arv.querySelectorAll(".arv-fio[data-trilha]").length, seloAceso: Boolean(arv.querySelector(".arv-via-selo[data-trilha]")),
     botoes: [...c.querySelectorAll(".arv-carta-acoes button, .arv-aprender, .arv-acender")].length,
-    lado: r.height >= pr.height * 0.75 ? "lateral" : "baixo", cheia: document.querySelector(s).hasAttribute("data-arvore-cheia"),
+    lado: r.width < pr.width * 0.75 ? "lateral" : "baixo", cheia: document.querySelector(s).hasAttribute("data-arvore-cheia"),
+    // Cartão 187: papel vazio abaixo do último bloco (a carta esticada de cima a baixo); com o papel rolando, 0.
+    vazio: papel.lastElementChild ? Math.round(papel.getBoundingClientRect().bottom - parseFloat(ps.paddingBottom) - papel.lastElementChild.getBoundingClientRect().bottom) : 0,
   };
 }, [sel, id]);
 
@@ -293,6 +295,7 @@ async function conferirPergaminho(p, sel, tag, grupo, celular, { primeiro, segun
   ok(await tocarNo(p, sel, primeiro, celular), `${tag}: tocar no nó "${primeiro}"`, grupo);
   const a = await lerPergaminho(p, sel, primeiro);
   ok(a.aberto && a.inteiro && a.selecionado, `${tag}: o toque desenrola o pergaminho (${a.lado}) inteiro na tela, com o nó aceso`, grupo);
+  ok(a.vazio <= 2, `${tag}: o pergaminho tem a altura do conteúdo, sem papel vazio embaixo (${a.vazio} px)`, grupo);
   ok(a.nCores > 0 && a.fundoMax < 0.2 && a.textoLum > 0.6,
     `${tag}: o pergaminho segue a paleta escura — fundo com luminância ≤ ${a.fundoMax.toFixed(2)} (< 0,20), texto claro ${a.textoLum.toFixed(2)} (> 0,60)`, grupo);
   ok(!a.cobreNo && a.noNaTela, `${tag}: o nó tocado fica à vista, fora do pergaminho`, grupo);

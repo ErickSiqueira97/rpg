@@ -258,7 +258,9 @@
     // Objetivo e marcos
     const marcos = $("#grupo-marcos");
     // Objetivo aqui, como na missão; os marcos ficam no painel do herói, aba Missão (static/grupo-ferramentas.js).
-    marcos.replaceChildren(el("p", { className: "grupo-objetivo", textContent: d.objetivo || "" }));
+    // Cartão 105: 1 linha no alto da narração; o toque (ou Enter) abre a aba Missão, com o objetivo inteiro.
+    marcos.replaceChildren(el("p", { className: "grupo-objetivo", textContent: d.objetivo || "", tabIndex: 0, title: "Ver o objetivo completo" }));
+    marcos.firstChild.setAttribute("role", "button");
     desenharHud(d);
     // O círculo do topo é o herói que você levou para esta mesa (app.js, atualizarAvatarTopo).
     const meuNaMesa = (d.jogadores || []).find((j) => j.voce);
@@ -395,7 +397,7 @@
       const faltam = d.jogadores.filter(falta).map((j) => quem(j.nome, false, j.usuario));
       // O aviso de quem está sem turnos e o botão Pausar vêm de static/grupo-ferramentas.js (Fase 1d).
       $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo
-        : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
+        : (faltam.length ? `Faltam ${faltam.length} de ${d.jogadores.filter((j) => j.estado === "aceito").length}: ${faltam.join(", ")}.` : "Todos prontos.");
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
     }
   }
@@ -746,7 +748,7 @@
       try {
         mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=23");
         // O ritmo (Normal/Rápido) é de quem assiste: vem do perfil deste jogador.
-        const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa() : {};
+        const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa(true) : {};
         for (const r of rolagens) {
           host.scrollIntoView({ block: "nearest" });
           await mesaModulo.jogarPedido(host, r.mesa, r.voce
@@ -827,6 +829,7 @@
       preferencias: () => { if (window.rpgAbrirPreferencias) window.rpgAbrirPreferencias(); },
       voz: { ligado: () => $("#grupo-voz-alternar").getAttribute("aria-pressed") === "true", alternar: clicar("#grupo-voz-alternar") },
       sons: { ligado: () => $("#grupo-som-alternar").getAttribute("aria-pressed") !== "true", alternar: clicar("#grupo-som-alternar") },
+      rolagem: typeof rolagemDoMenu === "function" ? rolagemDoMenu() : null,
       abandonar: { rotulo: "Sair da mesa", fn: clicar("#grupo-sair"), visivel: () => !$("#grupo-sair").hidden },
       participantes: participantesMesa,
       iniciativa: () => window.rpgHudMissao.abrirIniciativa(Object.assign({ tipo: "combate" }, ordemDaMesa(mesaAtual))),
@@ -895,6 +898,13 @@
       body: JSON.stringify({ texto: $("#grupo-texto").value, pronto: false, frente: $("#grupo-frente").value }) });
     aplicar(d);
   }));
+  const abrirObjetivo = (ev) => {
+    if (!ev.target.closest(".grupo-objetivo") || (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ")) return;
+    ev.preventDefault();
+    if (window.rpgFolhaJogo) window.rpgFolhaJogo.abrir("grupo-tab-missao", $("#grupo-mesa"));
+  };
+  $("#grupo-marcos").addEventListener("click", abrirObjetivo);
+  $("#grupo-marcos").addEventListener("keydown", abrirObjetivo);
   $("#grupo-acao").addEventListener("submit", (evento) => {
     evento.preventDefault();
     if (!mesaAtual) return;

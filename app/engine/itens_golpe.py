@@ -73,7 +73,7 @@ def no_acerto(world: dict, alvo: dict, critico: bool, rolar: Callable[[int], int
 
     tipo = tipo_criatura(alvo)
     total, rotulos, notas, dreno = 0, [], [], 0
-    for nome, efeito in efeitos_equipados(world):
+    for nome, efeito in efeitos_equipados(world, golpe=True):
         qtd = min(int(efeito.get("qtd", 1)), EFEITO_MAX["dados_golpe"])
         tipo_dano = str(efeito.get("tipoDano") or tipo_arma)
         especial = (efeito["tipo"] == "dano_extra" and set(efeito) & {"contra", "tipoDano", "qtd"}

@@ -213,12 +213,15 @@ export function explicaResumo(etapa, resumo) {
 //   d6 + 2 → 5 de dano · PV 14 → 7
 // Todos os números vêm do servidor; aqui só se escreve a conta que ele já fechou.
 
-// Ritmo (salvo no perfil): Normal pede o clique no seu d20; Rápido rola sozinho. "Pular" vale
-// só para a rolagem da vez. passo/veredito/destaque: quanto o valor final fica à vista (ms).
+// Ritmo (salvo no perfil): Longa ("normal") pede o clique no seu d20; Rápida rola sozinha. "Pular" vale
+// só para a rolagem da vez. passo/veredito/destaque: quanto o valor final fica à vista (ms). Cartão 105 (desenho da
+// Missão 19): o palco fecha ~1.200 ms depois do resultado na Longa e ~600 ms na Rápida.
 export const RITMOS = {
-  normal: { nome: "Normal", passo: 800, veredito: 900, destaque: 1200, clicar: true },
-  rapido: { nome: "Rápido", passo: 400, veredito: 500, destaque: 700, clicar: false },
+  normal: { nome: "Longa", passo: 800, veredito: 900, destaque: 1200, clicar: true },
+  rapido: { nome: "Rápida", passo: 400, veredito: 500, destaque: 600, clicar: false },
 };
+// Cartão 105: o toque que pula mostra o resultado assente por 400 ms antes de o palco fechar.
+export const PULO_MOSTRA = 400;
 export function ritmoValido(r) {
   return r === "rapido" ? "rapido" : "normal";
 }
@@ -857,6 +860,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     }
     mostrarResumo();
   } finally {
+    if (telaCheia && telaCheia.aberta && pulando && !(opcoes.sinal && opcoes.sinal.aborted)) await new Promise((r) => setTimeout(r, PULO_MOSTRA));
     mostrarCenaNoCartao(true);
     if (telaCheia) telaCheia.fechar();
     opcoes.aoEsperar && opcoes.aoEsperar(false);

@@ -12,11 +12,13 @@
 
   function garantirCss() {
     if (document.querySelector('link[data-recompensa]')) return;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = CSS;
-    link.dataset.recompensa = "true";
-    document.head.append(link);
+    for (const href of [CSS, "/static/desfecho.css?v=1"]) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = href;
+      link.dataset.recompensa = "true";
+      document.head.append(link);
+    }
   }
 
   function el(tag, classe, texto) {

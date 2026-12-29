@@ -197,6 +197,19 @@
       obs.observe(contexto);
       if (folhas) obs.observe(folhas);
     }
+    // Cartão 105: o objetivo é 1 linha no alto da narração; o toque (ou Enter/Espaço) abre a aba Missão, com o texto inteiro.
+    const objetivo = document.querySelector("#cena-objetivo");
+    if (objetivo) {
+      objetivo.tabIndex = 0;
+      objetivo.setAttribute("role", "button");
+      objetivo.title = "Ver o objetivo completo";
+      const abrirObjetivo = () => {
+        const aba = document.querySelector('#jogo .jogo-folhas [data-folha-aba="tab-missao"]');
+        (aba && aba.checkVisibility() ? aba : document.querySelector("#tab-missao")).click();
+      };
+      objetivo.addEventListener("click", abrirObjetivo);
+      objetivo.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); abrirObjetivo(); } });
+    }
     return hud;
   }
 
@@ -547,6 +560,8 @@
       a.preferencias && itemMenu("Preferências", a.preferencias),
       a.voz && itemMenu(ligado(a.voz) ? "Voz do narrador: ligada" : "Voz do narrador: desligada", a.voz.alternar, { "aria-pressed": String(ligado(a.voz)) }),
       a.sons && itemMenu(ligado(a.sons) ? "Sons: ligados" : "Sons: desligados", a.sons.alternar, { "aria-pressed": String(ligado(a.sons)) }),
+      // Cartão 105: Rápida ou Longa, as duas opções do desenho; o toque troca e guarda no perfil.
+      a.rolagem && itemMenu("Rolagem: " + a.rolagem.nome(), a.rolagem.alternar),
       itemMenu("Ajuda", ajuda),
       a.guilda && itemMenu("Voltar à Guilda", a.guilda),
     ]);
@@ -655,7 +670,7 @@
 
   // ---------------------------------------------------------------- ligação
   // modo = "solo" | "mesa"; a = { voltar, titulo, ficha, inventario, arvore, diario, historico, preferencias,
-  //   voz: { ligado, alternar }, sons: { ligado, alternar }, guilda, abandonar: { rotulo, fn, visivel },
+  //   voz: { ligado, alternar }, sons: { ligado, alternar }, rolagem: { nome, alternar }, guilda, abandonar: { rotulo, fn, visivel },
   //   participantes, iniciativa, info }
   function ligar(modo, a) {
     acoesPorModo[modo] = Object.assign({}, acoesPorModo[modo], a);
