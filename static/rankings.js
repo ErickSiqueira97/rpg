@@ -181,7 +181,7 @@ function cartaoLiga(c) {
   const meu = estado.eu && estado.eu.liga;
   if (c.voceEsta && meu && !ehTrono) {
     texto.append(pips(meu, { animar: true }));
-    if (meu.faltam != null && meu.proximaPosicao) texto.append(el("p", { className: "rk-liga-falta", textContent: (meu.faltam === 1 ? "falta 1" : "faltam " + meu.faltam) + " para " + meu.proximaPosicao }));
+    if (meu.faltam > 0 && meu.proximaPosicao) texto.append(el("p", { className: "rk-liga-falta", textContent: (meu.faltam === 1 ? "falta 1" : "faltam " + meu.faltam) + " para " + meu.proximaPosicao }));
   } else {
     texto.append(el("p", { className: "rk-liga-linha", textContent: ehTrono ? c.jogadores + " de " + c.vagas + " cadeiras ocupadas"
       : plural(c.jogadores, "jogador", "jogadores") + " nesta liga" }));

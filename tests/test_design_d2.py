@@ -12,10 +12,10 @@ CSS = (RAIZ / "static" / "ux.css").read_text(encoding="utf-8")
 D2 = CSS.split("Fase D2 — simetria do lobby")[1]
 
 
-def test_barra_de_cima_com_o_mesmo_losango_e_a_mesma_altura():
+def test_barra_de_cima_sem_sinal_e_com_a_mesma_altura():
     # D3: a mesma regra vale para a barra de cima em todas as telas (lobby e missão).
-    assert "body > .barra-superior .botao-loja::before,\nbody > .barra-superior .aparencia > summary::before {" in D2
-    assert "width: 0.6rem; height: 0.6rem;" in D2
+    # Cartão 183: o losango saiu dos dois botões (◆ só marca o que é seu); os dois ficam iguais, sem sinal.
+    assert "body > .barra-superior .botao-loja::before,\nbody > .barra-superior .aparencia > summary::before { content: none; display: none; }" in D2
     assert "min-height: var(--botao-altura)" in D2.split(".barra-superior .aparencia > summary {")[1].split("}")[0]
 
 

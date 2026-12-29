@@ -57,8 +57,7 @@
     rasgo: [["M50 4 L44 24 L56 36 L42 54 L58 66 L46 96 L54 96 L66 66 L50 54 L64 36 L52 24 L58 4 Z", "luz"]],
   };
 
-  function cena(g, tipo, p, r, uid) {
-    var hach = "url(#" + uid + "h45)";
+  function cena(g, tipo, p, r) {
     var hz = 120 + Math.round(r() * 14);
     if (tipo === "mar") {
       g.appendChild(s("rect", { x: 0, y: hz, width: 600, height: 200 - hz, fill: p.agua }));
@@ -68,7 +67,6 @@
       g.appendChild(s("path", { d: "M0 " + hz + " L600 " + hz, stroke: p.tinta, "stroke-width": 1.2 }));
     } else if (tipo === "cidade") {
       g.appendChild(s("rect", { x: 0, y: hz + 30, width: 600, height: 60, fill: p.terra }));
-      g.appendChild(s("rect", { x: 0, y: hz + 30, width: 600, height: 60, fill: hach, "fill-opacity": 0.6 }));
       var c = "";
       for (var i = 0, xx = 0; xx < 600; i++) {
         var w = 30 + Math.round(r() * 30), h = 30 + Math.round(r() * 40);
@@ -76,7 +74,6 @@
         xx += w + 4;
       }
       g.appendChild(s("path", { d: c, fill: p.terra, stroke: p.tinta, "stroke-width": 1, "fill-opacity": 0.9 }));
-      g.appendChild(s("path", { d: c, fill: hach, "fill-opacity": 0.45 })); // fundo mais leve que o motivo da frente
     } else if (tipo === "abismo") {
       g.appendChild(s("rect", { x: 0, y: hz, width: 600, height: 200 - hz, fill: p.terra }));
       g.appendChild(s("ellipse", { cx: 300, cy: hz + 40, rx: 150, ry: 32, fill: p.tinta, "fill-opacity": 0.85 }));
@@ -90,7 +87,6 @@
       var m = "M0 200 L0 " + (hz + 20);
       for (var t = 0; t <= 600; t += 60) m += " Q" + (t + 30) + " " + (hz - 10 + Math.round(r() * 30)) + " " + (t + 60) + " " + (hz + 10 + Math.round(r() * 20));
       g.appendChild(s("path", { d: m + " L600 200 Z", fill: p.terra, stroke: p.tinta, "stroke-width": 1.2 }));
-      g.appendChild(s("path", { d: m + " L600 200 Z", fill: hach, "fill-opacity": 0.6 }));
       if (tipo === "ruina") {
         [120, 180, 420, 480].forEach(function (x) {
           var h = 40 + Math.round(r() * 30);
@@ -105,29 +101,18 @@
     return hz;
   }
 
-  // Gravura à pena (docs/arte/ART-BIBLE.md §4): papel e tinta, sem cor chapada. O tom escuro (acento) é hachura a 45°,
-  // a madeira é contra-hachura, a luz fica limpa; a luz vem do alto à esquerda, então o lado direito de toda forma leva
-  // hachura de sombra (máscara uid+"m").
-  function motivo(id, p, x, y, tam, uid) {
+  function motivo(id, p, x, y, tam) {
     var partes = MOTIVOS[id];
     if (!partes) return null;
-    var url = function (k) { return "url(#" + uid + k + ")"; };
+    var cores = { claro: p.ceu[0], acento: p.acento, luz: p.luz, escuro: p.tinta, madeira: "#7a5534" };
     var g = s("g", { transform: "translate(" + (x - tam / 2) + " " + (y - tam / 2) + ") scale(" + tam / 100 + ")" });
     partes.forEach(function (parte) {
       var d = parte[0], estilo = parte[1];
       if (estilo === "traco") g.appendChild(s("path", { d: d, fill: "none", stroke: p.tinta, "stroke-width": 2.4, "stroke-linecap": "round" }));
       else if (estilo === "corpo") {
         g.appendChild(s("path", { d: d, fill: "none", stroke: p.tinta, "stroke-width": 15, "stroke-linecap": "round" }));
-        g.appendChild(s("path", { d: d, fill: "none", stroke: p.ceu[0], "stroke-width": 11, "stroke-linecap": "round" }));
-        g.appendChild(s("path", { d: d, fill: "none", stroke: url("h45"), "stroke-width": 11, "stroke-linecap": "round" }));
-      } else if (estilo === "escuro") g.appendChild(s("path", { d: d, fill: p.tinta }));
-      else {
-        g.appendChild(s("path", { d: d, fill: p.ceu[0] }));
-        if (estilo === "acento" || estilo === "madeira") g.appendChild(s("path", { d: d, fill: url("h45") }));
-        if (estilo === "madeira") g.appendChild(s("path", { d: d, fill: url("h135") }));
-        if (estilo !== "luz") g.appendChild(s("path", { d: d, fill: url("h45"), mask: url("m") }));
-        g.appendChild(s("path", { d: d, fill: "none", stroke: p.tinta, "stroke-width": 3, "stroke-linejoin": "round" }));
-      }
+        g.appendChild(s("path", { d: d, fill: "none", stroke: p.acento, "stroke-width": 11, "stroke-linecap": "round" }));
+      } else g.appendChild(s("path", { d: d, fill: cores[estilo] || p.ceu[0], stroke: p.tinta, "stroke-width": 2.2, "stroke-linejoin": "round" }));
     });
     return g;
   }
@@ -165,42 +150,26 @@
     var r = aleatorio(b.semente);
     var uid = "bn" + (++seq).toString(36);
     var svg = s("svg", { viewBox: "0 0 600 200", preserveAspectRatio: "xMidYMid slice", class: "banner-svg", role: "img", "aria-label": o.titulo ? "Banner de " + o.titulo : "Banner" });
-    var hachura = function (id, giro) { // régua da Art Bible: passo 4, traço 0,8 em tinta a 55%
-      return s("pattern", { id: uid + id, width: 4, height: 4, patternUnits: "userSpaceOnUse", patternTransform: "rotate(" + giro + ")" },
-        [s("line", { x1: 0, y1: 0, x2: 0, y2: 4, stroke: p.tinta, "stroke-width": 0.8, "stroke-opacity": 0.55 })]);
-    };
     svg.appendChild(s("defs", {}, [
       s("linearGradient", { id: uid + "c", x1: 0, y1: 0, x2: 0, y2: 1 }, [s("stop", { offset: 0, "stop-color": p.ceu[0] }), s("stop", { offset: 1, "stop-color": p.ceu[1] })]),
-      s("pattern", { id: uid + "h", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" },
+      s("pattern", { id: uid + "h", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(35)" },
         [s("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: p.tinta, "stroke-width": 0.6, "stroke-opacity": 0.12 })]),
-      hachura("h45", 45), hachura("h135", 135),
-      // sombra do lado direito de cada forma: a máscara vale pela caixa da própria forma
-      s("linearGradient", { id: uid + "g" }, [s("stop", { offset: 0.45, "stop-color": "#000" }), s("stop", { offset: 0.62, "stop-color": "#fff" })]),
-      s("mask", { id: uid + "m", maskContentUnits: "objectBoundingBox" }, [s("rect", { width: 1, height: 1, fill: "url(#" + uid + "g)" })]),
       s("radialGradient", { id: uid + "v", cx: "50%", cy: "50%", r: "70%" }, [s("stop", { offset: "60%", "stop-color": "#000", "stop-opacity": 0 }), s("stop", { offset: "100%", "stop-color": "#000", "stop-opacity": 0.35 })]),
     ]));
     svg.appendChild(s("rect", { width: 600, height: 200, fill: "url(#" + uid + "c)" }));
     svg.appendChild(s("rect", { width: 600, height: 120, fill: "url(#" + uid + "h)" }));
     var g = s("g");
     svg.appendChild(g);
-    var hz = cena(g, b.cena, p, r, uid);
+    var hz = cena(g, b.cena, p, r);
     var lista = (b.motivos || []).slice(0, 3);
     var lua = lista.indexOf("lua");
     if (lua >= 0) { // a lua vai ao céu, à direita
       lista.splice(lua, 1);
-      svg.appendChild(motivo("lua", p, 520, 46, 54, uid));
+      svg.appendChild(motivo("lua", p, 520, 46, 54));
     }
-    // Composição: o primeiro motivo (o de mais peso) ao centro e maior, os outros menores ao lado; todos de pé no chão,
-    // com a sombra projetada à direita, em vez de soltos no céu.
-    var chao = hz + 34;
-    var vagas = lista.length === 1 ? [[300, 128]] : lista.length === 2 ? [[250, 124], [420, 92]]
-      : [[300, 124], [160, 88], [440, 88]];
-    lista.forEach(function (id, i) {
-      if (!MOTIVOS[id]) return;
-      var x = vagas[i][0] + Math.round((r() - 0.5) * 20), tam = vagas[i][1];
-      svg.appendChild(s("ellipse", { cx: x + tam * 0.14, cy: chao - tam * 0.04, rx: tam * 0.4, ry: tam * 0.06, fill: "url(#" + uid + "h45)" }));
-      svg.appendChild(motivo(id, p, x, chao - tam * 0.42, tam, uid));
-    });
+    var vagas = lista.length === 1 ? [[300, hz - 34, 120]] : lista.length === 2 ? [[210, hz - 30, 104], [400, hz - 38, 118]]
+      : [[150, hz - 28, 92], [300, hz - 42, 122], [450, hz - 28, 92]];
+    lista.forEach(function (id, i) { var m = motivo(id, p, vagas[i][0] + Math.round((r() - 0.5) * 30), vagas[i][1], vagas[i][2]); if (m) svg.appendChild(m); });
     svg.appendChild(s("rect", { width: 600, height: 200, fill: "url(#" + uid + "v)" }));
     if (b.fechado) svg.appendChild(s("text", { x: 300, y: 108, "text-anchor": "middle", class: "banner-nevoa" }, [document.createTextNode("Sob a névoa")]));
     svg.appendChild(s("rect", { x: 3, y: 3, width: 594, height: 194, fill: "none", stroke: p.tinta, "stroke-width": 2 }));
