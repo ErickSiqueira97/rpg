@@ -160,10 +160,8 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 @media (prefers-reduced-motion: reduce) { .rk-pip-novo { animation: none; } }
 
 /* ---------- Minha posição: o que é só seu (o carrossel já mostra a liga e os pips) */
-.rk-minha {
-  display: grid; gap: var(--espaco-grupo); padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio);
-  background: var(--papel);
-}
+/* Plana (Regra 10): o mini-duelo dentro dela é o único elemento com borda. */
+.rk-minha { display: grid; gap: var(--espaco-grupo); padding: var(--espaco); }
 .rk-minha-topo { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: var(--espaco); }
 .rk-minha-quem { display: grid; gap: var(--espaco-minimo); min-width: 0; }
 #lobby .rk-minha-topo h3 { display: flex; align-items: baseline; gap: var(--espaco-compacto); margin: 0; font: 400 var(--fs-3xl)/1.05 var(--titulo); }
@@ -171,7 +169,7 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-ordinal, .rk-linha-voce .rk-pos-num { color: var(--ouro-texto); }
 .rk-minha-topo h3 .rk-var { font: var(--fs-sm)/1 var(--texto); }
 .rk-minha-rotulo { margin: 0; color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); }
-.rk-minha-sub, .rk-minha-nota, .rk-minha-vazio { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
+.rk-minha-sub, .rk-minha-vazio { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
 /* A Guilda do herói (21/12 22:04): rank e "Pedir reavaliação" sob Minha posição, separados por uma linha —
    sem segundo cartão em volta (Regra 10). */
 .rk-guilda { display: grid; gap: var(--espaco-grupo); padding: var(--espaco); border-top: 1px solid var(--filete); }
