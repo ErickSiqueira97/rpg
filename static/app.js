@@ -4680,6 +4680,8 @@ function colunaAteOFim() {
   const coluna = document.querySelector("#jogo .coluna-log");
   // Cartão 212: tocar numa caixinha do turno (foco) abre a dica; a coluna não pula para o fim debaixo do dedo.
   if (!coluna || !jogoEl || jogoEl.hidden || document.activeElement.dataset.dica) return;
+  // Cartão 106: a cerimônia da Prova fica do começo (recompensa.js), não rola até o fim.
+  if (coluna.querySelector("[data-cerimonia=prova]")) return;
   if (coluna.scrollHeight > coluna.clientHeight + 1) coluna.scrollTop = coluna.scrollHeight;
 }
 if (window.ResizeObserver) {
@@ -6580,10 +6582,13 @@ function atualizarFimMissao(mundo) {
   document.querySelector("#acao").hidden = encerrada;
   if (!encerrada) return;
   const status = String(mundo.objetivoStatus || "").toLowerCase();
+  // Cartão 106: a Prova concluída vira a cerimônia do rank (recompensa.js e recompensa.css), sem "Missão concluída.".
+  const prova = status === "concluida" && mundo.conviteGuilda;
+  fim.dataset.cerimonia = prova ? "prova" : "";
   let texto = "Missão encerrada.";
   if (mundo.morto) texto = "Seu herói caiu. A crônica desta missão termina aqui.";
   else if (mundo.derrota) texto = "Derrota. A missão terminou sem que o objetivo fosse cumprido. Você pode recomeçá-la do início, com a vida cheia.";
-  else if (status === "concluida") texto = "Missão concluída.";
+  else if (status === "concluida") texto = prova ? "" : "Missão concluída.";
   else if (status === "falhou") texto = "A missão falhou. Volte à cidade para preparar a próxima.";
   else if (status === "abandonada") texto = "Missão abandonada.";
   // O que a conclusão rendeu (XP, Runas, nível com o ganho de PV, Chamado do Poço), uma linha cada.
@@ -6610,7 +6615,7 @@ function atualizarFimMissao(mundo) {
       // não espera por ele (chegou tarde, a tela fica no estado final).
       host.dataset.missao = sagaId;
       prepararAnimacao();
-      carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, mundo.recompensa)).catch(() => {});
+      carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, mundo.recompensa, prova && { rank: prova.rank, nome: fichaAtual && fichaAtual.nome })).catch(() => {});
     }
   }
   // Derrota (inclusive por 3 falhas contra a morte), falha ou abandono: a mesma missão recomeça do

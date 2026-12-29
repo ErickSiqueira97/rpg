@@ -46,6 +46,7 @@
   --fs-xl: 1.25rem;    /* 20 px: título de cartão e de diálogo */
   --fs-2xl: 1.45rem;   /* 23,2 px: título de seção (= --fs-titulo-secao) */
   --fs-3xl: 1.75rem;   /* 28 px: título de tela */
+  --fs-vitrine: 4.5rem; /* 72 px: a letra do rank na cerimônia da Prova */
 }
 /* Tamanho mínimo do texto secundário: 14 px no computador, 13 px no celular. */
 :root { --fs-min: 0.875rem; }

@@ -37,8 +37,10 @@ def test_contadores_redondos_cheios_ou_ponto():
     bloco = ux[ux.index("/* I1 — Contadores"):ux.index("/* I3 — Ícones")]
     assert "border-radius: 999px; background: var(--carmim)" in bloco
     assert '.contador:not([data-urgente="true"])' in bloco and "font-size: 0" in bloco
-    # Ação sua: duelos (sua vez/convite), campanha (convite/sua vez), amigos (pedidos e convites) e o sino.
-    assert 'span.dataset.urgente = nome === "duelos" && valor ? "true" : "false";' in _ler("duelos.js")
+    # Cartão 106 (M20-D4): cheio só para convite esperando resposta (duelo, amizade, mesa) e o sino.
+    duelos = _ler("duelos.js")
+    assert 'span.dataset.urgente = urgente && valor ? "true" : "false";' in duelos
+    assert "convites.length > 0);" in duelos and "dataset.urgente = \"true\"" not in duelos
     assert 'cont.dataset.urgente = "true"' in _ler("grupo.js") and 'cont.dataset.urgente = "true"' in _ler("amigos.js")
     assert 'id="avisos-contador" data-urgente="true"' in _ler("index.html")
 
