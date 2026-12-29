@@ -24,13 +24,20 @@ famílias, então nem a perícia do árbitro era conferida contra elas, nem a ab
 
 ## Plano
 
-- [x] P1 — PR em draft com este documento.
-- [ ] P2 — famílias novas **corpo** (Atletismo/Acrobacia) e **furtiva** (Furtividade) na régua do 280;
-  "me esgueiro" vira furtividade. Ataque (cartão 315) fica de fora: `acao_declarada`/`sem_ataque` não mudam.
-- [ ] P3 — testes: mesmo obstáculo × abordagens × árbitros tortos; contra-provas (árbitro da mesma família fica,
-  texto sem abordagem segue o árbitro); vermelho na base.
-- [ ] P4 — prova jogada por `resolve_action`/API: a perícia rolada é a da abordagem.
-- [ ] P5 — gates (`ruff check`, `scripts/catraca.py`, vizinhança) e resultado.
+- [x] P1 — PR #726 em draft com este documento (8cc5cf26).
+- [x] P2 — famílias novas **corpo** (Atletismo/Acrobacia: escalar, trepar, forçar, arrombar, empurrar, erguer,
+  saltar, pular) e **furtiva** (Furtividade) em `FAMILIA_DA_PERICIA`/`familias_do_texto`; `teste_da_acao`, depois
+  da busca/conversa e do deslocar sem perigo (regra do 213), converte para Atletismo ou Furtividade com
+  `corrigido: teste_da_acao_declarada`. "Me esgueiro" entrou em `STEALTH_WORDS`, que passou para `intencao.py` (o
+  `acao_fontes` reexporta). Ataque (cartão 315) fica de fora: `acao_declarada` e `sem_ataque` não mudaram.
+- [x] P3 — `tests/test_cartao314_pericia_abordagem.py` (119): matriz portão × 4 abordagens (10 frases) × 7 árbitros,
+  troca sempre com motivo registrado; as 4 abordagens com o mesmo árbitro dão 4 perícias distintas; atributo,
+  salvaguarda e perícia vazia viram a da abordagem; contra-provas (mesma família fica, Sobrevivência/Crenças/
+  salvaguarda de Vigor sem abordagem ficam, deslocar sem perigo sem teste, "força" substantivo não é abordagem).
+  Com o `app/` da base 8dc95f70: **66 de 119 falham**; com a correção, 119/119.
+- [x] P4 — prova jogada (`resolve_action` e API pela chamada única, árbitro que pede Investigação para tudo, mesmo
+  portão do Farol): o motor rola Investigação, Atletismo, Persuasão e Furtividade, uma por abordagem.
+- [ ] P5 — gates: `ruff check .` e `scripts/catraca.py` verdes; vizinhança do motor rodando; resultado.
 
 ## Limites nomeados
 
