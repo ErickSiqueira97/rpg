@@ -31,8 +31,10 @@ numa conta criada depois do #561, esta causa não explica o caso e o cartão vol
 
 - `app/wallet.py::estornar_diamantes_de_missao`: tira de cada conta o que `recompensa:diamantes:*` creditou (até o
   saldo atual, nunca negativo), com chave única por conta e origem `correcao`. Idempotente.
-- `scripts/estornar_diamantes_128.py`: o administrador roda uma vez no servidor (como a concessão do
-  `carteira_admin`). Nada roda sozinho na subida.
+- `python -m app.carteira_admin estornar-missao`: o administrador roda uma vez no servidor (como a concessão).
+  Nada roda sozinho na subida. Uma 2ª rodada não faz nada (a 1ª deixa os estornos como marca).
+- Divergência do plano: o `carteira_admin` abria só o SQLite (`database_path`), e produção é PostgreSQL desde
+  17/12; agora abre `DATABASE_URL` quando existe. Vale também para a concessão de Diamantes.
 
 ## Para a mesa
 
@@ -42,7 +44,10 @@ numa conta criada depois do #561, esta causa não explica o caso e o cartão vol
 ## Checkpoint
 
 - [x] Diagnóstico (este documento).
-- [ ] Teste do caso jogado (conta com Diamante antigo de missão; Prova e Feira não mexem; Runas e XP sobem).
-- [ ] Estorno + script.
-- [ ] pytest focado, ruff, catraca.
+- [x] Teste do caso jogado (`test_caso_jogado_conta_com_diamante_antigo_de_missao`): conta com 7 comprados e +5/+5
+  antigos de Prova e Feira joga Farol, Prova e Feira; Diamantes fixos em 17, Runas e XP sobem; o estorno deixa 7.
+- [x] Estorno (`test_estorno_tira_so_o_diamante_de_missao_uma_vez`: só o de missão, até o saldo, uma vez).
+- [x] Os dois testes novos e a trava antiga também passaram sobre PostgreSQL 16 local (teste descartável, fora do commit).
+- [x] pytest focado (7 arquivos da carteira/Loja/estorno): 56 passaram, 1 pulado (PG da migração); ruff limpo;
+  catraca exit 0.
 - [ ] PR draft e cartão 128 no Painel.
