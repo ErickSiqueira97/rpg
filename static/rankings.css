@@ -211,6 +211,7 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
   min-height: var(--toque); width: 100%; margin: 0; padding: var(--espaco-grupo) var(--espaco-amplo); border: 1px solid var(--carmim); border-radius: var(--raio);
   background: var(--carmim); color: var(--carmim-tinta); font: 700 var(--fs-md)/1.1 var(--texto); box-shadow: none; cursor: pointer;
 }
+.gravura .rk-minha .rk-jogar { background: var(--fixo-carmim); color: var(--fixo-marfim); border-color: var(--ouro); }
 .gravura .rk-jogar:hover { filter: brightness(1.05); }
 .rk-jogar:focus-visible, .rk-duelo:focus-visible, .rk-podio-botao:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 
