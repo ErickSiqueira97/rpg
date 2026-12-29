@@ -9,7 +9,7 @@ from pathlib import Path
 STATIC = Path(__file__).resolve().parent.parent / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
 CSS = (STATIC / "ux.css").read_text(encoding="utf-8")
-BLOCO = CSS[CSS.index("Cartão 169 (141-A9)"):]
+BLOCO = CSS[CSS.index("Cartão 169 (141-A9)"):CSS.index("Anime.js PR 1 (cartão 135)")]  # só o bloco do 169
 
 
 def test_resumo_do_menu_da_conta_tem_a_seta_de_menu():
@@ -37,10 +37,11 @@ def test_no_celular_a_lista_para_antes_da_barra_de_baixo():
 def test_no_celular_toda_aba_do_lobby_mostra_o_nome():
     rotulos = BLOCO[BLOCO.rindex("@media (max-width: 40rem)"):]
     assert ':not([aria-selected="true"]) .lobby-aba-rotulo {' in rotulos
-    assert "position: static; width: auto; height: auto; margin: 0; overflow: hidden; clip: auto;" in rotulos
-    # As 6 abas (a Loja inclusive) seguem no lobby, cada uma com o nome no próprio botão.
+    # O rótulo mede o próprio nome: com 7 abas em 360, "Aventuras" (55 px) passa da coluna (51 px) sem ser cortado.
+    assert "position: static; width: max-content; height: auto; margin: 0; overflow: visible; clip: auto;" in rotulos
+    # As 7 abas (a Loja e a Torre inclusive) seguem no lobby, cada uma com o nome no próprio botão.
     abas = HTML[HTML.index('<div role="tablist" class="lobby-abas"'):]
     abas = abas[:abas.index("</div>")]
-    for nome in ("Heróis", "Aventuras", "Duelos", "Amigos", "Rankings", "Loja"):
+    for nome in ("Heróis", "Aventuras", "Torre", "Duelos", "Amigos", "Rankings", "Loja"):
         assert f'<span class="lobby-aba-rotulo">{nome}</span>' in abas
-    assert abas.count('role="tab"') == 6
+    assert abas.count('role="tab"') == 7
