@@ -800,7 +800,7 @@ def _public_character(character, store: Store | None = None) -> dict:
 
     sheet = character.sheet or {}
     vida_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
-    return {
+    publico = {
         "id": character.id,
         "nome": character.name,
         "origem": character.origin,
@@ -835,6 +835,9 @@ def _public_character(character, store: Store | None = None) -> dict:
             concept=character.concept,
         ),
     }
+    # Cartão 122: fora da missão a arma equipada mora na mochila; o tile "Evolução" da Ficha lê dela.
+    publico["detalhamento"]["estatisticas"].extend(tiles_da_evolucao(sheet, character.satchel))
+    return publico
 
 
 def _vagas_publicas(slots: dict) -> dict:

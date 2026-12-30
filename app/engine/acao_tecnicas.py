@@ -265,6 +265,7 @@ def _numeros_da_tecnica(character, sheet: dict, t) -> None:
         t.marco_dano += t.maestria
         t.marco_dano_notas = [*t.marco_dano_notas, f"maestria {ROMANOS[t.maestria]} +{t.maestria}"]
     t.marco_cura, _ = marcos_classe.bonus(sheet, "cura_tecnica")
+    t.marco_cura += t.maestria if t.tecnica and t.tecnica["modo"] == "cura" else 0
     t.atk_bonus, _ = clamp(t.mod + t.prof, attack_bonus_cap(t.level))
     t.dmg_type = t.via["dano"] if t.via else "energia"
     if t.tecnica and t.tecnica["dano"]:
@@ -402,7 +403,8 @@ def _tecnica_condicao(character, world, sheet, intent, t, linhas, seed, mode, pr
         if t.tecnica and concentracao.pede(t.tecnica["id"]):
             linhas.extend(concentracao.iniciar(world, t.tecnica, _enemy_key(enemy)))
         if efeito.get("dano"):
-            hurt = apply_resistance(max(1, sum(roll_die(t.rng, 6) for _ in range(int(efeito["dano"])))), t.dmg_type, enemy)
+            bruto = sum(roll_die(t.rng, 6) for _ in range(int(efeito["dano"]))) + int(getattr(t, "maestria", 0) or 0)
+            hurt = apply_resistance(max(1, bruto), t.dmg_type, enemy)
             enemy["vida"] = max(0, int(enemy.get("vida") or 0) - hurt)
             linhas.append(f"  {hurt} {t.dmg_type}.")
     linhas.extend(magias_srd.hostil(world, None))  # a Trégua acaba

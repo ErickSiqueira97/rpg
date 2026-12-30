@@ -68,7 +68,7 @@ function comparar(arma) {
   const dl = h("dl", { className: "forja-comparar" });
   const linha = (rotulo, antes, depois) => dl.append(h("div", {}, [
     h("dt", { textContent: rotulo }), h("dd", { textContent: antes }),
-    h("dd", { className: "forja-depois", textContent: depois == null ? "" : "→ " + depois }),
+    h("dd", { className: "forja-depois", textContent: depois == null || depois === antes ? "" : "→ " + depois }),
   ]));
   linha("Ataque", comSinal(a.ataque), d ? comSinal(d.ataque) : null);
   linha("Dano", comSinal(a.dano), d ? comSinal(d.dano) : null);
@@ -110,7 +110,6 @@ function cartaoDaArma(arma, dados, agir) {
     barra((a.grau - 1) * 4 + a.nivel - 1, 19),
     comparar(arma),
   ];
-  if (a.marcas && a.marcas.length) partes.push(h("p", { className: "forja-nota", textContent: a.marcas.join(" · ") }));
   if (arma.teto) {
     partes.push(h("p", { className: "forja-nota", textContent: arma.motivo }));
   } else {

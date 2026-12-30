@@ -307,16 +307,11 @@ def caminho(sheet: dict, alvo: str, indice: dict[str, dict]) -> dict | None:
 
 
 # Cartão 122: a tabela das maestrias de técnica, uma vez no cabeçalho (não em cada nó).
-MAESTRIAS_PUBLICAS = {
-    "custos": {"1": 500, "2": 1500, "3": 3000},
-    "efeitos": {"1": "+1 de dano", "2": "+1 de dano e a condição dura 1 rodada a mais",
-                "3": "+1 de dano e 1 PE a menos (mínimo 1)"},
-    "max": 3,
-}
+MAESTRIAS_PUBLICAS = {"custos": {"1": 500, "2": 1500, "3": 3000}, "max": 3}
 
 
 def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, posicao: dict, selo: dict | None) -> dict:
-    from app.evolucao import maestria_de
+    from app.evolucao import aceita_maestria, maestria_de
     from app.techniques import arte, custo_da_tecnica, publica
 
     pub = publica(tecnica)
@@ -338,6 +333,7 @@ def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, p
         "arte": arte(tecnica), "selo": selo, "icone": icone(no["id"]), "iconeBorda": borda_icone(no["id"]),
         "apice": no["camada"] == 5, "abertura": not no.get("preRequisito"),
         "maestria": maestria_de(sheet, tecnica["id"]),  # cartão 122: estrelas no nó (0 = o nó de hoje)
+        "maestriaAceita": aceita_maestria(tecnica),
         **posicao,
     }
 

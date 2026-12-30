@@ -454,9 +454,21 @@ def custo_pe_com_maestria(custo: int, sheet: dict | None, tecnica_id: str) -> in
     return custo - 1
 
 
+MODOS_COM_MAESTRIA = ("ataque", "area", "cura")
+
+
+def aceita_maestria(tecnica: dict) -> bool:
+    """A maestria soma +1 por nível no dano (ou na cura): só vale em técnica que fere ou cura. Utilidade, vigor, reação
+    e condição sem dano não ganhariam nada, então não se aprimoram (o servidor recusa em vez de cobrar por nada)."""
+    modo = tecnica.get("modo")
+    return modo in MODOS_COM_MAESTRIA or (modo == "condicao" and bool((tecnica.get("efeito") or {}).get("dano")))
+
+
 def _falta_para_maestria(sheet: dict, tecnica: dict, proxima: int, conhecidas: set[str]) -> str:
     from app import arvore
 
+    if not aceita_maestria(tecnica):
+        return f"A maestria aprimora técnica que fere ou cura; {tecnica['nome']} não ganharia nada com ela."
     if tecnica["id"] not in conhecidas:
         return "Só se aprimora técnica acesa na sua Árvore."
     if proxima > MAESTRIA_MAX:

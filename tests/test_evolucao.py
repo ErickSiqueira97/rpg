@@ -311,7 +311,7 @@ def test_aprimorar_pede_tecnica_acesa_e_runas():
 def test_maestria_iii_de_circulo_5_pede_o_mestre_final():
     from app.techniques import TECNICAS
 
-    tid = next(t for t, d in TECNICAS.items() if int(d["circulo"]) == 5)
+    tid = next(t for t, d in TECNICAS.items() if int(d["circulo"]) == 5 and d["modo"] == "ataque")
     sheet = heroi(maestriasTecnica={tid: 2})
     linha = evolucao.aprimorar_tecnica(sheet, {"runas": 9999}, tid, 1, {tid})["linhas"][0]
     assert "Mestre final" in linha
@@ -447,3 +447,35 @@ def test_arvore_mostra_a_maestria_no_no_e_a_tabela_no_cabecalho(monkeypatch):
     nos = {n["id"]: n for n in estado["nos"]}
     assert nos["grimorio_centelha"]["maestria"] == 2 and estado["maestrias"]["max"] == 3
     assert all(n["maestria"] == 0 for tid, n in nos.items() if tid != "grimorio_centelha")
+
+
+def test_tile_da_ficha_so_com_arma_evoluida():
+    mundo = {"equipados": {"arma": {"id": "espada_longa", "nome": "uma espada longa"}}}
+    assert evolucao.tiles_da_ficha(heroi(), mundo) == []  # estado zero: a ficha de hoje
+    assert evolucao.tiles_da_ficha(heroi(evolucaoArmas={"espada_longa": {"grau": 5, "nivel": 4}}), None) == []
+    tile = evolucao.tiles_da_ficha(heroi(evolucaoArmas={"espada_longa": {"grau": 5, "nivel": 4, "encaixes": ["luz"]}}), mundo)[0]
+    assert tile["nome"] == "Evolução" and tile["valor"] == "+9"
+    assert "+9 de dano e +3 de ataque, somados à parte" in tile["formula"] and "Luz" in tile["formula"]
+
+
+def test_ficha_publica_mostra_a_evolucao_da_arma_da_mochila(store):
+    from app.rotas_comum import _public_character
+
+    user, _token = store.create_user("lia", "segredo", 1, 7)
+    sheet = {"classeId": "espadachim", "escala": "5e", "evolucaoArmas": {"espada_longa": {"grau": 2, "nivel": 1}}}
+    heroi_ = store.create_character(user.id, "A", "Porto", "Errante", "", dict(ATTRS), 1, sheet,
+                                    satchel={"equipados": {"arma": {"id": "espada_longa", "nome": "uma espada longa"}}})
+    stats = _public_character(store.get_character(user.id, heroi_.id), store)["detalhamento"]["estatisticas"]
+    assert [s["valor"] for s in stats if s["nome"] == "Evolução"] == ["+2"]
+
+
+def test_maestria_so_em_tecnica_que_fere_ou_cura():
+    from app.techniques import TECNICAS
+
+    util = next(t for t, d in TECNICAS.items() if d["modo"] == "utilidade")
+    mochila = {"runas": 9999}
+    r = evolucao.aprimorar_tecnica(heroi(), mochila, util, 1, {util})
+    assert not r["ok"] and "fere ou cura" in r["linhas"][0] and mochila["runas"] == 9999
+    cura = next(d for d in TECNICAS.values() if d["modo"] == "cura")
+    assert evolucao.aceita_maestria(cura) and evolucao.aceita_maestria(TECNICAS["grimorio_centelha"])
+    assert sum(evolucao.aceita_maestria(d) for d in TECNICAS.values()) >= 100
