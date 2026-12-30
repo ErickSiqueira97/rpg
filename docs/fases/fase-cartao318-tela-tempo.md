@@ -27,8 +27,15 @@ Desenho fechado pelo Erick (playtest de 29/12; aceite = print das 18:01, combate
 - [x] Diário: já recebe as pistas ("Pistas achadas") e os marcos ("Objetivos da história"); nada a mudar aqui (o 319
   é o dono do Diário).
 - [x] Depois medido nas 3 réguas (missão longa e combate) — `../318-tmp/prints/depois-*`.
-- [ ] Checadores de tela afetados ajustados ao desenho novo + rodados.
-- [ ] Testes focados + vizinhança, ruff, catraca, stylelint, peso.
+- [x] PE junto da ação também quando uma escolha do painel custa PE (o PE não está em nenhum outro lugar da cena;
+  contrato C-16 do `checar-hud-missao` mantido) e o teclado mostra o último lance — `680b56eb`.
+- [x] Escolher no painel fecha a folha no celular (escuta na captura; achado no turno jogado) + teste de contrato
+  `tests/test_cartao318_tela_tempo.py` — `ab1380b1`.
+- [x] Checadores: `checar-ci` 0 falha, `checar-aventuras` 351/351, `checar-carregando` 53/53, `checar-hud-missao`
+  268/268; `checar-combate-celular` com as mesmas 9 falhas da main (nenhuma nova). Provas próprias do desenho:
+  desfecho nas 3 réguas 14/14 (`318-tmp/desfecho.mjs`) e turno jogado no 360 (`318-tmp/jogada.mjs`).
+- [x] Gates: JS 554/554, vizinhança Python 3147 ok (158 arquivos), `ruff check` ok, `catraca.py` ok, trava anti-IA
+  sem piora (stylelint igual em ux/gravura/hud-missao/celular), peso da 1ª tela +7 B (folga 2538 B).
 - [ ] Push + CI do head + resultado em `conta3-318-resultado.md`.
 
 ## Medidas (área da narração = do que fica preso acima até a ação, % da altura útil abaixo do HUD)
@@ -46,3 +53,22 @@ principal: 4–6 → 0 (todas no painel Missão). Vazamento horizontal: 0 nas 3 
 - Sonda: `318-tmp/sonda.mjs` (conta nova por régua; o combate é o turno do print: golpe acerta o Guardião 90 → 72,
   pista nova e dica do que falta; a longa tem 4 lances, objetivo comprido, 2 escolhas, 3 "Ir:" e 1 "Seguir").
 - Mesa em grupo fora: segue com as escolhas na bandeja dela (frente própria se o Erick quiser o mesmo desenho lá).
+
+## Divergências e pontos para o Erick
+
+- **Golpes em combate também foram para o painel Missão** (Atacar, Técnica, Esconder-me): o desenho diz "principal só
+  narração + Objetivo" e "o que dá pra fazer" no Missão. No celular atacar passa a ser 2 toques (Missão → Atacar); o
+  campo livre continua na cena. Se o Erick quiser os golpes na cena em combate, é uma regra de CSS a mais.
+- **A linha de direção mostra o passo, não os dois textos:** com um passo pendente ela diz "Falta: …" (primeira frase
+  da dica, ou "Falta uma decisão para encerrar a missão."); sem pendência, "Objetivo: …". Os dois por extenso (e o
+  "como") ficam no painel Missão, que o toque na linha abre.
+- **O aviso do desfecho acima do campo saiu da vista** (virou a linha de direção); o elemento ficou só para leitor
+  de tela (`role=status`).
+- **PE fora de combate:** aparece junto da ação quando alguma escolha do painel custa PE (como antes, cartão 105).
+- **Testes que mudaram de contrato (o desenho mudou, não afrouxaram):** `tests/js/pista-marco.test.mjs` (a dica
+  não é mais caixa no lance: vai para a linha de direção, conferida no mesmo teste) e
+  `tests/test_combate_celular_campo.py` (o objetivo não some mais em combate).
+- **Checadores fora do CI que fixam o desenho antigo e já não rodam nesta máquina, nem na main** (porta 8765 fixa e
+  login por token): `checar-desfecho`, `checar-jogo`, `checar-sugestao-um-clique`, `checar-pontos`, `checar-chamado`,
+  `checar-sombras`. Ficaram como estão; o desfecho foi provado com a sonda própria.
+- `catraca.py` diz que 3 itens melhoraram; não gravei (`--gravar`) para não disputar `docs/catraca.json`.
