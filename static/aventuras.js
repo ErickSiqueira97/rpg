@@ -61,7 +61,8 @@ const ESTILO = `
    conteúdo já está montado quando abre, e nada dentro dela entra depois nem fica atrás de um clique. Fechar é seco. */
 #aventura-janela[open] { animation: aventura-janela-entra 220ms ease-out; box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 35%); }
 #aventura-janela[open]::backdrop { background: rgb(27 18 10 / 65%); animation: aventura-fundo-entra 220ms ease-out; }
-@keyframes aventura-janela-entra { from { opacity: 0; transform: translateY(1rem) scale(0.96); } to { opacity: 1; transform: none; } }
+/* Cartão 328 (antes 172): a janela nasce opaca e só se move; com opacidade, a lista vazava pelo texto ao abrir. */
+@keyframes aventura-janela-entra { from { transform: translateY(1rem) scale(0.96); } to { transform: none; } }
 @keyframes aventura-fundo-entra { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #aventura-janela[open], #aventura-janela[open]::backdrop { animation: none; } }
 #aventura-janela .saga-sabido > ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }

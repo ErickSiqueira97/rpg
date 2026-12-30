@@ -1,10 +1,5 @@
 /* Fase 1d+1e, celular 360×640 e 412×892. Carregado tarde (media="print" data-tardio): não pesa na primeira tela. */
 
-/* A faixa da voz entra no fluxo, no alto do formulário da jogada, em vez de flutuar sobre a narração. */
-@media (max-width: 59.99rem) {
-  #jogo .voz-faixa { position: static; justify-content: flex-end; margin: 0 0 var(--espaco-compacto); box-shadow: none; }
-}
-
 /* Nome em cartão não quebra no meio da palavra: a palavra longa demais corta com reticências. */
 :is(.tec-carta-nome, .tec-mao-nome, .tec-estado, .inv-celula-nome,
   .inv-det-nome, .loja-cartao-nome, .linha-item .item-nome, .rk-liga-carta h3, .rk-opcao-nome,

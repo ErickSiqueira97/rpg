@@ -53,5 +53,6 @@ dialog.pp::backdrop { background: color-mix(in srgb, var(--fixo-breu) 70%, trans
 @media (prefers-reduced-motion: no-preference) {
   dialog.pp:not(.pp-sem-movimento)[open] { animation: pp-abre 260ms ease-out; }
 }
-@keyframes pp-abre { from { opacity: 0; transform: translateY(1rem) scale(0.96); } }
+/* Cartão 328: o painel assenta já opaco; com opacidade, o duelo de trás vazava pelo texto ao abrir. */
+@keyframes pp-abre { from { transform: translateY(1rem) scale(0.96); } }
 :root[data-rk-paleta="classica"] .pp-seguir { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }

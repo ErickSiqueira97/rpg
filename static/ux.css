@@ -868,7 +868,8 @@ body:has(.privacidade-corpo) > header.topo { width: min(72rem, 100%); margin: 0 
     animation: ux-folha-sobe 180ms ease-out;
   }
 }
-@keyframes ux-folha-sobe { from { transform: translateY(1.5rem); opacity: 0.6; } to { transform: none; opacity: 1; } }
+/* Cartão 328: a folha sobe já opaca; com opacidade na animação, o texto de trás vazava por ela. */
+@keyframes ux-folha-sobe { from { transform: translateY(1.5rem); } to { transform: none; } }
 /* Alvos de toque ≥ 44 px (48 px no zoom do mapa). */
 @media (max-width: 40rem) {
   .gravura details > summary, #jogo details > summary, dialog details > summary { min-height: var(--toque); display: flex; align-items: center; }
@@ -2645,10 +2646,11 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 /* Wendel (20/12): selo de uma linha assentado no fio de cima da moldura da narração. Fora do
    fluxo (altura 0): não desce nem espreme o texto. Se tomasse altura, o foco no botão rolaria a coluna até o fim
    (colunaAteOFim) e o toque se perdia. O alvo de 44 px vem do ::after. */
-#jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; height: 0; padding: 0 var(--espaco-amplo); }
-#jogo .bestiario-aviso { display: flex; gap: var(--espaco-compacto); min-width: 0; height: 1.5rem; margin: calc(-1 * var(--espaco-minimo)) 0 0; padding: 0 var(--espaco-grupo); background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; white-space: nowrap; }
-#jogo .bestiario-aviso span { overflow: hidden; text-overflow: ellipsis; }
-#jogo .bestiario-aviso button { position: relative; flex: none; min-height: 0; margin: 0; padding: 0; line-height: inherit; letter-spacing: 0; }
+/* Cartão 328: a frase quebra em vez de cortar com reticências; a margem negativa mantém a altura líquida 0 com uma linha,
+   e só a 2ª linha (nome comprido no celular) toma lugar na coluna, sem cobrir a narração. */
+#jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; margin-bottom: calc(-1 * var(--espaco-largo)); padding: 0 var(--espaco-amplo); }
+#jogo .bestiario-aviso { display: flex; align-items: baseline; gap: var(--espaco-compacto); min-width: 0; min-height: 1.5rem; margin: 0; padding: 0 var(--espaco-grupo); background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; }
+#jogo .bestiario-aviso button { white-space: nowrap; position: relative; flex: none; min-height: 0; margin: 0; padding: 0; line-height: inherit; letter-spacing: 0; }
 #jogo .bestiario-aviso button::after { content: ""; position: absolute; inset: 0 -0.6rem -1.25rem; }
 
 /* Voz do narrador (Fase 0 do plano de voz): alto-falante no cabeçalho da missão, no padrão de Ficha e ⋯;
@@ -2673,14 +2675,10 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
    subtítulo do plano da missão (mesmo tamanho e respiro, sem caixa). */
 #grupo-mesa .topo > .grupo-meta-linha { display: flex; align-items: center; gap: 0 var(--espaco-grupo); min-width: 0; }
 #grupo-mesa .grupo-meta-linha > #grupo-meta { min-width: 0; margin: 0; white-space: normal; text-wrap: pretty; }
-/* A faixa flutua logo acima da ação, no canto direito: não rouba altura da narração no celular. */
-@media (min-width: 60rem) { #jogo #acao { position: relative; } }
-#jogo .voz-faixa {
-  position: absolute; z-index: 16; right: 0.5rem; bottom: calc(100% + 0.4rem); display: flex; align-items: center;
-  gap: var(--espaco-grupo); margin: 0; padding: var(--espaco-minimo) var(--espaco-minimo) var(--espaco-minimo) var(--espaco); background-color: var(--papel);
-  border-width: 1px; border-style: solid; border-color: var(--filete); border-radius: var(--botao-raio);
-  box-shadow: 0 0.4rem 1rem color-mix(in srgb, var(--fixo-breu) 22%, transparent);
-}
+/* Cartão 328 (Quati, 29/12): a faixa entra no fluxo, no alto do formulário da jogada, em toda régua. Flutuando, ela
+   tapava a última linha da narração no computador (e no celular até o celular.css tardio chegar). Plana: a borda é só
+   dos botões (regra 10). */
+#jogo .voz-faixa { display: flex; align-items: center; justify-content: flex-end; gap: var(--espaco-grupo); margin: 0 0 var(--espaco-compacto); padding: 0; }
 #jogo .voz-faixa[hidden], :is(#duelo, #grupo-mesa) .voz-faixa[hidden] { display: none; }
 /* Duelo e mesa em grupo (bug 23): a faixa entra no começo do formulário da jogada, sem flutuar. */
 :is(#duelo, #grupo-mesa) .voz-faixa { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 var(--espaco-compacto); }
