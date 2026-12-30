@@ -84,11 +84,7 @@ TECNICA_JA_ATIVA = (
 )
 
 
-# Ação furtiva dita pelo jogador ("tentando não ser notado", "me escondo"). "Rastros escondidos" não conta.
-STEALTH_WORDS = (
-    r"\b(me escond\w*|escondo-me|esconder-me|escondendo-me|furtiv\w*|sorrateir\w*|"
-    r"sem (ser|que me) (vist|notad|percebid|ouvid)\w*|nao ser (vist|notad|percebid|ouvid)\w*|sem fazer barulho)\b"
-)
+from app.engine.intencao import STEALTH_WORDS  # noqa: E402 (o resto do motor importa daqui)
 
 
 def _owned_abilities(sheet: dict) -> list[dict]:

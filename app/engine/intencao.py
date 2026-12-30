@@ -131,7 +131,18 @@ def corrigir(intent: dict, folded: str, cita_tecnica: bool) -> dict:
 # Cartão 280: famílias de ação que o texto declara sem margem de dúvida. Perícia do árbitro de uma família que o texto
 # não declara ("procuro armadilhas" com Persuasão, "me afasto da porta" com Investigação) não é a ação do jogador.
 FAMILIA_DA_PERICIA = {"investigacao": "busca", "percepcao": "busca",
-                      "persuasao": "conversa", "intimidacao": "conversa", "enganacao": "conversa", "atuacao": "conversa"}
+                      "persuasao": "conversa", "intimidacao": "conversa", "enganacao": "conversa", "atuacao": "conversa",
+                      "atletismo": "corpo", "acrobacia": "corpo", "furtividade": "furtiva"}
+# Cartão 314: escalar, forçar ou se esgueirar até o portão também são abordagens; sem elas, a perícia do árbitro
+# (Investigação para "escalo o muro", Atletismo para "examino as dobradiças") rolava por cima do que o jogador disse.
+CORPO = r"\b(escal\w*|trep\w*|forc(o|ar|ando)|arromb\w*|empurr\w*|ergo|erguer|salt(o|ar|ando)|pul(o|ar|ando))\b"
+# Ação furtiva dita pelo jogador ("tentando não ser notado", "me escondo"). "Rastros escondidos" não conta.
+STEALTH_WORDS = (
+    r"\b(me escond\w*|escondo-me|esconder-me|escondendo-me|furtiv\w*|sorrateir\w*|me esgueir\w*|esgueir\w*-me|"
+    r"sem (ser|que me) (vist|notad|percebid|ouvid)\w*|nao ser (vist|notad|percebid|ouvid)\w*|sem fazer barulho)\b"
+)
+_ABORDAGEM_DO_CORPO = (("furtiva", STEALTH_WORDS, "furtividade"), ("corpo", CORPO, "atletismo"))
+_FAMILIAS_ABERTAS = {"corpo", "furtiva"}
 INFLUENCIAR = r"\b(conven\w*|persuad\w*|negoci\w*|suborn\w*|barganh\w*|implor\w*|ameac\w*|intimid\w*)\b"
 # Só palavras que não têm outro sentido: "pressiono o tijolo", "confronto as duas cartas" e "aponto a lanterna" não
 # são conversa (SOCIAL e AMEACA têm essas palavras porque, contra um ataque do árbitro, valem como conversa).
@@ -148,6 +159,7 @@ def familias_do_texto(folded: str) -> set[str]:
         familias.add("busca")
     if any(re.search(regra, folded) for regra in (CONVERSA_CLARA, INFLUENCIAR, MENTIRA)):
         familias.add("conversa")
+    familias.update(familia for familia, regra, _ in _ABORDAGEM_DO_CORPO if re.search(regra, folded))
     return familias
 
 
@@ -160,7 +172,14 @@ def _pericia_fora_da_acao(intent: dict, folded: str) -> bool:
     if pericia not in SKILLS:
         return True
     familia = FAMILIA_DA_PERICIA.get(str(pericia))
-    return familia is not None and familia not in familias_do_texto(folded)
+    if familia is None:
+        return False
+    declaradas = familias_do_texto(folded)
+    # Cartão 314: o vocabulário do corpo e da furtividade não é fechado ("subo no caixote", "fujo pela janela",
+    # "atravesso em silêncio"): Atletismo, Acrobacia ou Furtividade do árbitro só caem diante de outra abordagem dita.
+    if familia in _FAMILIAS_ABERTAS and not declaradas:
+        return False
+    return familia not in declaradas
 
 
 def teste_da_acao(intent: dict, folded: str) -> dict | None:
@@ -175,7 +194,12 @@ def teste_da_acao(intent: dict, folded: str) -> dict | None:
     declarada = acao_declarada(intent, folded) if familias_do_texto(folded) else None
     if declarada is not None:
         return {**declarada, "corrigido": "teste_da_acao_declarada"}
-    return _deslocar_sem_teste(intent, folded, "teste_da_acao_declarada")
+    deslocar = _deslocar_sem_teste(intent, folded, "teste_da_acao_declarada")
+    if deslocar is not None:
+        return deslocar
+    # Cartão 314: fora do ataque (sem_ataque não passa por aqui), escalar/forçar rola Atletismo e se esgueirar, Furtividade.
+    pericia = next((p for _, regra, p in _ABORDAGEM_DO_CORPO if re.search(regra, folded)), None)
+    return _para_pericia(intent, pericia, "teste_da_acao_declarada") if pericia else None
 
 
 def _deslocar_sem_teste(intent: dict, folded: str, motivo: str) -> dict | None:
@@ -209,8 +233,9 @@ def ataque_declarado(world: dict, intent: dict, folded: str) -> dict:
     """Cartão 315: o golpe declarado contra um inimigo da luta, nomeado no texto, é ataque, seja qual for o rótulo do
     árbitro (perícia, atributo ou nada). Sem o nome, com negação ou com outra ação no texto (observar, conversar),
     vale o rótulo do árbitro, como antes."""
+    # Cartão 314: saltar ou se esgueirar até o golpe ("salto e golpeio o Goblin") é o jeito do golpe, não outra ação.
     if (_ofensiva(intent) or intent.get("intencao") in {"fugir", "fuga", "escapar"} or not re.search(VIOLENCIA, folded)
-            or re.search(NEGA_GOLPE, folded) or familias_do_texto(folded)):
+            or re.search(NEGA_GOLPE, folded) or familias_do_texto(folded) & {"busca", "conversa"}):
         return intent
     if not any(_posicoes(str(e.get("nome") or ""), folded) for e in _active_enemies(world)):
         return intent
