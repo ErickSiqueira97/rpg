@@ -44,12 +44,19 @@ Desenho: `missao34-astra-evolucao.md` (mesa) + Padrão Anti-IA. PR em draft, **s
 
 ## Fatias (checkpoint vivo)
 
-- [ ] 0. Documento da fase + PR draft.
-- [ ] 1. Motor de evolução da arma (`app/evolucao.py`): tabelas, travas, custo, aplicar passo, bônus; combate soma
-      evolução à parte; rota `POST /api/personagens/{id}/evolucao/arma`; testes.
-- [ ] 2. Pedra de Evolução: moeda da conta, drop na conclusão (solo e mesa), teto diário, testes.
-- [ ] 3. Encaixes elementais: drop, encaixe/troca, +1d4 no acerto com resistências, testes.
-- [ ] 4. Maestrias na Árvore: aprimorar, custo de PE/dano/rodada, respec com reembolso 100%, testes.
+- [x] 0. Documento da fase + PR draft — **PR #749** (draft), aberto pelo conector em 30/12.
+- [x] 1. Motor de evolução da arma (`app/evolucao.py`, `app/evolucao_store.py`, `app/rotas_evolucao.py`): tabelas,
+      travas, custo, passo irreversível, bônus à parte no combate (`acao_ataque.py`), tile "Evolução +N" na Ficha.
+      Commit `248ae74c`.
+- [x] 2. Pedra de Evolução: estoque da conta (tabelas `pedras_conta`/`pedras_movimentos`, migração `evolucao_v1`),
+      drop na conclusão paga solo (`turno_etapas.pagar_conclusao`) e mesa (`grupo_narracao`), teto diário. `6d482fa3`.
+- [x] 3. Encaixes elementais: entraram no commit da fatia 1 (mesmo módulo e mesma rota): encaixe/troca destruindo a
+      anterior, +1d4 no acerto dentro do limite de 2 fontes, resistência/imunidade do elemento.
+- [x] 4. Maestrias na Árvore: `POST /arvore/maestria`, PE/dano/rodada no motor, respec da Árvore e da ficha com
+      reembolso 100%. `9e9695ab`.
+- Provas do motor: `tests/test_evolucao.py` (44) + `tests/test_evolucao_conclusao.py` (2, Farol jogado pela API até
+  a conclusão paga; abandono não dropa). Vizinhança (38 arquivos: Árvore, economia, Diamante, combate, técnicas,
+  conclusão): **640 passed**. ruff limpo; catraca sem piora (`_extra_damage` ficou ≤ 13 com dois ajudantes).
 - [ ] 5. Telas: Mochila (seção Pedras + Forja da arma com antes/depois), Ficha (selo de tier, "Evolução +N"), Árvore
       (estrelas e Aprimorar). Prints 360×640, 412×892, 1366×768.
 - [ ] 6. Gates (ruff, catraca, stylelint, JS), vizinhança, resultado e nota do Painel.
