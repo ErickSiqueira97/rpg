@@ -16,6 +16,7 @@ from app import guilda
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
 from app.mesa_missoes import aceita_mesa, maximo_de_herois
+from app.eventos import missao_de_evento_no_ar
 from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, travar_atos_pelo_rank
 from app.banners import banner as banner_da_historia
 from app.limite_ia import no_teto
@@ -81,7 +82,8 @@ def _roteiro_liberado(c, character, body, *, adm: bool = False):
     # Guilda: régua única (saga só no Ato 1; sem rank, o portão; conta ADM livre).
     rank_minimo, contrato, numero_ato = guilda.rank_minimo_de_roteiro(script.id)
     acesso_rank = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=numero_ato > 1,
-                                attributes=character.attributes, roteiro_id=script.id, adm=adm)
+                                attributes=character.attributes, roteiro_id=script.id, adm=adm,
+                                evento_no_ar=missao_de_evento_no_ar(settings, clock(), script.id))
     if not acesso_rank["liberada"]:
         return None, JSONResponse(status_code=409, content={"codigo": "rank_insuficiente", "mensagem": acesso_rank["motivo"],
                                                       "rankMinimo": acesso_rank["rankMinimo"], "faltam": acesso_rank["faltam"]})
@@ -230,14 +232,16 @@ def _rota_aventuras(app, c) -> None:
 
 def _campos_rank(rank: str, rank_minimo: str | None, character, *, contrato: bool = False, comecada: bool = False,
                  avaliacao: dict | None = None, roteiro_id: str | None = None, adm: bool = False,
-                 nivel_sugerido: int | None = None) -> dict:
+                 nivel_sugerido: int | None = None, evento_no_ar: bool = False) -> dict:
     """Campos da Guilda num cartão de missão. Sem herói: só rank e rankMinimo (sem trava calculada).
     Com `nivel_sugerido` (cartão 324): `avisoNivel` pela régua de guilda.aviso_de_nivel, a dos atos de saga."""
     campos = {"rank": rank, "rankMinimo": rank_minimo}
+    if evento_no_ar:
+        campos["eventoNoAr"] = True
     if character is not None:
         ac = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=comecada,
                            avaliacao=avaliacao, attributes=character.attributes, roteiro_id=roteiro_id, adm=adm,
-                           nivel_sugerido=nivel_sugerido)
+                           nivel_sugerido=nivel_sugerido, evento_no_ar=evento_no_ar)
         campos.update(liberada=ac["liberada"], faltam=ac["faltam"])
         if "avisoNivel" in ac:
             campos["avisoNivel"] = ac["avisoNivel"]
@@ -313,11 +317,14 @@ def _rota_missoes_disponiveis(app, c) -> None:
         rotinas_hoje = rotina.oferta_do_dia(character.id, character.sheet, hoje) if character is not None else []
         roteiros += rotinas_hoje
         restantes_rotina = rotina.restantes_hoje(character.sheet, hoje) if character is not None else 0
+        agora = clock()
+
         def cartao(script) -> dict:
             return {
                 **_campos_rank(guilda.rank_de_roteiro(script), script.rank_minimo, character,
                                contrato=script.contrato, avaliacao=av, roteiro_id=script.id, adm=adm,
-                               nivel_sugerido=script.recommended_level),
+                               nivel_sugerido=script.recommended_level,
+                               evento_no_ar=missao_de_evento_no_ar(settings, agora, script.id)),
                 "id": script.id,
                 "titulo": script.title,
                 "tipo": script.kind,

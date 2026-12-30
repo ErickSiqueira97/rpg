@@ -278,6 +278,11 @@
   // o: { titulo, antes, banner, status, rank, rankMinimo, faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
   //      desbloquear: {texto, aoClicar} (só no bloqueado), detalhes: fn, detalhesId, rotuloStatus (troca o texto do selo),
   //      abandonar: fn (só no que está em andamento; fica sozinho na linha de baixo) }
+  // Última camada da capa. Trocar a pintura pela gravura não remove o aviso.
+  function avisoEvento(capa) {
+    capa.append(h("span", "carta-evento", "Evento no ar · Todos os ranks"));
+  }
+
   function carta(o) {
     if (o.status === "bloqueada") {
       o = { ...o, titulo: "Sob a névoa", rotuloStatus: "Sob a névoa", antes: "", numeros: [], linhas: [],
@@ -309,6 +314,7 @@
     var rotulo = o.rotuloStatus || (o.status === "disponivel" ? "" : ROTULO_STATUS[o.status] || "");
     if (rotulo) capa.append(h("span", "carta-status", rotulo));
     if (o.status === "bloqueada") capa.append(h("span", "carta-nevoa"));
+    if (o.eventoNoAr) avisoEvento(capa);
     art.append(capa);
     var corpo = h("div", "carta-corpo");
     if (o.antes) corpo.append(h("p", "carta-antes", o.antes));
@@ -360,5 +366,5 @@
     return art;
   }
 
-  window.rpgCarrossel = { montar: montar, carta: carta, cadeado: cadeado, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
+  window.rpgCarrossel = { montar: montar, carta: carta, avisoEvento: avisoEvento, cadeado: cadeado, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
 })();

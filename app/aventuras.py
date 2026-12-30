@@ -55,18 +55,20 @@ def campanhas(character=None, *, progresso=None, adm: bool = False, settings=Non
     `adm`: a conta dona do herói é ADM (playtest): tudo liberado. Com `settings`/`agora`, a campanha de um
     evento NO AR abre para todos os ranks (decisão do Erick, 22/12/2026; app/eventos.py)."""
     lista = historias_publicas(progresso)
-    if character is None:
-        return lista
     from app.eventos import missao_de_evento_no_ar
 
     for item in lista:
         campanha = HISTORIAS.get(item.get("id") or "")
+        no_ar = settings is not None and agora is not None and missao_de_evento_no_ar(settings, agora, item["id"])
+        if no_ar:
+            item["eventoNoAr"] = True
+        if character is None:
+            continue
         # Cartão 324: a mesma régua de nível dos atos de saga; a mesa com eixo nível (o evento) diz que se ajusta.
         acesso = guilda.acesso(character.sheet or {}, item["rankMinimo"], attributes=character.attributes, alvo="campanha",
                                roteiro_id=item.get("id"), adm=adm, nivel_sugerido=item.get("nivel"),
                                escala=campanha is not None and any(a.nivel_referencia for a in campanha.atos),
-                               evento_no_ar=settings is not None and agora is not None
-                               and missao_de_evento_no_ar(settings, agora, item.get("id") or ""))
+                               evento_no_ar=no_ar)
         item.update(liberada=acesso["liberada"], faltam=acesso["faltam"])
         if "avisoNivel" in acesso:
             item["avisoNivel"] = acesso["avisoNivel"]
