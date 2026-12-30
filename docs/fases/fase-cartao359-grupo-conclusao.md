@@ -40,7 +40,10 @@ validar o contrato inteiro.
 - [x] 3. Migração de grupos legados: **não feita, de propósito.** Não há chave faltando que a conclusão leia.
   Preencher `marcosConclusaoRequeridos` com ids novos seria inerte (`marcosConclusao` tem precedência) e enganaria a
   próxima leitura. Criar `marcosOrdem`/`ultimaRolagem` no mundo comum contrariaria o desenho (bug 21).
-- [x] 4. Gates e relatório. Os resultados estão em `sasa-359-resultado.md`.
+- [x] 4. Gates. `ruff check .` limpo. `python scripts/catraca.py` dá exit 0, sem item novo; a extração de
+  `_contrato_de_conclusao` deixou `validar_roteiro` abaixo de 12. Testes focados fora do tmpfs, em 55 arquivos
+  (359, 316/352, 346, grupo*, mesa*, conclusão*, fim*, contrato*, importador, portão e todos os que chamam
+  `validar_roteiro`): **1243 passaram**.
 
 ## Fail-forward
 
