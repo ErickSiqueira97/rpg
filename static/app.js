@@ -5797,20 +5797,18 @@ function renderizarHistorico(mensagens) {
 }
 
 // Consequências: compara o mundo antes e depois da jogada.
+// Cartão 318 (Erick, 29/12): o que outra parte da tela já mostra não se repete aqui. A Vida está no HUD (com o "−N PV"),
+// o PE em combate na linha do PE, o PV do inimigo na faixa do alvo e o que falta na linha de direção da cena.
 function consequenciasDoTurno(antes, depois) {
   const lista = [];
   if (!antes || !depois) return lista;
-  const vidaAntes = Number(antes.vida);
-  const vidaDepois = Number(depois.vida);
-  if (Number.isFinite(vidaAntes) && Number.isFinite(vidaDepois) && vidaAntes !== vidaDepois) {
-    lista.push({ efeito: vidaDepois > vidaAntes ? "bom" : "ruim", texto: "Vida " + vidaAntes + " → " + vidaDepois + "/" + (depois.vidaMax || "?") });
-  }
+  const lutando = (depois.inimigos || []).some((i) => Number(i.vida || 0) > 0 && !i.superado && !i.recuou);
   const peAntes = Number(antes.pe ?? antes.energia);
   const peDepois = Number(depois.pe ?? depois.energia);
-  if (depois.peMax && Number.isFinite(peAntes) && Number.isFinite(peDepois) && peAntes !== peDepois) {
+  if (!lutando && depois.peMax && Number.isFinite(peAntes) && Number.isFinite(peDepois) && peAntes !== peDepois) {
     lista.push({ efeito: "neutro", texto: "PE " + peAntes + " → " + peDepois + "/" + depois.peMax });
   }
-  // Pista é informação: só é sucesso se um marco foi cumprido no turno. Sem isso, vem junto o que falta.
+  // Pista é informação: só é sucesso se um marco foi cumprido no turno.
   const progressoAntes = antes.progressoConclusao || {};
   const progressoDepois = depois.progressoConclusao || {};
   const pulado = (id) => /^(pul|cont)/.test(progressoDepois[id]);
@@ -5818,7 +5816,6 @@ function consequenciasDoTurno(antes, depois) {
   const pistasAntes = new Set(antes.pistas || []);
   const pistasNovas = (depois.pistas || []).filter((pista) => !pistasAntes.has(pista));
   pistasNovas.forEach((pista) => lista.push({ efeito: cumpriu ? "bom" : "neutro", texto: "Nova pista: " + pista }));
-  if (pistasNovas.length && !cumpriu && depois.dicaPendente) lista.push({ efeito: "neutro", texto: depois.dicaPendente.texto });
   const itensAntes = (antes.inventario || []).slice();
   (depois.inventario || []).forEach((item) => {
     const indice = itensAntes.indexOf(item);
@@ -5841,12 +5838,6 @@ function consequenciasDoTurno(antes, depois) {
     if (!anterior) return;
     const caiu = (Number(inimigo.vida) <= 0 || inimigo.superado) && !(Number(anterior.vida) <= 0 || anterior.superado);
     if (caiu) lista.push({ efeito: "bom", texto: inimigo.nome + (inimigo.superado ? " foi superado." : " caiu.") });
-    else if (Number(inimigo.vida) !== Number(anterior.vida)) {
-      lista.push({
-        efeito: Number(inimigo.vida) < Number(anterior.vida) ? "bom" : "ruim",
-        texto: inimigo.nome + ": " + anterior.vida + " → " + inimigo.vida + "/" + inimigo.vidaMax + " PV",
-      });
-    }
   });
   if ((antes.objetivoStatus || "ativa") !== (depois.objetivoStatus || "ativa")) {
     lista.push({ efeito: depois.objetivoStatus === "concluida" ? "bom" : "neutro", texto: "Missão: " + rotuloStatusMissao(depois.objetivoStatus) });
@@ -5858,6 +5849,19 @@ function consequenciasDoTurno(antes, depois) {
 function rotuloObjetivo(status) {
   return ({ concluida: "Objetivo cumprido", falhou: "Objetivo não cumprido", abandonada: "Objetivo deixado para trás",
     desviada: "Novo objetivo" })[status] || "Objetivo";
+}
+
+// Cartão 318: a cena tem UMA linha de direção. Com um passo pendente, ela diz o que falta (a decisão final ou a dica do
+// marco, que mora inteira no painel Missão; aqui só a primeira frase); sem ele, o objetivo. O toque abre a aba Missão.
+function linhaDeDirecao(mundo, encerrada) {
+  if (!mundo) return "";
+  const objetivo = mundo.objetivo ? rotuloObjetivo(mundo.objetivoStatus) + ": " + mundo.objetivo : "";
+  if (encerrada) return objetivo;
+  const desfecho = typeof window !== "undefined" && window.rpgDesfecho ? window.rpgDesfecho.aviso(mundo) : "";
+  const falta = String(desfecho || (mundo.dicaPendente && mundo.dicaPendente.texto) || "").trim();
+  if (!falta) return objetivo;
+  const frase = falta.match(/^.+?[.!?](?=\s|$)/);
+  return frase ? frase[0] : falta;
 }
 
 function rotuloStatusMissao(status) {
@@ -5988,8 +5992,7 @@ function atualizarCena(mundo, resumo) {
   const lugar = mundo.local || mundo.lugar || "";
   const extras = [mundo.quando && mundo.quando !== "depois" ? mundo.quando : "", mundo.procurado ? "procurado " + mundo.procurado + "★" : "", mundo.runas ? rotuloRunas(mundo.runas) : ""].filter(Boolean);
   document.querySelector("#cena-local").textContent = (lugar ? lugar : "Lugar desconhecido") + (extras.length ? " · " + extras.join(" · ") : "");
-  const objetivo = document.querySelector("#cena-objetivo");
-  objetivo.textContent = mundo.objetivo ? rotuloObjetivo(mundo.objetivoStatus) + ": " + mundo.objetivo : "";
+  document.querySelector("#cena-objetivo").textContent = linhaDeDirecao(mundo, missaoEncerrada(mundo));
 
   // HUD da missão: Vida, PE e XP como medidores com número grande, e as condições em selos.
   // Fica preso no alto da coluna ao rolar (gravura.css, "HUD da missão").
