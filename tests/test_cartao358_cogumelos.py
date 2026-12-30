@@ -9,6 +9,7 @@ import json
 
 import httpx
 import pytest
+import yaml
 
 from app import dados_missoes
 from app.config import Settings
@@ -17,6 +18,7 @@ from app.factory import create_app
 from app.mapas import destino_declarado, pontos_da_missao
 from app.missions import CATALOG
 from app.story import initial_world
+from scripts.gerador import entrada, portao
 from tests.test_geada_conclusao import NarradorRoteirizado, _heroi, _p
 
 MISSAO = "caverna-dos-cogumelos-cantores"
@@ -210,3 +212,37 @@ def test_dois_lugares_citados_seguem_com_a_narracao():
     assert destino_declarado(world, "Vou até a beira do lago luminoso.")["nome"] == "Beira do lago luminoso"
     assert destino_declarado(world, "Vou até a ilha do lago.")["nome"] == "Ilha do lago"
     assert destino_declarado(world, "Vou da primeira câmara até a ilha.") is None
+
+
+# --------------------------------------------------------------- a máquina de missão: a mesma trava não nasce de novo
+
+
+@pytest.mark.parametrize("missao", sorted({mid for mid, _ in _missoes_com(passo_da_cena.LOCAL_ALCANCADO)}))
+def test_importador_e_portao_aceitam_as_missoes_de_chegada_do_repositorio(missao):
+    with open(f"scripts/gerador/entradas/{missao}.yaml", encoding="utf-8") as f:
+        e = yaml.safe_load(f)
+    erros: list[str] = []
+    entrada._nevoa(e, e["marcos"], erros)
+    assert erros == []
+    with open(f"data/missoes/{missao}.json", encoding="utf-8") as f, \
+            open(f"data/mapas/missao-{missao}.json", encoding="utf-8") as g:
+        assert portao.marcos_alcancaveis(json.load(f), json.load(g)) == []
+
+
+@pytest.mark.parametrize("lugar", ["Poço seco", "Boca da mina"])
+def test_importador_e_portao_recusam_chegada_num_ponto_sem_nome_proprio(lugar):
+    """O que o Labirinto e as Minas tinham antes deste cartão: o lugar da chegada cabe no da partida."""
+    with open("scripts/gerador/entradas/labirinto-dos-espelhos-quebrados.yaml", encoding="utf-8") as f:
+        e = yaml.safe_load(f)
+    e["mapa_entrada"]["titulo"] = "Boca da mina" if lugar == "Boca da mina" else "Poço seco da praça"
+    e["marcos"][0]["lugar"] = lugar
+    erros: list[str] = []
+    entrada._nevoa(e, e["marcos"], erros)
+    assert any("não tem palavra só dele no mapa" in x for x in erros), erros
+    with open("data/missoes/labirinto-dos-espelhos-quebrados.json", encoding="utf-8") as f, \
+            open("data/mapas/missao-labirinto-dos-espelhos-quebrados.json", encoding="utf-8") as g:
+        missao, mapa = json.load(f), json.load(g)
+    mapa["entrada"]["titulo"] = e["mapa_entrada"]["titulo"]
+    mapa["objetivos"][0]["subtitulo"] = lugar
+    defeitos = portao.marcos_alcancaveis(missao, mapa)
+    assert [d.onde for d in defeitos] == ["marco entradaDoLabirinto"] and "sem nome próprio" in defeitos[0].motivo

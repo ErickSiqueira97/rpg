@@ -88,7 +88,7 @@ marcos:
     rotulo: "A causa das sombras perdidas localizada"
     tipo: exploracao
     credito: local_alcancado
-    lugar: "Boca da mina"
+    lugar: "Poço da descida"
     pendente: "Descobrir o que os mineiros desenterraram sob Ferrofundo"
   - id: tuneisVivos
     rotulo: "Os túneis vivos atravessados"

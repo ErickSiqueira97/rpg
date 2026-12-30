@@ -774,8 +774,11 @@ def _nome_do_ponto(no: dict) -> str:
 def pontos_da_missao(roteiro_id: str) -> list[dict]:
     """Os lugares da missão, na ordem do mapa: [{id, nome, nomes, apelidos}]. Vazio sem mapa."""
     dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
-    if not dados:
-        return []
+    return pontos_do_mapa(dados) if dados else []
+
+
+def pontos_do_mapa(dados: dict) -> list[dict]:
+    """Os pontos de um mapa de missão no formato de data/mapas (o portão do importador lê o mapa antes de gravar)."""
     entrada = {**dados["entrada"], "id": "entrada"}
     brutos = [entrada, *({**o, "id": "obj-" + o["marco"]} for o in dados["objetivos"])]
     return [{"id": b["id"], "nome": _nome_do_ponto(b), "nomes": _nomes_do_no(b),
@@ -845,10 +848,15 @@ def _lugar(ponto: dict) -> tuple[str, ...]:
 
 
 def _chaves_dos_pontos(roteiro_id: str) -> dict[str, set[str]]:
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    return chaves_do_mapa(dados) if dados else {}
+
+
+def chaves_do_mapa(dados: dict) -> dict[str, set[str]]:
     """Palavras que identificam cada ponto: as dos nomes que só aquele ponto tem (fora a região), mais os
-    apelidos do mapa (campo opcional "apelidos" em data/mapas). "farol" está em dois pontos: não decide."""
-    pontos = pontos_da_missao(roteiro_id)
-    dados = _dados(f"missao-{roteiro_id}") or {}
+    apelidos do mapa (campo opcional "apelidos" em data/mapas). "farol" está em dois pontos: não decide.
+    Ponto sem chave não é destino de botão nem de frase: só a narração o alcança."""
+    pontos = pontos_do_mapa(dados)
     regiao = set(_palavras(dados.get("lugar")))
     # Fora também a palavra que casa com a região pelo prefixo (a mesma regra de destino_declarado): "Capela de cinza"
     # não pode atender por "Ruínas de Cinzário", nem "Casa azul do alto da ladeira" por "Ladeiras da Aquarela".
