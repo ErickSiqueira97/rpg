@@ -69,6 +69,9 @@ test("depois do turno confirmado o rascunho some; em falha ele fica", async () =
   assert.equal(t.armazenamento.getItem("rascunhoAcao:saga-1"), "Pergunto à Maíra sobre o farol", "falhou: o rascunho continua salvo");
   ok = true;
   t.form.dispatch("submit");
+  // Cartão 327: o campo limpa no envio, mas o rascunho guardado espera o turno confirmar (recarregar no meio não perde).
+  assert.equal(t.campo.value, "");
+  assert.equal(t.armazenamento.getItem("rascunhoAcao:saga-1"), "Pergunto à Maíra sobre o farol");
   await tick();
   assert.equal(t.campo.value, "");
   assert.equal(t.armazenamento.getItem("rascunhoAcao:saga-1"), null);
