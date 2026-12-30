@@ -6402,7 +6402,7 @@ function atualizarAtalhos(mundo) {
   const desfecho = window.rpgDesfecho;
   atualizarAvisoDesfecho(mundo);
   if (!inimigos.length && desfecho && desfecho.ideias(mundo).length) {
-    // Desfecho: só falta a decisão final. As saídas viram chips (um toque envia) e, depois de 3 turnos
+    // Desfecho: só falta a decisão final. As saídas viram chips (um toque preenche o campo) e, depois de 3 turnos
     // sem decisão, aparece "Encerrar a missão agora" (com confirmação). O campo livre continua valendo.
     ideias.push(...desfecho.ideias(mundo));
     if (desfecho.podeEncerrar(mundo)) {
@@ -6508,9 +6508,13 @@ function atualizarAtalhos(mundo) {
         pedirRumo();
         return;
       }
-      const texto = String(ideia.texto || "").replace(/[ \t]{2,}/g, " ").trim();
-      if (!texto) return;
-      envioDeAcao.enviar({ texto });
+      // Cartão 327 (D11): ideia é rascunho, não ordem. Preenche o campo para o jogador ler, editar e enviar com "Agir".
+      const texto = String(ideia.texto || "").replace(/[ \t]{2,}/g, " ").trimStart();
+      if (!texto.trim()) return;
+      const campo = document.querySelector("#texto");
+      envioDeAcao.preencher(texto);
+      campo.focus();
+      campo.setSelectionRange(campo.value.length, campo.value.length);
     });
     lista.append(botao);
   });

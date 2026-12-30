@@ -1,5 +1,5 @@
-// Envio da ação no jogo: "Agir" e Enter usam a mesma função, um envio por vez, o campo só
-// limpa depois do sucesso e nada sai enquanto o d20 da mesa espera o lance.
+// Envio da ação no jogo: "Agir" e Enter usam a mesma função, um envio por vez, o campo limpa no
+// envio (cartão 327; volta em falha) e nada sai enquanto o d20 da mesa espera o lance.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -40,6 +40,7 @@ function montar(enviarTurno, mesaPendente, extra = {}) {
   const doc = { createElement: (tag) => new Elemento(doc, tag) };
   const form = new Elemento(doc, "form");
   const campo = new Elemento(doc, "textarea");
+  campo.placeholder = "O que você faz?";
   const botao = new Elemento(doc, "button");
   const comecar = new Elemento(doc, "button");
   const aviso = new Elemento(doc, "p");
@@ -135,11 +136,42 @@ test("envio duplo é bloqueado; o aviso acima do campo não repete o status do n
   await tick();
   assert.equal(chamadas, 1);
   assert.equal(t.aviso.hidden, true, "o clique repetido também não acende um segundo status");
-  assert.equal(t.campo.value, "Ataco o lobo.", "o campo não limpa antes da resposta");
+  // Cartão 327 (D11): a jogada sai do campo na hora e o placeholder diz que ela entrou.
+  assert.equal(t.campo.value, "", "o campo limpa no envio, sem esperar a narração");
+  assert.equal(t.campo.placeholder, "Jogada enviada. A resposta chega no registro acima.");
   terminar({ ok: true });
   await tick();
   assert.equal(t.botao.disabled, false);
   assert.equal(t.campo.value, "");
+  assert.equal(t.campo.placeholder, "O que você faz?", "o placeholder volta depois do turno");
+});
+
+test("cartão 327: falha devolve a jogada ao campo, mas não apaga o que o jogador escreveu durante o turno", async () => {
+  let terminar;
+  const t = montar(() => new Promise((r) => { terminar = r; }));
+  t.campo.value = "Empurro a porta.";
+  t.clicarAgir();
+  assert.equal(t.campo.value, "");
+  t.campo.value = "Chamo o guarda.";
+  terminar({ ok: false, mensagem: "Sem conexão." });
+  await tick();
+  assert.equal(t.campo.value, "Chamo o guarda.");
+});
+
+test("cartão 327: molde de ideia sem completar (termina em dois-pontos) não vira jogada", async () => {
+  const chamadas = [];
+  const t = montar(async (payload) => { chamadas.push(payload); return { ok: true }; });
+  t.campo.value = "Tento de outro jeito: ";
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(chamadas, [], "nada vai ao servidor: nenhuma perícia rolada, nenhum turno gasto");
+  assert.equal(t.aviso.dataset.tipo, "erro");
+  assert.match(t.aviso.texto, /Complete a jogada/);
+  assert.equal(t.campo.value, "Tento de outro jeito: ", "o molde fica no campo para completar");
+  t.campo.value = "Tento de outro jeito: mostro o selo do capitão.";
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(chamadas, [{ texto: "Tento de outro jeito: mostro o selo do capitão." }]);
 });
 
 test("falha mantém o texto e mostra erro com Tentar de novo, que reenvia", async () => {
