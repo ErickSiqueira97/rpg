@@ -128,3 +128,16 @@ def test_linhas_do_motor_no_topo_nao_tomam_o_lugar_da_cena():
     assert FIM_DO_TURNO in historico
     assert "d20 (14)" not in historico
     assert FRASE_DO_BAMBU in historico
+
+
+def test_corte_da_cena_comeca_numa_frase_e_o_do_jogador_guarda_o_comeco():
+    from app.story import _clip_message
+
+    curta = "Tico aponta para o cais."
+    assert _clip_message(curta, 180, fim=True) == curta  # cabe: vai inteira, com as linhas do motor se houver
+    cena = "Primeira frase longa do mercado. " * 40 + "Tico some na multidão."
+    cortada = _clip_message(cena, 50, fim=True)
+    assert cortada.startswith("…Primeira frase") and cortada.endswith("Tico some na multidão.")
+    assert len(cortada) <= 200
+    fala = "Eu procuro o homem de luvas cinzentas no cais. " * 30
+    assert _clip_message(fala, 50).startswith("Eu procuro o homem")
