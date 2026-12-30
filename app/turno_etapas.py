@@ -17,6 +17,7 @@ from app.plans import day_key
 from app.sagas import nomes_do_elenco, registrar_conclusao
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.resolve import acao_repetida, contradicts
+from app.local_da_cena import local_recusado
 from app.narrador_unico import acao_sem_risco
 from app.prosa_limpa import limpar_prosa
 from app.story import (
@@ -123,7 +124,7 @@ class ConferenciaCena:
             missao_encerra=memoria.conclusao_aceita(self.world, cena.patch, self.texto_jogador, self.abertura,
                                                     self.progresso),
             certezas=self.certezas, vida_antes=None if self.abertura else self.vida_antes,
-        )
+        ) + local_recusado(self.world, cena.patch, self.texto_jogador, abertura=self.abertura, progresso=self.progresso)
         if memoria_problemas:
             achados["memoria"] = memoria_problemas
         if moralizes(cena.narrative):

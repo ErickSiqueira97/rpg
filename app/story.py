@@ -542,6 +542,19 @@ def _local_do_evento(world: dict, local: object, progresso: dict | None) -> bool
     return ponto_do_local(str(world["roteiroId"]), local) is not None
 
 
+def e_a_regiao(world: dict, local: object) -> bool:
+    """A região inteira da missão ("Porto de Véspera e as Salinas do Relento") não é um lugar da cena."""
+    return bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
+
+
+def local_aceito(world: dict, local: object, *, moved: bool, progresso: dict | None) -> bool:
+    """O local do <estado> do narrador vira o local da cena? Só com movimento declarado (ou evento do motor no turno).
+    O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a muda de novo. A região inteira
+    não substitui o ponto atual."""
+    return bool(local) and (moved or _local_do_evento(world, local, progresso)) \
+        and not world.get("_movidoPeloMotor") and not e_a_regiao(world, local)
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
                             progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
@@ -569,10 +582,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     updates: dict = {}
 
     local = patch.pop("local", None)
-    regiao = bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
-    # O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a muda de novo.
-    # A região inteira ("Porto de Véspera") não é um lugar da cena: não substitui o ponto atual.
-    if local and (moved or _local_do_evento(world, local, progresso)) and not world.get("_movidoPeloMotor") and not regiao:
+    if local_aceito(world, local, moved=moved, progresso=progresso):
         updates["local"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
