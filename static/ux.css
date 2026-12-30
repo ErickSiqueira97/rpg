@@ -2648,7 +2648,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
    (colunaAteOFim) e o toque se perdia. O alvo de 44 px vem do ::after. */
 /* Cartão 328: a frase quebra em vez de cortar com reticências; a margem negativa mantém a altura líquida 0 com uma linha,
    e só a 2ª linha (nome comprido no celular) toma lugar na coluna, sem cobrir a narração. */
-#jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; margin-bottom: -1.5rem; padding: 0 var(--espaco-amplo); }
+#jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; margin-bottom: calc(-1 * var(--espaco-largo)); padding: 0 var(--espaco-amplo); }
 #jogo .bestiario-aviso { display: flex; align-items: baseline; gap: var(--espaco-compacto); min-width: 0; min-height: 1.5rem; margin: 0; padding: 0 var(--espaco-grupo); background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; }
 #jogo .bestiario-aviso button { white-space: nowrap; position: relative; flex: none; min-height: 0; margin: 0; padding: 0; line-height: inherit; letter-spacing: 0; }
 #jogo .bestiario-aviso button::after { content: ""; position: absolute; inset: 0 -0.6rem -1.25rem; }
