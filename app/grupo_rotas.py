@@ -29,6 +29,51 @@ def _rotas_aviso_convite(app, servico: GrupoService, run) -> None:
         return await run(request, fn)
 
 
+def _rotas_das_salas(app, servico: GrupoService, run, read_body) -> None:
+    """Salas públicas (cartão 351) e o "Pedir pra entrar" de amigo (cartão 349): app/grupo_salas.py."""
+    @app.get("/api/grupos/salas")
+    async def grupos_salas(request: Request):
+        async def fn(user):
+            return servico.salas_publicas(user)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/publica")
+    async def grupos_publica(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.publica(user, grupo_id, bool(body.get("ligada")))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/entrar")
+    async def grupos_entrar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.entrar_publica(user, grupo_id)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/pedir")
+    async def grupos_pedir(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.pedir(user, grupo_id)
+        return await run(request, fn)
+
+    @app.get("/api/grupos/{grupo_id}/pedido")
+    async def grupos_pedido(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.pedido(user, grupo_id)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/pedidos/{acao}")
+    async def grupos_responder_pedido(grupo_id: str, acao: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            if acao not in {"aceitar", "recusar"}:
+                raise GrupoErro(404, "pedido", "Ação desconhecida.")
+            return servico.responder_pedido(user, grupo_id, str(body.get("usuario") or ""), acao == "aceitar")
+        return await run(request, fn)
+
+
 def _rotas_da_pausa(app, servico: GrupoService, run) -> None:
     """Fase 1d: o anfitrião pausa a campanha; qualquer jogador sentado retoma de onde parou."""
 
@@ -109,6 +154,7 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
         return await run(request, fn)
 
     _rotas_aviso_convite(app, servico, run)  # antes de /api/grupos/{grupo_id}, que pegaria "convites-novos"
+    _rotas_das_salas(app, servico, run, read_body)  # idem: "salas"
 
     @app.get("/api/grupos/{grupo_id}")
     async def grupos_ver(grupo_id: str, request: Request):

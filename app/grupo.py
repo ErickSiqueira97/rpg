@@ -71,13 +71,14 @@ from app.grupo_links import LinksDaMesa
 from app.grupo_mesa import TelaDaMesa
 from app.grupo_narracao import NarracaoDaMesa
 from app.grupo_rodada import RodadaDaMesa
+from app.grupo_salas import SalasDaMesa
 from app.grupo_rotas import _rotas_aviso_convite, instalar_rota_ranqueado, instalar_rotas  # noqa: F401
 from app.grupo_votos import VotacaoDaMesa
 from app.mesa_missoes import e_missao, recusa
 from app.plans import day_key
 
 
-class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, LinksDaMesa, TelaDaMesa):
+class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, LinksDaMesa, SalasDaMesa, TelaDaMesa):
     def __init__(self, store, narrator, settings, now):
         self.store, self.narrator, self.settings, self.now = store, narrator, settings, now
         self.db = store._db
