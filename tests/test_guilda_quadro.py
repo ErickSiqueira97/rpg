@@ -78,7 +78,7 @@ def test_rank_igual_ou_maior_libera_e_menor_diz_o_que_falta():
     ac = guilda.acesso(_novo("E"), "D", attributes={})
     assert ac["liberada"] is False
     assert ac["faltam"][0] == "chegar ao rank D"
-    assert "chegar ao nível 3" in ac["faltam"] and "concluir 2 missões de rank E ou acima" in ac["faltam"]
+    assert "chegar ao nível 3" in ac["faltam"] and 'concluir 2 missões de rank E ou acima (as de "Só hoje" não contam)' in ac["faltam"]
     # Cumpre tudo para D, mas o rank só muda na reavaliação.
     pronto = guilda.registrar_feitos(_novo("E", nivel=3), [{"tipo": "missao", "id": f"m{i}", "rank": "E"} for i in range(2)], agora=1)
     pronto["pericias"] = ["atletismo", "intimidacao"]
