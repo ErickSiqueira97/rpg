@@ -89,3 +89,7 @@ Branch `caju/cartao326-narracao-estado` (Conta 3), a partir da main `52c2222a`.
   separar carga da máquina de falha real rodando-o sozinho aqui e na main.
 - 30/12: vizinhança verde (3692 passed, 74 skipped). `test_carga` sozinho no branch passa (31 s): era carga da suíte
   paralela. Branch empurrada (head 5b14e979) e op da fila atualizada. Resto da suíte (325 arquivos) rodando.
+- 30/12: resto da suíte verde (3934 passed, 52 skipped): a suíte inteira está verde localmente. O
+  `create_pull_request` do conector estourou 30 min esperando aprovação. A API pública não mostra PR nem checks: o PR
+  fica com o vigia, pela op `pr-cartao326-narracao-estado-conta3` da fila, com o head final. Fase fechada até o
+  checkpoint; P5 só depende da abertura do PR e do CI.
