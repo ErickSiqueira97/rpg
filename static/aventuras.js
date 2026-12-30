@@ -697,7 +697,9 @@ function montarJanela() {
     if (evento.clientX < r.left || evento.clientX > r.right || evento.clientY < r.top || evento.clientY > r.bottom) fecharDetalhe();
   });
   dialogo.addEventListener("cancel", (evento) => { evento.preventDefault(); fecharDetalhe(); }); // Esc
-  dialogo.addEventListener("close", () => { if (aberto) fecharDetalhe(); });
+  // O "close" chega numa tarefa depois do close(): se a janela já reabriu com outro conteúdo nesse meio (fechar e abrir na
+  // mesma tarefa), ele é do fechamento anterior e não fecha a nova (cartão 337). Só conta com a janela de fato fechada.
+  dialogo.addEventListener("close", () => { if (aberto && !dialogo.open) fecharDetalhe(); });
   $("#tela-aventuras").append(dialogo);
   // Um modal aberto numa tela escondida deixaria o resto do app inerte: se Aventuras sai de cena, a janela fecha.
   const vigia = new MutationObserver(() => { if (dialogo.open && !dialogo.checkVisibility()) fecharDetalhe({ semFoco: true }); });
@@ -731,6 +733,7 @@ const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id 
 // Abre a janela de um conteúdo da visão atual. Não toca na lista: nem redesenho, nem rolagem, nem pedido ao servidor (fora
 // o mapa de uma campanha, na primeira vez que ela abre).
 let voltarDoHistorico = null;
+let voltaPendente = null; // o history.back() de um fechamento, até o popstate dele chegar
 let abrindo = 0; // o último pedido de abertura: um toque em outro cartão durante a espera do mapa vence
 const ESPERA_DO_MAPA = 2500; // ms: depois disso a janela abre e o mapa entra quando chegar
 async function abrirDetalhe(id) {
@@ -750,12 +753,16 @@ async function abrirDetalhe(id) {
   if (!janela.dialogo.open) {
     janela.dialogo.showModal();
     // Voltar do celular fecha a janela em vez de sair da tela: um passo no histórico enquanto ela está aberta.
-    if (window.history && history.pushState) {
-      history.pushState({ rpgAventura: id }, "");
+    const empilhar = () => {
+      if (!aberto || !janela.dialogo.open || voltarDoHistorico) return; // fechou antes, ou o passo já está lá
+      history.pushState({ rpgAventura: aberto }, "");
       // O mapa em tela cheia, aberto da janela, tem o passo dele por cima: voltar dele fecha só o mapa.
       voltarDoHistorico = () => { if (!(history.state && history.state.rpgAventura)) fecharDetalhe({ peloVoltar: true }); };
       window.addEventListener("popstate", voltarDoHistorico);
-    }
+    };
+    // O history.back() do fechamento anterior ainda não chegou (cartão 337): o navegador já escolheu voltar à página, e
+    // empilhar agora deixaria o popstate dele fechar esta janela. Empilha quando ele chegar (o desenho do mapa.js, #674).
+    if (window.history && history.pushState) { if (voltaPendente) voltaPendente.then(empilhar); else empilhar(); }
   }
   // Depois do showModal: com a janela fechada o corpo não é desenhado e o zero não pega; ela reabriria rolada onde a
   // anterior ficou, com a capa e o objetivo escondidos em cima.
@@ -771,7 +778,13 @@ function fecharDetalhe(como = {}) {
   if (voltarDoHistorico) {
     window.removeEventListener("popstate", voltarDoHistorico);
     voltarDoHistorico = null;
-    if (!como.peloVoltar && history.state && history.state.rpgAventura) history.back();
+    if (!como.peloVoltar && history.state && history.state.rpgAventura) {
+      // Teto de 3 s caso o popstate nunca venha: uma abertura nunca fica presa esperando por ele.
+      const volta = new Promise((pronto) => { window.addEventListener("popstate", pronto, { once: true }); setTimeout(pronto, 3000); })
+        .then(() => { if (voltaPendente === volta) voltaPendente = null; });
+      voltaPendente = volta;
+      history.back();
+    }
   }
   if (!janela) return;
   if (janela.dialogo.open) janela.dialogo.close();
