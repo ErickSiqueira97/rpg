@@ -62,7 +62,10 @@ interrupções. O servidor segue juiz: nada de reenviar ação às cegas.
 - [x] Push por SSH. O PR #740 (draft) foi aberto pelo conector com um corpo provisório, depois de passar dos 15 min.
   A troca pelo corpo final (`conta3-224-pr-corpo.md`) está na fila, na op `pr-cartao224-reconexao-conta3`.
 - [x] Resultado em `orquestracao-claude/conta3-224-resultado.md`.
-- [ ] CI do head: ler quando o PR abrir. O conector espera aprovação e a API pública estava com o limite esgotado.
+- [x] CI no head `c7da2dd7` (run 52746176406), lido pelo conector: **16/16** — 15 jobs com sucesso, incluindo os dois
+  "testes de tela", python 3.12 (grupos 1 e 2), python 3.13, PostgreSQL, js, lint, padrão anti-IA e o portão de
+  cobertura de 90%; "balanceamento (só na main)" é pulado. Os commits seguintes mexem só em docs (mapa e esta fase).
+- [x] Corpo final aplicado no PR #740. Fica em DRAFT, sem merge.
 
 ## Prova no navegador (360×640, 412×892 e 1366×768 — o mesmo resultado nas três)
 
