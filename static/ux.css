@@ -2677,14 +2677,10 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
    subtítulo do plano da missão (mesmo tamanho e respiro, sem caixa). */
 #grupo-mesa .topo > .grupo-meta-linha { display: flex; align-items: center; gap: 0 var(--espaco-grupo); min-width: 0; }
 #grupo-mesa .grupo-meta-linha > #grupo-meta { min-width: 0; margin: 0; white-space: normal; text-wrap: pretty; }
-/* A faixa flutua logo acima da ação, no canto direito: não rouba altura da narração no celular. */
-@media (min-width: 60rem) { #jogo #acao { position: relative; } }
-#jogo .voz-faixa {
-  position: absolute; z-index: 16; right: 0.5rem; bottom: calc(100% + 0.4rem); display: flex; align-items: center;
-  gap: var(--espaco-grupo); margin: 0; padding: var(--espaco-minimo) var(--espaco-minimo) var(--espaco-minimo) var(--espaco); background-color: var(--papel);
-  border-width: 1px; border-style: solid; border-color: var(--filete); border-radius: var(--botao-raio);
-  box-shadow: 0 0.4rem 1rem color-mix(in srgb, var(--fixo-breu) 22%, transparent);
-}
+/* Cartão 328 (Quati, 29/12): a faixa entra no fluxo, no alto do formulário da jogada, em toda régua. Flutuando, ela
+   tapava a última linha da narração no computador (e no celular até o celular.css tardio chegar). Plana: a borda é só
+   dos botões (regra 10). */
+#jogo .voz-faixa { display: flex; align-items: center; justify-content: flex-end; gap: var(--espaco-grupo); margin: 0 0 var(--espaco-compacto); padding: 0; }
 #jogo .voz-faixa[hidden], :is(#duelo, #grupo-mesa) .voz-faixa[hidden] { display: none; }
 /* Duelo e mesa em grupo (bug 23): a faixa entra no começo do formulário da jogada, sem flutuar. */
 :is(#duelo, #grupo-mesa) .voz-faixa { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 var(--espaco-compacto); }
