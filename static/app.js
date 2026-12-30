@@ -6534,10 +6534,11 @@ function atualizarAtalhos(mundo) {
 
 // Cartão 318: as escolhas moram no painel Missão; no celular ele é a folha de baixo. Escolher fecha a folha para a cena
 // (a narração do que acontece) voltar à vista. A poção abre a Mochila no lugar e não fecha.
+// Na captura: o clique da escolha desabilita as outras (envio em curso) antes de chegar aqui pela bolha.
 document.querySelector("#atalhos").addEventListener("click", (evento) => {
   const botao = evento.target.closest(".atalho");
-  if (botao && !botao.disabled && !botao.dataset.abreMochila) fecharFolha();
-});
+  if (botao && !botao.dataset.abreMochila) fecharFolha();
+}, true);
 
 // Chips de viagem, na mesma faixa das ideias: os pontos do mapa com "Ir para cá" (já visitados) e
 // "Seguir para cá" (o próximo objetivo). Um toque viaja, como no card do mapa. Em combate, nenhum.
