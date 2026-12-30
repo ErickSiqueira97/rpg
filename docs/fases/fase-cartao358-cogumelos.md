@@ -10,10 +10,61 @@ Não é a família 316/352 (finalização não atômica): o #755 já estava em p
 
 ## Checkpoint (fonte da verdade)
 
-- [ ] 1. Leitura do roteiro e do crédito do marco
-- [ ] 2. Reprodução determinística pela API na main d080027c
-- [ ] 3. Causa raiz nomeada
-- [ ] 4. Correção na causa (motor + importador), teste que reprova na main e passa na branch
-- [ ] 5. Gates: testes focados + vizinhança, `ruff check`, `python scripts/catraca.py`
+- [x] 1. Leitura do roteiro e do crédito do marco
+- [x] 2. Reprodução determinística pela API na main d080027c (commit `537c34fc`)
+- [x] 3. Causa raiz nomeada (abaixo)
+- [x] 4. Correção na causa: motor (`bdce661c`) e máquina de missão (`f2791185`, `8cd2cd81`)
+- [x] 4a. Testes do cartão: 15/15 na branch; na main d080027c, 13 reprovam e os 2 guardas de aceitação passam
+- [ ] 5. Gates: suíte inteira, `ruff check app tests scripts` (verde), `python scripts/catraca.py`
 - [ ] 6. Push + PR draft (ou título/corpo prontos)
 - [ ] 7. Resultado em `conta2-358-resultado.md`
+
+## Causa raiz: duas travas no mesmo passo
+
+1. **O botão do mapa não movia o herói na Caverna inteira.** O importador cria um ponto por marco, com o lugar do
+   marco como nome. A Caverna tem dois marcos por lugar ("Primeira câmara da gruta" ×2, "Beira do lago luminoso" ×2,
+   "Ilha do lago" ×2). `app/mapas._chaves_dos_pontos` só aceita como chave a palavra que um único ponto tem; com os
+   pontos em pares, nenhum ponto tinha chave, `destino_declarado` nunca achava destino e "Sigo para Primeira câmara da
+   gruta…" deixava o herói em Brejo Claro. A narração contava a entrada; o estado não saía do lugar.
+2. **O crédito `local_alcancado` não era lido pelo motor.** O importador declara "o motor marca quando o herói chega
+   ao local do marco no mapa" e o portão exige o ponto, mas nenhum código do motor lia esse crédito. A chegada só
+   valia pela heurística do rótulo ("alcançada/chegada"), e "A origem do canto localizada" não casa com ela. Mesmo
+   com o herói na câmara e o narrador mandando o marco, o motor recusava (chegar não é teste vencido). E, com
+   `bocaDaGruta` aberto, o passo da cena na câmara era ele, não os esporos: o golpe nos esporos (cartão 345) também
+   não virava teste.
+
+## Correção
+
+- `app/mapas.py`: pontos com os mesmos nomes são **um lugar só** (`_lugar`): a palavra conta uma vez por lugar na
+  chave, e `destino_declarado` aceita achados que são todos do mesmo lugar. Citar dois lugares diferentes segue com a
+  narração. A regra virou `chaves_do_mapa(dados)` (pura, sobre o JSON do mapa), para o importador e o portão usarem.
+- `app/engine/passo_da_cena.credita_chegada` (chamada em `validate_narrator_patch`, ao lado do `credita_passo` do 345):
+  o marco `local_alcancado` aberto dá baixa quando o herói está no ponto dele (o local que o motor ou a narração
+  aceita trouxe, pelo mesmo casamento que desenha o herói no mapa). Sem teste, sem o narrador mandar `marcos`. A
+  abertura e a Prova da Guilda não creditam.
+- **Máquina de missão** (diretiva do Erick, 30/12): o importador (`entrada._nevoa`) e o portão (P2) recusam marco
+  `local_alcancado` num ponto sem palavra própria no mapa (o botão não levaria até lá).
+- **As duas missões que já tinham nascido assim** (achadas pelo guarda da máquina): o Labirinto dos Espelhos
+  ("Poço seco" cabia em "Poço seco da praça", a partida) e as Minas do Rei sem Sombra ("Boca da mina" era a própria
+  partida; o importador de hoje já a recusaria, ela é anterior ao #313). Só o lugar do marco de chegada mudou:
+  "Fundo do poço seco" e "Poço da descida". O mapa do Labirinto é o que o gerador escreve (teste
+  `test_o_mapa_da_missao_02_no_repositorio_e_o_que_o_gerador_escreve`); no das Minas, só o `subtitulo` foi trocado
+  à mão, porque regerar também acrescentaria a névoa (outra mudança, fora deste cartão).
+
+## Prova
+
+`tests/test_cartao358_cogumelos.py` (sem rede e sem IA, narrador roteirizado):
+- o caso exato (botão do mapa ou frase livre, com e sem o narrador mandar o marco): chegar à câmara cumpre
+  "Seguir o canto";
+- a Caverna inteira pela API, sem o narrador mandar marco nenhum: chegada → esporos (golpe vira o teste do passo) →
+  aldeões (escolha + Persuasão) → nota certa (pistas de Ivo) → Madre acalmada (20 natural) → botão da decisão →
+  `concluida`, `xpPago`, Runas e a Ampola de Seiva Cantora;
+- toda missão do catálogo com `local_alcancado`: o botão leva ao ponto, chegar dá baixa, a abertura não;
+- dois marcos no mesmo lugar: chegar cumpre só o de chegada, e o passo da cena passa aos esporos;
+- importador e portão aceitam as três missões do repositório e recusam o ponto sem nome próprio.
+
+## Observações fora do escopo (para a mesa)
+
+- Frase livre "Ajudo o fungo a viver…" não decide o desfecho (sem verbo de decisão); o botão "Decido: …" decide.
+- O importador grava `resistencias` do chefe mas não `vulnerabilidades` (a Madre é vulnerável a fogo no YAML).
+- Acalmar a Madre pede 20 natural (regra geral do chefe): caminho pacífico quase fechado numa missão rank E.
