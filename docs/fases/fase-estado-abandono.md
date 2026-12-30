@@ -33,5 +33,14 @@ nova depois mostra só o estado novo. O servidor segue o juiz das regras de aban
 - [x] Correção: `amigos.js` reconfere os avisos a cada `rpg:mesas` (toda carga nova da lista de mesas), e só a resposta
   do pedido mais novo pinta (a volta de 45 s que saiu antes do Sair não reacende o banner).
 - [x] Testes JS: 3 novos em `tests/js/amigos.test.mjs` (verdes no branch, vermelhos com o `amigos.js` da main).
-- [ ] Réguas.
-- [ ] Resultado em `conta3-325-resultado.md`.
+- [x] Réguas (360×640, 412×892, 1366×768), servidor local, Provas dos Novatos pausada: cartão, detalhe, de dentro da
+  mesa e solo (abandonar e entrar em outra missão) com 138 OK e 0 FALHA no branch. No A/B com o `amigos.js` da main, 6 FALHAs
+  (banner velho e mesa nova com o título da antiga, nas 3 réguas). Prints em `~/workspace/orquestracao-claude/tmp-325/provas/`.
+- [x] Gates: JS 555/555, vizinhança Python 301 verdes (28 arquivos), ruff limpo, catraca 0.
+- [x] Resultado em `conta3-325-resultado.md`. O PR draft está na fila de publicação (`pr-cartao325-estado-abandono-conta3`)
+  porque o conector não respondeu.
+
+## Divergência
+
+"Etapas 0/2" e "marco 1 marcado" do relato não se reproduziram. Em andamento, o ponto da aba, o sino e o detalhe batem
+com o reload já na main. O que se reproduziu e foi corrigido é o banner, o "Voltar para a mesa" e o contador.
