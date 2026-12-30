@@ -225,8 +225,9 @@ def ataque_declarado(world: dict, intent: dict, folded: str) -> dict:
     """Cartão 315: o golpe declarado contra um inimigo da luta, nomeado no texto, é ataque, seja qual for o rótulo do
     árbitro (perícia, atributo ou nada). Sem o nome, com negação ou com outra ação no texto (observar, conversar),
     vale o rótulo do árbitro, como antes."""
+    # Cartão 314: saltar ou se esgueirar até o golpe ("salto e golpeio o Goblin") é o jeito do golpe, não outra ação.
     if (_ofensiva(intent) or intent.get("intencao") in {"fugir", "fuga", "escapar"} or not re.search(VIOLENCIA, folded)
-            or re.search(NEGA_GOLPE, folded) or familias_do_texto(folded)):
+            or re.search(NEGA_GOLPE, folded) or familias_do_texto(folded) & {"busca", "conversa"}):
         return intent
     if not any(_posicoes(str(e.get("nome") or ""), folded) for e in _active_enemies(world)):
         return intent

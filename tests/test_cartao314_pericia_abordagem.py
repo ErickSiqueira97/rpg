@@ -102,6 +102,19 @@ def test_esforco_de_forca_nao_e_conversa():
     assert checado["pericia"] == "persuasao"
 
 
+@pytest.mark.parametrize("texto, ataque", [
+    ("salto e golpeio o Goblin", True), ("me esgueiro e apunhalo o Goblin", True),
+    ("empurro o Goblin e corto", True), ("examino o Goblin e ataco", False), ("salto e nao ataco o Goblin", False),
+])
+def test_abordagem_do_corpo_nao_desfaz_o_golpe_do_315(texto, ataque):
+    """Cartão 315 junto: saltar ou se esgueirar até o golpe ainda é ataque; observar ou negar o golpe, não."""
+    from app.engine.intencao import ataque_declarado
+
+    mundo = {"inimigos": [{"nome": "Goblin", "vida": 5, "vidaMax": 5}]}
+    novo = ataque_declarado(mundo, _teste("pericia", pericia="atletismo"), _fold(texto))
+    assert (novo.get("corrigido") == "ataque_declarado") is ataque
+
+
 # --------------------------------------------------------------------------- o motor rola a perícia da abordagem
 def _turno(acao, arbitro):
     heroi = _heroi()
