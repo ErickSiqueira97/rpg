@@ -44,6 +44,7 @@ const GALHOS = [["ataque", "Golpe"], ["area", "Devastação"], ["condicao", "Dom
 const ROMANOS = ["I", "II", "III", "IV", "V", "VI"];
 // ARV4: "IV — Assinatura" é rótulo de título; numa frase a camada vai como "IV (Assinatura)" (camada_na_frase do servidor).
 const camadaNaFrase = (nome) => String(nome).replace(/ — (.+)/, " ($1)");
+const JA_SUA = new Set(["aceso", "heranca", "concedida"]); // estados em que a técnica já é do herói
 const ESTADOS = {
   aceso: "Aceso — é sua", heranca: "Herança — você já sabia", caminho: "Caminho de herança",
   suspenso: "Suspensa", concedida: "Concedida (kit ou recompensa)", disponivel: "Disponível — pronta para aprender", travado: "Bloqueada",
@@ -1116,7 +1117,10 @@ class Teia {
     const par = (dt, dd) => numeros.append(h("div", {}, [h("dt", { textContent: dt }), h("dd", { textContent: dd })]));
     par("Custo", n.custoPe ? n.custoPe + " PE" : "não gasta PE");
     par("Círculo", ROMANOS[n.circulo] + " de VI");
-    par("Aprender", n.custo + " ponto");
+    // Achado jogando em 30/12: a técnica que já é sua ainda dizia "Aprender · 1 ponto", como se faltasse aprender.
+    // Já sua (acesa, herança ou concedida), a linha diz isso; o custo em pontos só aparece para o que falta aprender.
+    if (JA_SUA.has(n.estado)) par("Aprender", "já aprendida");
+    else par("Aprender", n.custo + " ponto");
     if (n.portao) par("Portão", (n.portao.atributoNome || "atributo") + " " + n.portao.minimo + "+");
     partes.push(numeros);
     if (n.estado === "heranca") partes.push(h("p", { className: "arv-carta-nota", textContent: "Herança: você já sabia esta técnica; ela acendeu sem custo." }));
