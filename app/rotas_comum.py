@@ -431,6 +431,12 @@ def _formula_dos_pv(max_hp: int, class_id: str, vigor: int, vigor_efetivo: int, 
     return formula
 
 
+def tiles_da_evolucao(sheet: dict, world: dict | None) -> list[dict]:
+    from app.evolucao import tiles_da_ficha
+
+    return tiles_da_ficha(sheet, world)
+
+
 def _character_detail(
     attributes: dict,
     sheet: dict,
@@ -754,6 +760,7 @@ def _character_detail(
                 "valor": prof,
                 "formula": f"Proficiência +{prof} = 2 + ⌊(nível {level} - 1) / 4⌋",
             },
+            *tiles_da_evolucao(sheet, world),  # cartão 122: "Evolução +9" à parte, só com arma evoluída
         ],
         "pericias": skill_details,
         "proficiencias": descrever_proficiencias(class_id),

@@ -31,6 +31,7 @@ from app.missions import mission_by_id
 from app.plans import trial_ends
 from app.story import Character
 from app.torre_store import TorreStoreMixin
+from app.evolucao_store import EvolucaoStoreMixin
 
 # Rodadas do PBKDF2-SHA256 para senha nova (recomendação OWASP de 2023). Cada hash grava as próprias rodadas;
 # o formato antigo, sem rodadas ("sal$hash"), foi feito com 60 mil e é refeito no próximo login certo.
@@ -129,7 +130,7 @@ class User:
 
 
 class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMixin, AdminHeroisStoreMixin,
-            TorreStoreMixin):
+            TorreStoreMixin, EvolucaoStoreMixin):
     def __init__(self, path: str, database_url: str | None = None):
         target = resolve_database_target(path, database_url)
         self._lock = threading.RLock()
@@ -162,6 +163,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                 self._migrate_robustez_rochoso()
                 self._migrate_reserva_curta()
                 self._migrate_torre()  # Torre Infinita (PR 02): migração versionada torre_v1
+                self._migrate_evolucao()  # Sistema de Evolução (cartão 122): pedras da conta, evolucao_v1
         except BaseException:
             self._db.close()
             raise

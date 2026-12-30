@@ -35,8 +35,13 @@ def tempero_dados(sheet: dict) -> int:
     return sum(1 for marca in (5, 9, 13, 13, 17, 17) if nivel >= marca)
 
 
-def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, hit_index: int, target: dict | None = None) -> tuple[int, list[str]]:
-    """No máximo 2 fontes extras de dano por turno (regra de empilhamento)."""
+def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, hit_index: int, target: dict | None = None,
+                  elementos: tuple | list = (), elementais: list | None = None) -> tuple[int, list[str]]:
+    """No máximo 2 fontes extras de dano por turno (regra de empilhamento).
+
+    Cartão 122: as pedras elementais da arma (`elementos`, de app/evolucao.dano_elemental) entram por último na fila
+    das fontes e contam no limite de 2. O dano delas não soma aqui: a escolhida vai para `elementais` como
+    (dano bruto, tipo, rótulo), e quem chama aplica a resistência do ELEMENTO (não a da arma) depois."""
     level = int(sheet.get("nivel") or 1)
     pb = proficiency_bonus(sheet)
     sources: list[tuple[int, str]] = []
@@ -83,8 +88,26 @@ def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, 
     if target is not None and habs.tem(sheet, "desfazer") and antimagia.usa_tecnicas(target):
         sources.append((roll_die(rng, 6), "corte que desfaz 1d6"))
 
-    chosen = sources[:2]
-    return sum(amount for amount, _label in chosen), [label for _amount, label in chosen]
+    sources.extend(_pedras_na_fila(rng, elementos))
+    return _separar_elementais(sources[:2], elementais)
+
+
+_ELEMENTAL = "\x00elemental:"
+
+
+def _pedras_na_fila(rng, elementos) -> list[tuple[int, str]]:
+    """Cartão 122: o 1d4 de cada pedra elemental, marcado para sair da soma comum."""
+    return [(roll_die(rng, 4), f"{_ELEMENTAL}{tipo}|{rotulo}") for tipo, rotulo in elementos]
+
+
+def _separar_elementais(chosen: list[tuple[int, str]], elementais: list | None) -> tuple[int, list[str]]:
+    """Soma as fontes comuns escolhidas; as pedras escolhidas vão para `elementais` (resistência do elemento depois)."""
+    comuns = [(amount, label) for amount, label in chosen if not label.startswith(_ELEMENTAL)]
+    for amount, label in chosen:
+        if elementais is not None and label.startswith(_ELEMENTAL):
+            tipo, rotulo = label[len(_ELEMENTAL):].split("|", 1)
+            elementais.append((amount, tipo, rotulo))
+    return sum(amount for amount, _label in comuns), [label for _amount, label in comuns]
 
 
 def _perfil_do_ataque(character, world: dict, sheet: dict, a) -> None:
@@ -113,6 +136,12 @@ def _perfil_do_ataque(character, world: dict, sheet: dict, a) -> None:
         sides = fontes.dado_liberado(sides)
         world["liberacaoTipo"] = a.dmg_type
     a.sides = sides
+    # Cartão 122: a evolução da arma usada no golpe (bônus à parte, fora do teto de itens) e os encaixes elementais.
+    from app import evolucao
+
+    arma = equipped_weapon(world, zone) if sides else None
+    a.evo_ataque, a.evo_dano = evolucao.bonus_no_combate(sheet, arma)
+    a.evo_elementos = evolucao.dano_elemental(sheet, arma)
 
 
 def _bonus_do_ataque(character, world: dict, sheet: dict, intent: dict, a, action: str) -> None:
@@ -137,6 +166,11 @@ def _bonus_do_ataque(character, world: dict, sheet: dict, intent: dict, a, actio
     if cut:
         notes.append(f"teto {_signed(attack_bonus_cap(a.level))}")
         flat = capped
+    evo_ataque = int(getattr(a, "evo_ataque", 0) or 0)
+    if evo_ataque:
+        # Cartão 122 (D-34.02): a evolução soma depois do teto, à parte.
+        flat += evo_ataque
+        notes.append(f"evolução +{evo_ataque}")
     advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage, notes)
     a.aimed = bool(world.pop("miraPaciente", False)) and a.ranged
     if a.aimed:
@@ -258,8 +292,10 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     else:
         # Ataque Desarmado (SRD 5.2): 1 + Força, sem dado; o crítico só dobra dados, então fica 1.
         rolls = [UNARMED_DAMAGE]
+    elementais: list = []
     extra_dmg, extra_labels = _extra_damage(
-        character, world, sheet, rng, advantage=a.advantage, hit_index=swing, target=target
+        character, world, sheet, rng, advantage=a.advantage, hit_index=swing, target=target,
+        elementos=getattr(a, "evo_elementos", ()) if sides else (), elementais=elementais,
     )
     ability_mod = modifier(character.attributes.get(a.ability, 10))
     from app.engine.effects import bonus_dano
@@ -271,10 +307,15 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     if furia:
         extra_labels = [*extra_labels, f"fúria +{furia}"]
     item_dano += furia
-    damage = max(0, sum(rolls) + ability_mod + extra_dmg + a.marco_dano + item_dano)
+    # Cartão 122: o dano da evolução fica à parte (fora do teto +3 dos itens) e com nome na linha.
+    evo_dano = int(getattr(a, "evo_dano", 0) or 0) if sides else 0
+    if evo_dano:
+        extra_labels = [*extra_labels, f"evolução +{evo_dano}"]
+    damage = max(0, sum(rolls) + ability_mod + extra_dmg + a.marco_dano + item_dano + evo_dano)
     if a.marco_dano:
         extra_labels = [*extra_labels, *a.marco_dano_notas]
     damage = _somar_bonus_de_dano(world, sheet, a, rng, swing, damage, target, swing_notes)
+    damage += _dano_das_pedras(elementais, target, extra_labels)
     # Itens raros (SRD 5.2.1, Etapa 1, Parte 2): dano contra um tipo de criatura, no crítico, dreno e ferida.
     golpe_dano, golpe_rotulos, golpe_notas = itens_golpe.no_acerto(world, target, bool(g.crit and sides),
                                                                   lambda lados: roll_die(rng, lados), str(a.dmg_type),
@@ -299,7 +340,7 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
         swing_notes.append("liberação: derrubado")
     fonte = _fonte_do_dano(world, a, sides)
     # Bug 12 (15/12): a linha e a mesa nomeiam a arma (ou o golpe) e mostram os dados já dobrados no crítico.
-    fixo = damage - soma_dos_dados if registro is not None else ability_mod + a.marco_dano + item_dano
+    fixo = damage - soma_dos_dados if registro is not None else ability_mod + a.marco_dano + item_dano + evo_dano
     anotar(g.seed, dano={"mod": fixo, "bruto": damage, "final": damage,
                          "tipo": str(a.dmg_type), "fonte": fonte})
     dice_label = f"{fonte}: {len(rolls)}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"
@@ -310,6 +351,19 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
         return f"⚔️ Ataque: 20 natural — crítico · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
     crit_tag = "crítico" if g.crit else "acerto"
     return f"⚔️ Ataque: {g.used} + {getattr(g, 'bonus', a.flat)} = {g.total} vs defesa {g.target_ac} — {crit_tag} · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
+
+
+def _dano_das_pedras(elementais: list, target: dict, rotulos: list[str]) -> int:
+    """Cartão 122: o 1d4 de cada pedra elemental escolhida, com a resistência e a imunidade do ELEMENTO no alvo."""
+    from app.engine.combat import apply_resistance, resistance_note
+
+    total = 0
+    for bruto, tipo, rotulo in elementais:
+        final = apply_resistance(bruto, tipo, target)
+        nota = resistance_note(tipo, target)
+        rotulos.append(f"{rotulo} +{final}" + (f" ({nota.split(':')[0]})" if nota else ""))
+        total += final
+    return total
 
 
 def _fonte_do_dano(world: dict, a, sides: int) -> str:
