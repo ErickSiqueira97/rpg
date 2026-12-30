@@ -1470,11 +1470,20 @@ def update_summary(current: str, beat: str, max_tokens: int) -> str:
     return text.strip()
 
 
-def _clip_message(text: str, max_tokens: int) -> str:
+def _clip_message(text: str, max_tokens: int, *, fim: bool = False) -> str:
+    """Corta a mensagem do histórico no teto. ``fim=True`` (a cena do narrador) guarda o FIM, a partir do começo de
+    uma frase: é onde a cena parou (a última fala, o gancho). Cartão 329: guardar o começo entregava ao narrador as
+    linhas do motor do topo e o 1º parágrafo, e ele perdia o fio e reescrevia a partir do começo da cena anterior."""
     max_chars = max_tokens * 4
     if len(text) <= max_chars:
         return text
-    return text[: max_chars - 1] + "…"
+    if not fim:
+        return text[: max_chars - 1] + "…"
+    resto = text[-(max_chars - 1):]
+    frase = re.search(r"(?:[.!?…]\s+|\n+)(?=\S)", resto)
+    if frase and frase.end() < len(resto) // 2:
+        resto = resto[frase.end():]
+    return "…" + resto.lstrip()
 
 
 def assemble_context(
@@ -1526,14 +1535,16 @@ def assemble_context(
         ]
         for item in chosen:
             role = "user" if item.role == "player" else "assistant"
-            messages.append({"role": role, "content": _clip_message(item.content, message_max_tokens)})
+            messages.append({"role": role, "content": _clip_message(item.content, message_max_tokens,
+                                                                    fim=role == "assistant")})
         messages.append({"role": "user", "content": action})
         return messages
 
     memory = summary
     if history_max_tokens is not None:
         def historico(chosen: list[StoryMessage], mem: str) -> int:
-            return estimate_tokens(mem) + sum(estimate_tokens(_clip_message(m.content, message_max_tokens)) for m in chosen)
+            return estimate_tokens(mem) + sum(estimate_tokens(_clip_message(m.content, message_max_tokens,
+                                                                            fim=m.role != "player")) for m in chosen)
 
         # As mensagens mais antigas saem primeiro (o resumo já guarda o que aconteceu nelas);
         # a última troca (ação + narração) fica sempre.
