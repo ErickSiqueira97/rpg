@@ -678,7 +678,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     resumo.hidden = false;
     const item = no("li", "mesa-jogo-placar-item");
     item.dataset.quem = "jogador";
-    if (rotulo) item.append(no("span", "mesa-placar-quem", rotulo));
+    // Cartão 330: o título do cartão já diz "Teste de Atletismo"; repetir o rótulo logo abaixo duplicava a linha.
+    if (rotulo && rotulo !== titulo.textContent) item.append(no("span", "mesa-placar-quem", rotulo));
     item.append(resumo);
     lista.append(item);
     if (placar) esperarDestaque(item);

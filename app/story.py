@@ -1282,7 +1282,7 @@ def _challenge_lines(world: dict) -> list[str]:
     lines = []
     for entry in list(challenges.values())[-6:]:
         state = "resolvido" if entry.get("resolvido") else f"{entry.get('tentativas', 0)} tentativa(s) sem sucesso"
-        lines.append(f"{entry.get('alvo')} ({entry.get('teste')}, CD {entry.get('cd')}): {state}")
+        lines.append(f"{entry.get('nome') or entry.get('alvo')} ({entry.get('teste')}, CD {entry.get('cd')}): {state}")
     return lines
 
 
