@@ -127,11 +127,29 @@ def _nome_do_alvo(challenge: dict, teste: object) -> str:
     return f"{nome} ({teste})" if nome else str(teste)
 
 
+def escopo_da_tentativa(world: dict) -> str:
+    """Cartão 355: na mesa em grupo o mundo (e os ``desafios``) é comum; a tentativa é do herói e da rodada
+    (``heroiChave@rodadaGrupo``). Sem isso a falha de um herói valia para o outro, e para ele mesmo na rodada
+    seguinte, sem dado. No solo, vazio: a tentativa é do obstáculo, como sempre."""
+    heroi = world.get("heroiChave")
+    if not heroi:
+        return ""
+    return f"{heroi}@{world.get('rodadaGrupo', '')}"
+
+
+def _alvo_da_chave(key: str) -> str:
+    """O alvo de ``[escopo|]alvo|perícia`` (alvo e perícia não têm "|")."""
+    partes = key.rsplit("|", 2)
+    return partes[-2] if len(partes) >= 2 else key
+
+
 def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict | None]:
     # Atletismo e Acrobacia no mesmo obstáculo são o mesmo desafio (app/engine/testes.py).
     skill = testes.grupo_pericia(str(intent.get("pericia") or intent.get("atributo") or "teste"))
     target = _challenge_target(intent, action)
-    key = f"{target}|{skill}"
+    escopo = escopo_da_tentativa(world)
+    prefixo = f"{escopo}|" if escopo else ""
+    key = f"{prefixo}{target}|{skill}"
     challenges = como_dict(world.get("desafios"))
     if key in challenges:
         return key, challenges[key]
@@ -139,8 +157,9 @@ def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict
     # mesma ação, ou alvo com palavra em comum, no mesmo grupo de perícia, é o mesmo obstáculo.
     last = world.get("ultimaRolagem") or {}
     last_key = str(last.get("desafio") or "")
-    if last.get("resultado") == "falha" and last_key in challenges and last_key.endswith("|" + skill):
-        last_target = last_key.split("|", 1)[0]
+    if last.get("resultado") == "falha" and last_key in challenges and last_key.endswith("|" + skill) \
+            and last_key.count("|") == key.count("|") and last_key.startswith(prefixo):
+        last_target = _alvo_da_chave(last_key)
         same_action = _fold(str(world.get("ultimaAcao") or "")).strip() == _fold(action).strip()
         # Cartão 330: um nome contém o outro ("muro" / "muro alto"); só uma palavra em comum ("escada farol" /
         # "parede farol") é outro obstáculo, e a resposta "mesma abordagem" não tinha relação com a ação.
@@ -174,7 +193,7 @@ def _challenge_record(world: dict, key: str, intent: dict, action: str, label: s
         return  # ir até lá ou só olhar não resolve o obstáculo: a ação de verdade ainda rola (app/marco_acao.py)
     challenges = dict(world.get("desafios") or {}) if isinstance(world.get("desafios"), dict) else {}
     entry = dict(challenges.get(key) or {})
-    entry.setdefault("alvo", key.split("|", 1)[0])
+    entry.setdefault("alvo", _alvo_da_chave(key))
     entry.setdefault("nome", " ".join(str(intent.get("alvo") or "").split()))
     entry.setdefault("cd", int(roll["cd"]))
     entry["teste"] = label

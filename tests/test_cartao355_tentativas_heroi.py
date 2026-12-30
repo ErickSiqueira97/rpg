@@ -20,11 +20,16 @@ VITAIS_INICIAIS = {"vida": 19, "vidaMax": 19, "pe": 6, "peMax": 6, "energia": 6,
 
 @pytest.fixture
 def dados(monkeypatch):
-    """Os d20 da sessão, na ordem; o teste lê quantos foram rolados."""
+    """Os d20 da sessão, na ordem; o teste lê quantos foram rolados. Fila vazia: o dado de verdade (o da mesa)."""
     fila: list[int] = []
     rolados: list[int] = []
+    original = acao_testes._roll_d20_for
 
     def rolar(sheet, rng, vantagem, desvantagem):
+        if not fila:
+            dice, used, modo = original(sheet, rng, vantagem, desvantagem)
+            rolados.append(used)
+            return dice, used, modo
         d = fila.pop(0)
         rolados.append(d)
         return [d], d, "normal"
@@ -176,9 +181,10 @@ def test_cartao355_falha_social_de_um_heroi_nao_bloqueia_o_outro(dados):
 
 def test_cartao355_o_dado_novo_vai_para_a_mesa_antes_do_resultado(dados):
     """Cartão 323/#742: a ação que rola leva o pedido do dado (`mesa`), que a tela anima antes do resultado."""
-    fila, _ = dados
-    fila.extend([4, 17])
+    fila, rolados = dados
+    fila.extend([4])
     mesa = _mesa()
     _agir(mesa, "a", 1, "Examino a porta do farol")
     b = _agir(mesa, "b", 1, "Examino a porta do farol")
+    assert _rolou(b) and len(rolados) == 2
     assert b.get("mesa"), "sem pedido do dado, a tela mostraria o resultado sem rolar"
