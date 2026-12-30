@@ -112,3 +112,24 @@ def test_duas_falhas_so_apontam_o_rumo():
     _primeira, segunda = _falhar_em_sequencia(_mundo(), 2)
     assert any(linha.startswith("Rumo:") for linha in segunda["linhas"])
     assert not segunda["mundo"]["progressoConclusao"]["registrosExaminados"]
+
+
+def test_avanco_com_custo_na_acao_do_objetivo_so_libera_a_pista():
+    """Sobreposição com o #734 (cartão 321): a ação que cita o objetivo inteiro da tela, vencida, fecha o marco do ator.
+    O avanço com custo é a falha nos dados: libera a próxima pista do NPC, e o marco vem quando as pistas fecham."""
+    from app.engine import npcs
+    from tests.test_objetivo_da_baixa import _trilha
+
+    world = _trilha()
+    texto = "Ler as marcas na neve depois da garganta"
+    folded = npcs._fold(texto)
+    intent = {"tipo": "pericia", "pericia": "sobrevivencia"}
+    contexto = npcs.contexto_do_teste(world, intent, folded)
+    # A rolagem como app/engine/acao_testes.py:_avancar_com_custo a deixa: d20 baixo, passada com custo.
+    roll = {"tipo": "teste", "pericia": "sobrevivencia", "usado": 4, "margem": -8, "resultado": "sucesso",
+            "comCusto": True}
+    npcs.depois_da_acao(world, intent=intent, folded=folded, roll=roll, contexto=contexto, tipo_acao="pericia",
+                        seed="c312")
+    ator = npcs.atores(world)[0]
+    assert any(p.get("revelada") for p in ator["pistas"])  # a história anda: a pista sai
+    assert world["progressoConclusao"]["marcasNoChao"] is False and ator["revelado"] is False

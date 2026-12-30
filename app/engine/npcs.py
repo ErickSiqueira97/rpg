@@ -1308,7 +1308,8 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
 
     if alvo is not None and contexto is not None and roll and not roll.get("repetida"):
         _aplicar_metodo(world, alvo, contexto, roll, g, situacao, estimulos, linhas, notas)
-        if g in {"sucesso", "critico"} and _acao_cumpre_o_marco(world, alvo, contexto, folded):
+        # Cartão 312: o sucesso com custo é a falha nos dados; ele libera a pista, não fecha a identidade de uma vez.
+        if g in {"sucesso", "critico"} and not roll.get("comCusto") and _acao_cumpre_o_marco(world, alvo, contexto, folded):
             _revelar(world, alvo, linhas, "pistas")
     _travessia_as_claras(world, folded, contexto, tipo_acao, estimulos, linhas)
 
