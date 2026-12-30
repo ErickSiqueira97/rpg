@@ -142,6 +142,7 @@ STEALTH_WORDS = (
     r"sem (ser|que me) (vist|notad|percebid|ouvid)\w*|nao ser (vist|notad|percebid|ouvid)\w*|sem fazer barulho)\b"
 )
 _ABORDAGEM_DO_CORPO = (("furtiva", STEALTH_WORDS, "furtividade"), ("corpo", CORPO, "atletismo"))
+_FAMILIAS_ABERTAS = {"corpo", "furtiva"}
 INFLUENCIAR = r"\b(conven\w*|persuad\w*|negoci\w*|suborn\w*|barganh\w*|implor\w*|ameac\w*|intimid\w*)\b"
 # Só palavras que não têm outro sentido: "pressiono o tijolo", "confronto as duas cartas" e "aponto a lanterna" não
 # são conversa (SOCIAL e AMEACA têm essas palavras porque, contra um ataque do árbitro, valem como conversa).
@@ -171,7 +172,14 @@ def _pericia_fora_da_acao(intent: dict, folded: str) -> bool:
     if pericia not in SKILLS:
         return True
     familia = FAMILIA_DA_PERICIA.get(str(pericia))
-    return familia is not None and familia not in familias_do_texto(folded)
+    if familia is None:
+        return False
+    declaradas = familias_do_texto(folded)
+    # Cartão 314: o vocabulário do corpo e da furtividade não é fechado ("subo no caixote", "fujo pela janela",
+    # "atravesso em silêncio"): Atletismo, Acrobacia ou Furtividade do árbitro só caem diante de outra abordagem dita.
+    if familia in _FAMILIAS_ABERTAS and not declaradas:
+        return False
+    return familia not in declaradas
 
 
 def teste_da_acao(intent: dict, folded: str) -> dict | None:

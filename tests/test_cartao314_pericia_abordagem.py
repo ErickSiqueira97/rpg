@@ -93,7 +93,22 @@ def test_sem_abordagem_de_outra_familia_vale_o_arbitro(texto, arbitro, fica):
 
 def test_deslocar_sem_perigo_segue_sem_teste():
     """Regra do 213: se deslocar sem perigo não pede teste, mesmo com perícia torta do árbitro."""
-    assert _checar("me afasto do portão devagar", _teste("pericia", pericia="Atletismo"))["tipo"] == "nenhum"
+    assert _checar("me afasto do portão devagar", _teste("pericia", pericia="Investigação"))["tipo"] == "nenhum"
+
+
+@pytest.mark.parametrize("texto, pericia", [
+    ("subo no caixote para ver o cais", "atletismo"),
+    ("subo a escada", "atletismo"),
+    ("fujo pela janela", "acrobacia"),
+    ("atravesso a galeria em silêncio, nas sombras", "furtividade"),
+    ("me afasto do portão devagar", "atletismo"),
+])
+def test_corpo_e_furtiva_do_arbitro_ficam_sem_outra_abordagem(texto, pericia):
+    """O vocabulário do corpo e da furtividade não é fechado: sem outra abordagem dita, Atletismo, Acrobacia ou
+    Furtividade do árbitro rolam como antes do 314 (contratos de test_narrador_testes, test_ajustes_origem_admin_cd_marcos,
+    test_habilidades_poderes e test_contratos_contrapeso)."""
+    checado = _checar(texto, _teste("pericia", pericia=pericia))
+    assert (checado["tipo"], checado.get("pericia")) == ("pericia", pericia), checado
 
 
 def test_esforco_de_forca_nao_e_conversa():
