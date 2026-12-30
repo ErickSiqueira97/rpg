@@ -85,6 +85,8 @@ def importancia_do_texto(texto: str) -> tuple[int, str]:
 def sincronizar_presenca(world: dict, local_antes: str, patch: dict, player_text: str) -> None:
     """Cada NPC fica onde foi visto pela última vez. Só muda de local se acompanhar o protagonista
     (dito pelo jogador ou marcado pelo narrador) ou se o narrador disser que ele chegou."""
+    from app.engine import identidade
+
     local = str(world.get("local") or world.get("lugar") or "")
     moveu = not objetos_engine.mesmo_local(local_antes, local) and bool(local_antes)
     folded = _fold(player_text)
@@ -98,7 +100,7 @@ def sincronizar_presenca(world: dict, local_antes: str, patch: dict, player_text
         acompanha = bool(no_patch.get("acompanha")) or bool(
             re.search(r"\b(com|levo|chamo)\s+(a |o )?" + re.escape(primeiro) + r"\b", folded)
             or re.search(re.escape(primeiro) + r"\s+(vem|me acompanha|me segue|vai comigo)", folded)
-        )
+        ) or npcs_engine.acompanha(identidade.ator_da_entrada(world, npc))  # o guia da missão (cartão 345)
         if not objetos_engine.local_do_npc(npc, world):
             # Local desconhecido (ou só a região): quem o narrador mostra agora, ou quem estava na cena
             # que está sendo aberta, fica aqui; os demais ficam onde a cena estava.
