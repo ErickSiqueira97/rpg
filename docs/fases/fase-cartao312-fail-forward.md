@@ -52,6 +52,12 @@ o marco fica `False` nas sete. A partir da 2ª falha só aparece "Rumo: Examinar
   (`not roll.get("comCusto")` em `app/engine/npcs.py`, teste `test_avanco_com_custo_na_acao_do_objetivo_so_libera_a_pista`,
   que reprovava antes). Vale também para o `comCusto` do desafio repetido (mesmo alvo e perícia), como antes do #734.
 - [x] Gates locais: `ruff check` verde; `scripts/catraca.py` exit 0.
-- [ ] Suíte inteira no head integrado.
-- [ ] Prova jogada pela API.
-- [ ] CI do head verde.
+- [x] Suíte inteira no head integrado (`-n 4 --dist loadfile`, fora do tmpfs): 7679 passaram, 126 pulados, 2 falhas, e
+  as duas são flake que já existia: `test_carga::test_cem_jogadores_simultaneos` (p95 com a máquina dividida; sozinho
+  passa em 29 s) e `test_cartao326_narracao_estado::test_mesa_entrega_o_heroi_caido...` (veio da main; 15 rodadas com
+  `-n 4`: 1/15 no head e 1/15 na main pura `41086cb7`).
+- [x] Prova jogada pela API (app fake, Cicatriz Ato I, narrador que pede teste em toda ação e marca o marco, d20
+  travado em 3, 7 abordagens): T2 "Rumo"; T3 "↷ … com custo (tempo e barulho, sem perder PV)" + "📌 Registros da
+  Clepsidra examinados"; T5 "Rumo: Confrontar os relatos"; T6 "↷ … (-1 PV. Vida 8/9)" + "🔎 Pista: … recibo …";
+  `relatosConfrontados` segue aberto (pista não é identidade). Antes: 7 falhas, marco parado.
+- [ ] CI do head verde (a mesa atualiza o #728 com o head do push).
