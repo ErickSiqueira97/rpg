@@ -177,7 +177,7 @@ def _missoes_com(credito: str) -> list[tuple[str, str]]:
             if molde.get("credito") == credito]
 
 
-@pytest.mark.parametrize("missao,marco", _missoes_com(passo_da_cena.LOCAL_ALCANCADO))
+@pytest.mark.parametrize("missao,marco", _missoes_com("local_alcancado"))
 def test_todo_marco_local_alcancado_credita_na_chegada_e_o_mapa_leva_ate_la(missao, marco):
     """A máquina de missão (diretiva do Erick, 30/12): toda missão importada com ``local_alcancado`` chega saudável.
     O botão do mapa leva ao ponto do marco e chegar lá dá baixa; antes de chegar, e na abertura, não."""
@@ -217,7 +217,7 @@ def test_dois_lugares_citados_seguem_com_a_narracao():
 # --------------------------------------------------------------- a máquina de missão: a mesma trava não nasce de novo
 
 
-@pytest.mark.parametrize("missao", sorted({mid for mid, _ in _missoes_com(passo_da_cena.LOCAL_ALCANCADO)}))
+@pytest.mark.parametrize("missao", sorted({mid for mid, _ in _missoes_com("local_alcancado")}))
 def test_importador_e_portao_aceitam_as_missoes_de_chegada_do_repositorio(missao):
     with open(f"scripts/gerador/entradas/{missao}.yaml", encoding="utf-8") as f:
         e = yaml.safe_load(f)
