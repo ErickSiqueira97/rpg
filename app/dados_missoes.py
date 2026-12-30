@@ -48,6 +48,16 @@ def escolhas() -> dict[str, dict]:
     return out
 
 
+@lru_cache(maxsize=1)
+def _marcos_dos_moldes() -> dict[str, dict]:
+    return {m["id"]: dict((m.get("molde") or {}).get("marcos") or {}) for m in missoes()}
+
+
+def marcos_do_molde(missao_id: str) -> dict[str, dict]:
+    """Tipo e crédito de cada marco, como o molde declara ({"matilhaRepelida": {"tipo": ..., "credito": ...}})."""
+    return _marcos_dos_moldes().get(missao_id, {})
+
+
 def _marco_da_escolha(m: dict) -> dict:
     """O marco que a escolha cumpre, quando o molde diz que ele credita por "escolha_resolvida" (relato do Bambu,
     23/12, A Longa Geada): a escolha só abre quando esse marco é o passo da vez, e fazê-la cumpre o marco."""

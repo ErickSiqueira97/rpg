@@ -578,6 +578,10 @@ def _ler_intencao(c, intent: dict) -> dict | None:
 
     # Cartão 315: o golpe declarado no inimigo da luta é ataque, mesmo que o árbitro tenha dito perícia ou nada.
     intent = intencao.ataque_declarado(world, intent, c.folded)
+    # Cartão 345: o golpe livre no lugar de um passo de obstáculo é o teste desse passo, não o atalho ao chefe.
+    from app.engine.passo_da_cena import golpe_no_passo
+
+    intent = golpe_no_passo(world, c.action, intent)
     # Marco narrativo sem beco: a ação cita um marco pendente e caiu "sem teste" (app/desfecho.py).
     c.intent = teste_do_marco(world, c.action, intent)
     # Ponto de interesse examinado "sem teste": o motor pede o teste da pista (app/pontos.py, reteste do Bambu).

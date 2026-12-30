@@ -474,6 +474,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     }
     if intent.get("motivoCd"):
         roll["motivoCd"] = intent["motivoCd"]
+    if intent.get("marcoTentado"):
+        roll["marcoTentado"] = intent["marcoTentado"]  # o passo que o motor pediu este teste (app/engine/passo_da_cena.py)
     # Contra o chefe sem o segredo, a CD não decide: a linha e a mesa mostram a regra real (reteste do Bambu).
     lines[0] = chefe.linha_do_teste(world, intent, roll, rotulo_txt, linha)
     if not success:

@@ -661,6 +661,9 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
     _marco_pelo_teste(world, player_text, accepted, progresso, abertura)
+    from app.engine.passo_da_cena import credita_passo
+
+    credita_passo(world, player_text, accepted, progresso, abertura)  # cartão 345: o crédito "teste_do_motor" é do motor
     marcos_por_evento(world, folded, avancou and not so_movimento(world, player_text), moved, progress, accepted, abertura)
     _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text, progresso)
     progress.update(accepted)
