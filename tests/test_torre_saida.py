@@ -385,20 +385,45 @@ def test_saida_do_grupo_nao_e_deste_passo(store):
         torre_saida.cair(store, g["id"], now=NOW + 1)
 
 
-def test_queda_encerrada_entre_leitura_da_subida_e_do_heroi(banco, store, monkeypatch):
-    _uid, pid, sid = queda_no_20(store, andar_maximo=19)
+def intercalar_gravacao(banco, store, monkeypatch, gravar):
+    """Outra conexão grava depois de abrir a consulta da subida, antes de consumir o resultado."""
     db = store._db
     resultados = []
 
     class BancoIntercalado:
         def execute(self, sql, params):
-            if "FROM torre_participantes" in sql and not resultados:
+            cursor = db.execute(sql, params)
+            if "FROM torre_subidas" in sql:
+                monkeypatch.setattr(store, "_db", db)
                 with closing(Store(*banco)) as outro:
-                    resultados.append(torre_saida.cair(outro, sid, now=NOW + 500))
-            return db.execute(sql, params)
+                    resultados.append(gravar(outro))
+            return cursor
 
-    with monkeypatch.context() as m:
-        m.setattr(store, "_db", BancoIntercalado())
-        repetida = torre_saida.cair(store, sid, now=NOW + 501)
+    monkeypatch.setattr(store, "_db", BancoIntercalado())
+    return resultados
+
+
+def test_queda_encerrada_entre_leitura_da_subida_e_do_heroi(banco, store, monkeypatch):
+    _uid, pid, sid = queda_no_20(store, andar_maximo=19)
+    resultados = intercalar_gravacao(banco, store, monkeypatch, lambda outro: torre_saida.cair(outro, sid, now=NOW + 500))
+    repetida = torre_saida.cair(store, sid, now=NOW + 501)
     assert repetida["marcos"] == resultados[0]["marcos"]
+    assert repetida == resultados[0]
     assert runas(store, pid) == 75 and tipos(store, sid).count("encerramento") == 1
+
+
+def test_leitura_da_subida_preserva_os_pv_da_mesma_revisao(banco, store, monkeypatch):
+    uid, pid = heroi(store, "lia")
+    sid = subir(store, uid, pid)
+    antes = store.torre_subida(sid)
+    assert antes["participantes"][0]["pv"] > 1
+
+    def perder_pv(outro):
+        return outro.torre_atualizar_participante(sid, pid, pv=1, now=NOW + 1)
+
+    resultados = intercalar_gravacao(banco, store, monkeypatch, perder_pv)
+    assert store.torre_subida(sid) == antes
+    depois = store.torre_subida(sid)
+    assert depois == resultados[0]
+    assert depois["revisao"] == antes["revisao"] + 1
+    assert depois["participantes"][0]["pv"] == 1
