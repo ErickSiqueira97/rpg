@@ -65,20 +65,27 @@ async def test_praga_pelo_atalho_nao_trava(tmp_path, monkeypatch):
     app.state.store.close()
 
 
-def _mundo_chefe_caido():
+
+def _mundo_chefe_caido(atalho):
     marcos = [{"id": "rastro", "rotulo": "Seguir rastros", "tipo": "narrativo"},
-              {"id": "chefe", "rotulo": "Chefe vencido", "tipo": "inimigo"}]
-    return {"marcosConclusao": marcos, "progressoConclusao": {"rastro": False, "chefe": False}, "turnoAtual": 5,
-            "inimigos": [{"nome": "Chefe", "final": True, "vida": 0}]}
+              {"id": "chefe", "rotulo": "Chefe vencido", "tipo": "inimigo"},
+              {"id": "fim", "rotulo": "Destino decidido", "tipo": "final"}]
+    return {"marcosConclusao": marcos, "progressoConclusao": {"rastro": False, "chefe": False, "fim": ""},
+            "turnoAtual": 5, "atalhoChefePago": atalho, "inimigos": [{"nome": "Chefe", "final": True, "vida": 0}]}
 
 
 @pytest.mark.parametrize("creditar", ["dano", "convencido"])
-def test_motor_creditando_o_chefe_fecha_o_rastro_ultrapassado(creditar):
-    """Mecanismo (qualquer missão): o motor creditou o chefe → o passo narrativo aberto vira pulado."""
+def test_motor_creditando_o_chefe_pelo_atalho_fecha_o_rastro(creditar):
+    """Mecanismo (qualquer missão): pelo atalho pago, o passo narrativo ultrapassado vira pulado. Sem atalho segue
+    aberto, para ainda ser cumprido depois do chefe (o diário do Corvo-Marinho, tests/test_bug01_campanha_conclui.py)."""
     from app.engine.chefe import _marcar_convencido
     from app.engine.resolve import _mark_engine_progress
 
-    w = _mundo_chefe_caido()
-    (_mark_engine_progress if creditar == "dano" else _marcar_convencido)(w)
+    creditar = _mark_engine_progress if creditar == "dano" else _marcar_convencido
+    w = _mundo_chefe_caido(atalho=True)
+    creditar(w)
     assert foi_pulado(w["progressoConclusao"]["rastro"])
     assert [(m["id"], m["estado"]) for m in w["marcosOrdem"]] == [("rastro", "pulado"), ("chefe", "cumprido")]
+    w = _mundo_chefe_caido(atalho=False)
+    creditar(w)
+    assert w["progressoConclusao"]["rastro"] is False and w["progressoConclusao"]["chefe"] is True
