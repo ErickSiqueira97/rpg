@@ -444,7 +444,7 @@ test("grupo.js: a carta de quem a mesa espera leva a classe .vez (estado no CSS)
 });
 
 // --- 4b: a cena da mesa em grupo se revela (pendência da Onda 3)
-test("mesa em grupo: a cena nova se revela frase a frase no <span> da linha, com o texto inteiro no DOM", () => {
+test("mesa em grupo: a cena nova se revela palavra a palavra no <span> da linha (cartão 322), com o texto inteiro no DOM", () => {
   const { api, anime, tocar } = mundo();
   const texto = "A porta range. Alguém respira do outro lado! Vocês esperam.";
   const linha = n("div", { class: "grupo-msg grupo-narrador" }, n("span", {}, texto));
@@ -452,7 +452,7 @@ test("mesa em grupo: a cena nova se revela frase a frase no <span> da linha, com
   log.raiz = true;
   assert.equal(api.revelar(linha), true);
   assert.equal(linha.textContent, texto);
-  assert.equal(anime.chamadas[0].alvos.length, 3, "três frases");
+  assert.equal(anime.chamadas[0].alvos.length, 10, "dez palavras");
   tocar();
   assert.equal(linha.textContent, texto);
   assert.equal(api.revelar(linha), false, "o lance revelado não reencena");
