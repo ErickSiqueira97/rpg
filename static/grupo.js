@@ -646,7 +646,9 @@
     const naSala = new Map(d.jogadores.map((j) => [j.usuario.toLowerCase(), j]));
     const pausas = new Map((d.pausasConvite || []).map((p) => [p.usuario.toLowerCase(), p]));
     const cheia = d.jogadores.length >= (d.maxJogadores || 8);
-    $("#saguao-amigos").replaceChildren(...amigosConvite.map((a) => {
+    // Quem já pediu para entrar está em "Pedidos para entrar" (cartão 349): não repete aqui.
+    const pediram = new Set((d.pedidos || []).map((x) => x.usuario.toLowerCase()));
+    $("#saguao-amigos").replaceChildren(...amigosConvite.filter((a) => !pediram.has(a.usuario.toLowerCase())).map((a) => {
       const j = naSala.get(a.usuario.toLowerCase());
       const pausa = pausas.get(a.usuario.toLowerCase());
       let b;
@@ -666,7 +668,7 @@
         el("div", { className: "amigo-botoes" }, [b]),
       ]);
     }));
-    $("#saguao-amigos-vazio").hidden = amigosConvite.length > 0;
+    $("#saguao-amigos-vazio").hidden = $("#saguao-amigos").childElementCount > 0;
   }
 
   // Link da sala (cartão 147): cada jogador pronto tem o seu (o servidor só manda a quem pode); vale 24 h, até a sala
