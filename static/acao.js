@@ -8,6 +8,24 @@
 (function (raiz) {
   const DADO_PENDENTE = "Role o dado para continuar.";
   const VAZIO = "Escreva o que você faz.";
+  // Cartão 224: a queda de conexão. O texto fica no campo e o envio fica guardado no aparelho (texto + idTurno): o
+  // servidor aplica um turno por id (app/narrator.py, ultimoIdTurno), então reenviar a mesma frase nunca joga duas vezes.
+  const QUEDA = "A conexão caiu. Sua ação está guardada no campo.";
+  const NAO_CHEGOU = "A conexão voltou, mas a sua ação não chegou ao narrador.";
+  const NO_NARRADOR = "O narrador ainda está com a sua ação. A cena aparece aqui assim que ficar pronta.";
+  const PREFIXOS = ["rascunhoAcao:", "envioAcao:"];
+  const normalizar = (texto) => String(texto || "").replace(/[ \t]{2,}/g, " ").trim();
+  const idAleatorio = () => ((typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID()
+    : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+  // O fetch caiu pela rede (não por resposta do servidor): as mensagens cruas variam por navegador e são em inglês.
+  // "online" é o navigator.onLine; sem rede, qualquer falha conta como queda.
+  function ehQuedaDeRede(erro, online) {
+    if (!erro || erro.status) return false;
+    if (erro.name === "TimeoutError" || erro.name === "AbortError" || erro.queda) return true;
+    if (online === false) return true;
+    return erro.name === "TypeError" && /fetch|network|load failed|conex/i.test(String(erro.message || ""));
+  }
 
   // opcoes.form, opcoes.campo, opcoes.botao: o formulário #acao, o campo "Sua ação" e o botão "Agir".
   // opcoes.aviso: onde aparecem "escreva o que você faz", "role o dado" e os erros com "Tentar de novo".
@@ -24,24 +42,62 @@
     const mesaPendente = opcoes.mesaPendente || (() => false);
     const chaveRascunho = opcoes.chaveRascunho || (() => "");
     const armazenamento = opcoes.armazenamento || null;
+    const novoId = opcoes.novoId || idAleatorio;
+    // opcoes.aoCair(resultado): a ação caiu na rede ou o servidor ainda a narra; quem chama concilia na volta.
+    const aoCair = opcoes.aoCair || null;
     let ocupado = false;
 
-    function guardarRascunho() {
-      const chave = chaveRascunho();
+    const ler = (chave) => { try { return (chave && armazenamento && armazenamento.getItem(chave)) || ""; } catch (_e) { return ""; } };
+    const gravar = (chave, valor) => {
       if (!chave || !armazenamento) return;
-      try {
-        if (campo.value.trim()) armazenamento.setItem(chave, campo.value);
-        else armazenamento.removeItem(chave);
-      } catch (_e) { /* armazenamento cheio ou bloqueado: o campo continua funcionando */ }
+      try { if (valor) armazenamento.setItem(chave, valor); else armazenamento.removeItem(chave); } catch (_e) { /* cheio ou bloqueado */ }
+    };
+    const chavePendente = () => { const c = chaveRascunho(); return c ? "envioAcao:" + c.slice(c.indexOf(":") + 1) : ""; };
+
+    // O envio que ainda não teve resposta do servidor nesta missão ({ texto, id }), ou null.
+    // Sem armazenamento (ou bloqueado), o envio fica na memória da aba, como antes do cartão 224.
+    let naMemoria = null;
+    function pendente() {
+      let p = null;
+      try { p = JSON.parse(ler(chavePendente()) || "null"); } catch (_e) { p = null; }
+      if (!p && naMemoria && naMemoria.chave === chavePendente()) p = naMemoria;
+      return p && p.id ? p : null;
+    }
+    function guardarPendente(p) {
+      naMemoria = p ? { ...p, chave: chavePendente() } : null;
+      gravar(chavePendente(), p ? JSON.stringify(p) : "");
+    }
+    // A mesma frase reenviada (clique de novo, outra aba, depois de recarregar) leva o mesmo id; frase nova, id novo.
+    function idDoEnvio(texto) {
+      const atual = pendente();
+      if (atual && atual.texto === texto) return atual.id;
+      const id = novoId();
+      guardarPendente({ texto, id });
+      return id;
+    }
+
+    function guardarRascunho() {
+      gravar(chaveRascunho(), campo.value.trim() ? campo.value : "");
+    }
+
+    // A volta da conexão (ou a missão reaberta): o servidor diz qual foi o último envio que ele aplicou.
+    // "chegou": o turno vale, o envio sai e o texto enviado sai do campo e do rascunho (o escrito depois fica).
+    // "nao_chegou": nada foi aplicado; o texto e o id ficam para o reenvio. "nada": não havia envio pendente.
+    function conciliar(ultimoIdTurno) {
+      const p = pendente();
+      if (!p) return "nada";
+      if (p.id !== ultimoIdTurno) return "nao_chegou";
+      guardarPendente(null);
+      if (normalizar(ler(chaveRascunho())) === p.texto) gravar(chaveRascunho(), "");
+      if (normalizar(campo.value) === p.texto) campo.value = "";
+      return "chegou";
     }
 
     // Ao abrir uma missão: o campo mostra o rascunho DESTA missão (ou fica vazio), nunca o de outra.
     // "reserva" é a ação que já tinha dados rolados (retomar.acaoPendente): vale quando não há rascunho.
     function restaurarRascunho(reserva) {
       const chave = chaveRascunho();
-      let salvo = "";
-      try { salvo = (chave && armazenamento && armazenamento.getItem(chave)) || ""; } catch (_e) { salvo = ""; }
-      campo.value = salvo || reserva || "";
+      campo.value = ler(chave) || reserva || "";
       return campo.value;
     }
 
@@ -81,6 +137,7 @@
       ocupado = true;
       travar(true);
       mostrar("");
+      if (payload.texto && !payload.abertura) payload = { ...payload, idTurno: idDoEnvio(payload.texto) };
       let resultado;
       try {
         resultado = await opcoes.enviarTurno(payload);
@@ -91,13 +148,22 @@
         travar(false);
       }
       if (resultado && resultado.ok) {
+        if (payload.idTurno && (pendente() || {}).id === payload.idTurno) guardarPendente(null);
         // Só limpa se o campo ainda tem o que foi enviado: o que o jogador digitou depois fica.
-        if (payload.texto && campo.value.replace(/[ \t]{2,}/g, " ").trim() === payload.texto) {
+        if (payload.texto && normalizar(campo.value) === payload.texto) {
           campo.value = "";
         }
         guardarRascunho();
         mostrar("");
         return true;
+      }
+      // Caiu na rede, ou o servidor ainda narra o envio que caiu antes: nada de "Tentar de novo" às cegas. O texto
+      // fica e quem chamou concilia com o servidor quando a conexão voltar.
+      const noNarrador = resultado && resultado.codigo === "ocupado" && resultado.emAndamento && payload.idTurno;
+      if (resultado && (resultado.queda || noNarrador)) {
+        mostrar(noNarrador ? NO_NARRADOR : QUEDA, "erro");
+        if (aoCair) aoCair(resultado);
+        return false;
       }
       const mensagem = (resultado && resultado.mensagem) || "Não foi possível enviar a ação.";
       // A1 (Fase 0): recusa pelo termo de conduta. O botão diz o que faz: abre o termo e, aceito,
@@ -111,7 +177,7 @@
     // A única porta de entrada para a ação escrita: clique em "Agir" e Enter chamam esta função.
     function enviarDoCampo() {
       // Sugestão + texto digitado não deixa espaço duplo ("Falo com Maíra:  e pergunto").
-      const texto = campo.value.replace(/[ \t]{2,}/g, " ").trim();
+      const texto = normalizar(campo.value);
       if (!texto) {
         mostrar(VAZIO, "erro");
         campo.focus();
@@ -148,9 +214,26 @@
       guardarRascunho();
     }
 
-    return { enviar, enviarDoCampo, ocupado: () => ocupado, mostrar, dadoPendente, restaurarRascunho, preencher, guardarRascunho };
+    // A conciliação disse "não chegou": o texto continua no campo e o reenvio usa o mesmo id (o servidor decide).
+    function naoChegou() {
+      mostrar(NAO_CHEGOU, "erro", () => enviarDoCampo(), "Enviar de novo");
+    }
+
+    // Sair da conta: rascunhos e envios pendentes de todas as missões saem do aparelho.
+    function esquecerTudo() {
+      if (!armazenamento) return;
+      try {
+        const chaves = [];
+        for (let i = 0; i < armazenamento.length; i += 1) chaves.push(armazenamento.key(i));
+        chaves.filter((c) => c && PREFIXOS.some((p) => c.startsWith(p))).forEach((c) => armazenamento.removeItem(c));
+      } catch (_e) { /* sem armazenamento */ }
+    }
+
+    return { enviar, enviarDoCampo, ocupado: () => ocupado, mostrar, dadoPendente, restaurarRascunho, preencher, guardarRascunho,
+      pendente, conciliar, naoChegou, esquecerTudo };
   }
 
   raiz.rpgCriarEnvioDeAcao = criarEnvioDeAcao;
-  if (typeof module !== "undefined" && module.exports) module.exports = { criarEnvioDeAcao, DADO_PENDENTE };
+  raiz.rpgQuedaDeRede = ehQuedaDeRede;
+  if (typeof module !== "undefined" && module.exports) module.exports = { criarEnvioDeAcao, DADO_PENDENTE, QUEDA, ehQuedaDeRede };
 })(typeof window !== "undefined" ? window : globalThis);
