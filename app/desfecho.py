@@ -473,6 +473,13 @@ def _linhas_chefe(world: dict) -> list[str]:
             "Depois disso vem a decisão final."]
 
 
+# Achado jogando em 30/12: o painel Missão dizia "escolha uma das saídas abaixo", mas os botões das saídas ficam
+# ACIMA da lista de marcos, sob "O que fazer agora" (static/index.html, #atalhos-rotulo), e fora de combate não
+# aparecem na Cena. O jogador procurava embaixo e não achava nada. A frase agora diz onde elas estão.
+TITULO_DAS_SAIDAS = "O que fazer agora"
+COMO_PADRAO = f'toque numa saída em "{TITULO_DAS_SAIDAS}" ou escreva a sua'
+
+
 def publico(world: dict | None) -> dict | None:
     """Para a tela: a decisão que falta, os chips e se o botão de encerrar aparece."""
     if not isinstance(world, dict):
@@ -484,7 +491,7 @@ def publico(world: dict | None) -> dict | None:
             return None
         return {"ativa": False, "falta": falta, **({"dica": dica} if dica else {})}
     marco = marco_final_pendente(world) or {}
-    como = extras_do_marco(world, marco.get("id", "")).get("como") or "escolha uma das saídas abaixo ou escreva a sua"
+    como = extras_do_marco(world, marco.get("id", "")).get("como") or COMO_PADRAO
     contornados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
     return {
         "ativa": True,
