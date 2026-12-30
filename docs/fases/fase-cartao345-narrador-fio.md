@@ -20,9 +20,11 @@ O 345 não é texto perdido: é o motor convertendo a ação para o lugar errado
 - [x] 2. Causa raiz nomeada com a reprodução
 - [x] 3. Correção no motor (commits c13b55e7, 8d3bdf27, 0344c2ad e o da catraca)
 - [x] 4a. Testes do cartão: 15/15; na main e3406a2e 12 reprovam e os 3 guardas passam
-- [ ] 4b. Vizinhança (rodando: 40 arquivos do alvo/chefe/presença/marcos/importador + vizinhos diretos, `-n 4`)
+- [x] 4b. Vizinhança: lote 1 (40 arquivos do alvo/chefe/presença/marcos/importador) com 2164 passando e 1 contrato
+  ajustado (abaixo); lote 2 (14 vizinhos diretos) com 230 passando; `test_conclusao_missoes.py` 17/17
+- [ ] 4c. Suíte inteira local (rodando, `-n 4`, sem a jornada lenta da Guilda)
 - [x] 5. Gates: `ruff check app tests scripts` e `python scripts/catraca.py` verdes (mypy do motor: 0 erros)
-- [ ] 6. Push, PR draft, CI
+- [ ] 6. Push (SSH, head no remoto), PR #752 draft aberto pelo conector, corpo final enviado; CI do head a ler
 - [ ] 7. Resultado em `conta3-345-resultado.md`
 
 ## Reprodução (main e3406a2e, pela API, narrador roteirizado da Geada, d20 fixo em 15)
@@ -96,6 +98,11 @@ Conta nova, solo, A Longa Geada de Vau das Candeias (evento Grimdale), qualquer 
 Reprodução automatizada: `tests/test_cartao345_passo_da_cena.py` (narrador roteirizado, d20 fixo).
 
 ## Divergências nomeadas
+
+- **Contrato de teste ajustado, não afrouxado:** `test_conclusao_missoes::test_ataque_com_alvo_acorda_o_unico_inimigo_mas_nao_um_npc`
+  exigia que "ataco a figura encapuzada", na Entrada do mercado, puxasse o chefe do Livro-caixa dos Becos dos fundos.
+  É o defeito do 345 em outra missão. O contrato inimigo × NPC segue igual; o teste agora afirma que de longe nada é
+  puxado e que, nos Becos, o golpe descrito acorda o chefe.
 
 - A matilha segue sendo um teste do motor, não uma luta por rodadas: é o desenho declarado da Geada (fase do Grimdale,
   divergência 2). Uma luta de capanga no solo é o item 2 da auditoria do motor, fora daqui.
