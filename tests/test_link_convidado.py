@@ -91,6 +91,23 @@ async def test_cada_pronto_tem_o_proprio_link_e_o_pendente_nenhum(mesa):
 
 
 @pytest.mark.asyncio
+async def test_anfitriao_compartilha_antes_de_sentar(mesa):
+    """Cartão 332: o print do Erick era o anfitrião com o próprio convite aberto e sem "Copiar link"."""
+    client, p, _clock, _app = mesa
+    r = await _post(client, p, "rizzo", "/api/grupos", {"historiaId": HISTORIA, "personagemId": p["rizzo"]["c"]})
+    d = r.json()
+    assert d["meuEstado"] == "convidado" and d["link"] and d["linkExpira"] > 0
+    entrou = await _entrar(client, p, "sasa", d["link"])
+    assert entrou.status_code == 200 and entrou.json()["id"] == d["id"] and entrou.json()["meuEstado"] == "aceito"
+    # O mesmo token segue depois que ele senta: quem já recebeu o link não perde nada.
+    aceito = await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/aceitar", {"personagemId": p["rizzo"]["c"]})
+    assert aceito.json()["link"] == d["link"]
+    # Convidado que não é o anfitrião segue sem link até sentar (decisão 1 do cartão 147).
+    await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/convidar", {"usuario": "teemo"})
+    assert (await _ver(client, p, "teemo", d["id"]))["link"] == ""
+
+
+@pytest.mark.asyncio
 async def test_link_do_convidado_senta_uma_terceira_pessoa(mesa):
     client, p, _clock, _app = mesa
     gid = (await _abrir(client, p))["id"]
