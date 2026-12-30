@@ -4701,7 +4701,11 @@ function acompanharTeclado() {
   const teclado = digitando && altura < alturaSemTeclado * 0.8;
   if (teclado) {
     document.documentElement.style.setProperty("--vv-altura", Math.round(altura) + "px");
+    const abriu = !("teclado" in document.body.dataset);
     document.body.dataset.teclado = "";
+    // Cartão 318: com a narração inteira à vista (sem rolar), o #log encolhe ao abrir o teclado e ficava no começo;
+    // quem vai digitar vê o último lance.
+    if (abriu && logEl && logEl.scrollHeight > logEl.clientHeight + 1) logEl.scrollTop = logEl.scrollHeight;
   } else {
     document.documentElement.style.removeProperty("--vv-altura");
     delete document.body.dataset.teclado;

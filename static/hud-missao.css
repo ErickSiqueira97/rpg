@@ -300,13 +300,14 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
   display: block; margin: 0; min-height: 28px; font: italic var(--fs-md)/28px var(--titulo-italico);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; -webkit-line-clamp: none;
 }
-/* Cartão 318 (Erick, 29/12): a ação embaixo é só o campo (e, em combate, a linha do PE com Ação · Bônus · Reação). */
+/* Cartão 318 (Erick, 29/12): a ação embaixo é só o campo e a linha do PE (em combate, com Ação · Bônus · Reação). */
 #jogo #acao { padding-top: var(--espaco-compacto); }
 /* Campo de ação de uma linha: o toque (44 px), sem respiro em cima e embaixo. É linha com filete (embaixo), não
    caixa: o "Agir" dentro dele é a única folha com borda (C-07, nada de caixa dentro de caixa). */
 #jogo .acao-campo { padding-block: 0; border-width: 0 0 1px; background: none; }
 #jogo .acao-campo:focus-within { box-shadow: 0 1px 0 0 var(--foco); }
-#jogo #acao > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
+/* PE só quando há o que custe PE (uma escolha com custo, agora no painel Missão) ou em combate (Ação · Bônus · Reação). */
+#jogo:not(:has(#atalhos .atalho[data-custa-pe])) #acao > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
 /* Cartão 318: o que dá para fazer (escolhas, caminhos, decisões, golpes) mora no painel Missão, que é o futuro da
    missão. Uma coluna; 3 a 4 à vista (a metade da seguinte avisa que a lista rola). Escolhas em corpo normal, sem versalete. */
 #jogo #painel-missao .atalhos-titulo { margin: 0 0 var(--espaco-compacto); }
