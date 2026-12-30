@@ -239,9 +239,19 @@ def ator_do_inimigo(world: dict, enemy: dict | None) -> dict | None:
     return next((a for a in atores(world) if a.get("inimigoId") and a.get("inimigoId") == enemy.get("id")), None)
 
 
+def acompanha(ator: dict | None) -> bool:
+    """Cartão 345: o guia que a missão declara (``acompanha``) segue o herói de cena em cena, desde a abertura. Só um
+    evento do motor o tira dali (a fuga). Antes, Gerlo ficava "fora de cena" na vila e na orla e surgia do nada no campo
+    de neve, porque a presença era só a lista fixa de ``locais``."""
+    return bool(ator) and ator.get("acompanha") is True and not ator.get("fugiu")
+
+
 def em_cena(ator: dict, world: dict, folded_action: str = "") -> bool:
     """O NPC está onde o protagonista está. Quem fugiu só volta quando o jogador chega ao novo local."""
     if ator.get("emCena"):
+        return True
+    if acompanha(ator):
+        ator["emCena"] = True
         return True
     local = _fold(world.get("local") or "")
     chaves = [_fold(item) for item in ator.get("locais") or [] if item]
