@@ -28,7 +28,11 @@ ou nada entra.
 
 ## Passos
 
-- [ ] 1. Teste de interrupção (falha na main)
-- [ ] 2. Correção (ficha na transação do `save_turn`)
-- [ ] 3. Gates: ruff + catraca + testes focados
-- [ ] 4. Push + PR draft + relatório
+- [x] 1. Teste de interrupção `tests/test_cartao346_xp_dobro.py` (e8dae40b). Na main: depois da queda a ficha já tem
+  70 XP sem `xpPago` (vermelho 3/3); sem a checagem do meio, o reenvio termina com 88 XP contra 70 de uma
+  conclusão limpa. O Chamado do dia é sorteado por herói: o teste fixa a semente para as duas contas compararem.
+- [x] 2. Correção (c32b86a1): `Store.save_turn(..., character=)` grava `sheet_json` na transação do turno; o
+  `narrator.py` deixou de gravar a ficha antes (conclusão/guardião em `_atualizar_ficha`, reputação do ECHO em
+  `_registro_do_turno`, rank da Prova em `_aplicar_fatos_do_motor`). Teste verde 3/3.
+- [ ] 3. Gates: ruff ✅ · catraca ✅ (rc 0, "3 itens melhoraram", não gravei a linha de base) · focados (68 arquivos) em curso
+- [x] 4. PR #754 aberto (draft). Relatório em `conta3-346-resultado.md` no fim.
