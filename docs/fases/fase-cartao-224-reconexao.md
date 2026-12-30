@@ -1,0 +1,53 @@
+# Cartão 224 · Plano 10/10 · 017 — Recuperação de conexão
+
+**Dono:** Conta 3 · branch `caju/cartao224-reconexao` (a partir da main `52c2222a`) · PR em draft.
+
+**Pedido:** a queda de conexão no meio da missão preserva a ação já escrita e a sessão; ao voltar, o jogador continua
+de onde estava. Critério da Fase 3: 0 ações perdidas e 0 duplicadas por reconexão, provado com conexão lenta e
+interrupções. O servidor segue juiz: nada de reenviar ação às cegas.
+
+## O caminho de hoje (lido no código, main `52c2222a`)
+
+- **Rascunho (solo):** `static/acao.js` grava o campo em `localStorage["rascunhoAcao:<saga>"]` a cada tecla e só apaga
+  depois do `done`. Queda e recarga não apagam o texto. **Mas** o texto restaurado depois de recarregar pode ser a ação
+  que o servidor JÁ aplicou (o `done` se perdeu na queda): ver o item seguinte.
+- **Ação em trânsito (solo):** `idDoEnvio` (app.js) dá um `idTurno` ao envio, e o servidor (`app/narrator.py`,
+  `ultimoIdTurno`) devolve o turno gravado quando o mesmo id chega de novo. O id mora **só na memória da aba**
+  (`envioSemConfirmacao`).
+- **Volta da rede:** nenhum ouvinte de `online`/`offline` no jogo. A queda aparece com a mensagem crua do navegador
+  (`Failed to fetch`, `Load failed`, `NetworkError…`: inglês na tela), o lance some do registro e a tela não se relê do
+  servidor. Com a rede "meio caída" do celular o `fetch` espera os 95 s do prazo.
+- **Sessão:** `abrirComCarregamento` apaga a marca `sessao` e manda ao login em **qualquer** falha da abertura —
+  inclusive rede caída — mesmo com o cookie válido. O aviso do estouro promete "o jogo abre sozinho quando a conexão
+  voltar", e nada reabre.
+- **Mesa em grupo:** o texto vai ao servidor ao marcar pronto (`minhaAcao.texto`); o que foi digitado e ainda não
+  mandado vive só no campo (some ao recarregar). Erro de rede também sai cru (`say(erro.message)`).
+
+## Causas raiz (a provar com teste vermelho antes da correção)
+
+1. **Duplicação depois de recarregar:** turno aplicado no servidor, `done` perdido na queda, aba recarregada → o
+   rascunho volta com a mesma frase e o `idTurno` some com a memória → reenviar joga o turno **outra vez**.
+2. **Estado pós-reconexão:** sem conciliação, o turno que chegou ao servidor não aparece na tela até o jogador
+   recarregar; a mensagem é a do navegador, em inglês.
+3. **Sessão:** rede caída na abertura vira "Entre de novo." e apaga a marca da sessão.
+4. **Grupo:** rascunho não mandado some ao recarregar.
+
+## Plano
+
+- `acao.js`: o envio pendente (`texto` + `idTurno`) persiste por missão ao lado do rascunho; queda de rede vira texto
+  do jogo; conciliação pela leitura da saga (`mundo.ultimoIdTurno`): chegou → a tela se relê e o campo esvazia; não
+  chegou → o texto fica, com "Enviar de novo" (mesmo id: o servidor decide).
+- `app.js`: queda (`offline`) corta o turno em trânsito na hora; `online` concilia; abrir a missão com envio pendente
+  concilia antes de devolver o rascunho; sessão só cai com 401.
+- `grupo.js`: rascunho por mesa no aparelho.
+- Prova: testes node (`tests/js/`) com rede lenta e cortes; teste de API do id repetido; prints nas 3 réguas.
+
+## Checkpoint
+
+- [x] Leitura do caminho completo e causas candidatas (acima).
+- [ ] Testes vermelhos das causas.
+- [ ] Correção solo (acao.js + app.js).
+- [ ] Sessão na abertura.
+- [ ] Grupo.
+- [ ] Gates (node, ruff, catraca, peso), prints nas 3 réguas.
+- [ ] PR/CI e resultado.
