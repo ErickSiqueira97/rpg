@@ -42,6 +42,7 @@ class Elemento {
   addEventListener(tipo, fn) { (this.ouvintes[tipo] ||= []).push(fn); }
   querySelector(sel) {
     if (sel === ".atalhos-lista") return this.children.find((c) => c.className === "atalhos-lista") || null;
+    if (sel === ".golpes-lista") return this.children.find((c) => c.className === "golpes-lista") || null;
     if (sel === ".atalhos-viagens") return this.children.find((c) => c.className === "atalhos-viagens") || null;
     return null;
   }
@@ -81,6 +82,10 @@ test("solo: sugestão envia na hora pelo envioDeAcao sem mexer no campo de texto
   const lista = new Elemento("div");
   lista.className = "atalhos-lista";
   caixa.append(lista);
+  const caixaGolpes = new Elemento("div");
+  const listaGolpes = new Elemento("div");
+  listaGolpes.className = "golpes-lista";
+  caixaGolpes.append(listaGolpes);
   const campo = new Elemento("textarea");
   campo.value = "rascunho livre";
   const enviados = [];
@@ -89,7 +94,7 @@ test("solo: sugestão envia na hora pelo envioDeAcao sem mexer no campo de texto
 
   const doc = {
     createElement: (tag) => new Elemento(tag),
-    querySelector: (sel) => (sel === "#atalhos" ? caixa : sel === "#texto" ? campo : null),
+    querySelector: (sel) => (sel === "#atalhos" ? caixa : sel === "#golpes" ? caixaGolpes : sel === "#texto" ? campo : null),
   };
 
   const montar = new Function(

@@ -4701,7 +4701,11 @@ function acompanharTeclado() {
   const teclado = digitando && altura < alturaSemTeclado * 0.8;
   if (teclado) {
     document.documentElement.style.setProperty("--vv-altura", Math.round(altura) + "px");
+    const abriu = !("teclado" in document.body.dataset);
     document.body.dataset.teclado = "";
+    // Cartão 318: com a narração inteira à vista (sem rolar), o #log encolhe ao abrir o teclado e ficava no começo;
+    // quem vai digitar vê o último lance.
+    if (abriu && logEl && logEl.scrollHeight > logEl.clientHeight + 1) logEl.scrollTop = logEl.scrollHeight;
   } else {
     document.documentElement.style.removeProperty("--vv-altura");
     delete document.body.dataset.teclado;
@@ -5797,20 +5801,18 @@ function renderizarHistorico(mensagens) {
 }
 
 // Consequências: compara o mundo antes e depois da jogada.
+// Cartão 318 (Erick, 29/12): o que outra parte da tela já mostra não se repete aqui. A Vida está no HUD (com o "−N PV"),
+// o PE em combate na linha do PE, o PV do inimigo na faixa do alvo e o que falta na linha de direção da cena.
 function consequenciasDoTurno(antes, depois) {
   const lista = [];
   if (!antes || !depois) return lista;
-  const vidaAntes = Number(antes.vida);
-  const vidaDepois = Number(depois.vida);
-  if (Number.isFinite(vidaAntes) && Number.isFinite(vidaDepois) && vidaAntes !== vidaDepois) {
-    lista.push({ efeito: vidaDepois > vidaAntes ? "bom" : "ruim", texto: "Vida " + vidaAntes + " → " + vidaDepois + "/" + (depois.vidaMax || "?") });
-  }
+  const lutando = (depois.inimigos || []).some((i) => Number(i.vida || 0) > 0 && !i.superado && !i.recuou);
   const peAntes = Number(antes.pe ?? antes.energia);
   const peDepois = Number(depois.pe ?? depois.energia);
-  if (depois.peMax && Number.isFinite(peAntes) && Number.isFinite(peDepois) && peAntes !== peDepois) {
+  if (!lutando && depois.peMax && Number.isFinite(peAntes) && Number.isFinite(peDepois) && peAntes !== peDepois) {
     lista.push({ efeito: "neutro", texto: "PE " + peAntes + " → " + peDepois + "/" + depois.peMax });
   }
-  // Pista é informação: só é sucesso se um marco foi cumprido no turno. Sem isso, vem junto o que falta.
+  // Pista é informação: só é sucesso se um marco foi cumprido no turno.
   const progressoAntes = antes.progressoConclusao || {};
   const progressoDepois = depois.progressoConclusao || {};
   const pulado = (id) => /^(pul|cont)/.test(progressoDepois[id]);
@@ -5818,7 +5820,6 @@ function consequenciasDoTurno(antes, depois) {
   const pistasAntes = new Set(antes.pistas || []);
   const pistasNovas = (depois.pistas || []).filter((pista) => !pistasAntes.has(pista));
   pistasNovas.forEach((pista) => lista.push({ efeito: cumpriu ? "bom" : "neutro", texto: "Nova pista: " + pista }));
-  if (pistasNovas.length && !cumpriu && depois.dicaPendente) lista.push({ efeito: "neutro", texto: depois.dicaPendente.texto });
   const itensAntes = (antes.inventario || []).slice();
   (depois.inventario || []).forEach((item) => {
     const indice = itensAntes.indexOf(item);
@@ -5841,12 +5842,6 @@ function consequenciasDoTurno(antes, depois) {
     if (!anterior) return;
     const caiu = (Number(inimigo.vida) <= 0 || inimigo.superado) && !(Number(anterior.vida) <= 0 || anterior.superado);
     if (caiu) lista.push({ efeito: "bom", texto: inimigo.nome + (inimigo.superado ? " foi superado." : " caiu.") });
-    else if (Number(inimigo.vida) !== Number(anterior.vida)) {
-      lista.push({
-        efeito: Number(inimigo.vida) < Number(anterior.vida) ? "bom" : "ruim",
-        texto: inimigo.nome + ": " + anterior.vida + " → " + inimigo.vida + "/" + inimigo.vidaMax + " PV",
-      });
-    }
   });
   if ((antes.objetivoStatus || "ativa") !== (depois.objetivoStatus || "ativa")) {
     lista.push({ efeito: depois.objetivoStatus === "concluida" ? "bom" : "neutro", texto: "Missão: " + rotuloStatusMissao(depois.objetivoStatus) });
@@ -5858,6 +5853,19 @@ function consequenciasDoTurno(antes, depois) {
 function rotuloObjetivo(status) {
   return ({ concluida: "Objetivo cumprido", falhou: "Objetivo não cumprido", abandonada: "Objetivo deixado para trás",
     desviada: "Novo objetivo" })[status] || "Objetivo";
+}
+
+// Cartão 318: a cena tem UMA linha de direção. Com um passo pendente, ela diz o que falta (a decisão final ou a dica do
+// marco, que mora inteira no painel Missão; aqui só a primeira frase); sem ele, o objetivo. O toque abre a aba Missão.
+function linhaDeDirecao(mundo, encerrada) {
+  if (!mundo) return "";
+  const objetivo = mundo.objetivo ? rotuloObjetivo(mundo.objetivoStatus) + ": " + mundo.objetivo : "";
+  if (encerrada) return objetivo;
+  const desfecho = typeof window !== "undefined" && window.rpgDesfecho ? window.rpgDesfecho.aviso(mundo) : "";
+  const falta = String(desfecho || (mundo.dicaPendente && mundo.dicaPendente.texto) || "").trim();
+  if (!falta) return objetivo;
+  const frase = falta.match(/^.+?[.!?](?=\s|$)/);
+  return frase ? frase[0] : falta;
 }
 
 function rotuloStatusMissao(status) {
@@ -5988,8 +5996,7 @@ function atualizarCena(mundo, resumo) {
   const lugar = mundo.local || mundo.lugar || "";
   const extras = [mundo.quando && mundo.quando !== "depois" ? mundo.quando : "", mundo.procurado ? "procurado " + mundo.procurado + "★" : "", mundo.runas ? rotuloRunas(mundo.runas) : ""].filter(Boolean);
   document.querySelector("#cena-local").textContent = (lugar ? lugar : "Lugar desconhecido") + (extras.length ? " · " + extras.join(" · ") : "");
-  const objetivo = document.querySelector("#cena-objetivo");
-  objetivo.textContent = mundo.objetivo ? rotuloObjetivo(mundo.objetivoStatus) + ": " + mundo.objetivo : "";
+  document.querySelector("#cena-objetivo").textContent = linhaDeDirecao(mundo, missaoEncerrada(mundo));
 
   // HUD da missão: Vida, PE e XP como medidores com número grande, e as condições em selos.
   // Fica preso no alto da coluna ao rolar (gravura.css, "HUD da missão").
@@ -6385,13 +6392,22 @@ function atualizarAvisoDesfecho(mundo) {
 function atualizarAtalhos(mundo) {
   const caixa = document.querySelector("#atalhos");
   const lista = caixa.querySelector(".atalhos-lista");
+  const caixaGolpes = document.querySelector("#golpes");
+  const listaGolpes = caixaGolpes.querySelector(".golpes-lista");
   lista.replaceChildren();
+  listaGolpes.replaceChildren();
   if (!mundo || missaoEncerrada(mundo)) {
     caixa.hidden = true;
+    caixaGolpes.hidden = true;
     atualizarAvisoDesfecho(mundo);
     return;
   }
   const inimigos = inimigosEmCombate(mundo);
+  // Cartão 318, decisão do Erick (30/12): em combate, as ações de combate moram na Cena (atacar volta a ser
+  // um toque, no espaço que a divisão pelo tempo liberou); fora de combate, as escolhas seguem no painel
+  // Missão. Na Cena, no máximo 4 à vista e o resto rola, sem ocupar a narração.
+  const emCombate = inimigos.length > 0;
+  const listaAtiva = emCombate ? listaGolpes : lista;
   const equipados = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.equipamento && fichaAtual.detalhamento.equipamento.equipados) || [];
   const arma = equipados.find((item) => item.slot === "arma" || item.slot === "distancia");
   const identidade = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.identidade) || {};
@@ -6493,6 +6509,7 @@ function atualizarAtalhos(mundo) {
     if (/\bPE\b/.test(ideia.nota || "")) botao.dataset.custaPe = "1"; // cartão 105: o PE só aparece com custo
     if (ideia.desfecho) botao.classList.add("atalho-desfecho");
     if (ideia.encerrar) botao.classList.add("atalho-encerrar");
+    if (ideia.abrirInventario) botao.dataset.abreMochila = "1";
     botao.disabled = envioDeAcao.ocupado();
     botao.addEventListener("click", async () => {
       if (ideia.abrirInventario) {
@@ -6512,17 +6529,27 @@ function atualizarAtalhos(mundo) {
       if (!texto) return;
       envioDeAcao.enviar({ texto });
     });
-    lista.append(botao);
+    listaAtiva.append(botao);
   });
-  const viagens = atualizarViagens(mundo, inimigos.length > 0);
+  const viagens = atualizarViagens(mundo, emCombate);
   // Cartão 198: cena sem sugestão diz de onde elas vêm, em vez de a faixa sumir.
-  if (!ideias.length && !viagens) lista.append(Object.assign(document.createElement("p"), { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
-  caixa.hidden = false;
+  if (!emCombate && !ideias.length && !viagens) lista.append(Object.assign(document.createElement("p"), { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
+  caixa.hidden = emCombate;
+  caixaGolpes.hidden = !emCombate || !ideias.length;
   // UX5-05 (E7): a sugestão que sobra sozinha na última linha (total ímpar) ocupa a largura toda no celular.
-  const todas = [...caixa.querySelectorAll(".atalho")];
+  const caixaAtiva = emCombate ? caixaGolpes : caixa;
+  const todas = [...caixaAtiva.querySelectorAll(".atalho")];
   todas.forEach((b, i) => b.classList.toggle("atalho-sobra", todas.length % 2 === 1 && i === todas.length - 1));
-  caixa.classList.toggle("atalhos-duas", todas.length > 2); // cartão 105: 2 colunas no computador com 3 ou mais
+  caixa.classList.toggle("atalhos-duas", !emCombate && todas.length > 2); // cartão 105: 2 colunas no computador com 3 ou mais
 }
+
+// Cartão 318: as escolhas moram no painel Missão; no celular ele é a folha de baixo. Escolher fecha a folha para a cena
+// (a narração do que acontece) voltar à vista. A poção abre a Mochila no lugar e não fecha.
+// Na captura: o clique da escolha desabilita as outras (envio em curso) antes de chegar aqui pela bolha.
+document.querySelector("#atalhos").addEventListener("click", (evento) => {
+  const botao = evento.target.closest(".atalho");
+  if (botao && !botao.dataset.abreMochila) fecharFolha();
+}, true);
 
 // Chips de viagem, na mesma faixa das ideias: os pontos do mapa com "Ir para cá" (já visitados) e
 // "Seguir para cá" (o próximo objetivo). Um toque viaja, como no card do mapa. Em combate, nenhum.
@@ -7040,7 +7067,7 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
   aviso: document.querySelector("#acao-aviso"),
   avisoDado: document.querySelector("#acao-dado"),
   outros: [document.querySelector("#comecar")],
-  aoTravar: (sim) => document.querySelectorAll("#atalhos .atalho").forEach((b) => { b.disabled = sim; }),
+  aoTravar: (sim) => document.querySelectorAll("#atalhos .atalho, #golpes .atalho").forEach((b) => { b.disabled = sim; }),
   enviarTurno,
   mesaPendente: () => mesaEsperandoLance,
   // Rascunho do campo por missão: sobrevive a sair pelo Início, voltar e recarregar a página.
