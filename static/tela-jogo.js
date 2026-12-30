@@ -104,6 +104,32 @@ export function chaveDoDeck(personagemId, partida) {
 
 // Árvore (Lote A1, PR4): com a flag ligada, o painel Técnicas da partida é a MESMA teia do hub, em modo uso — nó
 // aceso → Usar (o mesmo texto que o "Usar" da lista escreve no campo); apagado, só leitura. A lista-deck não aparece.
+// A técnica é um rascunho. Só o formulário de Agir envia a jogada.
+export function barraDeTecnicas(barra, teia, { pe, alvo, campo, envio }) {
+  const botoes = [];
+  for (const no of teia.dados.nos) {
+    if (!no.utilizavel || ["passiva", "passivo", "reacao"].includes(no.modo)) continue;
+    const custo = custoEmPe(no);
+    const falta = custo > Number(pe || 0);
+    const titulo = no.nome + " · " + custo + " PE" + (falta ? " (PE insuficiente)" : "");
+    const b = el("button", { type: "button", className: "golpe-tecnica", title: titulo, disabled: falta });
+    b.setAttribute("aria-label", titulo);
+    if (custo) b.dataset.custaPe = "1";
+    if (no.icone) b.append(el("img", { src: no.icone, alt: "", width: 36, height: 36 }));
+    else b.append(teia.seloDaCarta(no));
+    const texto = textoDaTecnica(no, alvo);
+    b.setAttribute("aria-pressed", String(!falta && campo.value === texto));
+    b.addEventListener("click", () => {
+      if (falta || envio.ocupado()) return;
+      const selecionar = campo.value !== texto;
+      envio.preencher(selecionar ? texto : "");
+      for (const outro of botoes) outro.setAttribute("aria-pressed", String(selecionar && outro === b));
+    });
+    botoes.push(b);
+  }
+  barra.replaceChildren(...botoes);
+}
+
 const teias = new WeakMap();
 let arvoreModulo = null;
 async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar }) {
@@ -111,7 +137,7 @@ async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever,
   const atual = teias.get(host);
   if (atual && atual.chave === chave && !recarregar && host.querySelector(".arvore")) {
     atual.teia.atualizarUso({ pe, alvo, bloqueado });
-    return;
+    return atual.teia;
   }
   arvoreModulo = arvoreModulo || import("/static/arvore.js?v=12");
   const m = await arvoreModulo;
@@ -123,9 +149,10 @@ async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever,
   const teia = await m.montar(host, { personagemId, modo: "usar", pe, alvo, escrever: usar, bloqueado,
     avisar: (texto) => window.say && window.say(texto) });
   teias.set(host, { chave, teia });
+  return teia;
 }
 
-export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar }) {
+export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar, barra, campo, envio }) {
   if (!host) return;
   if (!personagemId) {
     host.replaceChildren(el("p", { className: "muted", textContent: "Seu herói ainda não está na partida." }));
@@ -133,7 +160,8 @@ export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, 
   }
   if (window.rpgArvoreLigada) {
     try {
-      await desenharArvore(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar });
+      const teia = await desenharArvore(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar });
+      if (barra && !bloqueado && barra.isConnected) barraDeTecnicas(barra, teia, { pe, alvo, campo, envio });
     } catch (erro) {
       host.replaceChildren(el("p", { className: "muted", textContent: "A Árvore não abriu agora. " + (erro.message || "") }));
     }

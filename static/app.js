@@ -1779,7 +1779,7 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=6";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=7";
 const HUD_MISSAO_JS = "/static/hud-missao.js?v=2";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
@@ -2757,11 +2757,15 @@ let telaJogoModulo = null;
 function desenharTecnicasDaMissao(mundo, ficha) {
   if (!ficha || !ficha.id) return;
   const inimigos = inimigosEmCombate(mundo || {});
-  telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=4");
+  const anterior = document.querySelector("#tecnicas-cena");
+  const barra = anterior.cloneNode(false);
+  anterior.replaceWith(barra);
+  telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=5");
   telaJogoModulo.then((m) => m.desenharTecnicas(document.querySelector("#painel-tecnicas"), {
-    personagemId: ficha.id, partida: "saga:" + sagaId, pe: mundo && mundo.pe, alvo: inimigos.length ? comArtigo(inimigos[0]) : "",
+    barra, campo: document.querySelector("#texto"), envio: envioDeAcao,
+    personagemId: ficha.id, partida: "saga:" + sagaId, pe: mundo?.pe ?? mundo?.energia, alvo: inimigos.length ? comArtigo(inimigos[0]) : "",
     bloqueado: missaoEncerrada(mundo),
-    escrever: (texto) => { const campo = document.querySelector("#texto"); campo.value = texto; fecharFolha(); campo.focus(); },
+    escrever: (texto) => { const campo = document.querySelector("#texto"); envioDeAcao.preencher(texto); desmarcarTecnica(); fecharFolha(); campo.focus(); },
   })).catch((erro) => console.warn("As técnicas não abriram:", erro));
 }
 
@@ -6439,7 +6443,7 @@ function atualizarAtalhos(mundo) {
       const texto = opcao.id === "atacar" ? "Ataco " + comArtigo(inimigos[0]) + " " + golpe + "." : opcao.texto;
       const rotulo = opcao.id === "tecnica" && via ? "Técnica de " + via : opcao.rotulo;
       if (opcao.id === "tecnica" && nulo) return;
-      ideias.push({ rotulo, nota: opcao.nota || NOTAS[opcao.id] || "o Mestre decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
+      ideias.push({ generica: opcao.id === "tecnica", rotulo, nota: opcao.nota || NOTAS[opcao.id] || "o Mestre decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
     });
   } else if (inimigos.length) {
     const alvo = comArtigo(inimigos[0]);
@@ -6451,7 +6455,7 @@ function atualizarAtalhos(mundo) {
     if (insp && insp.disponivel) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola se errar", texto: "Ataco " + alvo + " " + golpe + " usando minha inspiração." });
     if (mundo.peMax && pe > 0 && !nulo) {
       ideias.push({
-        rotulo: via ? "Técnica de " + via : "Usar técnica",
+        generica: true, rotulo: via ? "Técnica de " + via : "Usar técnica",
         nota: "custa PE · rolagem",
         texto: "Uso uma técnica" + (via ? " de " + via : "") + " contra " + alvo + ".",
       });
@@ -6506,6 +6510,7 @@ function atualizarAtalhos(mundo) {
     botao.setAttribute("aria-label", ideia.rotulo);
     botao.title = ideia.rotulo + " (" + ideia.nota + ")";
     botao.append(rotulo, nota);
+    if (ideia.generica) botao.dataset.generica = "1";
     if (/\bPE\b/.test(ideia.nota || "")) botao.dataset.custaPe = "1"; // cartão 105: o PE só aparece com custo
     if (ideia.desfecho) botao.classList.add("atalho-desfecho");
     if (ideia.encerrar) botao.classList.add("atalho-encerrar");
@@ -6530,6 +6535,7 @@ function atualizarAtalhos(mundo) {
       if (!texto.trim()) return;
       const campo = document.querySelector("#texto");
       envioDeAcao.preencher(texto);
+      if (emCombate) desmarcarTecnica();
       campo.focus();
       campo.setSelectionRange(campo.value.length, campo.value.length);
     });
@@ -7073,6 +7079,10 @@ function textoObjetivo(data) {
 }
 
 // "Agir" e Enter entram pela mesma função (envioDeAcao.enviarDoCampo, em static/acao.js).
+function desmarcarTecnica() {
+  document.querySelector('#tecnicas-cena [aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+}
+document.querySelector("#texto").addEventListener("input", desmarcarTecnica);
 const envioDeAcao = rpgCriarEnvioDeAcao({
   form: document.querySelector("#acao"),
   campo: document.querySelector("#texto"),
@@ -7080,7 +7090,10 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
   aviso: document.querySelector("#acao-aviso"),
   avisoDado: document.querySelector("#acao-dado"),
   outros: [document.querySelector("#comecar")],
-  aoTravar: (sim) => document.querySelectorAll("#atalhos .atalho, #golpes .atalho").forEach((b) => { b.disabled = sim; }),
+  aoTravar: (sim) => {
+    if (sim) desmarcarTecnica();
+    document.querySelectorAll("#atalhos .atalho, #golpes .atalho").forEach((b) => { b.disabled = sim; });
+  },
   enviarTurno,
   mesaPendente: () => mesaEsperandoLance,
   // Rascunho do campo por missão: sobrevive a sair pelo Início, voltar e recarregar a página.
