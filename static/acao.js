@@ -8,8 +8,8 @@
 (function (raiz) {
   const DADO_PENDENTE = "Role o dado para continuar.";
   const VAZIO = "Escreva o que você faz.";
-  const INCOMPLETA = "Complete a jogada: escreva depois dos dois-pontos como você faz.";
-  const ENVIADA = "Jogada enviada. A resposta chega no registro acima.";
+  const INCOMPLETA = "Complete a jogada: diga como você faz.";
+  const ENVIADA = "Jogada enviada."; // curto: cabe numa linha do campo em 360 px
 
   // opcoes.form, opcoes.campo, opcoes.botao: o formulário #acao, o campo "Sua ação" e o botão "Agir".
   // opcoes.aviso: onde aparecem "escreva o que você faz", "role o dado" e os erros com "Tentar de novo".

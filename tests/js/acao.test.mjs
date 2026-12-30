@@ -138,7 +138,7 @@ test("envio duplo é bloqueado; o aviso acima do campo não repete o status do n
   assert.equal(t.aviso.hidden, true, "o clique repetido também não acende um segundo status");
   // Cartão 327 (D11): a jogada sai do campo na hora e o placeholder diz que ela entrou.
   assert.equal(t.campo.value, "", "o campo limpa no envio, sem esperar a narração");
-  assert.equal(t.campo.placeholder, "Jogada enviada. A resposta chega no registro acima.");
+  assert.equal(t.campo.placeholder, "Jogada enviada.");
   terminar({ ok: true });
   await tick();
   assert.equal(t.botao.disabled, false);
