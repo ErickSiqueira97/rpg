@@ -1,13 +1,13 @@
 // Fase 2, Frente C: o momento de recompensa (itens 19 a 21). Carregado tarde (rpgCarregarTardio), nunca na
 // primeira tela. Só anima números que vieram do servidor (world.recompensa, app/recompensa.py):
-// - XP, Runas e Diamantes sobem do valor de antes até o final; Diamantes com a origem;
+// - XP, Runas e Diamantes já no valor final (cartão 164: nada conta, nada troca); Diamantes com a origem;
 // - itens do comum ao lendário, com destaque crescente, nome, origem e o que muda na ficha;
 // - subida de nível tem um cartão próprio com o que destravou; o eco da escolha fecha a tela.
-// Anime.js Onda 1: tudo nasce de uma vez no estado final; a cascata, a contagem e a cerimônia do nível vêm por cima,
+// Anime.js Onda 1: tudo nasce de uma vez no estado final; a cascata e a cerimônia do nível vêm por cima,
 // pelo ajudante da casa (static/animar.js). Com movimento reduzido ou sem o ajudante, fica o estado final.
 // Nenhum som bloqueia a leitura.
 (function () {
-  const CSS = "/static/recompensa.css?v=5";
+  const CSS = "/static/recompensa.css?v=6";
   const reduzido = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function garantirCss() {
@@ -26,17 +26,6 @@
     if (classe) no.className = classe;
     if (texto != null) no.textContent = texto;
     return no;
-  }
-
-  // Anime.js Onda 1: o "+N" conta pelo ajudante (static/animar.js, rpgAnimar.contar), de "antes" até o número do
-  // servidor. O número final é escrito primeiro: sem o ajudante, com movimento reduzido (prefers-reduced-motion) ou no
-  // toque, é ele que fica; o último texto é sempre o do servidor.
-  function contar(no, antes, total, prefixo, opcoes) {
-    const fim = Number(total) || 0;
-    const ini = Math.min(Number(antes) || 0, fim);
-    const escrever = (v) => { no.textContent = (prefixo || "") + v.toLocaleString("pt-BR"); };
-    if (!window.rpgAnimar || reduzido()) { escrever(fim); return false; }
-    return window.rpgAnimar.contar(ini, fim, escrever, opcoes);
   }
 
   const esperar = (ms) => (reduzido() ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
@@ -77,23 +66,35 @@
 
   // Estado primeiro (Anime.js Onda 1): o painel inteiro nasce de uma vez, já no estado final (números do servidor, todos
   // os itens, o nível, o eco e o convite com o botão). Nada espera animação; ela vem por cima (animarPainel).
-  function revelar(host, r) {
+  // Cartão 106: cerimonia = { rank, nome } no fim da Prova da Guilda; o painel abre com o selo do rank e o nome do herói.
+  function revelar(host, r, cerimonia) {
     if (!host || !r || host.dataset.revelado === "true") return;
     host.dataset.revelado = "true";
     garantirCss();
     // Lição do A1 (cartão 164): só a primeira revelação de cada missão anima. Se o servidor mandar outra recompensa
-    // (o painel se redesenha), ela vem pronta, sem contar de novo, e a animação em curso termina antes.
+    // (o painel se redesenha), ela vem pronta, sem animar de novo, e a animação em curso termina antes.
     const missao = host.dataset.missao || "";
     const anima = host.dataset.animado !== missao;
     host.dataset.animado = missao;
     if (window.rpgAnimar) window.rpgAnimar.encerrarTodas();
     host.replaceChildren();
     host.hidden = false;
+    const rank = (cerimonia && cerimonia.rank) || "E";
+    if (cerimonia) {
+      const cab = el("header", "rec-cerimonia");
+      const selo = el("span", "rank-letra", rank);
+      selo.dataset.rank = rank;
+      selo.setAttribute("aria-hidden", "true");
+      cab.append(selo, el("h2", "rec-cerimonia-nome", cerimonia.nome || "Seu herói"), el("p", "rec-cerimonia-linha", "Herói da Guilda — Rank " + rank));
+      host.append(cab);
+    }
     const titulo = el("h3", "rec-titulo", "Recompensas");
     const nums = el("div", "rec-numeros");
     host.append(titulo, nums);
-    // XP com o motivo do corte quando houve (teto do dia, repetição...): "+0" sem motivo parece erro.
-    const xp = contador("XP", r.xp && r.xp.motivo ? r.xp.motivo : null);
+    // XP com o motivo do corte quando houve (teto do dia, repetição...): "+0" sem motivo parece erro. Com a escala
+    // (cartão 164), o motivo vai na frase dela, abaixo dos números, junto do valor da missão.
+    const escala = r.xp && r.xp.escala ? r.xp.escala : null;
+    const xp = contador("XP", r.xp && r.xp.motivo && !escala ? r.xp.motivo : null);
     nums.append(xp.linha);
     const runas = r.runas && r.runas.ganho ? contador("Runas", "saldo " + (r.runas.saldo || 0)) : null;
     if (runas) nums.append(runas.linha);
@@ -101,7 +102,9 @@
     if (dia) nums.append(dia.linha);
     const numeros = [[xp, (r.xp && r.xp.ganho) || 0], [runas, runas && r.runas.ganho], [dia, dia && r.diamantes.ganho]]
       .filter(([c]) => c);
-    numeros.forEach(([c, ganho]) => contar(c.valor, ganho, ganho, "+")); // o final, já escrito
+    // Cartão 164: o número do servidor, escrito uma vez; nada conta nem troca depois.
+    numeros.forEach(([c, ganho]) => { c.valor.textContent = "+" + (Number(ganho) || 0).toLocaleString("pt-BR"); });
+    if (escala) host.append(el("p", "rec-escala", escala));
     const parcelas = parcelasDoXp(r.xp);
     if (parcelas) host.append(parcelas);
     const itens = Array.isArray(r.itens) ? r.itens.map(cartaoItem) : [];
@@ -119,18 +122,33 @@
       host.append(eco);
     }
     if (r.convite) {
-      // Fase 2, item 26: o fim da Prova convida para a Guilda e leva aos contratos.
-      const convite = el("section", "rec-convite");
-      const ir = el("button", "botao-selo", "Ver os contratos da Guilda");
+      // Fase 2, item 26 + cartão 106: o fim da Prova leva às missões do rank; um botão principal e o link do lobby.
+      const acoes = el("div", "rec-convite");
+      const ir = el("button", "botao-selo", "Ver as missões do rank " + rank);
       ir.type = "button";
       ir.addEventListener("click", () => {
-        const inicio = document.querySelector("#inicio");
-        if (inicio) inicio.click();
-        const aba = document.querySelector("#tela-tab-aventuras");
-        if (aba) aba.click();
+        voltar();
+        if (typeof irParaAventuras !== "function") return;
+        irParaAventuras();
+        // O rank escolhido pelo próprio botão do rank de Aventuras, com a lista e o rank novo do herói já carregados.
+        Promise.all([painelAventuras(), carregarMissoes()]).then(() => {
+          const botao = document.querySelector('#aventuras-ranks > button[data-rank="' + rank + '"]');
+          if (botao) botao.click();
+        }).catch(() => {});
       });
-      convite.append(el("h4", null, "Convite da Guilda"), el("p", null, r.convite), ir);
-      host.append(convite);
+      const lobby = el("button", "rec-cerimonia-lobby", "Voltar ao lobby");
+      lobby.type = "button";
+      lobby.addEventListener("click", voltar);
+      acoes.append(ir, lobby);
+      host.append(acoes);
+    }
+    // A cerimônia abre do começo: o selo à vista, logo abaixo do HUD (a coluna vinha rolada até o fim da narração).
+    // De novo quando o recompensa.css chega: é ele que tira a narração de cima.
+    if (cerimonia && host.scrollIntoView) {
+      const rolar = () => host.closest("#fim-missao").scrollIntoView({ block: "start" });
+      const css = document.querySelector("link[data-recompensa]");
+      rolar();
+      if (css && !css.sheet) css.addEventListener("load", rolar, { once: true });
     }
     // Os tons seguem a ordem de antes (os itens, depois o nível), sem segurar nada da tela.
     const raro = (r.itens || []).some((i) => ["epico", "lendario", "mitico"].includes(i.raridade));
@@ -139,17 +157,17 @@
     if (anima) animarPainel(numeros, itens, nivel, r);
   }
 
-  // A cascata das linhas ganhas (a mesma do PR 1: 45 ms entre linhas, teto de 600 ms) com cada "+N" contando junto da
-  // sua linha; depois, a cerimônia do nível. Sem o ajudante ou com movimento reduzido, nada disso roda.
-  const PASSO = 45;
+  // A cascata das linhas ganhas (a mesma do PR 1: 45 ms entre linhas, teto de 600 ms); depois, a cerimônia do nível.
+  // Sem o ajudante ou com movimento reduzido, nada disso roda.
+  // Cartão 164: o "+N" não conta mais. Contando de 0, a tela mostrava por ~1 s números parciais (+137 XP e +35 Runas
+  // ao lado do saldo final 110) que "corrigiam sozinhos". A cascata só mexe em opacidade e posição: o número que
+  // aparece é o do servidor desde a primeira pintura e não muda depois.
   const CASCATA = 600;
   function animarPainel(numeros, itens, nivel, r) {
     const A = window.rpgAnimar;
     if (!A || reduzido()) return;
     const linhas = [...numeros.map(([c]) => c.linha), ...itens];
-    if (A.cascata(linhas)) {
-      numeros.forEach(([c, ganho], i) => contar(c.valor, 0, ganho, "+", { duracao: 900, atraso: Math.min(i * PASSO, CASCATA - 300) }));
-    }
+    A.cascata(linhas);
     if (nivel) cerimonia(nivel, r, linhas.length ? CASCATA : 0);
   }
 
@@ -173,6 +191,11 @@
     ];
     const teto = inicio + 1000 + Math.max(0, pontos.length - 1) * 140 + 260;
     window.rpgAnimar.sequencia(passos, teto);
+  }
+
+  function voltar() {
+    const inicio = document.querySelector("#inicio");
+    if (inicio) inicio.click();
   }
 
   function cartaoNivel(n) {
@@ -199,5 +222,5 @@
     tom("nivel");
   }
 
-  window.rpgRecompensa = { revelar, critico, nivel, contar };
+  window.rpgRecompensa = { revelar, critico, nivel };
 })();

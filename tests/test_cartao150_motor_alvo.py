@@ -261,7 +261,8 @@ def test_a_mesa_diz_ao_motor_quem_sao_os_aliados_e_a_chave_nao_fica_no_mundo_com
         "u1": {"vida": 12, "vidaMax": 20, "local": "a"}, "u2": {"vida": 4, "vidaMax": 18, "local": "a"},
         "u3": {"vida": 9, "vidaMax": 22, "local": "b"}}}, "inimigos": []}
     aliados = aliados_da_mesa(mesa, "u1", NOMES)
-    assert aliados == [{"id": "u2", "nome": "Lia Prado", "perto": True}, {"id": "u3", "nome": "Bruno Sá", "perto": False}]
+    assert aliados == [{"id": "u2", "nome": "Lia Prado", "perto": True, "dePe": True},
+                       {"id": "u3", "nome": "Bruno Sá", "perto": False, "dePe": True}]
     visao = _visao(mesa, mesa["grupo"]["herois"]["u1"])
     visao["aliadosDaMesa"] = aliados
     _devolver(mesa, "u1", visao, "a")

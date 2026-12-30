@@ -169,11 +169,11 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .cena-combate:not([hidden]) { flex: none; max-height: 30dvh; overflow-y: auto; }
 #jogo .fim-missao { flex: none; }
 
-/* Tutorial fora do fluxo: cartão por cima do fim da narração, nunca entre a narração e a ação. */
-#jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) {
-  position: absolute; z-index: 20; left: 0.5rem; right: 0.5rem; bottom: calc(var(--acao-altura, 7.5rem) + 0.5rem); margin: 0;
-  max-height: 55%; overflow-y: auto; box-shadow: 0 0.6rem 1.6rem color-mix(in srgb, var(--fixo-breu) 28%, transparent);
-}
+/* Cartão 189: sem narração ainda, a moldura não ocupa lugar (era um bloco vazio de 7rem entre as abas e a ação). */
+#jogo .log-moldura:has(> #log:empty) { display: none; }
+/* Cartão 189: o tutorial mora no fluxo, entre o fim da narração e a ação. Por cima, cobria a abertura inteira e cortava
+   linhas no meio da frase; acima da narração, a coluna que rola até o último lance o tirava de vista no celular. */
+#jogo .coluna-log > .dicas-primeiro-turno { flex: none; }
 
 /* Ação fixa embaixo, como chat: ideias em chips que rolam na horizontal, campo e "Agir" lado a lado. */
 #jogo #acao {
@@ -825,15 +825,16 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
    A coluna é minmax(0, 1fr): sem ela, a coluna automática cresce até caber a faixa de datas inteira e a página é cortada à direita. */
 .changelog-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-amplo); width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
 .changelog-sumario ol { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); margin: 0; padding: 0 0 var(--espaco-minimo); list-style: none; }
-.changelog-sumario li { flex: none; }
-.changelog-sumario a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio); color: var(--tinta); text-decoration: none; font-variant-numeric: tabular-nums; }
+.changelog-sumario li { flex: 1 1 auto; } /* cartão 199: a última linha de datas estica, sem vão ao lado */
+.changelog-sumario a { display: flex; justify-content: center; box-sizing: border-box; width: 100%; align-items: center; min-height: var(--toque); padding: 0 var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio); color: var(--tinta); text-decoration: none; font-variant-numeric: tabular-nums; }
 .changelog-sumario span { display: none; }
 @media (max-width: 40rem) { .changelog-sumario a { padding: 0 var(--espaco-grupo); } } /* três datas por linha já em 360 px */
 .changelog-linha { position: relative; margin: 0; padding: 0 0 0 var(--espaco-largo); list-style: none; display: grid; gap: var(--espaco-amplo); }
-.changelog-linha::before { content: ""; position: absolute; left: 0.35rem; top: 0.6rem; bottom: 0.6rem; width: 1px; background: var(--filete); }
 .changelog-versao { position: relative; scroll-margin-top: 1rem; }
-.changelog-versao::before { content: ""; position: absolute; left: -1.4rem; top: 1.1rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--papel); border: 2px solid var(--filete); }
-.changelog-versao:first-child::before { background: var(--filete); }
+/* Cartão 199: um marcador só (cheio), centrado no fio da calha; o fio é um segmento por versão, de um marcador ao
+   próximo, e some depois da última (antes seguia sozinho até o pé). */
+.changelog-versao::before { content: ""; position: absolute; left: calc(var(--espaco-largo) / -2 - var(--espaco) / 2); top: var(--espaco-amplo); box-sizing: border-box; width: var(--espaco); height: var(--espaco); border-radius: 50%; background: var(--filete); }
+.changelog-versao:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--espaco-largo) / -2); top: calc(var(--espaco-amplo) + var(--espaco) / 2); bottom: calc(var(--espaco-amplo) * -2 - var(--espaco) / 2); width: 1px; background: var(--filete); transform: translateX(-50%); }
 .changelog-linha article.gravura.versao-cartao { max-width: none; margin: 0; padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete); }
 .versao-cartao h2 { margin: 0 0 var(--espaco-compacto); font-size: var(--fs-2xl); }
 .versao-cartao p { margin: var(--espaco-compacto) 0 0; overflow-wrap: anywhere; }
@@ -843,7 +844,7 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
   .changelog-sumario ol { flex-flow: column nowrap; }
   .changelog-sumario a { width: 100%; justify-content: space-between; border-radius: 0; border-width: 0 0 0 2px; }
   .changelog-sumario span { display: inline; margin-left: var(--espaco-grupo); color: var(--tinta-suave); font-size: var(--fs-min); }
-  .changelog-sumario li { display: flex; flex-direction: column; }
+  .changelog-sumario li { display: flex; flex-direction: column; flex: none; }
 }
 body:has(.changelog-corpo) > header.topo { width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
 /* Política de Privacidade e Excluir conta e dados: páginas públicas de leitura (a Play Store aponta para elas), um cartão por seção. */
@@ -1282,7 +1283,6 @@ body > .barra-superior .aparencia > summary::before { content: none; display: no
 
 /* Lobby sem herói: a carta "?" e o texto centralizados no quadro, sem sobra embaixo. */
 #lobby .herois-vazio { max-width: none; align-items: center; margin: var(--espaco-grupo) 0 var(--espaco); }
-#lobby .herois-vazio-carta { align-self: center; }
 #lobby #personagens:empty { display: none; }
 /* Computador: título e plano à esquerda; Perfil, Sair e Changelog juntos à direita, com o mesmo vão. */
 @media (min-width: 40.01rem) {
@@ -1571,7 +1571,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
    UX5-03: ícones e barra de baixo.
    ===================================================================== */
 /* I1 — Contadores: sempre redondos, mesmo tamanho, número no meio. Cheio em carmim quando é ação sua
-   (data-urgente="true": sua vez, convite, pedido); um ponto pequeno quando é só informativo. */
+   (data-urgente="true": convite ou pedido esperando resposta, cartão 106); um ponto pequeno no resto. */
 #lobby .contador, .contador {
   display: inline-grid; place-items: center; box-sizing: border-box; min-width: 1.25rem; height: 1.25rem; padding: 0 var(--espaco-minimo);
   border: 0; border-radius: 999px; background: var(--carmim); color: var(--carmim-tinta);
@@ -1582,6 +1582,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
   box-shadow: 0 0 0 2px var(--papel);
 }
 .contador[hidden], #lobby .contador[hidden] { display: none; }
+#lobby .lobby-abas[data-agregado="true"] .contador { display: none; }
 /* O selo de "duelo esperando" no Início das telas de jogo segue o mesmo desenho. */
 #jogo #inicio[data-pendente]:not([data-pendente=""])::after,
 #duelo #duelo-voltar[data-pendente]:not([data-pendente=""])::after {
@@ -2121,11 +2122,12 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 /* Aventuras com poucos cartões: ficam no centro da largura, sem a coluna vazia à direita. */
 /* Amigos no computador (E3): adicionar e pedidos à esquerda, a lista à direita; sem a metade vazia. */
 @media (min-width: 64rem) {
-  #lobby #amigos { display: grid; grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr); column-gap: var(--espaco-largo); align-items: start; }
+  /* Cartão 178: a coluna da direita é um bloco só (#amigos-seus) que atravessa todas as linhas; a última
+     linha (1fr) engole a sobra, e a lista começa colada no título, sem herdar a altura de "Adicionar amigo". */
+  #lobby #amigos { display: grid; grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr; column-gap: var(--espaco-largo); align-items: start; }
   #lobby #amigos > * { grid-column: 1; }
-  #lobby #amigos > :is(h3, #amigos-lista, #amigos-vazio) { grid-column: 2; }
-  #lobby #amigos > h3 { grid-row: 1; margin-top: 0; }
-  #lobby #amigos > #amigos-lista, #lobby #amigos > #amigos-vazio { grid-row: 2 / span 6; }
+  #lobby #amigos > #amigos-seus { grid-column: 2; grid-row: 1 / -1; }
+  #lobby #amigos-seus > h3 { margin-top: 0; }
   #lobby #amigos .amigos-acoes { max-width: none; }
   #lobby #amigos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--espaco-grupo); }
 }
@@ -2170,11 +2172,13 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 :is(body, #_ #_ #_) .botao-selo:hover:not(:disabled) { background: var(--relevo-primario); background-color: var(--carmim); filter: brightness(1.07) saturate(1.05); }
 :is(body, #_ #_ #_) .botao-contorno {
   min-height: var(--botao-altura); border-radius: var(--botao-raio);
-  background: color-mix(in srgb, var(--carmim) 14%, var(--papel)); color: var(--carmim); /* da paleta: o branco misturado virava cinza no escuro */
+  background: transparent; color: var(--carmim); /* contorno de verdade (cartão 206): o fundo rosado lia como desabilitado */
   border: 1px solid var(--carmim); box-shadow: 0 1px 2px color-mix(in srgb, var(--fixo-tinta) 16%, transparent);
   font-family: var(--titulo); font-style: normal; text-decoration: none; cursor: pointer;
 }
 :is(body, #_ #_ #_) .botao-contorno:hover:not(:disabled) { background: color-mix(in srgb, var(--carmim) 24%, var(--papel)); }
+/* O par do cartão de Aventuras segue com fundo da paleta (PR 322, travado no checar-aventuras: opaco, nunca cinza). */
+:is(body, #_ #_ #_) .carta-acoes > .botao-contorno { background: color-mix(in srgb, var(--carmim) 14%, var(--papel)); }
 :is(body, #_ #_ #_) .botao-icone:not(.fechar-x) {
   /* Sem display aqui: cada tela decide quando o terciário aparece (ex.: "‹ Heróis" só no celular). */
   align-items: center; justify-content: center; gap: var(--espaco-minimo); min-width: var(--toque); min-height: var(--toque);
@@ -2415,8 +2419,6 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
     scroll-padding-bottom: calc(var(--acao-altura, 7.5rem) + var(--espaco-largo)); }
   #jogo .coluna-log::-webkit-scrollbar { display: none; }
   #jogo #acao { position: sticky; bottom: 0; z-index: 15; }
-  /* A coluna agora rola: o cartão de dicas fica preso à tela, logo acima da ação, e não rola com a cena. */
-  #jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) { position: fixed; left: var(--respiro); right: var(--respiro); max-height: 55dvh; }
   #jogo:has(#cena-combate:not([hidden])) .cena-objetivo { display: none; }
   #jogo .cena-combate:not([hidden]) { max-height: 24dvh; }
   /* Playtest de 15/12: em combate, no 360×640, sobravam ~7rem para a narração e o texto ficava cortado numa caixa
@@ -2778,8 +2780,8 @@ button[data-motivo]:disabled::after { content: attr(data-motivo); display: block
 #lobby .aventuras-ranks > [data-rank="B"] { --rank-cor: var(--rank-b); }
 #lobby .aventuras-ranks > [data-rank="A"] { --rank-cor: var(--rank-a); }
 #lobby .aventuras-ranks > [data-rank="S"] { --rank-cor: var(--rank-s); }
-#lobby .aventuras-ranks .rank-letra { position: relative; isolation: isolate; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; color: var(--fixo-nata); font: 700 var(--fs-3xl)/1 var(--texto); }
-#lobby .aventuras-ranks .rank-letra::before { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+#lobby .aventuras-ranks .rank-letra, .rec-cerimonia .rank-letra { position: relative; isolation: isolate; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; color: var(--fixo-nata); font: 700 var(--fs-3xl)/1 var(--texto); }
+#lobby .aventuras-ranks .rank-letra::before, .rec-cerimonia .rank-letra::before { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   background: linear-gradient(160deg, var(--rank-cor) 0%, color-mix(in srgb, var(--rank-cor) 70%, black) 100%); }
 #lobby .aventuras-ranks .rank-conta { display: inline-flex; align-items: center; gap: var(--espaco-minimo); min-height: 1.25rem; color: var(--tinta-suave); }
 #lobby .aventuras-ranks > [aria-pressed="true"] { border-color: var(--rank-cor); background: color-mix(in srgb, var(--rank-cor) 16%, var(--papel)); box-shadow: 0 0 0 2px var(--rank-cor); }
@@ -3006,6 +3008,45 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 #ficha-aventura .lore li + li { margin-top: var(--espaco-grupo); }
 #ficha-aventura .lore li > :is(strong, span, small) { display: block; }
 #ficha-aventura .lore small { color: var(--tinta-suave); font-size: var(--fs-base); line-height: 1.4; }
+
+/* =====================================================================
+   Cartão 169 (141-A9) — descoberta: o menu da conta se anuncia e não cobre a navegação; toda aba do lobby tem nome.
+   ===================================================================== */
+/* A seta ao lado do avatar diz que ele abre um menu (sem ela, o círculo era só o rosto do herói). Gira ao abrir. */
+body > .barra-superior .menu-conta > summary { display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-minimo);
+  width: auto; min-width: var(--toque); padding: 0 var(--espaco-minimo) 0 0; color: var(--tinta-suave); }
+.menu-conta-seta { flex: none; width: var(--fs-md); height: var(--fs-md); fill: none; stroke: currentColor; stroke-width: 2.25;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform 180ms ease; }
+body > .barra-superior .menu-conta[open] .menu-conta-seta { transform: rotate(180deg); color: var(--carmim); }
+body > .barra-superior .menu-conta > summary:hover .menu-conta-seta { color: var(--carmim); }
+@media (prefers-reduced-motion: reduce) { .menu-conta-seta { transition: none; } }
+/* Celular: a navegação é a barra de baixo. A lista desce do topo e para antes dela; o que sobrar rola dentro da lista. */
+@media (max-width: 40rem) {
+  body:has(#lobby:not([hidden])) .menu-conta-lista { max-height: calc(100dvh - 9.5rem - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+}
+/* Tablet e computador: as abas ficam logo abaixo do cabeçalho. O menu abre numa faixa plana embaixo da barra, que
+   cresce e empurra as abas para baixo: nada fica por cima delas. Sem caixa: só os botões (Regra 10). */
+@media (min-width: 40.01rem) {
+  body:has(#lobby:not([hidden])) > .barra-superior { position: relative; }
+  body:has(#lobby:not([hidden])) > .barra-superior .menu-conta { position: static; }
+  body:has(#lobby:not([hidden])) > .barra-superior:has(#menu-conta[open]) { padding-bottom: var(--toque); }
+  body:has(#lobby:not([hidden])) > .barra-superior .menu-conta .menu-conta-lista {
+    top: auto; right: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: var(--espaco-minimo); min-width: 0; max-width: none;
+    height: var(--toque); padding: 0; border: 0; background: transparent; box-shadow: none;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; white-space: nowrap; }
+  body:has(#lobby:not([hidden])) .menu-conta-lista > :is(.menu-conta-nome, .menu-conta-plano) { flex: none; padding: 0 var(--espaco-compacto); border: 0; }
+  body:has(#lobby:not([hidden])) .menu-conta-lista > .menu-conta-plano { margin-right: var(--espaco-grupo); color: var(--tinta-suave); }
+  body:has(#lobby:not([hidden])) .menu-conta-lista > :is(button, a) { flex: none; padding: 0 var(--espaco-compacto); }
+  body:has(#lobby:not([hidden])) .menu-conta-lista > #sair { margin-left: auto; border-top: 0; }
+}
+/* Celular: toda aba da barra de baixo mostra o nome, não só a ativa (sem nome, a Loja era só uma sacola). Com as 7
+   abas (a Torre entrou) cada coluna tem 51 px em 360 e "Aventuras" mede 55: o rótulo mede o próprio nome e passa
+   2 px para o vão vazio dos vizinhos (Heróis e Torre sobram ~15 px), em vez de sair cortado. */
+@media (max-width: 40rem) {
+  #lobby .lobby-abas [role="tab"]:not([aria-selected="true"]) .lobby-aba-rotulo {
+    position: static; width: max-content; height: auto; margin: 0; overflow: visible; clip: auto; white-space: nowrap; }
+  #lobby .lobby-abas [role="tab"] .lobby-aba-rotulo { width: max-content; font-size: var(--fs-xs); letter-spacing: 0; }
+}
 
 /* Anime.js PR 1 (cartão 135): o dano flutuante nasce sobre o cartão do inimigo (static/animar.js), plano, sem caixa.
    Mesmo tratamento do dano no placar da mesa (carmim, texto 600). Decorativo: não pega toque nem ocupa espaço. */

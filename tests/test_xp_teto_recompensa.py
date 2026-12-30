@@ -48,5 +48,7 @@ def test_xp_cheio_sem_motivo_na_tela():
 
 def test_tela_de_recompensas_mostra_o_motivo_do_xp():
     js = Path("static/recompensa.js").read_text(encoding="utf-8")
-    assert 'contador("XP", r.xp && r.xp.motivo ? r.xp.motivo : null)' in js
-    assert 'const RECOMPENSA_JS = "/static/recompensa.js?v=5";' in Path("static/app.js").read_text(encoding="utf-8")
+    # Cartão 164: com a escala, o motivo vai na frase dela (abaixo dos números); sem escala, ao lado do XP.
+    assert 'contador("XP", r.xp && r.xp.motivo && !escala ? r.xp.motivo : null)' in js
+    assert 'if (escala) host.append(el("p", "rec-escala", escala));' in js
+    assert 'const RECOMPENSA_JS = "/static/recompensa.js?v=6";' in Path("static/app.js").read_text(encoding="utf-8")

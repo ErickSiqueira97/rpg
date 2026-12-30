@@ -396,8 +396,10 @@
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
       const faltam = d.jogadores.filter(falta).map((j) => quem(j.nome, false, j.usuario));
       // O aviso de quem está sem turnos e o botão Pausar vêm de static/grupo-ferramentas.js (Fase 1d).
-      $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo
-        : (faltam.length ? `Faltam ${faltam.length} de ${d.jogadores.filter((j) => j.estado === "aceito").length}: ${faltam.join(", ")}.` : "Todos prontos.");
+      // A anfitriã saiu no meio (cartão 140): quem ficou lê a troca aqui, no painel fixo, não só na crônica.
+      const troca = d.anfitriaoTroca ? d.anfitriaoTroca.de + " saiu da mesa. Agora " + (d.anfitriao ? "você é" : d.anfitriaoTroca.para + " é") + " o anfitrião. " : "";
+      $("#grupo-status").textContent = troca + (d.narrando ? estadoPronto.motivo
+        : (faltam.length ? `Faltam ${faltam.length} de ${d.jogadores.filter((j) => j.estado === "aceito").length}: ${faltam.join(", ")}.` : "Todos prontos."));
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
     }
   }
@@ -616,11 +618,12 @@
 
   // Link da sala (cartão 147): cada jogador pronto tem o seu (o servidor só manda a quem pode); vale 24 h, até a sala
   // começar ou fechar. Copiar link, WhatsApp e Discord numa linha. Sala cheia: "Sala cheia" desligado, sem WhatsApp.
+  // Cartão 332: o botão fica sempre na sala; o convidado que ainda não sentou ouve, no toque, que o link vem ao entrar.
   function linkDaSala(d) {
     const link = d.link ? location.origin + "/?sala=" + encodeURIComponent(d.link) : "";
     const cheia = d.jogadores.length >= (d.maxJogadores || 8);
     const copiar = $("#saguao-copiar-link");
-    copiar.hidden = !link;
+    copiar.hidden = false;
     copiar.disabled = cheia;
     copiar.lastElementChild.textContent = cheia ? "Sala cheia" : "Copiar link";
     copiar.setAttribute("aria-label", cheia ? "Sala cheia" : "Copiar o link da sala");
@@ -688,8 +691,11 @@
 
   $("#saguao-copiar-link").addEventListener("click", () => acao(async () => {
     const link = $("#saguao-copiar-link").dataset.link || "";
-    try { await navigator.clipboard.writeText(link); say("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
-    catch (e) { say("Não deu para copiar."); } // cartão 188: sem a URL nem o token (os botões de enviar estão ao lado)
+    // Cartão 332: o "copiado" aparece no aviso flutuante, à vista em qualquer ponto da sala (a linha de status fica no topo).
+    const avisar = (texto, tipo) => (window.rpgAviso ? rpgAviso.mostrar(texto, tipo) : say(texto));
+    if (!link) return avisar("Entre na mesa com o seu herói: o seu link da sala fica pronto na hora.");
+    try { await navigator.clipboard.writeText(link); avisar("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
+    catch (e) { avisar("Não deu para copiar.", "erro"); } // cartão 188: sem a URL nem o token (os botões de enviar estão ao lado)
   }));
   $("#saguao-novo-link").addEventListener("click", () => acao(async () => {
     if (!await rpgConfirmar({ titulo: "Gerar um link novo?", texto: "O link antigo para de valer na hora, para todo mundo. Quem já está na sala não sai.", confirmar: "Gerar novo link", cancelar: "Voltar" })) return;

@@ -58,9 +58,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     const painel = document.querySelector("#tela-rankings");
     return {
       largura: document.documentElement.scrollWidth, janela: innerWidth,
-      // No celular só a aba ativa mostra o rótulo (as outras o guardam para o leitor de tela): confere os que estão à vista.
+      // Cartão 169: no celular todas as abas mostram o nome (antes, só a ativa); nenhum rótulo some nem sai cortado.
       cortados: [...document.querySelectorAll(".lobby-aba-rotulo")].filter((r) => r.clientWidth > 2 && r.scrollWidth > r.clientWidth + 1).map((r) => r.textContent),
-      rotulosOcultos: [...document.querySelectorAll("#lobby .lobby-abas [role=tab]:not([aria-selected=true]) .lobby-aba-rotulo")].every((r) => r.getBoundingClientRect().width <= 2),
+      // Rótulo inteiro pode passar da coluna, mas nunca encostar no do vizinho.
+      rotulosSobrepostos: [...document.querySelectorAll("#lobby .lobby-abas [role=tab] .lobby-aba-rotulo")].map((r) => r.getBoundingClientRect()).filter((b, i, l) => i && b.width > 2 && l[i - 1].width > 2 && b.left < l[i - 1].right).length,
+      rotulosVisiveis: [...document.querySelectorAll("#lobby .lobby-abas [role=tab] .lobby-aba-rotulo")].every((r) => r.getBoundingClientRect().width > 2),
       iconeAba: Math.round(document.querySelector("#lobby .lobby-abas .lobby-aba-icone").getBoundingClientRect().height),
       abasLobby: document.querySelectorAll("#lobby .lobby-abas [role=tab]").length,
       // A aba Torre (Torre Infinita, PR-A da frente do cartão 215) é a 7ª do lobby quando está no ar.
@@ -87,7 +89,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   });
   ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
   ok(m.abasLobby === m.abasLobbyEsperadas && !m.cortados.length, `${tag}: ${m.abasLobby} abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
-  if (w < 768) ok(m.rotulosOcultos && m.iconeAba >= 30, `${tag}: barra de baixo com ícones maiores (${m.iconeAba} px) e rótulo só na aba ativa`);
+  ok(!m.rotulosSobrepostos, `${tag}: nenhum rótulo das abas encosta no vizinho (${m.rotulosSobrepostos})`);
+  if (w < 768) ok(m.rotulosVisiveis && m.iconeAba >= 30, `${tag}: barra de baixo com ícones maiores (${m.iconeAba} px) e o nome de todas as abas`);
   ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
   ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);
   ok(m.assentos === 10, `${tag}: o Trono mostra as 10 cadeiras (${m.assentos})`);

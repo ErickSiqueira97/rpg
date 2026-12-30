@@ -4,6 +4,7 @@
 //   - o botão pede confirmação e, confirmado, a mesa da anfitriã vira o fim ("A missão foi encerrada.") e a
 //     convidada fica livre (o servidor responde "encerrado");
 //   - quem assume a mesa porque a anfitriã saiu lê "Agora você é o anfitrião" no cartão de Aventuras, Em andamento;
+//   - dentro da mesa, quem assumiu e quem só ficou leem a troca na linha de estado, à vista na tela sem rolar (cartão 140);
 //   - nada vaza para o lado e não há erro de JavaScript.
 //   DATABASE_PATH=/tmp/rpg-mesa-encerrar.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   NODE_PATH=<pasta com playwright>/node_modules node scripts/ux/checar-mesa-encerrar.mjs [pasta-de-capturas]
@@ -123,6 +124,21 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) for (const tema of ["li
   ok(await cabe(r.p), `${tag} quem assumiu: nada vaza para o lado`);
   ok(!r.erros.length, `${tag} quem assumiu: sem erro de JavaScript${r.erros.length ? " (" + r.erros.slice(0, 3).join(" | ") + ")" : ""}`);
   await r.ctx.close();
+  // 3) Dentro da mesa (cartão 140): a troca na linha de estado, à vista sem rolar, para quem assumiu e para quem ficou.
+  for (const [quem, rotulo, esperado] of [[B, "quem assumiu", "Luna saiu da mesa. Agora você é o anfitrião."],
+    [C, "quem ficou", "Luna saiu da mesa. Agora Rita é o anfitrião."]]) {
+    const f = await pagina(quem, tam, tema);
+    await abrirMesa(f.p, m2.id);
+    const linha = await f.p.waitForFunction((t) => {
+      const e = document.querySelector("#grupo-status"); const r = e?.getBoundingClientRect();
+      return e?.checkVisibility() && e.textContent.startsWith(t) && r.top >= 0 && r.bottom <= innerHeight ? e.textContent : null;
+    }, esperado, { timeout: PRAZO }).then((h) => h.jsonValue(), () => f.p.evaluate(() => document.querySelector("#grupo-status")?.textContent));
+    await f.p.screenshot({ path: `${out}/troca-${rotulo.replace(" ", "-")}-${tag}.png` });
+    ok(String(linha).startsWith(esperado), `${tag} ${rotulo}: aviso da troca à vista na mesa ("${linha}")`);
+    ok(await cabe(f.p), `${tag} ${rotulo} na mesa: nada vaza para o lado`);
+    ok(!f.erros.length, `${tag} ${rotulo} na mesa: sem erro de JavaScript${f.erros.length ? " (" + f.erros.slice(0, 3).join(" | ") + ")" : ""}`);
+    await f.ctx.close();
+  }
   await api(`/api/grupos/${m2.id}/encerrar`, {}, B.token);  // libera as contas para a próxima rodada
 }
 await b.close();

@@ -143,7 +143,10 @@ const RANKS = rpgCarrossel.RANKS;
 const FALTA_PROVA = "fazer a Prova da Guilda";
 // Modo único (20/12): a regra da queda, antes de começar uma aventura sozinho.
 const QUEDA = "Cair é perigoso: jogando sozinho, os inimigos seguem atacando você no chão, e cair costuma virar derrota.";
-const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", concluida: "Concluída" };
+const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", concluida: "Concluída", falhou: "Derrota" };
+// Fechada se o status é de fim ou se o servidor diz `encerrada` (derrota e morte já chegam como "falhou", cartão 169).
+const ENCERRADA = new Set(["concluida", "falhou", "abandonada"]);
+const soloAberta = (s) => !s.encerrada && !ENCERRADA.has(s.objetivoStatus || "ativa");
 const VAZIO = { jogar: "Nada novo para jogar", andamento: "Nada em andamento", historico: "Nada concluído", todas: "Nenhuma aventura" };
 
 let painel = { itens: [], campanhas: [] }; // /api/aventuras: o índice de tudo e as campanhas, com o que o rank abre
@@ -172,6 +175,8 @@ const normalizarRank = (rank) => { const r = String(rank || "").toUpperCase().re
 const semTipo = (titulo) => String(titulo || "").replace(/^Rotina [EDCBAS]: /, "");
 const dia = (segundos) => (segundos ? new Date(segundos * 1000).toLocaleDateString("pt-BR") : "");
 const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+// Missão 31, D1 (Erick, 23/12): antes do fim, nada de total de etapas ("2/5" conta o tamanho do arco); só os feitos.
+const etapasFeitas = (n) => (n > 0 ? plural(n, "etapa feita", "etapas feitas") : "");
 const vistaAtual = () => $("#aventuras-vistas [aria-selected=true]").id.replace("aventuras-vista-", "");
 const heroiAtual = () => (fichasAtuais || []).find((f) => f.id === cidadePersonagemId) || null;
 
@@ -180,7 +185,7 @@ const heroiAtual = () => (fichasAtuais || []).find((f) => f.id === cidadePersona
 // saiu da lista e a aventura voltou para Para jogar, do começo.
 function partidas() {
   const solo = (sagasLista || []).filter((s) => s.objetivoStatus !== "abandonada").map((s) => ({ solo: s, roteiro: s.roteiroId, titulo: semTipo(s.titulo), quando: s.atualizadaEm || 0,
-    aberta: (s.objetivoStatus || "ativa") !== "concluida" }));
+    aberta: soloAberta(s) }));
   const mesas = (mesasDaConta || []).map((m) => ({ mesa: m, roteiro: m.historiaId, titulo: semTipo(m.titulo), quando: m.atualizada || 0,
     aberta: m.estado !== "encerrado", urgente: m.meuEstado === "convidado" || Boolean(m.anfitriaoPassou) || (m.estado === "ativo" && m.suaVez && !m.pausada) }));
   // A que espera você, depois a mais recente; a sem nenhum turno fica por último.
@@ -268,7 +273,8 @@ function conteudos() {
 function estado(item, lista) {
   if (lista.some((p) => p.aberta)) return "andamento";
   if (!item.liberada) return "bloqueada";
-  const feita = item.feita != null ? item.feita : lista.some((p) => (p.solo ? !p.aberta : p.mesa.resultado === "vitoria"));
+  // Feita é a vencida: a derrota fecha a partida, mas a aventura volta a Para jogar, como na mesa.
+  const feita = item.feita != null ? item.feita : lista.some((p) => (p.solo ? p.solo.objetivoStatus === "concluida" : p.mesa.resultado === "vitoria"));
   return feita ? "concluida" : "disponivel";
 }
 
@@ -407,6 +413,15 @@ async function iniciar(roteiroId, b) {
 }
 
 // ------------------------------------------------------------------ cartão
+function ganhosDoHistorico(ganhos) {
+  const linhas = [];
+  for (const [chave, nome] of [["xp", "XP"], ["runas", "Runas"], ["diamantes", "Diamantes"]]) {
+    const valor = ganhos?.[chave];
+    if (Number.isInteger(valor)) linhas.push(nome + " " + (valor >= 0 ? "+" : "") + valor.toLocaleString("pt-BR"));
+  }
+  return linhas;
+}
+
 function cartao(item, vista) {
   const p = item.partidas[0] || null;
   const partida = item.status === "andamento" || vista === "historico" ? p : null; // o cartão fala da partida ou do conteúdo
@@ -416,19 +431,20 @@ function cartao(item, vista) {
     if (partida.solo) {
       const marcos = Object.values(partida.solo.marcos || {});
       antes = [partida.solo.personagemNome || "Personagem", dia(partida.quando)].filter(Boolean).join(" · ");
-      numeros = [marcos.length ? "Etapas " + marcos.filter(Boolean).length + "/" + marcos.length : "",
+      numeros = [etapasFeitas(marcos.filter(Boolean).length),
         partida.solo.vida != null && partida.solo.vidaMax ? "Vida " + partida.solo.vida + "/" + partida.solo.vidaMax : ""];
+      if (vista === "historico") numeros.push(...ganhosDoHistorico(partida.solo.ganhos));
     } else {
       const m = partida.mesa;
       antes = [m.jogadores.map((j) => j.nome || "um herói").join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
-      numeros = [m.ato && m.ato.total > 1 ? "Etapas " + (m.ato.numero - 1) + "/" + m.ato.total : "", m.rodada ? "Rodada " + m.rodada : ""];
+      numeros = [m.ato && m.ato.total > 1 ? etapasFeitas(m.ato.numero - 1) : "", m.rodada ? "Rodada " + m.rodada : ""];
     }
     linhas = [partida.titulo !== item.titulo ? partida.titulo : "", item.partidas.length > 1 ? "Mais " + plural(item.partidas.length - 1, "partida", "partidas") + " nos detalhes." : ""];
   } else {
     const feitas = item.etapas.filter((e) => e.estado === "feita").length;
     const soItens = item.status === "concluida";
     const recompensa = textoRecompensa(item.recompensa, soItens);
-    numeros = [item.nivel ? "Nível " + item.nivel : "", item.etapas.length ? "Etapas " + (soItens ? item.etapas.length : feitas) + "/" + item.etapas.length : ""];
+    numeros = [item.nivel ? "Nível " + item.nivel : "", soItens && item.etapas.length ? "Etapas " + item.etapas.length + "/" + item.etapas.length : etapasFeitas(feitas)];
     linhas = [item.sugerida ? "Comece por aqui." : "", item.aviso,
       [recompensa ? (soItens ? "Você ganhou: " : "Recompensa: ") + recompensa : "", (item.recompensa || {}).epicoTexto].filter(Boolean).join(" · ")];
   }
@@ -441,6 +457,7 @@ function cartao(item, vista) {
     detalhes: ver, detalhesId: "aventura-janela",
     abandonar: partida && podeAbandonar(partida) ? () => abandonar(partida).catch((erro) => say(erro.message)) : null,
   });
+  if (vista === "historico" && partida?.solo?.ganhos) carta.classList.add("historico-ganhos");
   if (ver) carta.querySelector(".carta-capa").addEventListener("click", ver);
   const detalhes = carta.querySelector(".carta-detalhes");
   detalhes?.removeAttribute("aria-expanded"); // abre uma janela, não expande nada no lugar

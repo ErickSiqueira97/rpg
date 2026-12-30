@@ -1,5 +1,5 @@
 // Anime.js Onda 1: o painel de recompensas (static/recompensa.js) e a cerimônia da subida de nível.
-// O painel nasce inteiro no estado final; a cascata das linhas, a contagem do "+N" e a cerimônia vêm por cima, pelo
+// O painel nasce inteiro no estado final; a cascata das linhas e a cerimônia vêm por cima, pelo
 // ajudante (static/animar.js). O número que fica é sempre o do servidor: sem o ajudante, com movimento reduzido, no
 // toque e num redesenho (lição do A1).
 import { test } from "node:test";
@@ -80,19 +80,31 @@ test("estado primeiro: sem o ajudante, o painel inteiro nasce de uma vez com os 
   assert.deepEqual(textos(host, "strong.rec-item-nome"), ["um broquel", "a lâmina do Cervo"]);
   assert.equal(host.querySelector("strong.rec-nivel-titulo").textContent, "Nível 2!");
   assert.equal(host.querySelectorAll("ul.rec-nivel-lista li").length, 3);
-  assert.equal(host.querySelector("section.rec-convite button").textContent, "Ver os contratos da Guilda"); // o botão não espera nada
+  assert.equal(host.querySelector("div.rec-convite button").textContent, "Ver as missões do rank E"); // o botão não espera nada
 });
 
-test("cascata das linhas ganhas, na ordem, e cada +N conta de 0 até o ganho do servidor junto da sua linha", () => {
+// Cartão 106 (C-13, C-16): o fim da Prova abre com o selo do rank e o nome; um botão principal e o link do lobby.
+test("cerimônia da Prova: selo do rank, nome do herói, um botão principal e o link de voltar", () => {
+  const { window, host } = tela({ ajudante: null });
+  window.rpgRecompensa.revelar(host, { ...RECOMPENSA, convite: "A Guilda quer você." }, { rank: "D", nome: "Ilsa Brasa" });
+  assert.equal(host.children[0].className, "rec-cerimonia"); // a cerimônia vem antes das recompensas
+  assert.equal(host.querySelector("span.rank-letra").textContent, "D");
+  assert.equal(host.querySelector("h2.rec-cerimonia-nome").textContent, "Ilsa Brasa");
+  assert.equal(host.querySelector("p.rec-cerimonia-linha").textContent, "Herói da Guilda — Rank D");
+  const botoes = host.querySelectorAll("div.rec-convite button").map((b) => [b.className, b.textContent]);
+  assert.deepEqual(botoes, [["botao-selo", "Ver as missões do rank D"], ["rec-cerimonia-lobby", "Voltar ao lobby"]]);
+  assert.equal(host.querySelectorAll("p").filter((p) => p.textContent === "A Guilda quer você.").length, 0);
+});
+
+test("cascata das linhas ganhas, na ordem, e nenhum +N conta (cartão 164)", () => {
   const { window, host, chamadas } = tela();
   window.rpgRecompensa.revelar(host, RECOMPENSA);
   assert.equal(chamadas.cascata.length, 1);
   const linhas = chamadas.cascata[0];
   assert.deepEqual(linhas.map((n) => n.className), ["rec-contador", "rec-contador", "rec-item", "rec-item"]);
   assert.ok(!linhas.some((n) => n.className === "rec-nivel")); // o nível é da cerimônia, não da cascata
-  const contagens = chamadas.contar.filter((c) => c.de !== c.ate);
-  assert.deepEqual(contagens.map((c) => [c.de, c.ate, c.opcoes.atraso]), [[0, 70, 0], [0, 30, 45]]);
-  assert.deepEqual(textos(host, "strong.rec-valor"), ["+70", "+30"]); // o texto que fica é o final
+  assert.equal(chamadas.contar.length, 0); // o ajudante de contagem nunca é chamado
+  assert.deepEqual(textos(host, "strong.rec-valor"), ["+70", "+30"]);
 });
 
 test("cerimônia: uma sequência só, selo, barra de XP e pontos do servidor, nessa ordem e depois da cascata", () => {
@@ -164,15 +176,12 @@ function animeFalso() {
   };
 }
 
-test("toque no meio: contagem, cascata e cerimônia caem no estado final do servidor", () => {
+test("toque no meio: cascata e cerimônia caem no estado final do servidor", () => {
   const anime = animeFalso();
   const { window, host, ouvintes } = tela({ ajudante: "real", anime });
   window.rpgRecompensa.revelar(host, RECOMPENSA);
-  assert.deepEqual(textos(host, "strong.rec-valor"), ["+0", "+0"]); // animando: a contagem parte do começo
-  const contagem = anime.feitas.find((a) => a.params && a.params.onUpdate);
-  contagem.alvos.n = 33;
-  contagem.params.onUpdate();
-  assert.equal(host.querySelector("strong.rec-valor").textContent, "+33");
+  assert.deepEqual(textos(host, "strong.rec-valor"), ["+70", "+30"]); // cartão 164: animando, o número já é o final
+  assert.ok(!anime.feitas.some((a) => a.params && a.params.onUpdate)); // nenhuma contagem nasce
   const linha = anime.feitas.find((a) => a.passos);
   assert.deepEqual(linha.passos.map((p) => p.alvos[0].className), ["rec-nivel", "hud-cheio", ""]);
   ouvintes.pointerdown();
@@ -184,4 +193,48 @@ test("ajudante sem o Anime.js (falhou a carga): o painel fica no estado final", 
   const { window, host } = tela({ ajudante: "real", anime: null });
   window.rpgRecompensa.revelar(host, RECOMPENSA);
   assert.deepEqual(textos(host, "strong.rec-valor"), ["+70", "+30"]);
+});
+
+// Cartão 164 (141-A1): a Sol viu +137 XP / +35 Runas com saldo 110 e o painel "corrigir sozinho" para +198/+50. Era a
+// contagem do "+N" lida no meio. Aqui se registra cada texto escrito num valor do painel, do nascimento ao fim da
+// animação (com o ajudante de verdade e o toque): só o número final do servidor pode aparecer, nunca outro.
+test("cartão 164: o valor do painel só é escrito com o número final, da primeira pintura ao fim da animação", () => {
+  const original = Object.getOwnPropertyDescriptor(Elemento.prototype, "textContent");
+  const escritos = [];
+  Object.defineProperty(Elemento.prototype, "textContent", {
+    configurable: true,
+    get: original.get,
+    set(t) { if (String(this.className || "").includes("rec-valor")) escritos.push(String(t)); original.set.call(this, t); },
+  });
+  try {
+    const anime = animeFalso();
+    const { window, host, ouvintes, relogios } = tela({ ajudante: "real", anime });
+    const prova = { ...RECOMPENSA, xp: { ganho: 198, antes: 0, total: 198, motivo: null }, runas: { ganho: 50, saldo: 50 } };
+    window.rpgRecompensa.revelar(host, prova);
+    assert.deepEqual(textos(host, "strong.rec-valor"), ["+198", "+50"]); // a primeira pintura já é a final
+    anime.feitas.forEach((a) => a.params && a.params.onUpdate && a.params.onUpdate());
+    relogios.forEach((r) => r.fn && r.fn()); // o teto de cada animação vence
+    ouvintes.pointerdown && ouvintes.pointerdown();
+    assert.deepEqual(textos(host, "strong.rec-valor"), ["+198", "+50"]);
+    assert.ok(escritos.length > 0 && escritos.every((t) => t === "0" || t === "+198" || t === "+50"), escritos.join(","));
+    assert.ok(!escritos.slice(2).some((t) => t === "0")); // depois do "+198"/"+50", nunca volta a "0"
+  } finally {
+    Object.defineProperty(Elemento.prototype, "textContent", original);
+  }
+});
+
+// Cartão 164: a escala do XP fica à vista na própria tela, logo abaixo dos números, com o motivo dentro da frase
+// (não repetido ao lado do XP). Sem escala (pagou o valor do cartão), nenhuma linha a mais.
+test("cartão 164: a escala do XP aparece abaixo dos números, plana, e o motivo não se repete", () => {
+  const { window, host } = tela({ ajudante: null });
+  const escala = "Valor da missão: 180 XP. Desta vez valeu 62% (112 XP): poucos turnos jogados (5 de 8 para o XP cheio).";
+  window.rpgRecompensa.revelar(host, { ...RECOMPENSA, xp: { ganho: 112, antes: 198, total: 310, cartao: 180,
+    motivo: "poucos turnos jogados (5 de 8 para o XP cheio)", escala } });
+  const linha = host.querySelector("p.rec-escala");
+  assert.equal(linha.textContent, escala);
+  assert.equal(host.children[host.children.indexOf(linha) - 1].className, "rec-numeros"); // logo abaixo dos números
+  assert.equal(host.querySelectorAll("span.rec-origem").filter((n) => n.textContent.includes("poucos turnos")).length, 0);
+  const sem = tela({ ajudante: null });
+  sem.window.rpgRecompensa.revelar(sem.host, { ...RECOMPENSA, xp: { ganho: 180, antes: 0, total: 180, cartao: 180, escala: null } });
+  assert.equal(sem.host.querySelector("p.rec-escala"), null);
 });

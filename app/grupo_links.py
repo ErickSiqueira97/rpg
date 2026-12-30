@@ -83,14 +83,16 @@ class LinksDaMesa:
         # assento foi reusado.
         saiu = estado.get(user.id) in {"saiu", "recusado"} or (
             estado.get(user.id) not in SENTADOS and user.id in (self._dados(grupo).get("saidos") or []))
-        if not self._dono_pronto(membros, dono) or saiu:
+        if not self._dono_pronto(grupo, membros, dono) or saiu:
             raise GrupoErro(404, "link", LINK_NEUTRO)
 
     @staticmethod
-    def _dono_pronto(membros, dono: str) -> bool:
+    def _dono_pronto(grupo, membros, dono: str) -> bool:
         """O link só vale enquanto o dono está pronto na mesa (decisão 1: só o pronto compartilha). Quem saiu e foi
-        chamado de novo volta como convidado: o token velho dele não serve até ele aceitar de novo."""
-        return any(m["user_id"] == dono and m["state"] == "aceito" for m in membros)
+        chamado de novo volta como convidado: o token velho dele não serve até ele aceitar de novo. Cartão 332: o
+        anfitrião compartilha desde que abre a sala, ainda com o próprio convite aberto."""
+        estados = ("aceito", "convidado") if dono == grupo["host_user_id"] else ("aceito",)
+        return any(m["user_id"] == dono and m["state"] in estados for m in membros)
 
     def _lembrar_saidos_sem_lock(self, grupo_id: str, seat: int) -> None:
         """Antes de reusar o assento de quem saiu ou recusou: guarda quem era, para o link não o trazer de volta."""

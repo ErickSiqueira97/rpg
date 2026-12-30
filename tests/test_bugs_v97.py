@@ -412,7 +412,14 @@ ESTADOS_ANTIGOS = {
     "ficha_sem_estavel": {"morte": {"sucessos": 2, "falhas": 0}},
     # estável no antigo modo Implacável: o inimigo ataca o caído e a próxima ação volta a ser teste
     "implacavel": {"dificuldade": "implacavel", "morte": {"sucessos": 0, "falhas": 0, "estavel": True}},
+    # cartão 313: estável numa missão solo que guardou a marca da rodada de grupo (ou a vez da mesa): ninguém golpeia
+    # o caído e ninguém luta por ele, então ele se levanta com 1 PV (antes: preso para sempre, só o ADM destravava)
+    "marca_da_mesa_no_solo": {"rodadaGrupo": 3, "morte": {"sucessos": 0, "falhas": 0, "estavel": True}},
+    "vez_da_mesa_no_solo": {"heroiChave": "u1", "morte": {"sucessos": 0, "falhas": 0, "estavel": True}},
 }
+# Ainda não volta sozinho: estável na mesa com o colega de pé ao lado, que nunca age (a luta é dele para acabar).
+PRESO_DE_VERDADE = {"rodadaGrupo": 3, "morte": {"sucessos": 0, "falhas": 0, "estavel": True},
+                    "aliadosDaMesa": [{"id": "u2", "nome": "Bia", "perto": True, "dePe": True}]}
 
 
 @pytest.mark.parametrize("nome", sorted(ESTADOS_ANTIGOS))
@@ -426,8 +433,8 @@ def test_preso_antigo_volta_sozinho_com_as_regras_novas(nome):
 def test_preso_que_nao_volta_sozinho_e_detectado():
     from app.destravar import diagnosticar
 
-    # Estável numa rodada de grupo que ficou gravada numa missão solo: os inimigos não recuam nem atacam.
-    diag = diagnosticar(_caido(rodadaGrupo=3, morte={"sucessos": 0, "falhas": 0, "estavel": True}))
+    # Estável na mesa com o colega de pé ao lado que nunca age: os inimigos não recuam nem atacam.
+    diag = diagnosticar(_caido(**PRESO_DE_VERDADE))
     assert not diag["voltaSozinho"], diag
 
 
@@ -435,7 +442,7 @@ async def _presos_no_banco(http, store):
     """Três contas: uma presa que volta sozinha, uma que não volta e uma de pé (não entra)."""
     contas = {}
     for usuario, extra in (("volta", ESTADOS_ANTIGOS["acao_repetida"]),
-                           ("trava", {"rodadaGrupo": 3, "morte": {"sucessos": 0, "falhas": 0, "estavel": True}}),
+                           ("trava", PRESO_DE_VERDADE),
                            ("depe", None)):
         headers = await _conta(http, usuario)
         heroi = (await http.post("/api/personagens", headers=headers, json=FICHA)).json()["id"]

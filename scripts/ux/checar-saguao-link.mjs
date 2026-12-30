@@ -131,7 +131,16 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   await esperar(a.p, () => [...document.querySelectorAll("#saguao-meu button")].some((x) => x.textContent === "Entrar com este herói"));
   const convite = await a.p.evaluate(() => [...document.querySelectorAll("#saguao-meu button")].map((x) => x.textContent));
   ok(convite.includes("Entrar com este herói") && convite.includes("Recusar"), `${tag}: o anfitrião vê o próprio convite no bloco da sala (${convite.join(", ")})`);
-  ok(await a.p.evaluate(() => !document.querySelector("#saguao-copiar-link").checkVisibility()), `${tag}: com o próprio convite aberto, ainda sem link`);
+  // Cartão 332 (print do Erick): com o próprio convite aberto, o anfitrião já copia o link, e o aviso confirma.
+  await esperar(a.p, () => Boolean(document.querySelector("#saguao-copiar-link")?.dataset.link));
+  await a.p.evaluate(() => navigator.clipboard.writeText(""));
+  await a.p.evaluate(() => document.querySelector("#saguao-copiar-link").click());
+  await esperar(a.p, async () => (await navigator.clipboard.readText()) !== "");
+  const antesDeSentar = await a.p.evaluate(async () => ({ copiado: await navigator.clipboard.readText(),
+    aviso: [...document.querySelectorAll("[role=status], [aria-live]")].some((e) => e.checkVisibility() && /Link da sala copiado/.test(e.textContent)) }));
+  ok(antesDeSentar.copiado.startsWith(BASE + "/?sala=") && antesDeSentar.aviso,
+    `${tag}: com o próprio convite aberto, "Copiar link" já copia e avisa (${JSON.stringify({ ...antesDeSentar, copiado: antesDeSentar.copiado.replace(/sala=.*/, "sala=<token>") })})`);
+  await a.p.screenshot({ path: `${out}/anfitriao-antes-de-sentar-${tag}.png` });
   await a.p.evaluate(() => [...document.querySelectorAll("#saguao-meu button")].find((x) => x.textContent === "Entrar com este herói").click());
   ok(await esperar(a.p, SENTADO, A.nome), `${tag}: o anfitrião aceita o próprio convite e senta como os convidados`);
   // O saguão desenhado com a resposta da sala: os assentos contados e o bloco do link à mostra.

@@ -1285,8 +1285,8 @@
       if (nova && !semDesenhar) {
         const alvo = nova.tipo === "slot"
           ? host.querySelector('.inv-espaco[data-slot="' + nova.valor + '"]')
-          : host.querySelector(".inv-detalhes .inv-det-nome");
-        if (alvo && nova.tipo === "slot") alvo.focus();
+          : host.querySelector(".fechar-detalhe");
+        if (alvo) alvo.focus({ preventScroll: nova.tipo === "item" });
       }
     };
 
@@ -1397,8 +1397,13 @@
       host.addEventListener("keydown", (evento) => {
         if (evento.key === "Escape" && estadoDe(host).sel) {
           evento.preventDefault();
+          const anterior = estadoDe(host).sel;
           estadoDe(host).sel = null;
           renderizar(host, host._dadosInventario);
+          if (anterior.tipo === "item") {
+            const item = Array.from(host.querySelectorAll(".inv-celula")).find((el) => el.dataset.chave === anterior.valor);
+            if (item) item.focus();
+          }
         }
       });
     }
