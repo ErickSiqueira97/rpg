@@ -32,6 +32,12 @@ const ESTILO = `
 @media (min-width: 990px) and (max-width: 1309px) { #lobby .aventuras-lista:has(> li[data-conteudo]:only-child) > li { grid-column: 1 / -1; } #lobby .aventuras-lista:has(> li[data-conteudo]:only-child) .carta-carrossel { flex: none; margin-inline: auto; width: calc((100% - 2rem) / 3); } }
 @media (min-width: 1310px) { #lobby .aventuras-lista:has(> li[data-conteudo]:only-child) > li { grid-column: 1 / -1; } #lobby .aventuras-lista:has(> li[data-conteudo]:only-child) .carta-carrossel { flex: none; margin-inline: auto; width: calc((100% - 3rem) / 4); } }
 #lobby .aventuras-lista .carta-capa { cursor: pointer; }
+#lobby .carta-evento {
+  position: absolute; z-index: 2; inset-inline: var(--espaco-grupo); bottom: var(--espaco-grupo);
+  width: fit-content; margin-inline: auto; padding: var(--espaco-compacto) var(--espaco);
+  color: var(--fixo-nata); background: color-mix(in srgb, var(--fixo-breu) 82%, transparent);
+  border-radius: var(--raio); text-align: center; font: 600 var(--fs-md)/1.3 var(--texto); pointer-events: none;
+}
 /* O detalhe é uma janela por cima da lista (correção do Erick, 20/12): cabeçalho com o nome e o ×, corpo que rola sozinho
    e rodapé preso com as ações, sempre na zona do polegar. A janela é a única moldura: dentro dela nada tem caixa. */
 /* O fundo é da própria janela, declarado aqui: ela não pega o fundo emprestado do dialog.perfil (gravura.css).
@@ -215,7 +221,7 @@ function textoRecompensa(r, soItens) {
 function daMissao(m) {
   return { id: m.id, titulo: semTipo(m.titulo), rank: normalizarRank(m.rank), nivel: m.nivelSugerido, banner: m.banner, antes: m.lugar,
     liberada: m.liberada !== false, faltam: m.faltam || [], rankMinimo: m.rankMinimo, sugerida: Boolean(m.sugerida),
-    sigla: m.sigla || null, // missão de evento: o losango mostra a sigla (ES) no lugar da letra do rank
+    eventoNoAr: m.eventoNoAr, sigla: m.sigla || null, // missão de evento: o losango mostra a sigla (ES) no lugar da letra do rank
     texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", m.avisoNivel], recompensa: m.recompensa,
     aviso: m.rotina ? "Só hoje. " + (m.rotinaRestantesHoje ? m.rotinaRestantesHoje + " de 3 ainda pagam." : "As 3 que pagam já foram.") : "",
     mapas: m.mapa ? [((missoesProgresso[m.id] || {}).mapa) || m.mapa] : [], iniciar: m.id, mesa: m.lugares >= 2 ? m.id : null, refaz: true,
@@ -244,7 +250,7 @@ function daSaga(s) {
 function daCampanha(c) {
   return { id: c.id, titulo: c.titulo, rank: normalizarRank(c.rank), nivel: c.nivel, banner: c.banner, antes: c.lugar,
     liberada: c.liberada !== false, faltam: c.faltam || [], rankMinimo: c.rankMinimo, texto: c.objetivo, recompensa: c.recompensa,
-    sigla: c.sigla || null, // campanha de evento (a mesa do Krampus): o losango mostra ES, como na missão solo
+    eventoNoAr: c.eventoNoAr, sigla: c.sigla || null, // campanha de evento (a mesa do Krampus): o losango mostra ES, como na missão solo
     fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : "",
       c.avisoNivel], // cartão 324: a régua de nível dos atos de saga vale para a campanha e a mesa do evento
     mapas: mapasDaCampanha[chaveMapas(c.id)] || null, iniciar: null, mesa: c.id, refaz: true,
@@ -455,7 +461,7 @@ function cartao(item, vista) {
   const ver = item.status === "bloqueada" ? null : () => abrirDetalhe(item.id);
   const carta = rpgCarrossel.carta({
     titulo: item.titulo, antes, banner: item.banner, status: item.status, rotuloStatus: rotulo,
-    rank: item.rank, selo: item.sigla || null, rankMinimo: item.rankMinimo, faltam: item.faltam, desbloquear: null, // sem banner da Prova (emenda de 20/12 19:04): o cadeado e a sequência do portão mostram o caminho
+    eventoNoAr: item.eventoNoAr, rank: item.rank, selo: item.sigla || null, rankMinimo: item.rankMinimo, faltam: item.faltam, desbloquear: null, // sem banner da Prova (emenda de 20/12 19:04): o cadeado e a sequência do portão mostram o caminho
     numeros, linhas, acao: acao && { texto: acao.texto, aoClicar: () => Promise.resolve(acao.aoClicar()).catch((erro) => say(erro.message)) },
     detalhes: ver, detalhesId: "aventura-janela",
     abandonar: partida && podeAbandonar(partida) ? () => abandonar(partida).catch((erro) => say(erro.message)) : null,
@@ -642,6 +648,7 @@ function detalhe(item, vista) {
   const nos = [];
   const capa = no("div", "carta-capa");
   if (window.rpgBanner && item.banner) capa.append(window.rpgBanner.desenhar(item.banner, { titulo: item.titulo }));
+  if (item.eventoNoAr) rpgCarrossel.avisoEvento(capa);
   if (capa.childElementCount) nos.push(capa);
   const fatos = item.fatos.filter(Boolean);
   nos.push(no("p", "aventura-objetivo", item.texto || "Esta aventura saiu do quadro. O que você jogou continua aqui."));
@@ -900,7 +907,7 @@ function desenhar() {
   const andamento = vista === "andamento" ? itens.length : daVista("andamento", todos).length;
 
   const foto = JSON.stringify([vista, rank, semHeroi, campoBusca.value, andamento, painel.ranks, window.rpgCota.esgotado(cotaTurnosHoje),
-    itens.map((x) => [x.id, x.rank, x.status, x.faltam, x.aviso, x.etapas.map((e) => e.estado), x.partidas.map((p) => p.mesa || p.solo)])]);
+    itens.map((x) => [x.id, x.rank, x.eventoNoAr, x.status, x.faltam, x.aviso, x.etapas.map((e) => e.estado), x.partidas.map((p) => p.mesa || p.solo)])]);
   if (foto === desenhado) return;
   desenhado = foto;
   $("#aventuras-painel").removeAttribute("aria-busy");
