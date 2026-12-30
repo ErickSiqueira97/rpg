@@ -22,7 +22,12 @@ O 345 não é texto perdido: é o motor convertendo a ação para o lugar errado
 - [x] 4a. Testes do cartão: 15/15; na main e3406a2e 12 reprovam e os 3 guardas passam
 - [x] 4b. Vizinhança: lote 1 (40 arquivos do alvo/chefe/presença/marcos/importador) com 2164 passando e 1 contrato
   ajustado (abaixo); lote 2 (14 vizinhos diretos) com 230 passando; `test_conclusao_missoes.py` 17/17
-- [ ] 4c. Suíte inteira local (rodando, `-n 4`, sem a jornada lenta da Guilda)
+- [x] 4c. Suíte inteira local no código pré-rebase (sem a jornada da Guilda): 7650 passaram e 126 foram pulados.
+  Só `test_carga` reprovou (p95 de 58 s contra o teto de 30 s, a flake de carga da VM)
+- [x] 4d. Rebase sobre a main fd276212 (7 PRs novos, entre eles o #745/326), limpo; pós-rebase, 59 arquivos (vizinhança,
+  testes dos PRs novos e o do cartão) com 2444 passando
+- [ ] 4e. CI do head 372f82fd (pré-rebase): `python 3.12 · grupo 1` e `python 3.13` vermelhos. Investigando: a jornada
+  da Guilda roda à parte; log do job pedido ao conector
 - [x] 5. Gates: `ruff check app tests scripts` e `python scripts/catraca.py` verdes (mypy do motor: 0 erros)
 - [ ] 6. Push (SSH, head no remoto), PR #752 draft aberto pelo conector, corpo final enviado; CI do head a ler
 - [ ] 7. Resultado em `conta3-345-resultado.md`
