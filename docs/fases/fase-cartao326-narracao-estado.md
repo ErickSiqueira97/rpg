@@ -32,20 +32,53 @@ Branch `caju/cartao326-narracao-estado` (Conta 3), a partir da main `52c2222a`.
 
 ## Plano
 
-- [ ] P1. Mesa: contexto do narrador sem o "protagonista" do solo; cada herói com o estado dele (vida,
+- [x] P1. Mesa: contexto do narrador sem o "protagonista" do solo; cada herói com o estado dele (vida,
       caído/inconsciente, condições, frente) e quem está em cada frente; o estado vale sobre os
       "Últimos acontecimentos". Módulo novo (`app/mesa_contexto.py`), `_narrar` não cresce.
-- [ ] P2. Solo: PRESENÇA/PERCEPÇÃO de `memory.validar` também para o ator com segredo fora de cena.
-- [ ] P3. Solo: a narração que leva o herói a outro ponto do mapa sem o motor aceitar vira problema da cena
+- [x] P2. Solo: PRESENÇA/PERCEPÇÃO de `memory.validar` também para o ator com segredo fora de cena.
+- [x] P3. Solo: a narração que leva o herói a outro ponto do mapa sem o motor aceitar vira problema da cena
       (reescrita única; sem ela, a narração segura do motor).
-- [ ] P4. Testes dos casos do cartão (cartão que voou não segue segurado; consciente × inconsciente;
+- [x] P4. Testes dos casos do cartão (cartão que voou não segue segurado; consciente × inconsciente;
       fora de cena não aparece presente; local do cabeçalho = local da cena) + vizinhança.
 - [ ] P5. Gates (ruff, catraca), push, PR draft, CI, resultado.
 
+## O que mudou, por arquivo
+
+- `app/mesa_contexto.py` (novo): `linha_do_heroi` (vida, "caído a 0 PV, inconsciente (não fala nem age)", "morto",
+  condições, frente), `mundo_da_mesa` (o `format_world` do mundo comum sem as linhas do protagonista do solo;
+  "NPCs presentes na frente X (lista do motor)" por frente ocupada; sem frentes, "Local da cena: …") e
+  `REGRA_DA_MESA` (o estado vale sobre os últimos acontecimentos; caído não fala, não age, não segura; o que saiu da
+  mão não volta sem ação).
+- `app/grupo_narracao.py`: o GRUPO e o MUNDO da rodada vêm do módulo novo (o `_narrar` não cresceu).
+- `app/memory.py`: PERCEPÇÃO e PRESENÇA saem de `validar` para `conferir_ausentes`/`_fora_de_cena`, que incluem o
+  ator com segredo de nome próprio fora do painel; "não está/não aparece" entra na régua de ausência (a narração
+  certa "Lucrécio não está aqui" não é acusada). `validar` cai de 32 para 23 na catraca.
+- `app/story.py`: a regra de aceitação do local do narrador vira `local_aceito`/`e_a_regiao` (mesma regra, reusada).
+- `app/local_da_cena.py` (novo): `local_recusado` — o `<estado>` leva a outro ponto do mapa da missão e o motor não
+  aceita → "LOCAL: …" entra nos problemas da memória (reescrita única; sem ela, narração segura do motor). Mesmo
+  ponto com outro nome, lugar fora do mapa, região inteira e abertura não acusam.
+- `app/turno_etapas.py`: `ConferenciaCena.problemas` soma `local_recusado` aos problemas da memória.
+- `tests/test_cartao326_narracao_estado.py`: os 4 casos do cartão (10 testes). Na main reprovam 8; os 2 que passam
+  lá são guardas (a trava do inventário do solo já segurava o objeto fora da mão; Lucrécio na cena dele pode
+  aparecer).
+
+## Divergências do plano (nomeadas)
+
+- O "cartão" das Provas dos Novatos é só texto (pista e segredo da rival), não objeto do estado: não há portador para
+  conferir na mesa. A correção na mesa é a fonte (o estado contraditório entregue e a regra de precedência sobre a
+  cena anterior); o objeto do solo já tinha trava e ficou com teste de guarda. Transformar o cartão em objeto da
+  missão é mudança de conteúdo (dados da missão), fora desta frente.
+- A mesa continua sem reescrita (1 chamada por rodada, decisão anterior): não ganhou trava pós-geração de presença.
+
 ## Sobreposição com o 329 (Narrador se perde, 290/296 reaberto)
 
-A registrar ao fim (ver seção de entrega).
+- Causa comum corrigida aqui: o contexto que a mesa entrega ao narrador (estado duplo do "protagonista", presença sem
+  frente, sem precedência sobre os "Últimos acontecimentos"). Se o 329 mexer no prompt da mesa, deve partir de
+  `app/mesa_contexto.py`, não do `format_world` cru.
+- Fica com o 329: "rodadas repetidas" por falha do provedor/reserva e recomeço do narrador (família 290/296). Não
+  reproduzi aqui texto reciclado determinístico fora do estado; o `_sem_repeticao` da mesa segue como estava.
 
 ## Checkpoint
 
-- 30/12: investigação fechada, causas 1–3 provadas. Próximo passo: P1.
+- 30/12: investigação fechada, causas 1–3 provadas.
+- 30/12: P1–P4 feitos e commitados (c4840c60, 644b133c, 389c0b7b, 490d8cc1); ruff e catraca verdes. Próximo: suíte inteira, PR, CI.
