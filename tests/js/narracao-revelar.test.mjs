@@ -118,11 +118,12 @@ function opacidade(span, anime, agora) {
   if (p >= 1) return 1;
   return de + (1 - de) * (1 - (1 - p) ** 2);
 }
-// O que o jogador vê num quadro: palavras da narração do lance (as linhas do motor ficam fora) com opacidade >= 0,5.
+// O que o jogador vê num quadro: palavras do narrador e do motor no lance (o rascunho traz as linhas do motor dentro
+// do .narrador e o final as passa para .mecanica, na hora) com opacidade >= 0,5.
 function quadro(lance, anime, agora) {
   let total = 0;
   let vistas = 0;
-  lance.querySelectorAll(".narrador").forEach((p) => textos(p).forEach((t) => {
+  [...lance.querySelectorAll(".narrador"), ...lance.querySelectorAll(".mecanica")].forEach((p) => textos(p).forEach((t) => {
     const k = palavras(t.data);
     total += k;
     if (opacidade(t.parentNode, anime, agora) >= 0.5) vistas += k;
@@ -190,6 +191,20 @@ test("cartão 322: rascunho da chamada única e done 700 ms depois — nenhum qu
   assert.equal(tempo.agora > 1000, true);
 });
 
+test("cartão 322: as linhas do motor saem do rascunho no done e a prosa continua da palavra em que estava, sem salto", () => {
+  const { api, anime, tempo, rodar } = mundo();
+  const { lance, rascunho } = logComRascunho();
+  api.revelar(rascunho);
+  rodar(lance, 1600); // ~20 palavras à vista: a linha do motor (4) e o começo da prosa
+  // O que o jogador vê, contando também a linha do motor (no final ela fica em .mecanica, na hora).
+  const tudo = () => quadro(lance, anime, tempo.agora).vistas;
+  const antes = tudo();
+  trocarPeloFinal(lance, rascunho);
+  api.revelar(lance);
+  const depois = tudo();
+  assert.ok(depois >= antes && depois - antes <= 2, `no done: ${antes} → ${depois} palavras à vista`);
+});
+
 test("cartão 322: a palavra por vir nasce oculta no mesmo passo que a embrulha (nada depende do 1º quadro do Anime.js)", () => {
   const { api, anime } = mundo();
   const { rascunho } = logComRascunho();
@@ -218,7 +233,7 @@ test("cartão 322: o done que chega depois da revelação acabar não esconde na
 
 test("cartão 322: final mais longo que o rascunho — as palavras novas surgem logo atrás da última, sem bloco", () => {
   const { api, filme, rodar } = mundo();
-  const { lance, rascunho } = logComRascunho("A névoa recua. O cais espera.");
+  const { lance, rascunho } = logComRascunho("Zona: corpo → perto.\n\nA névoa recua. O cais espera.");
   api.revelar(rascunho);
   rodar(lance, 1500);
   trocarPeloFinal(lance, rascunho);
