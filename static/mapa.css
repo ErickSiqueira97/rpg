@@ -241,7 +241,8 @@
 @container (min-width: 46rem) { .mp-tela-corpo .mp-arranjo { grid-template-columns: minmax(0, 1fr) 18rem; } }
 /* Abertura: o diálogo surge e a carta assenta (a mesma linguagem do pós-partida), já enquadrada; parada com
    movimento reduzido (do sistema ou pedido por quem abriu). */
-@keyframes mp-abre { from { opacity: 0; } }
+/* Cartão 328: o diálogo surge já opaco; com opacidade, o texto da missão vazava por ele ao abrir. */
+@keyframes mp-abre { from { transform: translateY(0.75rem); } }
 @keyframes mp-carta-entra { from { opacity: 0; transform: translateY(1rem) scale(0.96); } }
 @media (prefers-reduced-motion: no-preference) {
   .mp-tela-cheia[open][data-movimento="normal"] { animation: mp-abre 200ms ease-out; }
