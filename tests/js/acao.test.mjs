@@ -270,3 +270,60 @@ test("envio direto (sugestão) trava via aoTravar, preserva o rascunho e reenvia
   ], "Tentar de novo reenvia a sugestão, não o texto do campo");
   assert.equal(t.campo.value, "meu rascunho", "sucesso do envio direto não apaga rascunho diferente");
 });
+
+const { barraDeTecnicas } = await import("../../static/tela-jogo.js");
+function combate(pe = 3) {
+  const enviados = [];
+  const t = montar(async ({ texto }) => { enviados.push(texto); return { ok: true }; });
+  const barra = new Elemento(t.campo.ownerDocument, "div");
+  const anterior = globalThis.document;
+  globalThis.document = t.campo.ownerDocument;
+  try {
+    barraDeTecnicas(barra, [
+      { nome: "Rajada", utilizavel: true, custoPe: 2, icone: "rajada.webp" },
+      { nome: "Passiva", utilizavel: true, modo: "passiva" },
+      { nome: "Reação", utilizavel: true, modo: "reacao" },
+      { nome: "Travada", utilizavel: false },
+      { nome: "Cura", modo: "cura", utilizavel: true, custoPe: 0 },
+    ], { pe, alvo: "o lobo", campo: t.campo, envio: t.envio });
+  } finally {
+    globalThis.document = anterior;
+  }
+  return { ...t, enviados, botoes: barra.children };
+}
+
+test("348: selecionar marca sem disparar e preserva a ordem das ativas da Árvore", () => {
+  const { botoes, campo, enviados } = combate();
+  assert.equal(botoes.length, 2);
+  assert.equal(botoes[0].children[0].src, "rajada.webp");
+  botoes[0].dispatch("click");
+  assert.equal(botoes[0].atributos["aria-pressed"], "true");
+  assert.equal(campo.value, "Uso Rajada contra o lobo.");
+  botoes[1].dispatch("click");
+  assert.equal(botoes[0].atributos["aria-pressed"], "false");
+  assert.equal(campo.value, "Uso Cura.");
+  botoes[1].dispatch("click");
+  assert.equal(campo.value, "");
+  assert.deepEqual(enviados, []);
+});
+
+test("348: Agir envia a técnica selecionada uma única vez", async () => {
+  const t = combate();
+  t.botoes[0].dispatch("click");
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(t.enviados, ["Uso Rajada contra o lobo."]);
+});
+
+for (const pe of [3, 0]) test("348: texto livre sem seleção com " + pe + " PE", async () => {
+  const t = combate(pe);
+  t.campo.value = "Corro até o portão.";
+  if (!pe) {
+    assert.equal(t.botoes[0].disabled, true);
+    assert.equal(t.botoes[1].disabled, false);
+    t.botoes[0].dispatch("click");
+  }
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(t.enviados, ["Corro até o portão."]);
+});

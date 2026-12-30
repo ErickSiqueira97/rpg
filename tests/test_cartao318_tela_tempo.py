@@ -52,7 +52,7 @@ def test_consequencias_do_lance_sem_caixa():
 
 
 def test_pe_junto_da_acao_com_custo_no_painel_ou_em_combate():
-    assert ("#jogo:not(:has(#atalhos .atalho[data-custa-pe], #golpes .atalho[data-custa-pe])) #acao > .hud-pe-linha:not(:has(.hud-turno)) "
+    assert ("#jogo:not(:has(#atalhos .atalho[data-custa-pe], #golpes .atalho[data-custa-pe], #tecnicas-cena [data-custa-pe])) #acao > .hud-pe-linha:not(:has(.hud-turno)) "
             "{ display: none; }") in HUD
 
 
