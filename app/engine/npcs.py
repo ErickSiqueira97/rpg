@@ -243,7 +243,7 @@ def acompanha(ator: dict | None) -> bool:
     """Cartão 345: o guia que a missão declara (``acompanha``) segue o herói de cena em cena, desde a abertura. Só um
     evento do motor o tira dali (a fuga). Antes, Gerlo ficava "fora de cena" na vila e na orla e surgia do nada no campo
     de neve, porque a presença era só a lista fixa de ``locais``."""
-    return bool(ator) and ator.get("acompanha") is True and not ator.get("fugiu")
+    return ator is not None and ator.get("acompanha") is True and not ator.get("fugiu")
 
 
 def em_cena(ator: dict, world: dict, folded_action: str = "") -> bool:

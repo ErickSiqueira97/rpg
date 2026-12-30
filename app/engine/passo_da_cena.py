@@ -94,7 +94,9 @@ def golpe_no_passo(world: dict, texto: str, intent: dict) -> dict:
     if not _golpe_livre(world, intent, folded):
         return intent
     passo = passo_aqui(world)
-    molde = _marco_no_molde(world, passo["id"]) if passo else {}
+    if passo is None:
+        return intent
+    molde = _marco_no_molde(world, passo["id"])
     if molde.get("credito") != TESTE_DO_MOTOR or molde.get("tipo") not in _TIPOS_DE_GOLPE:
         return intent
     from app.desfecho import pericia_do_marco
