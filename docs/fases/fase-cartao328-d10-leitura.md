@@ -39,9 +39,14 @@ Origem: playtest do Quati, fatia A–S, corrida de 29/12 11:12–11:31. Branch `
   nas 3 réguas × 2 temas.
 - [x] ruff limpo; catraca sem regressão; `test_peso_do_front` verde; `node --test tests/js/*.test.mjs` 552/552.
 - [x] Suíte Python inteira fora do tmpfs (`-n 4`, basetemp em `~/tmp328`): 7617 passed, 126 skipped; `test_carga::test_cem_jogadores_simultaneos` deselecionado (tempo, divide a máquina).
+- [x] **Ajuste pro merge (30/12).** Main atual (`17a12526`) mesclada sem conflito. A falha do job "padrão anti-IA"
+  era o stylelint de tokens em `static/ux.css:2651` (`margin-bottom: -1.5rem`), não o checador do bestiário. Virou
+  `calc(-1 * var(--espaco-largo))` (mesmo 1,5rem), registrada no § U7 (`excecoes-ux.md` e config); o teste do cartão
+  confere a forma em token e que `--espaco-largo` vale 1,5rem. Trava local: ux.css 0→0.
 
 ## Divergências do plano
 
 - O `checar-bestiario-aviso.mjs` exigia "cabe numa linha". Mudou para "frase inteira em até 2 linhas". O aviso curto
   continua exigindo 1 linha, e a narração continua sem se mover quando ele tem 1 linha.
 - Item 2 sem reprodução própria; ver acima.
+- A régua "até 2 linhas" do `checar-bestiario-aviso.mjs` aguarda confirmação do Erick (não bloqueia o merge).

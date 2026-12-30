@@ -30,4 +30,5 @@ def test_aviso_do_bestiario_nao_corta_a_frase():
     assert "nowrap" not in aviso and "min-height: 1.5rem" in aviso and re.search(r"(?<![-\w])height:", aviso) is None
     assert "#jogo .bestiario-aviso span" not in regras, "o texto do aviso não leva reticências"
     # Uma linha não move a narração: a margem negativa devolve a altura de uma linha.
-    assert "margin-bottom: -1.5rem" in regras["#jogo .bestiario-novidade:not([hidden])"]
+    assert "margin-bottom: calc(-1 * var(--espaco-largo))" in regras["#jogo .bestiario-novidade:not([hidden])"]
+    assert "--espaco-largo: 1.5rem;" in (STATIC / "styles.css").read_text(encoding="utf-8"), "a sangria tem de igualar a linha de 1.5rem"
