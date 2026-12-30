@@ -33,6 +33,7 @@ class Elemento {
   setAttribute(nome, valor) { this.atributos[nome] = String(valor); }
   removeAttribute(nome) { delete this.atributos[nome]; }
   focus() {}
+  setSelectionRange(inicio, fim) { this.selectionStart = inicio; this.selectionEnd = fim; }
   get texto() { return this.children.map((c) => c.textContent).filter(Boolean).join(" "); }
 }
 
@@ -286,7 +287,7 @@ function combate(pe = 3, alvo = "o lobo") {
       { nome: "Travada", utilizavel: false },
       { nome: "Cura", modo: "cura", utilizavel: true, custoPe: 0 },
     ];
-    barraDeTecnicas(barra, { dados: { nos }, seloDaCarta: () => document.createElement("svg") },
+    barraDeTecnicas(barra, { dados: { nos }, arteDaCarta: (no) => Object.assign(document.createElement(no.icone ? "img" : "svg"), { src: no.icone }) },
       { pe, alvo, campo: t.campo, envio: t.envio });
     t.form.querySelector = () => barra.children.find((b) => b.atributos["aria-pressed"] === "true");
   } finally {
@@ -343,4 +344,15 @@ test("348: fora de combate só há ícones e Agir usa a técnica sem inventar al
   t.clicarAgir();
   await tick();
   assert.deepEqual(t.enviados, ["Uso Rajada."]);
+});
+
+test("360: a seleção fica em uma linha, com o cursor após o ponto", () => {
+  const { botoes, campo, enviados } = combate(3, "o\n  lobo");
+  botoes[0].dispatch("click");
+  assert.equal(campo.value, "Uso Rajada contra o lobo.");
+  assert.equal(campo.selectionStart, campo.value.length);
+  assert.equal(campo.selectionEnd, campo.value.length);
+  botoes[0].dispatch("click");
+  assert.equal(campo.selectionEnd, 0);
+  assert.deepEqual(enviados, []);
 });
