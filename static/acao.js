@@ -161,7 +161,7 @@
       // fica e quem chamou concilia com o servidor quando a conexão voltar.
       const noNarrador = resultado && resultado.codigo === "ocupado" && resultado.emAndamento && payload.idTurno;
       if (resultado && (resultado.queda || noNarrador)) {
-        mostrar(noNarrador ? NO_NARRADOR : QUEDA, "erro");
+        mostrar(noNarrador ? NO_NARRADOR : (resultado.mensagem || QUEDA), "erro");
         if (aoCair) aoCair(resultado);
         return false;
       }
