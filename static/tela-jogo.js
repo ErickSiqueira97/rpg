@@ -115,14 +115,15 @@ export function barraDeTecnicas(barra, teia, { pe, alvo, campo, envio }) {
     const b = el("button", { type: "button", className: "golpe-tecnica", title: titulo, disabled: falta });
     b.setAttribute("aria-label", titulo);
     if (custo) b.dataset.custaPe = "1";
-    if (no.icone) b.append(el("img", { src: no.icone, alt: "", width: 36, height: 36 }));
-    else b.append(teia.seloDaCarta(no));
-    const texto = textoDaTecnica(no, alvo);
+    // Mesmo contorno de pedra e gemas da Árvore, inclusive o selo quando falta a pintura.
+    b.append(teia.arteDaCarta(no));
+    const texto = textoDaTecnica(no, alvo).replace(/\s+/g, " ").trim();
     b.setAttribute("aria-pressed", String(!falta && campo.value === texto));
     b.addEventListener("click", () => {
       if (falta || envio.ocupado()) return;
       const selecionar = campo.value !== texto;
       envio.preencher(selecionar ? texto : "");
+      campo.setSelectionRange(campo.value.length, campo.value.length);
       for (const outro of botoes) outro.setAttribute("aria-pressed", String(selecionar && outro === b));
     });
     botoes.push(b);

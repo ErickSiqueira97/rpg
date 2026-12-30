@@ -410,27 +410,30 @@ body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
 
 /* Cartão 348: só as técnicas rolam na faixa acima de Agir. */
 #jogo #tecnicas-cena:not(:empty) {
-  display: flex; gap: var(--espaco-compacto); overflow-x: auto; scroll-snap-type: x proximity;
+  --vao: clamp(0px, (100% - 6 * var(--toque)) / 5, var(--espaco-grupo));
+  display: grid; grid-auto-flow: column; gap: var(--vao);
+  grid-auto-columns: calc((100% - 5 * var(--vao)) / 6);
+  max-width: 26rem; overflow-x: auto; scroll-snap-type: x mandatory;
   margin-bottom: var(--espaco-compacto); scrollbar-width: thin;
 }
 #jogo #acao:has(#tecnicas-cena:not(:empty)) #golpes [data-generica],
 #jogo #acao:has(#acao-dado:not([hidden])) #tecnicas-cena,
 #jogo[data-mesa-rolando] #tecnicas-cena:not(:empty) { display: none; }
 #jogo #tecnicas-cena .golpe-tecnica {
-  display: grid; place-items: center; flex: none; scroll-snap-align: start; margin: 0;
-  min-width: var(--toque); min-height: var(--toque);
-  padding: var(--espaco-minimo);
+  display: grid; place-items: center; scroll-snap-align: start; margin: 0;
+  min-width: 0; min-height: var(--toque); aspect-ratio: 1; padding: 0;
   color: var(--tinta); background: transparent; border: 1px solid transparent;
 }
-#jogo .golpe-tecnica img { clip-path: circle(); }
-#jogo .golpe-tecnica svg { width: 36px; height: 36px; }
+#jogo .golpe-tecnica :is(.arv-carta-arte, img, svg) {
+  display: block; width: 100%; height: 100%; min-width: 0; min-height: 0;
+}
 #jogo .golpe-tecnica :is(.arv-miolo, .arv-moldura) { fill: none; stroke: currentColor; stroke-width: 2; }
 #jogo #tecnicas-cena .golpe-tecnica[aria-pressed="true"] {
   border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim);
   background: color-mix(in srgb, var(--carmim) 12%, var(--papel));
 }
 #jogo #tecnicas-cena .golpe-tecnica:disabled { opacity: 0.55; }
-/* O nome da técnica e o alvo precisam caber juntos no celular. */
+/* Só cresce quando o texto realmente ocupa a segunda linha. */
 #jogo #acao:has(.golpe-tecnica[aria-pressed="true"]) #texto {
-  height: calc(2lh + 2 * var(--espaco-grupo)); max-height: none; overflow-y: auto;
+  field-sizing: content; height: auto; max-height: calc(2lh + 2 * var(--espaco-grupo)); overflow-y: auto;
 }

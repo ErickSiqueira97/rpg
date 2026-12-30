@@ -1779,7 +1779,7 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=7";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=8";
 const HUD_MISSAO_JS = "/static/hud-missao.js?v=2";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
@@ -2760,7 +2760,7 @@ function desenharTecnicasDaMissao(mundo, ficha) {
   const anterior = document.querySelector("#tecnicas-cena");
   const barra = anterior.cloneNode(false);
   anterior.replaceWith(barra);
-  telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=5");
+  telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=6");
   telaJogoModulo.then((m) => m.desenharTecnicas(document.querySelector("#painel-tecnicas"), {
     barra, campo: document.querySelector("#texto"), envio: envioDeAcao,
     personagemId: ficha.id, partida: "saga:" + sagaId, pe: mundo?.pe ?? mundo?.energia, alvo: inimigos.length ? comArtigo(inimigos[0]) : "",
