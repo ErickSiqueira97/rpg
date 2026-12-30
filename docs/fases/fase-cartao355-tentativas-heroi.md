@@ -34,9 +34,22 @@ anterior (5 vs CD 15)"**, sem dado (`repetida`, sem `mesa`). A, rodada 2, "Exami
 ## Checkpoint
 
 - [x] Branch e este documento antes do código.
-- [ ] Testes que provam o defeito (a, b, c) + 323 sem regredir.
-- [ ] Correção das tentativas (desafios).
-- [ ] Correção da repetição (`acao_repetida`) e da espera social.
-- [ ] Varredura de outras chaves fracas no caminho de grupo.
+- [x] Testes que provam o defeito (a, b, c) + 323 sem regredir: `tests/test_cartao355_tentativas_heroi.py` (vermelhos
+  antes da correção: 4 de 10).
+- [x] Correção das tentativas (desafios): `testes.escopo_da_tentativa` + `_challenge_lookup`/`_challenge_record`.
+- [x] Correção da repetição (`acao_repetida` + `SO_DO_HEROI` + `resolve._marcar_escopo`) e da espera social.
+- [x] Varredura de outras chaves fracas no caminho de grupo (abaixo).
+
+## Varredura (item 3 do cartão)
+
+- Corrigidos juntos: `desafios`, memória de repetição (`ultimaAcao` e vizinhas), `influenciarBloqueado`.
+- Conferidos, sem reuso de resultado: `ultimaRolagem`, `ofertaInspiracao`, `salvaguardaFalhou`, `dadosBonus` (já em
+  `VITAIS`); a Inspiração e o dado de bônus acham a tentativa pela chave gravada na rolagem; `tentativasFurtivas` é do
+  NPC (ele nota a insistência de qualquer um, de propósito); a Torre e a luta não usam `desafios` nem `acao_repetida`.
+- Fica como está, registrado: `falhasNoPonto` (cartões 294/312) conta as falhas do ponto no mundo comum. Não reusa
+  dado (cada herói rola o seu); na mesa, as falhas de heróis diferentes somam para o avanço com custo, e só a primeira
+  falha arriscada do ponto cobra PV (a de B sai sem PV se A já pagou). Se a mesa quiser isso por herói, é outro cartão.
+- Consequência na mesa: como a tentativa é da rodada, o "passa com custo depois de 2 falhas no mesmo obstáculo" do
+  desafio deixa de valer em grupo; o avanço com custo do ponto (3 falhas, `falha_repetida`) segue cobrindo o grupo.
 - [ ] Gates: ruff, catraca, testes focados.
 - [ ] Push + relatório.
