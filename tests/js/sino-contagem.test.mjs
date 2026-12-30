@@ -31,8 +31,11 @@ function montar(eventos) {
   delete require.cache[arquivo];
   require(arquivo);
   globalThis.window.rpgRenderizarSino();
-  const itens = listaEventos.children.length + lista.children.length;
-  return { selo: selo.hidden ? 0 : Number(selo.textContent || 0), itens, secao, rotulo: document.getElementById("avisos-sino").getAttribute("aria-label"), agregado: abas.dataset.agregado };
+  // Entradas são as linhas com botão (li.pendencia); o nome do evento (cartão 301) é cabeçalho, não entrada.
+  const entradas = listaEventos.children.filter((li) => li.className === "pendencia");
+  const itens = entradas.length + lista.children.length;
+  return { selo: selo.hidden ? 0 : Number(selo.textContent || 0), itens, secao, rotulo: document.getElementById("avisos-sino").getAttribute("aria-label"), agregado: abas.dataset.agregado,
+    linhas: listaEventos.children.map((li) => (li.className === "pendencia" ? li.children[0].textContent : "# " + li.textContent)) };
 }
 
 const GRIMDALE = { id: "grimdale-natal", titulo: "Grimdale", chamada: "Participe do evento de Natal", missaoId: "longa-geada",
@@ -63,4 +66,22 @@ test("mais de 2 pendências: o sino agrega e as abas ficam sem selo", () => {
   const r = montar([solo, GRIMDALE]);
   assert.equal(r.agregado, "true");
   assert.match(r.rotulo, /^Avisos: 3 por resolver/);
+});
+
+// Cartão 301: o sino dizia "1 evento no ar" e a lista mostrava "Grimdale · Participe do evento de Natal" e
+// "Grimdale · Os Sinos da Noite Longa", como se fossem dois eventos. Agora o evento aparece uma vez, em cima das
+// missões dele, e cada missão vai com o próprio nome.
+test("cartão 301: o evento aparece uma vez, com as missões dele embaixo", () => {
+  const r = montar([GRIMDALE]);
+  assert.deepEqual(r.linhas, ["# Grimdale · Participe do evento de Natal · até 06/01", "A Longa Geada", "Os Sinos da Noite Longa"]);
+  assert.equal(r.linhas.filter((l) => l.includes("Grimdale")).length, 1);
+  assert.match(r.rotulo, /\(1 evento no ar, 2 missões\)$/);
+});
+
+test("cartão 301: dois eventos, cada um com o seu cabeçalho; evento antigo sem lista usa a chamada", () => {
+  const antigo = { id: "antigo", titulo: "Antigo", chamada: "Venha", missaoId: "m9", ate: "até 01/02" };
+  const r = montar([antigo, GRIMDALE]);
+  assert.deepEqual(r.linhas, ["# Antigo · Venha · até 01/02", "Venha",
+    "# Grimdale · Participe do evento de Natal · até 06/01", "A Longa Geada", "Os Sinos da Noite Longa"]);
+  assert.match(r.rotulo, /\(2 eventos no ar, 3 missões\)$/);
 });
