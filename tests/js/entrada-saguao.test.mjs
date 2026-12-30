@@ -14,7 +14,7 @@ function recortar(nome, obrigatoria = true) {
 }
 
 const SAGA = {
-  id: "s1", titulo: "O Livro-Caixa do Mercado de Sal", status: "em_andamento", personagemId: "h1", mundo: {},
+  id: "s1", titulo: "O Livro-Caixa do Mercado de Sal", status: "em_andamento", personagemId: "h1", mundo: { ultimoIdTurno: "envio-9" },
   mensagens: [{ papel: "player" }],
   retomar: { turnos: 3, objetivo: "Achar o livro", linhas: ["Vida 10/10"], acaoPendente: "Abro a porta." },
 };
@@ -60,7 +60,11 @@ function montar({ dialogo = null, espiarAbrirSaga = false } = {}) {
       throw new Error("rota inesperada: " + rota);
     },
     carregarSagas: async () => [SAGA],
-    envioDeAcao: { restaurarRascunho: (acao) => chamadas.rascunho.push(acao) },
+    // Cartão 224: abrir a missão concilia o envio que a queda deixou sem resposta antes de devolver o rascunho.
+    envioDeAcao: {
+      conciliar: (id) => chamadas.rascunho.push("conciliar:" + id),
+      restaurarRascunho: (acao) => chamadas.rascunho.push(acao),
+    },
     espiao: async (...args) => { chamadas.abrirSaga.push(args); },
     semEmoji: (t) => t, tutorialComVistasLocais: (t) => t, textoObjetivo: () => "", resumoMundo: () => "",
     missaoEncerrada: () => false, abandonarMissao: async () => true,
@@ -125,5 +129,5 @@ test("Continuar no cartão pergunta e, com o sim, abre a missão com a ação pe
   assert.equal(dialogo.aberturas, 1);
   assert.equal(tela.jogo.hidden, false);
   assert.equal(tela.lobby.hidden, true);
-  assert.deepEqual(tela.chamadas.rascunho, ["Abro a porta."]);
+  assert.deepEqual(tela.chamadas.rascunho, ["conciliar:" + SAGA.mundo.ultimoIdTurno, "Abro a porta."]);
 });

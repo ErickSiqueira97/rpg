@@ -189,9 +189,12 @@ async def test_fechar_o_turno_pendente_nao_gasta_turno_do_dia(tmp_path):
 def test_cliente_manda_id_do_envio_e_mostra_o_turno_fechado():
     raiz = Path(__file__).resolve().parent.parent / "static"
     js = (raiz / "app.js").read_text(encoding="utf-8")
-    assert "idTurno: idDoEnvio(payload.texto)" in js
+    # Cartão 224: o id do envio é do envioDeAcao (static/acao.js) e fica no aparelho por missão, para valer também
+    # depois de recarregar a aba (tests/js/acao-reconexao.test.mjs prova o comportamento).
+    acao = (raiz / "acao.js").read_text(encoding="utf-8")
+    assert "payload = { ...payload, idTurno: idDoEnvio(payload.texto) }" in acao
+    assert "if (payload.idTurno && (pendente() || {}).id === payload.idTurno) guardarPendente(null);" in acao
     assert 'event === "fechado"' in js
-    assert "if (resultado.ok) envioSemConfirmacao = null;" in js
     html = (raiz / "index.html").read_text(encoding="utf-8")
     assert re.search(r"/static/app\.js\?v=\d+", html), (
         "index.html precisa carregar /static/app.js com pin de versão numérico (?v=N)"

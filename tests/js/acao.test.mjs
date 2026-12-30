@@ -112,7 +112,10 @@ test("clique em Agir e Enter chamam a mesma função com o mesmo payload", async
   t.campo.value = "Abro a porta.";
   t.apertarEnter();
   await tick();
-  assert.deepEqual(chamadas, [{ texto: "Abro a porta." }, { texto: "Abro a porta." }]);
+  assert.deepEqual(chamadas.map((c) => c.texto), ["Abro a porta.", "Abro a porta."]);
+  // Cartão 224: cada envio leva idTurno; o segundo veio depois do primeiro confirmado, então é outra ação (id novo).
+  assert.ok(chamadas[0].idTurno && chamadas[1].idTurno);
+  assert.notEqual(chamadas[0].idTurno, chamadas[1].idTurno);
 });
 
 test("envio duplo é bloqueado; o aviso acima do campo não repete o status do narrador", async () => {
@@ -157,7 +160,10 @@ test("falha mantém o texto e mostra erro com Tentar de novo, que reenvia", asyn
   assert.equal(tentar.textContent, "Tentar de novo");
   tentar.dispatch("click");
   await tick();
-  assert.deepEqual(chamadas, [{ texto: "Pulo o abismo." }, { texto: "Pulo o abismo." }]);
+  assert.deepEqual(chamadas.map((c) => c.texto), ["Pulo o abismo.", "Pulo o abismo."]);
+  // Cartão 224: o reenvio leva o mesmo idTurno (o servidor devolve o turno gravado em vez de jogar outro).
+  assert.ok(chamadas[0].idTurno);
+  assert.equal(chamadas[1].idTurno, chamadas[0].idTurno);
   assert.equal(t.campo.value, "");
   assert.equal(t.aviso.hidden, true);
 });
@@ -232,9 +238,10 @@ test("envio direto (sugestão) trava via aoTravar, preserva o rascunho e reenvia
   falhar = false;
   tentar.dispatch("click");
   await tick();
-  assert.deepEqual(chamadas, [
-    { texto: "Observo o lugar com atenção." },
-    { texto: "Observo o lugar com atenção." },
+  assert.deepEqual(chamadas.map((c) => c.texto), [
+    "Observo o lugar com atenção.",
+    "Observo o lugar com atenção.",
   ], "Tentar de novo reenvia a sugestão, não o texto do campo");
+  assert.equal(chamadas[1].idTurno, chamadas[0].idTurno, "com o mesmo idTurno (cartão 224)");
   assert.equal(t.campo.value, "meu rascunho", "sucesso do envio direto não apaga rascunho diferente");
 });

@@ -1307,6 +1307,7 @@ document.querySelector("#sair").addEventListener("click", () => {
   jogadorId = "";
   localStorage.removeItem("sessao");
   localStorage.removeItem("sagaId");
+  envioDeAcao.esquecerTudo();  // rascunhos e envios pendentes não ficam no aparelho para a próxima conta
   jogoEl.hidden = true;
   lobbyEl.hidden = true;
   authEl.hidden = false;
@@ -4523,7 +4524,9 @@ async function abrirSaga(id, opcoes = {}) {
   // Primeira missão da conta: três dicas curtas até o jogador tocar em "Entendi" (fica salvo no perfil).
   document.querySelector("#dicas-primeiro-turno").hidden = !saga.dicasPrimeiroTurno;
   // O campo volta com o rascunho desta missão. Sem rascunho, e com dados já rolados para a última ação
-  // (o jogo fechou no meio), ela volta ao campo, pronta para enviar.
+  // (o jogo fechou no meio), ela volta ao campo, pronta para enviar. Antes, o envio que a queda deixou sem resposta
+  // se concilia com o servidor: se ele já aplicou aquele turno, o texto não volta ao campo (cartão 224).
+  envioDeAcao.conciliar((saga.mundo || {}).ultimoIdTurno);
   envioDeAcao.restaurarRascunho(saga.retomar && saga.retomar.acaoPendente);
   fecharFolha();
   tutorialAtual = tutorialComVistasLocais(saga.tutorial || null);
@@ -6713,15 +6716,52 @@ document.querySelector("#fim-recomecar").addEventListener("click", async (evento
   }
 });
 
-// Id do envio: reenviar a mesma frase depois de uma falha usa o mesmo id, e o servidor devolve o
-// turno já gravado em vez de jogar outro (o dano nunca vale duas vezes). Depois do "done", id novo.
-let envioSemConfirmacao = null;
-function idDoEnvio(texto) {
-  if (!envioSemConfirmacao || envioSemConfirmacao.texto !== texto || envioSemConfirmacao.saga !== sagaId) {
-    const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
-    envioSemConfirmacao = { texto, saga: sagaId, id };
-  }
-  return envioSemConfirmacao.id;
+// Id do envio (idTurno): quem dá é o envioDeAcao (static/acao.js), guardado no aparelho por missão. Reenviar a mesma
+// frase depois de uma falha, até depois de recarregar, usa o mesmo id, e o servidor devolve o turno já gravado em vez
+// de jogar outro (o dano nunca vale duas vezes). Depois do "done", id novo.
+
+// Cartão 224: a conexão caiu com uma ação no ar. Quando a rede volta, a saga é relida do servidor (o juiz): se o
+// último turno aplicado é o deste envio, a tela mostra a cena gravada e o campo esvazia; se não, o texto fica com
+// "Enviar de novo" (mesmo id). O servidor ainda narrando ("ocupado") espera e relê. Nada é reenviado sozinho.
+let conciliando = null;
+function quandoOnline() {
+  if (navigator.onLine !== false) return Promise.resolve();
+  return new Promise((pronto) => window.addEventListener("online", pronto, { once: true }));
+}
+function conciliarEnvio(resultado) {
+  const id = sagaId;
+  conciliando = conciliando || (async () => {
+    try {
+      for (let volta = 0; volta < 30 && sagaId === id; volta += 1) {
+        await quandoOnline();
+        if (resultado && resultado.codigo === "ocupado" || volta) await new Promise((pronto) => setTimeout(pronto, 3000));
+        let saga = null;
+        try { saga = await api("/api/sagas/" + id); } catch (erro) { if (!rpgQuedaDeRede(erro, navigator.onLine)) return; }
+        if (!saga || sagaId !== id) continue;
+        const estado = envioDeAcao.conciliar((saga.mundo || {}).ultimoIdTurno);
+        if (estado === "chegou") { mostrarSagaRelida(saga); envioDeAcao.mostrar(""); return; }
+        if (estado === "nao_chegou" && !(resultado && resultado.codigo === "ocupado" && volta < 10)) { envioDeAcao.naoChegou(); return; }
+        if (estado === "nada") return;
+      }
+    } finally {
+      conciliando = null;
+    }
+  })();
+  return conciliando;
+}
+
+// A saga relida do servidor depois da volta da conexão: o registro, o painel, o HUD e a ficha mostram o turno gravado.
+function mostrarSagaRelida(saga) {
+  mundoAtual = saga.mundo;
+  renderizarHistorico(saga.mensagens);
+  document.querySelector("#objetivo").textContent = textoObjetivo(saga);
+  document.querySelector("#mundo").textContent = resumoMundo(saga.mundo);
+  preencherPainel(saga.mundo, saga.resumo, fichaAtual);
+  hudSolo(mundoAtual);
+  atualizarFichaAventura().catch(() => {});
+  if (missaoEncerrada(mundoAtual)) { missoesHeroi = null; carregarCidade().catch(() => {}); carregarHudDiamantes(); }
+  const ultimo = logEl.lastElementChild;
+  if (ultimo) ultimo.scrollIntoView({ block: "nearest" });
 }
 
 // Faz um turno e devolve { ok: true } quando o servidor confirmou ("done"), ou
@@ -6731,7 +6771,6 @@ async function enviarTurno(payload) {
     say("Abra ou crie uma saga.");
     return { ok: false, mensagem: "Abra ou crie uma saga." };
   }
-  if (payload.texto && !payload.abertura) payload = { ...payload, idTurno: idDoEnvio(payload.texto) };
   if (payload.texto) ultimaAcaoSolo = payload.texto;
   logEl.querySelectorAll(".erro-chat").forEach((node) => node.remove());
   logEl.querySelectorAll(".lance:empty").forEach((node) => node.remove());
@@ -6754,16 +6793,20 @@ async function enviarTurno(payload) {
   atual.scrollIntoView({ block: "nearest" });
   const mundoAntes = mundoAtual ? JSON.parse(JSON.stringify(mundoAtual)) : null;
   say("");
+  // O servidor tem prazo próprio (20 s por chamada de IA + 1 nova tentativa); o corte aqui é só a rede caída: o prazo
+  // de 95 s ou o aparelho saindo da rede (offline), que corta na hora em vez de esperar o prazo (cartão 224).
+  const corte = new AbortController();
+  const prazo = setTimeout(() => corte.abort(Object.assign(new Error("prazo"), { name: "TimeoutError" })), 95000);
+  const semRede = () => corte.abort(Object.assign(new Error("offline"), { queda: true }));
+  window.addEventListener("offline", semRede);
   try {
     const response = await api("/api/sagas/" + sagaId + "/turnos", {
       method: "POST",
       headers: { Accept: "text/event-stream" },
-      // O servidor tem prazo próprio (20 s por chamada de IA + 1 nova tentativa); isto é só a rede caída.
-      signal: AbortSignal.timeout(95000),
+      signal: corte.signal,
       body: JSON.stringify(payload),
     });
     const resultado = await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
-    if (resultado.ok) envioSemConfirmacao = null;
     if (payload.abertura && !resultado.ok && (resultado.codigo === "ja_comecou" || resultado.emAndamento)) {
       // A abertura é gravada uma vez por cena: se outra aba, um refresh ou a reconexão já a pediu,
       // nada é regerado; o log mostra a abertura gravada (sem repetir) assim que ela existir.
@@ -6772,7 +6815,13 @@ async function enviarTurno(payload) {
     }
     return resultado;
   } catch (error) {
-    const interrompido = error.name === "TimeoutError" || error.name === "AbortError";
+    if (payload.texto && !payload.abertura && rpgQuedaDeRede(error, navigator.onLine)) {
+      // Cartão 224: o lance some (a cena parcial não vale) e a tela se relê do servidor quando a conexão voltar.
+      voz("parar");
+      lance.remove();
+      return { ok: false, queda: true, mensagem: error.name === "TimeoutError" ? "A narração demorou demais. Sua ação está guardada no campo." : "" };
+    }
+    const interrompido = error.name === "TimeoutError" || error.name === "AbortError" || Boolean(error.queda);
     if (playerNode) playerNode.remove();
     const mensagem = interrompido ? "A narração demorou demais e foi interrompida. Sua jogada continua no campo: tente de novo." : error.message;
     const codigo = (error.data && error.data.codigo) || "";
@@ -6787,6 +6836,8 @@ async function enviarTurno(payload) {
     }
     return { ok: false, mensagem, codigo };
   } finally {
+    clearTimeout(prazo);
+    window.removeEventListener("offline", semRede);
     delete lance.dataset.estado;
   }
 }
@@ -6969,7 +7020,15 @@ async function lerEventos(response, atual, acao, contexto = {}) {
       }
   };
   while (true) {
-    const chunk = await reader.read();
+    let chunk;
+    try {
+      chunk = await reader.read();
+    } catch (erro) {
+      // A rede caiu depois do "done": o turno já valeu na tela e no servidor (cartão 224).
+      await fila;
+      if (settled) return resultado;
+      throw erro;
+    }
     if (chunk.done) break;
     buffer += decoder.decode(chunk.value, { stream: true });
     const parts = buffer.split("\n\n");
@@ -7046,6 +7105,7 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
   // Rascunho do campo por missão: sobrevive a sair pelo Início, voltar e recarregar a página.
   chaveRascunho: () => (sagaId ? "rascunhoAcao:" + sagaId : ""),
   armazenamento: localStorage,
+  aoCair: conciliarEnvio,
 });
 
 document.querySelector("#comecar").addEventListener("click", () => {
@@ -7125,10 +7185,19 @@ function abrirComCarregamento() {
   };
   if (window.rpgCarregando) window.rpgCarregando.abertura(abrindo, { aoEstourar: estourou });
   abrindo.then(() => { if (aviso && statusEl.textContent === aviso) say(""); }, () => {});
-  abrindo.catch(() => {
+  abrindo.catch((erro) => {
+    if (lobbyEl.hidden && jogoEl.hidden) authEl.hidden = false;
+    // Cartão 224: só a sessão vencida (401) volta ao login. Rede caída ou Guilda fora do ar não desloga: a sessão
+    // fica e o jogo abre sozinho quando a conexão voltar (ou na próxima tentativa, a cada 15 s).
+    if (erro && erro.status !== 401 && (rpgQuedaDeRede(erro, navigator.onLine) || erro.status >= 500)) {
+      say("Sem conexão com a Guilda. O jogo abre sozinho quando a conexão voltar.");
+      const tentar = () => { clearTimeout(espera); window.removeEventListener("online", tentar); if (token) abrirComCarregamento(); };
+      const espera = setTimeout(tentar, 15000);
+      window.addEventListener("online", tentar);
+      return;
+    }
     token = "";
     localStorage.removeItem("sessao");
-    if (lobbyEl.hidden && jogoEl.hidden) authEl.hidden = false;
     say("Entre de novo.");
   });
 }

@@ -159,7 +159,10 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
         body = await read_body(request)
 
         async def fn(user):
-            return await servico.acao(user, grupo_id, str(body.get("texto") or ""), bool(body.get("pronto")), str(body.get("frente") or ""))
+            rodada = body.get("rodada")  # cartão 224: a rodada que o cliente via (reenvio depois da queda)
+            return await servico.acao(user, grupo_id, str(body.get("texto") or ""), bool(body.get("pronto")),
+                                      str(body.get("frente") or ""),
+                                      rodada_vista=rodada if isinstance(rodada, int) and not isinstance(rodada, bool) else None)
         return await run(request, fn)
 
     @app.post("/api/grupos/{grupo_id}/remover")
