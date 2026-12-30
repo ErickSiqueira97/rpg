@@ -68,7 +68,7 @@ def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None,
     """
     active = _active_enemies(world)
     if active:
-        return active[0], []
+        return _alvo_na_frente(world, _alvo_citado(world, active, intent, folded) or active[0]), []
     # Ataque confirmado contra um NPC ("Ataco Lucrécio de verdade."): ele vira inimigo com PV e CA.
     from app.engine import intencao
 
@@ -103,6 +103,37 @@ def _nomeado_no_texto(enemy: dict, folded: str) -> bool:
     """O jogador escreveu o nome do inimigo (uma palavra de 4+ letras do nome)? O alvo que a IA preencheu não conta."""
     nome = _fold(str(enemy.get("nome") or ""))
     return any(palavra in folded for palavra in re.findall(r"\w+", nome) if len(palavra) >= 4)
+
+
+def _alvo_citado(world: dict, active: list[dict], intent: dict, folded: str) -> dict | None:
+    """Cartão 166: em luta com mais de um inimigo, o golpe vai em quem o jogador nomeou.
+
+    Vale o nome escrito no texto (o citado primeiro, se forem dois); sem nome no texto, o alvo da intenção. Sem
+    nenhum dos dois, None: o golpe segue no inimigo da frente. Antes, o golpe sempre ia no primeiro da lista: no
+    Livro-caixa, "ataco o comparsa" (4 PV) tirava 6 do Contrabandista (7 → 1)."""
+    if len(active) < 2:
+        return None
+    posicoes = []
+    for enemy in active:
+        nome = _fold(str(enemy.get("nome") or ""))
+        achados = [m.start() for p in re.findall(r"\w+", nome)
+                   if len(p) >= 4 and (m := re.search(rf"\b{re.escape(p)}\b", folded))]
+        if achados:
+            posicoes.append((min(achados), enemy))
+    if posicoes:
+        return min(posicoes, key=lambda item: item[0])[1]
+    from app.engine import intencao
+
+    pelo_nome = intencao.inimigo_pelo_nome(world, intent.get("alvo"), so_vivos=True)
+    return next((enemy for enemy in active if enemy is pelo_nome), None)
+
+
+def _alvo_na_frente(world: dict, enemy: dict) -> dict:
+    """O alvo do golpe vai para a frente da lista: o cabeçalho da cena e o próximo "ataco" sem nome seguem nele."""
+    inimigos = list(world.get("inimigos") or [])
+    if inimigos and inimigos[0] is not enemy and any(item is enemy for item in inimigos):
+        world["inimigos"] = [enemy, *(item for item in inimigos if item is not enemy)]
+    return enemy
 
 
 def _em_cena(world: dict, enemy: dict) -> bool:
@@ -426,6 +457,8 @@ def _death_save(character, world, sheet, seed, mode, profile) -> dict:
         linhas.extend(_inimigos_no_caido(world, sheet, mode, profile))
     elif caido and not _active_enemies(world):
         linhas.append("A luta acabou, mas você segue caído: com 3 sucessos contra a morte fica estável e se levanta com 1 PV.")
+    elif caido and ninguem_luta_por_voce(world):
+        linhas.append("Você segue caído e sem aliado de pé na luta: com 3 sucessos contra a morte fica estável e se levanta com 1 PV.")
     elif caido:
         linhas.append("Você segue caído: com 3 sucessos contra a morte fica estável e se levanta com 1 PV quando a luta acabar.")
     roll = {"dados": dice, "modo": modo, "usado": rolled, "total": rolled, "cd": 10, "resultado": "sucesso" if rolled >= 10 else "falha",
@@ -534,19 +567,31 @@ def aviso_caido(world: dict) -> str:
 
 def _fim_da_queda(world: dict) -> str:
     """Como termina a queda depois de estabilizar, e o perigo até lá. Sem inimigo de pé, não fala em "luta"."""
-    if not _active_enemies(world):
+    if not _active_enemies(world) or ninguem_luta_por_voce(world):
         return "."
     perigo = (" Até lá, os inimigos de pé seguem atacando você no chão: cada golpe conta 1 falha, ou 2 de perto."
               if golpeiam_o_caido(world) else "")
     return " quando a luta acabar." + perigo
 
 
+def ninguem_luta_por_voce(world: dict) -> bool:
+    """Cartão 313: ninguém golpeia o caído (regra da mesa) e nenhum aliado de pé na mesma frente: o colega saiu da
+    mesa, caiu ou está em outra frente, ou é a missão solo que guardou a marca da mesa (rodadaGrupo/heroiChave).
+    Ninguém vai acabar a luta pelo caído, então ela não pode ser o que ele espera para se levantar. Duelo fica de fora:
+    lá a 0 PV a luta já acaba (app/pvp.py)."""
+    if world.get("pvp") or golpeiam_o_caido(world):
+        return False
+    return not any(isinstance(a, dict) and a.get("dePe") and a.get("perto") for a in world.get("aliadosDaMesa") or [])
+
+
 def levantar_se_estavel(world: dict) -> str:
     """SRD 5.2: quem está estável a 0 PV recupera 1 PV depois de um tempo. Aqui: sem luta, volta
     com 1 PV, sem Inconsciente e Caído, testes zerados. Com inimigo de pé não há recuo: ele segue
-    caído até a luta acabar (na missão e na saga, apanhando no chão: golpeiam_o_caido)."""
+    caído até a luta acabar (na missão e na saga, apanhando no chão: golpeiam_o_caido). Na mesa, sem
+    ninguém de pé lutando por ele (cartão 313), se levanta já: senão ficaria a 0 PV para sempre."""
     if (int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota")
-            or not (world.get("morte") or {}).get("estavel") or _active_enemies(world)):
+            or not (world.get("morte") or {}).get("estavel")
+            or (_active_enemies(world) and not ninguem_luta_por_voce(world))):
         return ""
     world["vida"] = 1
     _sair_do_chao(world)

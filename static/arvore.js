@@ -648,11 +648,25 @@ class Teia {
     const g = s("g", { class: "arv-dons" });
     this.elDons = {};
     this.posDons = {};
-    this.posicoesDosDons().forEach(({ dom, x, y }) => {
+    const posicoes = this.posicoesDosDons();
+    // Até 2 Dons, o lado de fora de cada selo está livre: os nomes aparecem de perto. Com 3 ou mais, o vizinho ocupa
+    // esse lado e o nome só aparece no Dom tocado (arvore.css, .arv-dom-nome).
+    if (posicoes.length <= 2) g.dataset.nomesDeLado = "";
+    posicoes.forEach(({ dom, x, y }) => {
       const dg = s("g", { class: "arv-dom", transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, "data-dom": dom.id, role: "button", tabindex: "0",
         "aria-label": `Dom do herói: ${dom.nome}` });
-      const t = s("text", { class: "arv-dom-nome", y: (RAIO_DOM + 14).toFixed(1) });
-      t.textContent = dom.nome;
+      // O nome ao LADO do selo, para fora, em até duas linhas (cartão 167): embaixo, os nomes de dois Dons vizinhos se
+      // sobrepunham e caíam em cima do aro da foto; numa linha só, o nome comprido alcançava o da Via vizinha. Do lado
+      // esquerdo do herói, alinhado à direita; do direito (ou no meio), à esquerda.
+      const esquerda = x < -1;
+      const lado = ((esquerda ? -1 : 1) * (RAIO_DOM + 6)).toFixed(1);
+      const t = s("text", { class: "arv-dom-nome", "text-anchor": esquerda ? "end" : "start" });
+      const linhas = linhasDoRotulo(dom.nome, 9);
+      linhas.forEach((linha, i) => {
+        const l = s("tspan", { x: lado, y: 0, dy: `${(0.35 + (i - (linhas.length - 1) / 2) * 1.1).toFixed(2)}em` });
+        l.textContent = linha;
+        t.append(l);
+      });
       dg.append(s("circle", { class: "arv-toque", r: TOQUE_DOM }), s("circle", { class: "arv-dom-aura", r: RAIO_DOM + 5 }),
         s("circle", { class: "arv-dom-fundo", r: RAIO_DOM }), gravura(gravuraDoDom(dom), RAIO_DOM * 1.1, 0, 0, { class: "arv-dom-gravura" }), t);
       dg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.selecionar("dom:" + dom.id); } });
@@ -721,7 +735,7 @@ class Teia {
       // resto, há vizinho ao lado ou na diagonal: nome longo quebra em duas.
       const deLado = Math.abs(p.x) > Math.abs(p.y) * 2.5;
       linhasDoRotulo(nome, deLado ? 99 : 9).forEach((linha, i) => {
-        const l = s("tspan", { x: 0, dy: i ? "1.05em" : "0.95em" });
+        const l = s("tspan", { x: 0, dy: i ? "1.05em" : "0.9em" });
         l.textContent = linha;
         t.append(l);
       });
@@ -798,6 +812,8 @@ class Teia {
     const c = this.cam;
     this.mundo.setAttribute("transform", `translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.k.toFixed(4)})`);
     this.raiz.style.setProperty("--arv-k", c.k.toFixed(4)); // CSSOM (a CSP barra só o atributo style)
+    // O zoom de abertura deste palco: a partir dele, o nome das Vias cresce com o "+" (arvore.css, .arv-via-nome).
+    this.raiz.style.setProperty("--arv-k0", (this.kAbertura || c.k).toFixed(4));
     this.raiz.dataset.rotulos = c.k >= ZOOM_ROTULOS ? "todos" : "poucos";
     // Os nomes das Vias junto dos selos são apertados no centro: aparecem de perto (o da Via do herói, sempre).
     if (c.k >= ZOOM_NOMES_VIAS) this.raiz.dataset.perto = ""; else delete this.raiz.dataset.perto;
@@ -848,7 +864,8 @@ class Teia {
       return;
     }
     const k = Math.max(this.zoomMin(), ZOOM_TOQUE, this.zoomQueCabe(this.caixaDoPrimeiroAnel()));
-    this.centrarEm(0, 0, k);
+    this.kAbertura = k;
+    this.centrarEm(0, 0, tudo ? this.zoomMin() : k);
   }
   // O centro e o anel dos selos das Vias (unidades de mundo): uma caixa centrada no herói que leva cada selo inteiro e
   // o nome da Via embaixo dele.

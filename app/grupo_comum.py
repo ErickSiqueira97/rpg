@@ -40,6 +40,8 @@ CAMPO_PAUSA = "pausa"
 # Anfitrião que saiu no meio da campanha (Bambu, cartão 11): {"para": user_id de quem assumiu, "de": herói de quem
 # saiu} no dados_json, até quem assumiu abrir a mesa. É o aviso dele no saguão.
 CAMPO_ANFITRIAO_PASSOU = "anfitriaoPassou"
+# A mesma troca para todos que ficaram (cartão 140): {"para", "de", "rodada"}; a mesa a mostra durante aquela rodada.
+CAMPO_ANFITRIAO_TROCA = "anfitriaoTroca"
 TEXTO_PAUSA = {
     "inativa": ("A {que} foi pausada depois de 30 minutos sem nenhuma ação na mesa. Tudo fica salvo: "
                 "qualquer jogador da mesa pode tocar em \"Retomar de onde parou\" para seguir da mesma rodada."),
@@ -228,11 +230,13 @@ def _visao(mundo: dict, heroi: dict) -> dict:
 
 
 def aliados_da_mesa(mundo: dict, heroi_id: str, nomes: dict[str, str]) -> list[dict]:
-    """Os outros heróis da mesa para o motor (cartão 150): id, nome e se estão na mesma frente de quem age."""
+    """Os outros heróis da mesa para o motor (cartão 150): id, nome, se estão na mesma frente de quem age e se estão
+    de pé (cartão 313: sem ninguém de pé na luta, o caído estável não espera por ela). Quem saiu da mesa não entra."""
     grupo = mundo.get("grupo") or {}
     herois = grupo.get("herois") or {}
     local = (herois.get(heroi_id) or {}).get("local") or ""
-    return [{"id": uid, "nome": nomes.get(uid) or "", "perto": not grupo.get("frentes") or (h.get("local") or "") == local}
+    return [{"id": uid, "nome": nomes.get(uid) or "", "perto": not grupo.get("frentes") or (h.get("local") or "") == local,
+             "dePe": int(h.get("vida") or 0) > 0}
             for uid, h in herois.items() if uid != heroi_id and nomes.get(uid)]
 
 

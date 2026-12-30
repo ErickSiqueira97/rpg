@@ -48,6 +48,29 @@ def pagar_recompensa(store, *, character_id: str, tipo: str, missao_id: str, now
     return {"runas": runas["saldo"], "valores": dict(valores)}
 
 
+def estornar_diamantes_de_missao(store, *, now: int) -> dict[str, int]:
+    """Cartão 128, 2ª volta: tira de cada conta o Diamante que missão pagou antes do #561 (`recompensa:diamantes:*`),
+    até o saldo atual (nunca negativo; cosmético já comprado fica). Roda uma vez só: devolve {conta: tirado}.
+    shortcut: a marca de "já rodou" são os próprios estornos; se a 1ª rodada não tirar nada, uma 2ª ainda roda."""
+    with store.transaction() as db:
+        # Uma 2ª rodada tiraria Diamante comprado depois de quem estava com saldo 0 na 1ª.
+        if db.execute("SELECT 1 FROM wallet_transactions WHERE idempotency_key LIKE 'cartao128:estorno:%'").fetchone():
+            return {}
+        devidos = db.execute(
+            "SELECT owner_id, SUM(amount) AS total FROM wallet_transactions WHERE currency = 'diamantes'"
+            " AND idempotency_key LIKE 'recompensa:diamantes:%' GROUP BY owner_id").fetchall()
+        tirados = {}
+        for row in devidos:
+            conta = row["owner_id"]
+            valor = min(int(row["total"]), store._balance(db, "conta", conta, "diamantes", now))
+            if valor > 0:
+                store._wallet_apply(db, "conta", conta, "diamantes", -valor, source_type="correcao", source_id="cartao128",
+                                    reason="Correção: Diamante só vem de compra (o de missão saiu)",
+                                    key=f"cartao128:estorno:{conta}", now=now)
+                tirados[conta] = valor
+    return tirados
+
+
 class WalletError(Exception):
     def __init__(self, code: str, message: str):
         super().__init__(message)

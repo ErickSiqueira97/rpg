@@ -8,6 +8,8 @@
 .rec-rotulo { font: 600 var(--fs-sm, 0.9rem)/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.06em; }
 .rec-valor { font: 400 var(--fs-2xl, 1.6rem)/1 var(--titulo, serif); color: var(--ouro-texto, #6e5317); font-variant-numeric: tabular-nums; }
 .rec-parcelas { list-style: none; margin: var(--espaco-minimo) 0 0; padding: 0; font: var(--fs-md, 1rem)/1.4 var(--texto, serif); font-variant-numeric: tabular-nums; }
+/* Cartão 164: a escala do XP (valor da missão, quanto valeu desta vez e por quê). Texto plano, sem caixa. */
+.rec-escala { margin: var(--espaco-minimo) 0 0; font: var(--fs-md, 1rem)/1.4 var(--texto, serif); color: var(--tinta-suave, #5b4a36); }
 .rec-parcela-luta { color: var(--tinta-suave, #5b4a36); font-style: italic; }
 .rec-origem { font: italic var(--fs-md, 1rem)/1.3 var(--texto, serif); color: var(--tinta-suave, #5b4a36); }
 .rec-itens { list-style: none; display: grid; gap: var(--espaco-compacto); margin: var(--espaco-grupo) 0 0; padding: 0; }
@@ -35,7 +37,31 @@
 /* Anime.js Onda 1: a entrada dos itens e do nível saiu daqui (era rec-entra) e é uma só, pelo ajudante da casa
    (static/animar.js, chamado por recompensa.js): cascata das linhas e cerimônia do nível. O estado final é este CSS. */
 
-/* Fase 2, item 26: convite da Guilda no fim da Prova. */
-.rec-convite { margin-top: var(--espaco); padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete); }
-.rec-convite h4 { margin: 0 0 var(--espaco-minimo); font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--tinta); }
-.rec-convite p { margin: 0 0 var(--espaco-grupo); }
+
+/* Cartão 106: a cerimônia da Prova (C-13 a C-17). Tela própria e plana: a coluna da missão mostra só a cerimônia,
+   sem o "Missão concluída." em itálico e sem caixa dentro de caixa; o botão principal fica preso embaixo. */
+#jogo:has(#fim-missao[data-cerimonia="prova"]:not([hidden])) :is(.jogo-folhas, #cena, #cena-estado, #cena-combate, #bestiario-novidade, .log-moldura, #dicas-primeiro-turno, .folha-fundo, #coluna-painel) { display: none; }
+#jogo:has(#fim-missao[data-cerimonia="prova"]:not([hidden])) .mesa { grid-template-columns: minmax(0, 1fr); }
+#jogo #fim-missao[data-cerimonia="prova"] { scroll-margin-top: calc(var(--hud-rolagem, 56px) + 1rem); display: block; box-sizing: border-box; width: 100%; max-width: 34rem; margin: 0 auto; padding: var(--espaco) 0 0; border: 0; }
+#fim-missao[data-cerimonia="prova"] > :is(.fim-missao-acoes, .fim-gancho, #fim-missao-texto:empty) { display: none; }
+#fim-missao[data-cerimonia="prova"] > #fim-missao-texto { margin: 0 0 var(--espaco); font: var(--fs-md)/1.4 var(--texto); color: var(--tinta-suave); text-align: center; }
+#fim-missao[data-cerimonia="prova"] > #fim-missao-texto > br:first-child { display: none; }
+#fim-missao[data-cerimonia="prova"] .fim-recompensa { margin: 0; padding: 0; border: 0; background: none; }
+.rec-cerimonia { display: grid; justify-items: center; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-amplo); text-align: center; }
+.rec-cerimonia .rank-letra { --rank-cor: var(--rank-e); width: 10rem; height: 10rem; font-size: var(--fs-vitrine); }
+.rec-cerimonia .rank-letra[data-rank="D"] { --rank-cor: var(--rank-d); }
+.rec-cerimonia .rank-letra[data-rank="C"] { --rank-cor: var(--rank-c); }
+.rec-cerimonia .rank-letra[data-rank="B"] { --rank-cor: var(--rank-b); }
+.rec-cerimonia-nome { margin: var(--espaco-grupo) 0 0; font: 400 1.5rem/1.2 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.rec-cerimonia-linha { margin: 0; font: italic var(--fs-md)/1.3 var(--titulo-italico); color: var(--tinta-suave); }
+/* Recompensas em lista plana: uma linha de 44 px por ganho, quantidade e nome inteiros, só o filete entre elas. */
+#fim-missao[data-cerimonia="prova"] .rec-numeros { flex-direction: column; gap: 0; }
+#jogo #fim-missao[data-cerimonia="prova"] .rec-contador { flex: none; }
+#fim-missao[data-cerimonia="prova"] :is(.rec-contador, .rec-item, .rec-nivel) {
+  min-height: 2.75rem; margin: 0; padding: var(--espaco-minimo) 0; border: 0; border-bottom: 1px solid var(--filete); box-shadow: none; background: none; align-content: center; }
+#fim-missao[data-cerimonia="prova"] .rec-itens { gap: 0; margin: 0; }
+#fim-missao[data-cerimonia="prova"] .rec-nivel-lista { padding-left: 0; list-style-position: inside; }
+#fim-missao[data-cerimonia="prova"] .rec-valor { font-size: var(--fs-xl); }
+#fim-missao[data-cerimonia="prova"] .rec-convite { position: sticky; bottom: 0; display: grid; gap: var(--espaco-minimo); margin: var(--espaco) 0 0; padding: var(--espaco-grupo) 0; border: 0; background: var(--papel); }
+#fim-missao[data-cerimonia="prova"] .rec-convite .botao-selo { width: 100%; margin: 0; }
+#fim-missao .rec-cerimonia-lobby { min-height: var(--toque); margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--tinta); font: var(--fs-md)/1.2 var(--texto); text-decoration: underline; text-underline-offset: 0.2em; text-transform: none; letter-spacing: 0; }
