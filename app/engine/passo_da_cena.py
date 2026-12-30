@@ -17,6 +17,7 @@ o motor não lia, e a ação livre ia para listas globais (todos os inimigos), n
 from __future__ import annotations
 
 from app import dados_missoes
+from app.engine import npcs
 from app.engine.acao_comum import _active_enemies, _fold
 from app.engine.math import SKILLS
 
@@ -38,13 +39,27 @@ def _pendente(world: dict, marco_id: str) -> dict | None:
 
 
 def passo_aqui(world: dict) -> dict | None:
-    """O marco narrativo pendente cujo ponto do mapa é o lugar onde o herói está."""
-    from app.mapas import ponto_atual
+    """O primeiro marco narrativo pendente cujo ponto do mapa é o lugar onde o herói está (dois marcos podem dividir
+    o mesmo ponto: na Caverna dos Cogumelos, a origem do canto e os esporos ficam na primeira câmara)."""
+    from app.desfecho import _marcos_narrativos_abertos
+    from app.engine.objetos import cena_atual, mesmo_local
+    from app.mapas import pontos_da_missao
 
     roteiro = str(world.get("roteiroId") or "")
-    ponto = ponto_atual(roteiro, world) if roteiro else None
-    marco_id = str((ponto or {}).get("id") or "").removeprefix("obj-")
-    return _pendente(world, marco_id) if marco_id and marco_id != (ponto or {}).get("id") else None
+    aqui = cena_atual(world)
+    ids = {str(p["id"]).removeprefix("obj-") for p in (pontos_da_missao(roteiro) if roteiro and aqui else [])
+           if str(p["id"]).startswith("obj-") and any(mesmo_local(n, aqui) for n in p.get("nomes") or [p["nome"]])}
+    return next((m for m in _marcos_narrativos_abertos(world) if m["id"] in ids), None)
+
+
+def _mira_pessoa(world: dict, folded: str) -> bool:
+    """O golpe nomeia alguém da cena (um NPC do painel ou um ator, como Gerlo): é ataque a pessoa, não ao passo."""
+    from app.engine import intencao
+
+    if intencao._npc_citado(world, {}, folded):
+        return True
+    nomes = [str(a.get("nomePublico") or "").split(",")[0] for a in npcs.atores(world)]
+    return any(p in folded for nome in nomes for p in _fold(nome).split() if len(p) >= 4)
 
 
 def chefe_longe(world: dict, enemy: dict, folded: str) -> bool:
@@ -61,8 +76,6 @@ def chefe_longe(world: dict, enemy: dict, folded: str) -> bool:
 
 def _golpe_livre(world: dict, intent: dict, folded: str) -> bool:
     """Golpe fora da luta, de pé, numa missão, que não mira uma pessoa da cena."""
-    from app.engine import intencao
-
     if not isinstance(intent, dict) or intent.get("tipo") != "ataque" or not world.get("roteiroId"):
         return False
     if world.get("pvp") or isinstance(world.get("prova"), dict) or int(world.get("vida") or 0) <= 0:
@@ -72,7 +85,7 @@ def _golpe_livre(world: dict, intent: dict, folded: str) -> bool:
     vivos = [e for e in world.get("inimigos") or [] if isinstance(e, dict) and int(e.get("vida") or 0) > 0]
     if any(not chefe_longe(world, e, folded) for e in vivos):
         return False  # um inimigo ao alcance: a luta segue a regra de sempre (app/engine/acao_vida._combat_target)
-    return not intencao._npc_citado(world, {}, folded)
+    return not _mira_pessoa(world, folded)
 
 
 def golpe_no_passo(world: dict, texto: str, intent: dict) -> dict:
