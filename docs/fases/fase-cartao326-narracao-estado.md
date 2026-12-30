@@ -87,3 +87,5 @@ Branch `caju/cartao326-narracao-estado` (Conta 3), a partir da main `52c2222a`.
   não gravados aqui, para não conflitar. Vizinhança (133 arquivos que tocam memória, story, mesa e turno) rodando;
   PR draft pedido ao conector. A suíte anterior parou em `test_carga.py::test_cem_jogadores_simultaneos` (tempo, 35 s):
   separar carga da máquina de falha real rodando-o sozinho aqui e na main.
+- 30/12: vizinhança verde (3692 passed, 74 skipped). `test_carga` sozinho no branch passa (31 s): era carga da suíte
+  paralela. Branch empurrada (head 5b14e979) e op da fila atualizada. Resto da suíte (325 arquivos) rodando.
