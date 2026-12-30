@@ -24,7 +24,7 @@ Branch `caju/cartao351-349-salas`. Um PR só: os dois cartões mexem nos mesmos 
 - [x] 1. Doc da fase + branch
 - [x] 2. Backend 351 (publica, salas, entrar) + testes
 - [x] 3. Backend 349 (pedidos) + testes
-- [ ] 4. Aventuras: "Todas" → "Salas" (aventuras.js, index.html, testes/checadores)
+- [x] 4. Aventuras: "Todas" → "Salas" (aventuras.js, index.html, testes/checadores)
 - [ ] 5. Saguão: alternância pública/privada + pedidos (grupo.js)
 - [ ] 6. Amigos: "em sala · missão" + "Pedir pra entrar" (amigos.js)
 - [ ] 7. Gates: ruff, catraca, testes focados + vizinhança, JS

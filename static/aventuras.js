@@ -1,5 +1,6 @@
 // Aventuras por rank (20/12). Uma tela só, de cima para baixo:
-// - as visões (Para jogar, Em andamento, Histórico, Todas) e os ranks E a S, sempre à vista;
+// - as visões (Para jogar, Em andamento, Histórico, Salas) e os ranks E a S, sempre à vista. Salas (cartão 351) são as
+//   mesas públicas do servidor esperando gente, no rank da aventura delas: tocar numa entra nela;
 // - no rank tocado, UMA lista com todo o conteúdo dele. Missão, contrato, saga e campanha só existem nos dados: na tela
 //   tudo é aventura daquele rank, com o mesmo cartão e sem rótulo de tipo;
 // - cada conteúdo aparece uma vez por visão. Duas partidas da mesma aventura (outro herói, uma mesa) são um cartão só,
@@ -148,7 +149,7 @@ const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", conclu
 // Fechada se o status é de fim ou se o servidor diz `encerrada` (derrota e morte já chegam como "falhou", cartão 169).
 const ENCERRADA = new Set(["concluida", "falhou", "abandonada"]);
 const soloAberta = (s) => !s.encerrada && !ENCERRADA.has(s.objetivoStatus || "ativa");
-const VAZIO = { jogar: "Nada novo para jogar", andamento: "Nada em andamento", historico: "Nada concluído", todas: "Nenhuma aventura" };
+const VAZIO = { jogar: "Nada novo para jogar", andamento: "Nada em andamento", historico: "Nada concluído" };
 
 let painel = { itens: [], campanhas: [] }; // /api/aventuras: o índice de tudo e as campanhas, com o que o rank abre
 let chaveDaCarga = null; // herói e rank da última carga
@@ -288,10 +289,10 @@ function daVista(vista, todos) {
       .map((x) => ({ ...x, status: aberta ? "andamento" : "concluida" }))
       .sort((a, b) => Boolean(b.partidas[0].urgente) - Boolean(a.partidas[0].urgente) || b.partidas[0].quando - a.partidas[0].quando);
   }
-  const itens = todos.filter((x) => x.catalogo || vista === "todas").map((x) => {
-    const minhas = x.catalogo ? x.partidas.filter(doHeroi) : x.partidas;
+  const itens = todos.filter((x) => x.catalogo).map((x) => {
+    const minhas = x.partidas.filter(doHeroi);
     return { ...x, partidas: minhas, status: estado(x, minhas) };
-  }).filter((x) => vista === "todas" || x.status !== "concluida");
+  }).filter((x) => x.status !== "concluida");
   return rpgCarrossel.ordenar(itens).sort((a, b) => Boolean(b.sugerida) - Boolean(a.sugerida));
 }
 
@@ -301,7 +302,7 @@ function daVista(vista, todos) {
 // foi começado ou concluído continua ao alcance.
 function trancaDoRank(rank, vista) {
   const r = (painel.ranks || {})[rank];
-  if (rank === "E" || !r || r.liberado !== false || vista === "andamento" || vista === "historico") return null;
+  if (rank === "E" || !r || r.liberado !== false || vista === "andamento" || vista === "historico" || vista === "salas") return null;
   return r.motivo || "O rank " + rank + " ainda está bloqueado para este herói.";
 }
 
@@ -309,7 +310,7 @@ function rankEscolhido(vista, itens) {
   const r = rankDaVista[vista];
   if (r && !trancaDoRank(r, vista)) return r;
   // Em andamento e Histórico já abrem no rank da aventura mais recente; nas outras, quem escolhe é o toque.
-  return (vista === "andamento" || vista === "historico") && itens.length ? itens[0].rank : null;
+  return (vista === "andamento" || vista === "historico" || vista === "salas") && itens.length ? itens[0].rank : null;
 }
 
 function desenharRanks(vista, itens, escolhido) {
@@ -322,7 +323,7 @@ function desenharRanks(vista, itens, escolhido) {
     if (tranca) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
     const conta = b.querySelector(".rank-conta");
     if (tranca) conta.replaceChildren(rpgCarrossel.cadeado(), no("span", "", "Bloqueado"));
-    else conta.replaceChildren(String(n), no("span", "visually-hidden", n === 1 ? " aventura" : " aventuras"));
+    else conta.replaceChildren(String(n), no("span", "visually-hidden", vista === "salas" ? (n === 1 ? " sala" : " salas") : n === 1 ? " aventura" : " aventuras"));
   });
 }
 
@@ -555,20 +556,27 @@ function blocoDaAcao(item, vista) {
   const p = item.status === "andamento" || vista === "historico" ? item.partidas[0] : null;
   const daPartida = p && !listaDePartidas(item) && acaoDaPartida(p);
   const comHeroi = Boolean(cidadePersonagemId);
+  // Um caminho só para começar: o "Iniciar" do rodapé e o "Jogar de novo" do Histórico.
+  const jogar = (classe) => {
+    const b = botao(classe, item.status === "concluida" || vista === "historico" ? "Jogar de novo" : "Iniciar", () => iniciar(item.iniciar, b));
+    b.dataset.gastaTurno = "";
+    travarSemTurnos(b);
+    return b;
+  };
   let principal = null;
   if (daPartida) {
     principal = botao("botao-selo", daPartida.texto, daPartida.aoClicar);
   } else if (!p && item.status !== "bloqueada" && item.iniciar && comHeroi && (item.status !== "concluida" || item.refaz)) {
-    principal = botao("botao-selo", item.status === "concluida" ? "Jogar de novo" : "Iniciar", () => iniciar(item.iniciar, principal));
-    principal.dataset.gastaTurno = "";
-    travarSemTurnos(principal);
+    principal = jogar("botao-selo");
   }
   if (principal) { principal.id = "prep-iniciar"; acoes.append(principal); }
-  if ((vista === "jogar" || vista === "todas") && item.mesa && item.liberada && comHeroi && !(p && p.mesa) && (item.status !== "concluida" || item.refaz)) {
+  if (vista === "jogar" && item.mesa && item.liberada && comHeroi && !(p && p.mesa) && (item.status !== "concluida" || item.refaz)) {
     const mesa = botao(principal ? "botao-contorno" : "botao-selo", "Abrir mesa", () => abrirMesa(item.mesa, item.tituloMesa || item.titulo));
     mesa.id = "prep-mesa";
     acoes.append(mesa);
   }
+  // Cartão 351: a visão Todas saiu; refazer o que já terminou fica no Histórico, ao lado do Rever.
+  if (vista === "historico" && item.catalogo && item.iniciar && item.refaz && item.liberada && comHeroi) acoes.append(jogar("botao-contorno"));
   // Abandonar a partida do botão de cima, ao lado dele. Com várias partidas, cada linha tem o seu.
   if (p && item.partidas.length === 1 && podeAbandonar(p)) {
     const sair = botao("botao-contorno", rotuloSair(p), () => abandonar(p));
@@ -849,7 +857,7 @@ function desenharEspera() {
     b.setAttribute("aria-pressed", "false");
     b.querySelector(".rank-conta").replaceChildren("…");
   });
-  ["#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"]
+  ["#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas", "#aventuras-salas"]
     .forEach((s) => { $(s).hidden = true; });
   avisar("Abrindo as aventuras…");
 }
@@ -879,7 +887,9 @@ function desenhar() {
   if (!pronto()) { desenharEspera(); return; }
   const vista = vistaAtual();
   const semHeroi = !cidadePersonagemId || !(fichasAtuais || []).some((f) => !f.adormecido);
-  const doCatalogo = vista === "jogar" || vista === "todas";
+  if (vista === "salas") { desenharSalas(); return; }
+  $("#aventuras-salas").hidden = true;
+  const doCatalogo = vista === "jogar";
   const todos = conteudos();
   const naVista = daVista(vista, todos);
   const itens = semHeroi && doCatalogo ? [] : naVista;
@@ -940,7 +950,68 @@ document.querySelectorAll("#aventuras-vistas > [role=tab]").forEach((tab) => tab
   saindo();
   campoBusca.value = "";
   desenhar();
+  if (tab.id === "aventuras-vista-salas") carregarSalas();
 }));
+
+// ------------------------------------------------------------------ Salas (cartão 351)
+// As mesas públicas do servidor que esperam gente (o servidor já tira a cheia, a que começou e a privada), no rank da
+// aventura delas. Cada linha: a missão, o anfitrião e as vagas; tocar entra direto, sem link e sem pedido.
+let salas = null; // null: ainda não chegou
+function carregarSalas() {
+  return api("/api/grupos/salas").then((d) => {
+    salas = (d.salas || []).map((s) => ({ ...s, rank: normalizarRank(s.rank), titulo: semTipo(s.titulo) }));
+    desenhar();
+  }).catch((erro) => say(erro.message));
+}
+
+async function entrarNaSala(s) {
+  erroDaMesa("");
+  try {
+    const d = s.minha ? { id: s.id } : await api("/api/grupos/" + s.id + "/entrar", { method: "POST", body: "{}" });
+    saindo();
+    await rpgGrupo.abrir(d.id);
+    if (!s.minha) say("Você entrou na sala." + (d.meuEstado === "aceito" ? " Dá para trocar o herói até começar." : " Escolha o herói."));
+  } catch (erro) {
+    erroDaMesa(erro.message || "Não deu para entrar na sala.");
+    carregarSalas(); // a sala encheu, começou ou fechou: a lista acompanha
+  }
+}
+
+function linhaDaSala(s) {
+  const li = no("li", "mesa-linha");
+  li.dataset.sala = s.id;
+  const info = no("div", "mesa-linha-info");
+  info.append(no("strong", "", s.titulo), no("p", "muted", "Anfitrião: " + s.anfitriaoNome + " · " + s.naMesa + "/" + s.lugares + " jogadores"));
+  const acoes = no("div", "mesa-linha-acoes");
+  const entrar = botao(s.minha ? "botao-contorno" : "botao-selo", s.minha ? "Ir para a sala" : "Entrar", () => entrarNaSala(s));
+  entrar.setAttribute("aria-label", (s.minha ? "Ir para a sala: " : "Entrar na sala: ") + s.titulo);
+  acoes.append(entrar);
+  li.append(info, acoes);
+  return li;
+}
+
+function desenharSalas() {
+  const lista = salas || [];
+  const rank = rankEscolhido("salas", lista);
+  const doRank = lista.filter((s) => s.rank === rank);
+  const foto = JSON.stringify(["salas", rank, salas]);
+  if (foto === desenhado) return;
+  desenhado = foto;
+  $("#aventuras-painel").removeAttribute("aria-busy");
+  $("#aventuras-andamento-conta").textContent = daVista("andamento", conteudos()).length || "";
+  ["#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"].forEach((x) => { $(x).hidden = true; });
+  desenharRanks("salas", lista, rank);
+  avisar(salas === null ? "Abrindo as salas…" : !lista.length ? "" : !rank ? "Escolha um rank para ver as salas dele." : "");
+  const secao = $("#aventuras-salas");
+  secao.hidden = salas === null;
+  $("#salas-titulo").replaceChildren(rank ? "Rank " + rank : "Salas abertas", " ", no("small", "secao-conta", String(rank ? doRank.length : 0)));
+  $("#salas-titulo").hidden = !lista.length;
+  $("#salas-lista").replaceChildren(...doRank.map(linhaDaSala));
+  const vazia = $("#salas-vazia");
+  vazia.hidden = doRank.length > 0;
+  vazia.textContent = lista.length ? "Nenhuma sala aberta no rank " + rank + "."
+    : "Nenhuma sala aberta agora. Abra a mesa de uma aventura e, no saguão, deixe a sala pública: ela aparece aqui para todo mundo.";
+}
 
 // A tela não escolhe herói: o catálogo e o progresso são do herói ativo, que o topo mostra (foto, nome e
 // nível). A linha "Jogando com" saiu daqui por ordem do Erick (21/12) — trocar de herói é na lista de Heróis.
@@ -949,6 +1020,7 @@ document.querySelectorAll("#aventuras-vistas > [role=tab]").forEach((tab) => tab
 export function atualizar() {
   desenhar();
   carregarPainel();
+  if (vistaAtual() === "salas") carregarSalas();
 }
 
 // Troca de herói ou de rank (a Prova, por exemplo) pede a lista de novo; o resto das cargas reaproveita.

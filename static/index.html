@@ -259,7 +259,7 @@
       <button type="button" role="tab" id="aventuras-vista-jogar" aria-controls="aventuras-painel" aria-selected="true">Para jogar</button>
       <button type="button" role="tab" id="aventuras-vista-andamento" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Em andamento <small class="segmentado-conta" id="aventuras-andamento-conta"></small> <span class="contador" data-contador="grupo" hidden></span></button>
       <button type="button" role="tab" id="aventuras-vista-historico" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Histórico</button>
-      <button type="button" role="tab" id="aventuras-vista-todas" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Todas</button>
+      <button type="button" role="tab" id="aventuras-vista-salas" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Salas</button>
     </div>
     <div role="tabpanel" id="aventuras-painel" aria-labelledby="aventuras-vista-jogar">
       <div id="aventuras-ranks" class="aventuras-ranks" role="group" aria-label="Rank das aventuras">
@@ -282,6 +282,11 @@
         <div class="aventuras-rank-topo"><h3 id="aventuras-rank-titulo"></h3> <button type="button" id="aventuras-livro" class="botao-contorno">Livro dos Achados</button></div>
         <ul id="aventuras-lista" class="aventuras-lista"></ul>
         <p id="aventuras-lista-vazia" class="muted" hidden></p>
+      </section>
+      <section id="aventuras-salas" aria-labelledby="salas-titulo" hidden>
+        <div class="aventuras-rank-topo"><h3 id="salas-titulo"></h3></div>
+        <ul id="salas-lista" class="mesas-lista"></ul>
+        <p id="salas-vazia" class="muted" hidden></p>
       </section>
       <div class="vazio-cta" id="aventuras-vazio" hidden>
         <img src="/static/art/banners/farol-de-vespera-768.webp?v=1" width="768" height="256" alt="" decoding="async" loading="lazy">

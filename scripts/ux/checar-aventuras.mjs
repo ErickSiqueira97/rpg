@@ -187,7 +187,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       return { letra: e.querySelector(".rank-letra").textContent, livre, y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), fim: Math.round(r.bottom), x: Math.round(r.x) }; });
     return { rolou: scrollY, vistas: [...document.querySelectorAll("#aventuras-vistas > [role=tab]")].map((t) => t.firstChild.textContent.trim()), fimVistas: vistas.bottom, ranks,
       srd: (() => { const d = document.querySelector("footer .credito-srd-dobra"); return d ? d.checkVisibility() : false; })(), avisos: [...document.querySelectorAll("#tela-aventuras .aviso-prova")].filter((e) => e.checkVisibility()).length }; });
-  ok(topo.vistas.join() === "Para jogar,Em andamento,Histórico,Todas", `${tag}: as quatro visões (${topo.vistas.join(", ")})`);
+  ok(topo.vistas.join() === "Para jogar,Em andamento,Histórico,Salas", `${tag}: as quatro visões (${topo.vistas.join(", ")})`);
   ok(topo.rolou === 0 && topo.ranks.map((r) => r.letra).join("") === "EDCBAS" && topo.ranks.every((r) => r.livre && r.y >= topo.fimVistas && r.fim <= h),
     `${tag}: os 6 ranks inteiros na primeira tela, sem rolar (terminam em ${Math.max(...topo.ranks.map((r) => r.fim))} de ${h})`);
   const larguras = topo.ranks.map((r) => r.w), colunas = new Set(topo.ranks.map((r) => r.x)).size;
@@ -198,8 +198,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     `${tag}: na vista dos cartões de rank, o "Buscar pelo nome" não aparece — ele só existe dentro de um rank aberto`);
   await p.screenshot({ path: `${out}/ranks-${tag}.png` });
 
-  // Cada rank: uma lista só, com tudo o que o servidor tem naquele rank, sem repetir. Para jogar e Todas.
-  for (const vista of ["jogar", "todas"]) {
+  // Cada rank: uma lista só, com tudo o que o servidor tem naquele rank, sem repetir. Para jogar (a visão Todas saiu no cartão 351).
+  for (const vista of ["jogar"]) {
     await abrirVista(vista);
     const vistos = [];
     for (const r of "EDCBAS") {
@@ -226,7 +226,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   }
 
   // Com o herói inicial, nem a capa nem o atalho podem abrir uma aventura bloqueada.
-  await abrirVista("todas");
+  await abrirVista("jogar");
   await abrirRank(indice.find((x) => x.id === ids.campanha).rank);
   const protegida = await p.evaluate(async (id) => {
     const li = [...document.querySelectorAll("#aventuras-lista > li")].find((x) => x.dataset.conteudo === id);
@@ -234,7 +234,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const arte = li.querySelector(".carta-capa .banner-svg");
     if (!arte || !getComputedStyle(arte).filter.includes("blur(") || !arte.getAttribute("aria-label").includes("Sob a névoa")) return false;
     li.querySelector(".carta-capa").click();
-    await irParaAventuras(id, "todas");
+    await irParaAventuras(id, "jogar");
     return !li.querySelector(".carta-titulo, .carta-antes, .carta-detalhes, img") &&
       li.querySelector(".carta-status")?.textContent === "Sob a névoa" && !document.querySelector("#aventura-janela[open]");
   }, ids.campanha);
@@ -255,7 +255,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0);
   // A arte em cover, cartão por cartão: ocupa a capa inteira e não estica.
   {
-    await abrirVista("todas");
+    await abrirVista("jogar");
     const ruins = []; let total = 0, cripta = null;
     for (const r of "EDCBAS") {
       await abrirRank(r);
@@ -278,7 +278,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     }
     ok(total >= 12 && !ruins.length, `${tag}: a arte enche a capa em ${total} cartões, sem faixa vazia e com a versão na URL${ruins.length ? " (" + JSON.stringify(ruins[0]) + ")" : ""}`);
     ok(cripta && cripta.cheia && cripta.cover && cripta.natural === "936×410", `${tag}: a Cripta de Khorval em cover (arte ${cripta?.natural} numa capa ${cripta?.caixa})`);
-    await p.evaluate(() => irParaAventuras("cripta-de-khorval", "todas")); await esperar(p, JANELA, "cripta-de-khorval");
+    await p.evaluate(() => irParaAventuras("cripta-de-khorval", "jogar")); await esperar(p, JANELA, "cripta-de-khorval");
     const capa = await p.evaluate(() => { const c = document.querySelector("#aventura-janela[open] .carta-capa"), a = c?.querySelector(":is(img, svg)");
       return c && a && { cheia: Math.abs(a.getBoundingClientRect().width - c.clientWidth) <= 1 && Math.abs(a.getBoundingClientRect().height - c.clientHeight) <= 1, cover: getComputedStyle(a).objectFit }; });
     ok(capa && capa.cheia && capa.cover === "cover", `${tag}: a janela da Cripta abre com a capa em cover`);
@@ -287,7 +287,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     // A prévia do mapa (21/12): nasce sob a névoa, como o começo da missão, e o fundo vem com a versão do conteúdo
     // do arquivo (o ?v=1 do JSON preso no cache de um ano deixava a faixa bege na Cripta).
     for (const id of ["cripta-de-khorval", "minas-do-rei-sem-sombra"]) {
-      await p.evaluate((x) => irParaAventuras(x, "todas"), id); await esperar(p, JANELA, id);
+      await p.evaluate((x) => irParaAventuras(x, "jogar"), id); await esperar(p, JANELA, id);
       const m = await p.evaluate(() => { const alvo = document.querySelector("#aventura-janela[open] .prep-mapa"); if (!alvo) return null;
         const veu = alvo.querySelector(".mp-veu"), mascara = veu && alvo.querySelector(veu.getAttribute("mask").slice(4, -1));
         const fundo = alvo.querySelector(".mp-camada-fundo image");
@@ -377,11 +377,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await p.emulateMedia({ reducedMotion: "no-preference" });
     const estados = [];
     for (const [nome, id] of [["missão", "farol-de-vespera"], ["saga", ids.saga], ["campanha", ids.campanha]]) {
-      await p.evaluate(() => irParaAventuras(null, "todas")).catch(() => {}); await p.waitForTimeout(300);
+      await p.evaluate(() => irParaAventuras(null, "jogar")).catch(() => {}); await p.waitForTimeout(300);
       // Logo ao abrir (sem esperar a animação acabar): o estado animado e o conteúdo inteiro.
       const a = await p.evaluate(async (x) => {
         const quando = performance.now();
-        await irParaAventuras(x, "todas");
+        await irParaAventuras(x, "jogar");
         for (let i = 0; i < 60 && !document.querySelector("#aventura-janela")?.open; i++) await new Promise((f) => setTimeout(f, 50));
         const j = document.querySelector("#aventura-janela"); if (!j || !j.open) return null;
         const e = getComputedStyle(j), f = getComputedStyle(j, "::backdrop"), corpo = j.querySelector(".aventura-janela-corpo");
@@ -415,7 +415,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
 
     ok(estados.length === 3 && estados.every((x) => x !== "bloqueada"), `${tag} animada: janelas liberadas conferidas (${estados.join(", ")})`);
     await p.emulateMedia({ reducedMotion: "reduce" });
-    await p.evaluate(() => irParaAventuras("farol-de-vespera", "todas")); await esperar(p, JANELA, "farol-de-vespera");
+    await p.evaluate(() => irParaAventuras("farol-de-vespera", "jogar")); await esperar(p, JANELA, "farol-de-vespera");
     const parado = await p.evaluate(() => { const j = document.querySelector("#aventura-janela");
       return j.open && { janela: getComputedStyle(j).animationName, fundo: getComputedStyle(j, "::backdrop").animationName, rodando: j.getAnimations().length }; });
     ok(parado && parado.janela === "none" && parado.fundo === "none" && !parado.rodando, `${tag}: com a redução de movimento, a janela abre sem animação (${JSON.stringify(parado)})`);
