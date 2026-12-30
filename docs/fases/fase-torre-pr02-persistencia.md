@@ -172,3 +172,10 @@ individual e encerramento entram sozinhos, na mesma transação. Triggers `torre
 `torre_registrar_marco`, `torre_mudar_marco`, `torre_marco`, `torre_marcos`, `torre_gravar_recorde`,
 `torre_recorde`, `torre_recordes`. Exceções: `TorreErro`, `ParticipacaoAtiva`, `MesaComSubidaAtiva` e
 `RevisaoDesatualizada`.
+
+## Leitura concorrente da subida
+
+- [x] `torre_subida` lê a subida e os participantes em uma consulta, por ordem de assento. Antes, a revisão
+  antiga podia vir com os PV novos se outra conexão gravasse entre as leituras.
+- [x] Duas conexões no SQLite e no PostgreSQL confirmam que a leitura em curso preserva os PV daquela
+  revisão e que dois pedidos de queda devolvem o mesmo resultado com um só pagamento.

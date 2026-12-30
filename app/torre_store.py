@@ -191,7 +191,7 @@ def _ler(texto):
 
 
 def _dict(row, campos_json=()) -> dict:
-    saida = {chave: row[chave] for chave in row.keys()}
+    saida = dict(row)
     for campo in campos_json:
         saida[campo.removesuffix("_json")] = _ler(saida.pop(campo))
     return saida
@@ -360,22 +360,22 @@ class TorreStoreMixin:
         )
 
     def torre_subida(self, subida_id: str) -> dict | None:
-        """A subida com os participantes (por assento), lida inteira do banco."""
+        """Uma só consulta mantém a subida e os participantes na mesma revisão durante uma gravação concorrente."""
         with self._lock:
-            row = self._db.execute("SELECT * FROM torre_subidas WHERE id = ?", (subida_id,)).fetchone()
-            if row is None:
-                return None
-            participantes = self._db.execute(
-                "SELECT * FROM torre_participantes WHERE subida_id = ? ORDER BY assento", (subida_id,)).fetchall()
-            # Outra conexão pode encerrar a subida entre os dois SELECTs. Na solo, se o herói
-            # já saiu, releia o cabeçalho para devolver a mesma saída ao pedido repetido.
-            if (row["modalidade"] == "solo" and row["estado"] == "ativa" and participantes
-                    and participantes[0]["estado"] != "ativo"):
-                row = self._db.execute("SELECT * FROM torre_subidas WHERE id = ?", (subida_id,)).fetchone()
-                if row is None:
-                    return None
-        subida = _dict(row, _JSON_SUBIDA)
-        subida["participantes"] = [_dict(p, _JSON_PARTICIPANTE) for p in participantes]
+            linhas = self._db.execute(
+                """SELECT s.*, p.subida_id IS NOT NULL AS tem_participante, p.* FROM torre_subidas s
+                   LEFT JOIN torre_participantes p ON p.subida_id = s.id
+                   WHERE s.id = ? ORDER BY p.assento""", (subida_id,)).fetchall()
+        if not linhas:
+            return None
+        # "tem_participante" separa as colunas das duas tabelas, que têm um campo "estado" cada.
+        colunas = linhas[0].keys()
+        corte = colunas.index("tem_participante")
+        subida = _dict(zip(colunas[:corte], linhas[0][:corte]), _JSON_SUBIDA)
+        subida["participantes"] = [
+            _dict(zip(colunas[corte + 1:], linha[corte + 1:]), _JSON_PARTICIPANTE)
+            for linha in linhas if linha["tem_participante"]
+        ]
         return subida
 
     def torre_subida_ativa_do_heroi(self, personagem_id: str) -> dict | None:
