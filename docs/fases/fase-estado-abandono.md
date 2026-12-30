@@ -22,8 +22,16 @@ nova depois mostra só o estado novo. O servidor segue o juiz das regras de aban
 ## Checkpoint
 
 - [x] Doc da fase e PR em draft.
-- [ ] Causa raiz provada.
-- [ ] Correção.
-- [ ] Testes.
+- [x] Causa raiz provada (navegador, main 52c2222a, 412×892, mesa pausada das Provas dos Novatos e do Farol):
+  - o servidor está certo: `sair` grava `saiu`, e `/api/grupos`, `em_andamento` e `ver` deixam a mesa de fora (404 "Você
+    não está nesta mesa");
+  - o banner "Sua mesa em grupo está rolando · Voltar para a mesa" e o contador de convites vêm de `/api/amigos/avisos`
+    (`static/amigos.js`), que só era pedido ao abrir o lobby, a cada 45 s e na volta de dentro da mesa;
+  - "Abandonar/Sair da mesa" pelo cartão ou pelo detalhe de Aventuras (`rpgGrupo.abandonar`) e "Recusar" na linha só
+    pediam `/api/grupos`: a lista se acertava, o banner e o contador não. O "Voltar para a mesa" velho dava no 404;
+  - sair de dentro da mesa (`#grupo-sair` → `#grupo-voltar`) já pedia os avisos: esse caminho estava limpo.
+- [x] Correção: `amigos.js` reconfere os avisos a cada `rpg:mesas` (toda carga nova da lista de mesas), e só a resposta
+  do pedido mais novo pinta (a volta de 45 s que saiu antes do Sair não reacende o banner).
+- [x] Testes JS: 3 novos em `tests/js/amigos.test.mjs` (verdes no branch, vermelhos com o `amigos.js` da main).
 - [ ] Réguas.
 - [ ] Resultado em `conta3-325-resultado.md`.
