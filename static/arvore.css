@@ -133,6 +133,8 @@
 .arvore .arv-no[data-estado="suspenso"] .arv-selo { color: var(--c); opacity: 0.7; }
 .arvore .arv-no .arv-insignia { fill: var(--arv-ouro-forte); stroke: var(--arv-fundo); stroke-width: 1.5; }
 .arvore .arv-no .arv-insignia-texto { fill: var(--arv-fundo); font-size: 9px; font-weight: 700; text-anchor: middle; }
+/* Cartão 122: as estrelas da maestria são conquista (Regra do Dourado): ouro, sem halo nem pulsação. */
+.arvore .arv-no .arv-maestria { fill: var(--arv-ouro-forte); text-anchor: middle; }
 .arvore .arv-no[data-selecionado] .arv-miolo { stroke: var(--arv-acao); stroke-width: 3.4; }
 .arvore .arv-no:focus-visible .arv-miolo { stroke: var(--foco-jogo); stroke-width: 4; }
 .arvore .arv-no[data-falta] .arv-pulso { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 2.5; animation: arv-pulso 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }

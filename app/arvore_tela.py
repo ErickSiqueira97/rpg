@@ -306,7 +306,17 @@ def caminho(sheet: dict, alvo: str, indice: dict[str, dict]) -> dict | None:
     return {"alvo": alvo, "ids": ids, "faltam": [i for i in ids if i not in acesos]}
 
 
+# Cartão 122: a tabela das maestrias de técnica, uma vez no cabeçalho (não em cada nó).
+MAESTRIAS_PUBLICAS = {
+    "custos": {"1": 500, "2": 1500, "3": 3000},
+    "efeitos": {"1": "+1 de dano", "2": "+1 de dano e a condição dura 1 rodada a mais",
+                "3": "+1 de dano e 1 PE a menos (mínimo 1)"},
+    "max": 3,
+}
+
+
 def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, posicao: dict, selo: dict | None) -> dict:
+    from app.evolucao import maestria_de
     from app.techniques import arte, custo_da_tecnica, publica
 
     pub = publica(tecnica)
@@ -327,6 +337,7 @@ def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, p
         "efeito": pub["efeito"], "dano": tecnica.get("dano") or "", "fonte": tecnica["fonte"],
         "arte": arte(tecnica), "selo": selo, "icone": icone(no["id"]), "iconeBorda": borda_icone(no["id"]),
         "apice": no["camada"] == 5, "abertura": not no.get("preRequisito"),
+        "maestria": maestria_de(sheet, tecnica["id"]),  # cartão 122: estrelas no nó (0 = o nó de hoje)
         **posicao,
     }
 
@@ -363,6 +374,7 @@ def estado_arvore(sheet: dict, attributes: dict | None, runas: int, alvo: str | 
         "camadasNomes": arvore.CAMADAS, "galhosNomes": arvore.GALHOS,
         "vias": SOBRE_AS_VIAS,
         "reserva": _reserva_publica(arvore.reserva_do_heroi(sheet), TIERS_CIRCULO),
+        "maestrias": MAESTRIAS_PUBLICAS,
     }
     concedidas = set(_concedidas(sheet)) if via is not None else set()
     pode_ler = via is not None and arvore.tem_arvore(sheet)

@@ -431,3 +431,19 @@ def test_nenhum_texto_do_sistema_fala_de_diamante():
         # Só a docstring pode citar a regra ("Nada aqui fala de Diamante"); nenhum código, rota ou texto de tela.
         corpo = codigo.split('"""', 2)[2]
         assert "iamante" not in corpo, arquivo
+
+
+def test_arvore_mostra_a_maestria_no_no_e_a_tabela_no_cabecalho(monkeypatch):
+    monkeypatch.setenv("FEATURE_ARVORE", "1")
+    from app.arvore import arvore_nova
+    from app.arvore_tela import MAESTRIAS_PUBLICAS, estado_arvore
+
+    assert {int(k): v for k, v in MAESTRIAS_PUBLICAS["custos"].items()} == evolucao.MAESTRIA_CUSTOS
+    arv = arvore_nova()
+    arv["nos"] = {"grimorio_centelha": {"origem": "ponto"}}
+    sheet = {"classeId": "grimorista", "nivel": 5, "reserva": "plena", "viaId": "grimorio", "arvore": arv,
+             "maestriasTecnica": {"grimorio_centelha": 2}}
+    estado = estado_arvore(sheet, None, 0)
+    nos = {n["id"]: n for n in estado["nos"]}
+    assert nos["grimorio_centelha"]["maestria"] == 2 and estado["maestrias"]["max"] == 3
+    assert all(n["maestria"] == 0 for tid, n in nos.items() if tid != "grimorio_centelha")

@@ -2833,6 +2833,14 @@ async function carregarCidade() {
   cidadeData = await api("/api/personagens/" + cidadePersonagemId + "/cidade");
   renderizarCidade();
   carregarTecnicas().catch(falhaTecnicas);
+  carregarForja();
+}
+
+// Cartão 122: a Forja (static/evolucao.js) baixa só com o herói aberto; depois de evoluir, as Runas do hub.
+function carregarForja() {
+  const host = document.querySelector("#cidade-forja");
+  const heroi = cidadePersonagemId;
+  if (host) import("/static/evolucao.js?v=1").then((m) => m.montar(host, heroi, () => api("/api/personagens/" + heroi + "/cidade").then((d) => { if (heroi === cidadePersonagemId) { cidadeData = d; renderizarCidade(); } }))).catch(() => { host.hidden = true; });
 }
 
 // ---------------------------------------------------------------- técnicas e deck (F3)

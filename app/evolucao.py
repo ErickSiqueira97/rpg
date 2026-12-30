@@ -498,16 +498,6 @@ def devolver_maestrias(sheet: dict, removidas: list[str]) -> int:
     return devolvidas
 
 
-def publico_maestria(sheet: dict | None, tecnica: dict) -> dict:
-    """O que o nó da Árvore mostra: estrelas, o próximo custo e o que cada nível dá."""
-    nivel = maestria_de(sheet, tecnica["id"])
-    proxima = nivel + 1 if nivel < MAESTRIA_MAX else None
-    return {"nivel": nivel, "max": MAESTRIA_MAX, "proximoCusto": MAESTRIA_CUSTOS.get(proxima) if proxima else None,
-            "proximo": ROMANOS[proxima] if proxima else "",
-            "efeitos": ["I: +1 de dano", "II: +1 de dano e a condição dura 1 rodada a mais",
-                        "III: +1 de dano e 1 PE a menos (mínimo 1)"]}
-
-
 # --------------------------------------------------------------------------- bestas
 
 
