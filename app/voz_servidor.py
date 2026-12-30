@@ -43,20 +43,23 @@ KOKORO_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/mod
 KOKORO_ARQUIVOS = ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin")
 PIPER_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/"
 
+# Achado jogando em 30/12: a tela mostrava o nome do motor ("Kokoro", "Piper", "Microsoft Edge"), que não diz nada ao
+# jogador, e duas vozes "Santa (narrador)" e "Santa". Os nomes abaixo são os da tela: as vozes que cada fonte tem, e a
+# mistura do narrador (70% Santa, 30% Onyx) como "Santa grave". O id continua o mesmo, e as fichas salvas seguem valendo.
 MOTORES: dict[str, dict] = {
     "edge": {
-        "nome": "Microsoft Edge (na nuvem)",
+        "nome": "Vozes do jogo (Francisca, Antônio, Thalita)",
         "modulo": "edge_tts",
         "vozes": {"pt-BR-FranciscaNeural": "Francisca", "pt-BR-AntonioNeural": "Antônio",
                   "pt-BR-ThalitaMultilingualNeural": "Thalita"},
     },
     "kokoro": {
-        "nome": "Kokoro (no servidor)",
+        "nome": "Vozes do jogo (Santa, Dora, Alex)",
         "modulo": "kokoro_onnx",
-        "vozes": {"santa_narrador": "Santa (narrador)", "pm_santa": "Santa", "pf_dora": "Dora", "pm_alex": "Alex"},
+        "vozes": {"santa_narrador": "Santa grave", "pm_santa": "Santa", "pf_dora": "Dora", "pm_alex": "Alex"},
     },
     "piper": {
-        "nome": "Piper (no servidor)",
+        "nome": "Vozes do jogo (Faber, Cadu, Jeff)",
         "modulo": "piper",
         "vozes": {"pt_BR-faber-medium": "Faber", "pt_BR-cadu-medium": "Cadu", "pt_BR-jeff-medium": "Jeff"},
     },

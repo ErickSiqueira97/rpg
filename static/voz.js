@@ -857,7 +857,7 @@ async function trocarFonte(fonte) {
   const vozServidor = motor && motor.vozes.some((v) => v.id === atual) ? atual : (motor && motor.vozes[0] ? motor.vozes[0].id : "");
   salvar({ fonte, vozServidor });
   preencherAjustes();
-  if (motor && !motor.instalado) aviso(motor.nome + " ainda não está instalado no servidor. A voz do aparelho segue lendo.");
+  if (motor && !motor.instalado) aviso("Estas vozes do jogo ainda não estão no servidor. A voz do aparelho segue lendo.");
 }
 
 function ligarControles() {
