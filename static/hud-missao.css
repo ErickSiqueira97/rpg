@@ -306,10 +306,10 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
    caixa: o "Agir" dentro dele é a única folha com borda (C-07, nada de caixa dentro de caixa). */
 #jogo .acao-campo { padding-block: 0; border-width: 0 0 1px; background: none; }
 #jogo .acao-campo:focus-within { box-shadow: 0 1px 0 0 var(--foco); }
-/* PE só quando há o que custe PE (uma escolha com custo, agora no painel Missão) ou em combate (Ação · Bônus · Reação). */
-#jogo:not(:has(#atalhos .atalho[data-custa-pe])) #acao > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
-/* Cartão 318: o que dá para fazer (escolhas, caminhos, decisões, golpes) mora no painel Missão, que é o futuro da
-   missão. Uma coluna; 3 a 4 à vista (a metade da seguinte avisa que a lista rola). Escolhas em corpo normal, sem versalete. */
+/* PE só quando há o que custe PE (uma escolha com custo no painel, ou um golpe com custo na Cena) ou em combate (Ação · Bônus · Reação). */
+#jogo:not(:has(#atalhos .atalho[data-custa-pe], #golpes .atalho[data-custa-pe])) #acao > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
+/* Cartão 318: o que dá para fazer fora de combate (escolhas, caminhos, decisões) mora no painel Missão, que é o
+   futuro da missão. Uma coluna; 3 a 4 à vista (a metade da seguinte avisa que a lista rola). Escolhas em corpo normal, sem versalete. */
 #jogo #painel-missao .atalhos-titulo { margin: 0 0 var(--espaco-compacto); }
 #jogo #painel-missao .atalhos-titulo:has(+ .atalhos[hidden]) { display: none; }
 #jogo #painel-missao .atalhos:not([hidden]) {
@@ -327,6 +327,22 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 #jogo #painel-missao .atalho.atalho-desfecho { border-color: var(--carmim); }
 #jogo #painel-missao .atalho:is(.atalho-encerrar, :disabled) { border-style: dashed; }
 #jogo #painel-missao .atalhos-vazio { margin: 0; }
+/* Cartão 318, decisão do Erick (30/12): em combate, os golpes moram na Cena, acima do campo — foi pra isso que a
+   divisão pelo tempo liberou espaço. Faixa compacta: no máximo 4 à vista (4 × --toque-fino + os vãos); o resto
+   rola dentro da própria faixa, sem empurrar a narração. */
+#jogo #golpes:not([hidden]) {
+  display: flex; flex-direction: column; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-compacto); padding: 0;
+  max-height: calc(4 * var(--toque-fino) + 3 * var(--espaco-compacto)); overflow: hidden auto; overscroll-behavior: contain;
+}
+#jogo #golpes .golpes-lista { display: contents; }
+#jogo #golpes .atalho {
+  flex: none; width: 100%; max-width: none; height: auto; min-height: var(--toque-fino); margin: 0; padding: var(--espaco-minimo) var(--espaco);
+  font: 400 var(--fs-md)/1.2 var(--texto); letter-spacing: 0; text-transform: none; font-variant: normal; white-space: normal;
+  text-align: left; justify-content: center; align-items: flex-start; border-style: solid; border-color: var(--filete);
+}
+#jogo #golpes .atalho small { display: block; }
+#jogo #golpes .atalho.atalho-desfecho { border-color: var(--carmim); }
+#jogo #golpes .atalho:is(.atalho-encerrar, :disabled) { border-style: dashed; }
 /* "Seguir" não é rótulo: é a primeira escolha, com a seta no fim. */
 #jogo .atalho-viagem[data-tipo="seguir"] { order: -1; }
 #jogo .atalho-viagem > span::before { content: none; }

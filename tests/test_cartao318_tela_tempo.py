@@ -52,5 +52,16 @@ def test_consequencias_do_lance_sem_caixa():
 
 
 def test_pe_junto_da_acao_com_custo_no_painel_ou_em_combate():
-    assert ("#jogo:not(:has(#atalhos .atalho[data-custa-pe])) #acao > .hud-pe-linha:not(:has(.hud-turno)) "
+    assert ("#jogo:not(:has(#atalhos .atalho[data-custa-pe], #golpes .atalho[data-custa-pe])) #acao > .hud-pe-linha:not(:has(.hud-turno)) "
             "{ display: none; }") in HUD
+
+
+def test_golpes_moram_na_cena_e_no_maximo_4_a_vista():
+    # Decisão do Erick (30/12): em combate, as ações de combate voltam pra Cena (um toque ataca);
+    # no máximo 4 à vista, o resto rola dentro da faixa, sem ocupar a narração.
+    acao = _bloco(HTML, '<form id="acao">', "</form>")
+    assert 'id="golpes"' in acao and 'class="golpes-lista"' in acao
+    assert "const listaAtiva = emCombate ? listaGolpes : lista;" in APP
+    assert "caixaGolpes.hidden = !emCombate || !ideias.length;" in APP
+    regra = re.search(r"#jogo #golpes:not\(\[hidden\]\) \{([^}]+)\}", HUD).group(1)
+    assert "max-height: calc(4 * var(--toque-fino)" in regra and "overflow: hidden auto" in regra

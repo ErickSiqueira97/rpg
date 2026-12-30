@@ -6392,13 +6392,22 @@ function atualizarAvisoDesfecho(mundo) {
 function atualizarAtalhos(mundo) {
   const caixa = document.querySelector("#atalhos");
   const lista = caixa.querySelector(".atalhos-lista");
+  const caixaGolpes = document.querySelector("#golpes");
+  const listaGolpes = caixaGolpes.querySelector(".golpes-lista");
   lista.replaceChildren();
+  listaGolpes.replaceChildren();
   if (!mundo || missaoEncerrada(mundo)) {
     caixa.hidden = true;
+    caixaGolpes.hidden = true;
     atualizarAvisoDesfecho(mundo);
     return;
   }
   const inimigos = inimigosEmCombate(mundo);
+  // Cartão 318, decisão do Erick (30/12): em combate, as ações de combate moram na Cena (atacar volta a ser
+  // um toque, no espaço que a divisão pelo tempo liberou); fora de combate, as escolhas seguem no painel
+  // Missão. Na Cena, no máximo 4 à vista e o resto rola, sem ocupar a narração.
+  const emCombate = inimigos.length > 0;
+  const listaAtiva = emCombate ? listaGolpes : lista;
   const equipados = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.equipamento && fichaAtual.detalhamento.equipamento.equipados) || [];
   const arma = equipados.find((item) => item.slot === "arma" || item.slot === "distancia");
   const identidade = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.identidade) || {};
@@ -6520,16 +6529,18 @@ function atualizarAtalhos(mundo) {
       if (!texto) return;
       envioDeAcao.enviar({ texto });
     });
-    lista.append(botao);
+    listaAtiva.append(botao);
   });
-  const viagens = atualizarViagens(mundo, inimigos.length > 0);
+  const viagens = atualizarViagens(mundo, emCombate);
   // Cartão 198: cena sem sugestão diz de onde elas vêm, em vez de a faixa sumir.
-  if (!ideias.length && !viagens) lista.append(Object.assign(document.createElement("p"), { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
-  caixa.hidden = false;
+  if (!emCombate && !ideias.length && !viagens) lista.append(Object.assign(document.createElement("p"), { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
+  caixa.hidden = emCombate;
+  caixaGolpes.hidden = !emCombate || !ideias.length;
   // UX5-05 (E7): a sugestão que sobra sozinha na última linha (total ímpar) ocupa a largura toda no celular.
-  const todas = [...caixa.querySelectorAll(".atalho")];
+  const caixaAtiva = emCombate ? caixaGolpes : caixa;
+  const todas = [...caixaAtiva.querySelectorAll(".atalho")];
   todas.forEach((b, i) => b.classList.toggle("atalho-sobra", todas.length % 2 === 1 && i === todas.length - 1));
-  caixa.classList.toggle("atalhos-duas", todas.length > 2); // cartão 105: 2 colunas no computador com 3 ou mais
+  caixa.classList.toggle("atalhos-duas", !emCombate && todas.length > 2); // cartão 105: 2 colunas no computador com 3 ou mais
 }
 
 // Cartão 318: as escolhas moram no painel Missão; no celular ele é a folha de baixo. Escolher fecha a folha para a cena
@@ -7056,7 +7067,7 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
   aviso: document.querySelector("#acao-aviso"),
   avisoDado: document.querySelector("#acao-dado"),
   outros: [document.querySelector("#comecar")],
-  aoTravar: (sim) => document.querySelectorAll("#atalhos .atalho").forEach((b) => { b.disabled = sim; }),
+  aoTravar: (sim) => document.querySelectorAll("#atalhos .atalho, #golpes .atalho").forEach((b) => { b.disabled = sim; }),
   enviarTurno,
   mesaPendente: () => mesaEsperandoLance,
   // Rascunho do campo por missão: sobrevive a sair pelo Início, voltar e recarregar a página.
