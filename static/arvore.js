@@ -24,7 +24,6 @@ const ZOOM_ABERTURA = 0.85; // ≥ 0,45 deixa o toque com 44 px; 0,85 abre com o
 const ZOOM_ROTULOS = 0.8;
 const ZOOM_NOMES_VIAS = 1.3;
 const ZOOM_TOQUE = 0.45; // abaixo disto o toque de um nó cai sob 44 px: a vista inicial nunca abre mais longe
-const PALCO_LARGO_MIN_PX = 960; // palco com esta largura ou mais é desktop (60rem, a régua larga da casa)
 const FOLGA_BAIXO = 56; // nome (até 2 linhas, no tamanho da tela) abaixo do selo da Via, em unidades de mundo
 const MARGEM_PX = 12; // respiro entre o primeiro anel (selos das Vias) e a borda do palco
 const RAIO_SELO_VIA = 30; // selo de cada Via no começo do galho, perto do centro (unidades de mundo)
@@ -859,13 +858,12 @@ class Teia {
       this.centrarEm(0, 0, this.zoomMin());
       return;
     }
-    if (this.tamanho().w >= PALCO_LARGO_MIN_PX) {
-      this.centrarEm(0, 0, this.zoomMin());
-      return;
-    }
+    // Cartão 343 (Erick, 30/12): no desktop também. O #716 abria o palco largo com a teia inteira (zoomMin, ~0,15 na
+    // teia de raio ~1965): os 11 selos das Vias caíam num anel de ~30 px e os nomes ficavam um em cima do outro. Agora o
+    // computador abre como o celular, no herói com o primeiro anel legível; o "−" e a roda chegam à teia inteira.
     const k = Math.max(this.zoomMin(), ZOOM_TOQUE, this.zoomQueCabe(this.caixaDoPrimeiroAnel()));
     this.kAbertura = k;
-    this.centrarEm(0, 0, tudo ? this.zoomMin() : k);
+    this.centrarEm(0, 0, k);
   }
   // O centro e o anel dos selos das Vias (unidades de mundo): uma caixa centrada no herói que leva cada selo inteiro e
   // o nome da Via embaixo dele.
