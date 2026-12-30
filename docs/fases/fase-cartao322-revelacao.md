@@ -77,7 +77,7 @@ ainda surgindo. Em vez da revelação palavra por palavra, o jogador vê um flas
   **2461 passed, 18 skipped** · `ruff check .` limpo · `python scripts/catraca.py` rc=0 (54 acima de 12, mypy 0; sem
   Python tocado) · peso da primeira tela 243.267 B (+52 B; folga 2.493) · sem CSS tocado (stylelint e trava anti-IA
   sem arquivo a conferir) · mescla com o 318 (`caju/cartao318-tela-tempo`) sem conflito, JS do conjunto verde.
-- [ ] 7. Push, CI, resultado
+- [x] 7. Push e resultado · [ ] PR aberto + CI do head (pendente: conector esperando aprovação)
 
 ## Prova jogada (A/B quadro a quadro)
 
@@ -103,6 +103,7 @@ Prints de cada rodada (1º quadro com prosa, logo após o `done`, fim) em `antes
 
 ## Checkpoint
 
-Prova fechada; head `7cca4ac6` empurrado + este checkpoint. PR: o conector `create_pull_request` segue esperando
-aprovação (não repetir); op `pr-cartao322-revelacao-conta3` na fila do vigia, corpo em `conta3-322-pr-corpo.md`.
-Falta: número do PR, CI do head e o resultado (`conta3-322-resultado.md`).
+Entregue até o PR (sem merge). Head empurrado por SSH; resultado em `~/workspace/orquestracao-claude/conta3-322-resultado.md`.
+**Pendente:** o PR draft — `create_pull_request` espera aprovação no conector (não repetir); op
+`pr-cartao322-revelacao-conta3` na fila do vigia, corpo em `conta3-322-pr-corpo.md`. Quando o PR abrir: trocar "trocar
+pelo número do PR" no `mapa-do-que-falta.md` pelo número e ler o CI do head (só roda com o PR aberto).
