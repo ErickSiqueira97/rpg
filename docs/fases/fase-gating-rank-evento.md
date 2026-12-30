@@ -31,8 +31,8 @@ abrem no nível 1 sem nada dizendo o nível.
 ## Checkpoint
 
 - [x] Investigação e causa raiz.
-- [ ] Régua única em `guilda` + testes.
-- [ ] Cartões de missão e campanha (servidor e JS).
+- [x] Régua única em `guilda` + testes (`tests/test_cartao324_regua_nivel.py`: 8 verdes; 7 vermelhos na main).
+- [x] Cartões de missão e campanha (servidor e JS); ruff, catraca (igual à main), 278+34 da vizinhança e 552 JS verdes.
 - [ ] Prints nas 3 réguas.
 - [ ] Gates (ruff, catraca, testes focados e vizinhança).
 - [ ] PR draft, CI, resultado.

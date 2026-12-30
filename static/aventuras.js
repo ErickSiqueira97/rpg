@@ -214,7 +214,7 @@ function daMissao(m) {
   return { id: m.id, titulo: semTipo(m.titulo), rank: normalizarRank(m.rank), nivel: m.nivelSugerido, banner: m.banner, antes: m.lugar,
     liberada: m.liberada !== false, faltam: m.faltam || [], rankMinimo: m.rankMinimo, sugerida: Boolean(m.sugerida),
     sigla: m.sigla || null, // missão de evento: o losango mostra a sigla (ES) no lugar da letra do rank
-    texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : ""], recompensa: m.recompensa,
+    texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", m.avisoNivel], recompensa: m.recompensa,
     aviso: m.rotina ? "Só hoje. " + (m.rotinaRestantesHoje ? m.rotinaRestantesHoje + " de 3 ainda pagam." : "As 3 que pagam já foram.") : "",
     mapas: m.mapa ? [((missoesProgresso[m.id] || {}).mapa) || m.mapa] : [], iniciar: m.id, mesa: m.lugares >= 2 ? m.id : null, refaz: true,
     etapas: (m.objetivos || []).map((o) => { const feita = etapaFeita(m.id, o.id);
@@ -243,7 +243,8 @@ function daCampanha(c) {
   return { id: c.id, titulo: c.titulo, rank: normalizarRank(c.rank), nivel: c.nivel, banner: c.banner, antes: c.lugar,
     liberada: c.liberada !== false, faltam: c.faltam || [], rankMinimo: c.rankMinimo, texto: c.objetivo, recompensa: c.recompensa,
     sigla: c.sigla || null, // campanha de evento (a mesa do Krampus): o losango mostra ES, como na missão solo
-    fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : ""],
+    fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : "",
+      c.avisoNivel], // cartão 324: a régua de nível dos atos de saga vale para a campanha e a mesa do evento
     mapas: mapasDaCampanha[chaveMapas(c.id)] || null, iniciar: null, mesa: c.id, refaz: true,
     etapas: (c.listaAtos || []).map((a) => ({ titulo: a.titulo, estado: "", resumo: a.resumo })) };
 }
