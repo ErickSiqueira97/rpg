@@ -38,5 +38,5 @@ Origem: playtest do Quati, fatia A–S, corrida de 29/12 11:12–11:31. Branch `
 - [x] app.js: ideia preenche (foco e cursor no fim)
 - [x] testes JS (554/554) e py da tela; ruff limpo; catraca ok
 - [x] 3 réguas no app real: `~/workspace/orquestracao-claude/provas-cartao327/` (39 OK, capturas c327-*.png)
-- [ ] pytest completo (-n 4, fora do tmpfs)
-- [ ] resultado em `~/workspace/orquestracao-claude/sasa-327-resultado.md`
+- [x] pytest completo (-n 4, fora do tmpfs): 7616 passed, 126 skipped, 1 failed (`test_carga::test_cem_jogadores_simultaneos`, p95 por tempo; falha igual na main, sozinho: 32 s na main, 36 s aqui)
+- [x] resultado em `~/workspace/orquestracao-claude/sasa-327-resultado.md`
