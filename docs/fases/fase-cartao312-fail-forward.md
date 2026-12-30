@@ -41,6 +41,17 @@ o marco fica `False` nas sete. A partir da 2ª falha só aparece "Rumo: Examinar
 - [x] Causa.
 - [x] Correção + `tests/test_cartao312_falha_avanca.py`: 3 de 5 reprovam na main (os 2 que passam são o sucesso igual
   e o rumo do 294). Commit `323fea91`.
-- [ ] Gates locais (ruff verde; catraca rodando) e suíte inteira.
+- [x] Retomada (Sasa, 30/12; a Conta 2 parou). CI do `771170f9` vermelho em `python 3.12 · grupo 1` e `python 3.13`
+  (lint verde). Causa: os 3 testes de `tests/test_cartao294_falha_repetida.py` buscam uma semente em que a 3ª tentativa
+  **falhe**; com o 312 ela passa com custo, nenhuma semente serve ("nenhuma semente falhou"). Reproduzido local.
+  Correção no teste (`6d870bde`), sem afrouxar as invariantes do 294: PV cobrado uma vez só no ponto, Rumo e botões
+  na 2ª falha, progresso zera a conta; a 3ª agora afirma o avanço (`comCusto`, "↷ Depois de 3 falhas").
+- [x] Main integrada (`dfdc1977`, merge limpo com `41086cb7`): o #734 (cartão 321) deixou para o PR que entrasse por
+  último a decisão sobre `comCusto` em `_acao_cumpre_o_marco`. Decidido pelo desenho deste cartão (`a2817e08`): o
+  sucesso com custo libera a próxima pista do ator e **não** fecha a identidade de uma vez
+  (`not roll.get("comCusto")` em `app/engine/npcs.py`, teste `test_avanco_com_custo_na_acao_do_objetivo_so_libera_a_pista`,
+  que reprovava antes). Vale também para o `comCusto` do desafio repetido (mesmo alvo e perícia), como antes do #734.
+- [x] Gates locais: `ruff check` verde; `scripts/catraca.py` exit 0.
+- [ ] Suíte inteira no head integrado.
 - [ ] Prova jogada pela API.
 - [ ] CI do head verde.
