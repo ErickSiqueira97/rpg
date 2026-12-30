@@ -213,7 +213,7 @@ function textoRecompensa(r, soItens) {
 }
 
 function daMissao(m) {
-  return { id: m.id, titulo: semTipo(m.titulo), rank: normalizarRank(m.rank), nivel: m.nivelSugerido, banner: m.banner, antes: m.lugar,
+  return { id: m.id, tipoDaTrava: "Missão", titulo: semTipo(m.titulo), rank: normalizarRank(m.rank), nivel: m.nivelSugerido, banner: m.banner, antes: m.lugar,
     liberada: m.liberada !== false, faltam: m.faltam || [], rankMinimo: m.rankMinimo, sugerida: Boolean(m.sugerida),
     sigla: m.sigla || null, // missão de evento: o losango mostra a sigla (ES) no lugar da letra do rank
     texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", m.avisoNivel], recompensa: m.recompensa,
@@ -230,7 +230,7 @@ function daSaga(s) {
   const proximo = atos.find((a) => a.estado === "disponivel") || null;
   const travado = Boolean(proximo && proximo.liberada === false);
   const primeiro = atos[0] || {};
-  return { id: s.id, titulo: s.titulo, rank: normalizarRank(s.rank || primeiro.rank), banner: s.banner, antes: s.genero,
+  return { id: s.id, tipoDaTrava: "Saga", titulo: s.titulo, rank: normalizarRank(s.rank || primeiro.rank), banner: s.banner, antes: s.genero,
     nivel: (proximo || atos[atos.length - 1] || {}).nivelSugerido, liberada: s.liberada !== false && !travado,
     faltam: (travado ? proximo.faltam : s.faltam) || [], rankMinimo: (travado && proximo.rankMinimo) || s.rankMinimo || primeiro.rankMinimo,
     texto: s.premissa, fatos: [proximo ? "Próximo: Ato " + proximo.numero + ", " + proximo.titulo : "", proximo && proximo.avisoNivel],
@@ -242,7 +242,7 @@ function daSaga(s) {
 }
 
 function daCampanha(c) {
-  return { id: c.id, titulo: c.titulo, rank: normalizarRank(c.rank), nivel: c.nivel, banner: c.banner, antes: c.lugar,
+  return { id: c.id, tipoDaTrava: "Campanha", titulo: c.titulo, rank: normalizarRank(c.rank), nivel: c.nivel, banner: c.banner, antes: c.lugar,
     liberada: c.liberada !== false, faltam: c.faltam || [], rankMinimo: c.rankMinimo, texto: c.objetivo, recompensa: c.recompensa,
     sigla: c.sigla || null, // campanha de evento (a mesa do Krampus): o losango mostra ES, como na missão solo
     fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : "",
@@ -455,7 +455,7 @@ function cartao(item, vista) {
   const ver = item.status === "bloqueada" ? null : () => abrirDetalhe(item.id);
   const carta = rpgCarrossel.carta({
     titulo: item.titulo, antes, banner: item.banner, status: item.status, rotuloStatus: rotulo,
-    rank: item.rank, selo: item.sigla || null, rankMinimo: item.rankMinimo, faltam: item.faltam, desbloquear: null, // sem banner da Prova (emenda de 20/12 19:04): o cadeado e a sequência do portão mostram o caminho
+    rank: item.rank, selo: item.sigla || null, rankMinimo: item.rankMinimo, tipo: item.tipoDaTrava, faltam: item.faltam, desbloquear: null, // sem banner da Prova (emenda de 20/12 19:04): o cadeado e a sequência do portão mostram o caminho
     numeros, linhas, acao: acao && { texto: acao.texto, aoClicar: () => Promise.resolve(acao.aoClicar()).catch((erro) => say(erro.message)) },
     detalhes: ver, detalhesId: "aventura-janela",
     abandonar: partida && podeAbandonar(partida) ? () => abandonar(partida).catch((erro) => say(erro.message)) : null,
@@ -626,11 +626,11 @@ function blocoDoQueSeSabe(saga) {
   return nos;
 }
 
-// O que o cartão diz da trava (rank exigido e o que falta) e da recompensa, repetido na janela.
+// O que o cartão diz da trava (o rank em que libera e o que falta) e da recompensa, repetido na janela.
 function blocoDaTrava(item) {
   const caixa = no("div", "aventura-trava");
   const titulo = no("strong");
-  titulo.append(rpgCarrossel.cadeado(), document.createTextNode(item.rankMinimo ? "Rank " + item.rankMinimo + " exigido" : "Ainda sob a névoa"));
+  titulo.append(rpgCarrossel.cadeado(), document.createTextNode(rpgCarrossel.textoDaTrava(item.rank, item.rankMinimo, item.tipoDaTrava)));
   caixa.append(titulo);
   if (item.faltam.length) { const ul = no("ul"); ul.append(...item.faltam.map((f) => no("li", "", f))); caixa.append(ul); }
   return caixa;

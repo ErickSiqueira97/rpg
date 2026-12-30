@@ -8,6 +8,7 @@
 //   .indiceInicial(itensOrdenados, rankHeroi)
 //   .carta({ titulo, status, rank, rankMinimo, faltam, numeros, linha | linhas, acao, detalhes, ... }) -> <article>
 //   .acessoRank(guildaDaFicha, rankMinimo)  { liberada, faltam }: a mesma conta de app/guilda.acesso
+//   .textoDaTrava(rank, rankMinimo, tipo)  a linha do cadeado ("Missão B · liberada no rank C")
 (function () {
   var RANKS = ["E", "D", "C", "B", "A", "S"];
   var STATUS = ["disponivel", "andamento", "concluida", "bloqueada"];
@@ -49,6 +50,15 @@
     if (!atual) return { liberada: false, faltam: ["fazer a Prova da Guilda"] };
     if (RANKS.indexOf(rankMinimo) < 0 || RANKS.indexOf(atual) >= RANKS.indexOf(rankMinimo)) return livre;
     return { liberada: false, faltam: ["chegar ao rank " + rankMinimo] };
+  }
+
+  // A linha do cadeado (cartão 174). O losango mostra o rank da missão (o que ela vale em feitos) e a trava é o rank
+  // de entrada, que pode ser outro: um cartão B com "Rank C exigido" parecia contradizer o losango. Agora a linha diz
+  // os dois papéis, num texto só: "Missão B · liberada no rank C"; com os dois iguais, só "Liberada no rank C".
+  function textoDaTrava(rank, rankMinimo, tipo) {
+    if (!rankMinimo) return "Ainda sob a névoa";
+    if (RANKS.indexOf(rank) >= 0 && rank !== rankMinimo) return (tipo || "Missão") + " " + rank + " · liberada no rank " + rankMinimo;
+    return "Liberada no rank " + rankMinimo;
   }
 
   function h(tag, classe, texto) {
@@ -275,7 +285,7 @@
 
   // Cartão grande: capa com selo de rank e status (névoa se bloqueado), nome, números, uma linha
   // (próximo passo ou recompensa), a trava com o rank exigido e o que falta, e o botão de ação.
-  // o: { titulo, antes, banner, status, rank, rankMinimo, faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
+  // o: { titulo, antes, banner, status, rank, rankMinimo, tipo ("Missão", "Saga", "Campanha": a palavra da trava), faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
   //      desbloquear: {texto, aoClicar} (só no bloqueado), detalhes: fn, detalhesId, rotuloStatus (troca o texto do selo),
   //      abandonar: fn (só no que está em andamento; fica sozinho na linha de baixo) }
   function carta(o) {
@@ -320,7 +330,7 @@
     if (o.status === "bloqueada") {
       var trava = h("div", "carta-trava");
       var tituloTrava = h("p", "carta-trava-titulo");
-      tituloTrava.append(cadeado(), document.createTextNode(o.rankMinimo ? "Rank " + o.rankMinimo + " exigido" : "Ainda sob a névoa"));
+      tituloTrava.append(cadeado(), document.createTextNode(textoDaTrava(o.rank, o.rankMinimo, o.tipo)));
       trava.append(tituloTrava);
       if ((o.faltam || []).length) {
         var ul = h("ul", "carta-faltam");
@@ -360,5 +370,5 @@
     return art;
   }
 
-  window.rpgCarrossel = { montar: montar, carta: carta, cadeado: cadeado, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
+  window.rpgCarrossel = { montar: montar, carta: carta, cadeado: cadeado, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, textoDaTrava: textoDaTrava, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
 })();
