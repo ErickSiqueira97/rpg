@@ -852,10 +852,6 @@
             <button type="button" id="voz-pausar" aria-pressed="false">Pausar</button>
             <button type="button" id="voz-parar">Parar</button>
           </div>
-          <div id="atalhos" class="atalhos" hidden>
-            <p class="atalhos-rotulo visually-hidden" id="atalhos-rotulo">Ideias para esta cena (um toque envia a ação)</p>
-            <div class="atalhos-lista" role="group" aria-labelledby="atalhos-rotulo"></div>
-          </div>
           <p id="aviso-desfecho" class="aviso-desfecho visually-hidden" role="status" aria-live="polite" hidden></p>
           <p id="acao-dado" class="acao-dado" role="status" aria-live="polite" hidden></p>
           <div id="aviso-caido" class="aviso-caido" role="status" aria-live="polite" hidden>
@@ -886,6 +882,10 @@
         </div>
         <div role="tabpanel" id="painel-missao" aria-labelledby="tab-missao">
           <div id="painel-vitais" class="vitais" aria-live="polite"></div>
+          <h3 class="atalhos-titulo" id="atalhos-rotulo">O que fazer agora</h3>
+          <div id="atalhos" class="atalhos" hidden>
+            <div class="atalhos-lista" role="group" aria-labelledby="atalhos-rotulo"></div>
+          </div>
           <button type="button" id="missao-ficha" class="botao-contorno" aria-haspopup="dialog">Ficha do herói</button>
           <p id="objetivo"></p>
           <p id="painel-local" class="muted"></p>

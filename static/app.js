@@ -6496,6 +6496,7 @@ function atualizarAtalhos(mundo) {
     if (/\bPE\b/.test(ideia.nota || "")) botao.dataset.custaPe = "1"; // cartão 105: o PE só aparece com custo
     if (ideia.desfecho) botao.classList.add("atalho-desfecho");
     if (ideia.encerrar) botao.classList.add("atalho-encerrar");
+    if (ideia.abrirInventario) botao.dataset.abreMochila = "1";
     botao.disabled = envioDeAcao.ocupado();
     botao.addEventListener("click", async () => {
       if (ideia.abrirInventario) {
@@ -6526,6 +6527,13 @@ function atualizarAtalhos(mundo) {
   todas.forEach((b, i) => b.classList.toggle("atalho-sobra", todas.length % 2 === 1 && i === todas.length - 1));
   caixa.classList.toggle("atalhos-duas", todas.length > 2); // cartão 105: 2 colunas no computador com 3 ou mais
 }
+
+// Cartão 318: as escolhas moram no painel Missão; no celular ele é a folha de baixo. Escolher fecha a folha para a cena
+// (a narração do que acontece) voltar à vista. A poção abre a Mochila no lugar e não fecha.
+document.querySelector("#atalhos").addEventListener("click", (evento) => {
+  const botao = evento.target.closest(".atalho");
+  if (botao && !botao.disabled && !botao.dataset.abreMochila) fecharFolha();
+});
 
 // Chips de viagem, na mesma faixa das ideias: os pontos do mapa com "Ir para cá" (já visitados) e
 // "Seguir para cá" (o próximo objetivo). Um toque viaja, como no card do mapa. Em combate, nenhum.

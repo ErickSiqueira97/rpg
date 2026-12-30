@@ -300,44 +300,36 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
   display: block; margin: 0; min-height: 28px; font: italic var(--fs-md)/28px var(--titulo-italico);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; -webkit-line-clamp: none;
 }
-/* Bandeja: linha com filete no alto (sem caixa); escolhas em corpo normal, sem versalete. */
+/* Cartão 318 (Erick, 29/12): a ação embaixo é só o campo (e, em combate, a linha do PE com Ação · Bônus · Reação). */
 #jogo #acao { padding-top: var(--espaco-compacto); }
-#jogo .atalhos:not([hidden]) { margin: 0 0 var(--espaco-compacto); }
 /* Campo de ação de uma linha: o toque (44 px), sem respiro em cima e embaixo. É linha com filete (embaixo), não
    caixa: o "Agir" dentro dele é a única folha com borda (C-07, nada de caixa dentro de caixa). */
 #jogo .acao-campo { padding-block: 0; border-width: 0 0 1px; background: none; }
 #jogo .acao-campo:focus-within { box-shadow: 0 1px 0 0 var(--foco); }
-#jogo .atalho, #jogo .atalho-viagem {
-  min-height: 48px; font: 400 var(--fs-md)/1.2 var(--texto); letter-spacing: 0; text-transform: none; font-variant: normal;
-  border-style: solid; border-color: var(--filete);
+#jogo #acao > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
+/* Cartão 318: o que dá para fazer (escolhas, caminhos, decisões, golpes) mora no painel Missão, que é o futuro da
+   missão. Uma coluna; 3 a 4 à vista (a metade da seguinte avisa que a lista rola). Escolhas em corpo normal, sem versalete. */
+#jogo #painel-missao .atalhos-titulo { margin: 0 0 var(--espaco-compacto); }
+#jogo #painel-missao .atalhos-titulo:has(+ .atalhos[hidden]) { display: none; }
+#jogo #painel-missao .atalhos:not([hidden]) {
+  display: flex; flex-direction: column; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-amplo); padding: 0;
+  max-height: calc(3.5 * 48px + 3 * var(--espaco-compacto)); overflow: hidden auto; overscroll-behavior: contain;
+  -webkit-mask-image: none; mask-image: none;
 }
+#jogo #painel-missao .atalhos-lista, #jogo #painel-missao .atalhos-viagens:not([hidden]) { display: contents; }
+#jogo #painel-missao .atalho {
+  flex: none; width: 100%; max-width: none; height: auto; min-height: 48px; margin: 0; padding: var(--espaco-minimo) var(--espaco);
+  font: 400 var(--fs-md)/1.2 var(--texto); letter-spacing: 0; text-transform: none; font-variant: normal; white-space: normal;
+  text-align: left; justify-content: center; align-items: flex-start; border-style: solid; border-color: var(--filete);
+}
+#jogo #painel-missao .atalho small { display: block; }
+#jogo #painel-missao .atalho.atalho-desfecho { border-color: var(--carmim); }
+#jogo #painel-missao .atalho:is(.atalho-encerrar, :disabled) { border-style: dashed; }
+#jogo #painel-missao .atalhos-vazio { margin: 0; }
 /* "Seguir" não é rótulo: é a primeira escolha, com a seta no fim. */
 #jogo .atalho-viagem[data-tipo="seguir"] { order: -1; }
 #jogo .atalho-viagem > span::before { content: none; }
 #jogo .atalho-viagem[data-tipo="seguir"] > span::after { content: " →"; color: var(--carmim); }
-/* PE só quando há o que custe PE (uma escolha com custo) ou em combate (a linha leva Ação · Bônus · Reação). */
-#jogo #acao:not(:has(.atalho[data-custa-pe])) > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
-@media (max-width: 59.99rem) {
-  /* Uma coluna, 48 px cada; mais de 4 rolam dentro da bandeja (a narração não desce de 240 px). */
-  #jogo .atalhos:not([hidden]) {
-    display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: var(--espaco-compacto);
-    /* Até 4 à vista; e nunca a ponto de a narração ficar com menos de 240 px. A conta desconta o que está preso acima
-       (HUD + fileira: --folhas-fim; o alvo em combate: --topo-coluna − --folhas-altura), o campo, os respiros e a linha
-       do PE quando ela aparece. Com o mínimo de 1,5 escolha à vista, para nenhuma sumir de todo. */
-    max-height: max(72px, min(calc(4 * 48px + 3 * var(--espaco-compacto)),
-      calc(var(--vv-altura, 100dvh) - var(--folhas-fim, 7.5rem) - var(--topo-coluna, 0px) + var(--folhas-altura, 0px) - 240px - 4.25rem - var(--pe-linha, 0px))));
-    overflow-y: auto; overscroll-behavior: contain;
-  }
-  #jogo #acao:is(:has(.atalho[data-custa-pe]), :has(> .hud-pe-linha .hud-turno)):has(> .hud-pe-linha) { --pe-linha: 1.75rem; }
-  #jogo .atalhos-lista, #jogo .atalhos-viagens:not([hidden]) { display: contents; }
-  #jogo .atalho { height: auto; padding: var(--espaco-minimo) var(--espaco); font-size: var(--fs-md); line-height: 1.2; justify-content: center; text-align: left; align-items: flex-start; }
-  #jogo .atalho small { display: none; }
-}
-@media (min-width: 60rem) {
-  #jogo .atalhos:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-grupo); }
-  #jogo .atalhos.atalhos-duas:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #jogo .atalhos-lista, #jogo .atalhos-viagens:not([hidden]) { display: contents; }
-}
 
 /* Cartão 105, mesa em grupo em jogo: o mesmo esqueleto da missão solo. */
 #grupo-mesa[data-em-jogo] #grupo-log { outline: 0; border: 0; box-shadow: none; }
