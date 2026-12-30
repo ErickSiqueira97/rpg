@@ -196,7 +196,7 @@ function diarioDaMesa(mundo) {
 function marcosDaMesa(d) {
   const ul = el("ul", { className: "marcos grupo-marcos-lista" }, (d.marcos || []).map((m) =>
     el("li", { className: m.feito ? "feito" : "", textContent: m.feito ? "✓ " + m.rotulo
-      : "☐ " + (m.objetivo || m.rotulo) + (m.falta ? " · falta: " + m.falta : "") })));
+      : "☐ " + (m.objetivo || m.rotulo) + (m.falta ? " · Falta: " + m.falta : "") })));
   ul.setAttribute("aria-label", "Marcos da partida");
   return ul;
 }
