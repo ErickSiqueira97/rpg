@@ -40,7 +40,21 @@ turno seguinte começando sem o fim do anterior.
 - [x] P2. Corrigir na causa: `_clip_message(..., fim=True)` para a cena do narrador guarda o fim (a partir do começo de
       uma frase); a fala do jogador segue guardando o começo. O orçamento do histórico mede o mesmo corte. Mesmo teto
       de tokens (sem custo novo).
-- [ ] P3. Testes dos casos do Bambu + vizinhança.
+- [x] P3. Testes dos casos do Bambu (`tests/test_cartao329_fio_da_cena.py`: 2 falham na main, 3 passam aqui) +
+      vizinhança.
+
+## Caso de reprodução para a prova jogada do trio
+
+Solo, "O livro-caixa do Mercado de Sal", conta nova, celular (360/412) e desktop.
+1. Abertura: anote a última fala da cena (normalmente Tico ou Odete, a última linha do texto).
+2. Escreva a frase do Bambu: "Pergunto a Tico, com calma, o que ele viu quando deixou o cofre aberto e quem passou por
+   aqui." — **esperado:** a resposta continua de onde a abertura parou (a mesma fala/gancho), sem recontar o mercado
+   do começo nem reapresentar Tico e Odete como se fosse a primeira vez.
+3. Anote o que Tico responde no fim (quem ele viu). Escreva uma ação que dependa disso sem repetir o nome (ex.:
+   "Vou atrás dessa pessoa pelo caminho que ele indicou.") — **esperado:** o narrador segue a pessoa/caminho que Tico
+   citou no fim do turno anterior.
+4. Repita 2–3 numa luta (várias linhas do motor no topo): o turno seguinte continua do último golpe narrado.
+FALHA se a cena recomeça do 1º parágrafo do turno anterior ou ignora a última fala.
 - [ ] P4. Gates (ruff, catraca), push, PR draft, CI, resultado.
 
 ## Checkpoint
