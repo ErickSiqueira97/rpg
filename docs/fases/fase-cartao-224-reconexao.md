@@ -55,5 +55,30 @@ interrupções. O servidor segue juiz: nada de reenviar ação às cegas.
 - [x] Grupo: rodada no corpo + 409 `rodada_passou`, rascunho por mesa, queda em pt-BR — `2fbffaba`.
 - Nota: os `?v=` do index.html são trocados pelo hash do conteúdo ao servir (`app/estaticos.py`): sem bump manual.
 - Peso da primeira tela: 237,5 → 239,0 KB (teto 240).
-- [ ] Gates (node, ruff, catraca, peso), prints nas 3 réguas.
+- [x] Gates: `node --test tests/js/*.test.mjs` 561/561; ruff limpo; `scripts/catraca.py` limpo; vizinhança Python
+  (33 arquivos: grupo, sagas, turno, termo, cota, carregando, peso, api) 331 passaram, 16 pulados; checadores de tela
+  `checar-ci`, `checar-termo-a1` e `checar-carregando` sem FALHA no servidor da branch.
+- [x] Prova no navegador (servidor local real, narrador falso, Playwright) nas 3 réguas, main × branch — tabela abaixo.
 - [ ] PR/CI e resultado.
+
+## Prova no navegador (360×640, 412×892 e 1366×768 — o mesmo resultado nas três)
+
+Script e prints fora do repositório: `orquestracao-claude/tmp-224/ferramentas/prova.cjs` e `tmp-224/prints/{main,branch}/`.
+
+| Cenário | main `52c2222a` | branch |
+|---|---|---|
+| A · rede lenta, o servidor aplica e a resposta se perde; aba recarregada; o jogador manda o que voltou ao campo | "Failed to fetch"; texto volta; **2 turnos** no servidor | relê na hora: turno na tela, campo vazio; **1 turno** |
+| A2 · igual, com a leitura da saga também caída até recarregar | "Failed to fetch"; **2 turnos** | "A conexão caiu. Sua ação está guardada no campo."; ao reabrir, campo vazio; **1 turno** |
+| B · sai da rede com a ação no ar e volta (sem recarregar) | nada na queda; depois "Failed to fetch", texto no campo e **o turno aplicado não aparece** | aviso na hora; na volta o turno aparece 1 vez e o campo esvazia; 1 turno |
+| C · o pedido nunca chega | "Failed to fetch" + Tentar de novo; 1 turno | "A conexão voltou, mas a sua ação não chegou ao narrador." + Enviar de novo; 1 turno |
+| D · rede lenta (0,9 s por pedido), 2 ações | 2 turnos, na ordem | 2 turnos, na ordem |
+| E · abertura do jogo sem rede | **sessão apagada**, "Entre de novo.", não volta | sessão fica; "Sem conexão com a Guilda. O jogo abre sozinho quando a conexão voltar."; o saguão abre sozinho |
+
+O aviso é o mesmo componente de antes (`#acao-aviso`, botão `.acao-tentar`): nenhum CSS novo; regra 10 intacta.
+
+## Limites (nomeados)
+
+- A conciliação compara o **último** turno aplicado (`ultimoIdTurno`). Duas abas jogando a mesma missão ao mesmo tempo
+  podem confundir esse caso raro; a trava `ocupado` do servidor continua valendo.
+- Recarregar a página no meio da missão pousa no saguão, como já era por decisão ("a missão salva espera em Em
+  andamento"); a missão reabre com um toque e o texto e o envio estão lá.
