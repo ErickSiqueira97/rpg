@@ -37,7 +37,23 @@ famílias, então nem a perícia do árbitro era conferida contra elas, nem a ab
   Com o `app/` da base 8dc95f70: **66 de 119 falham**; com a correção, 119/119.
 - [x] P4 — prova jogada (`resolve_action` e API pela chamada única, árbitro que pede Investigação para tudo, mesmo
   portão do Farol): o motor rola Investigação, Atletismo, Persuasão e Furtividade, uma por abordagem.
-- [ ] P5 — gates: `ruff check .` e `scripts/catraca.py` verdes; vizinhança do motor rodando; resultado.
+- [x] P4b — 315 preservado (67265e41): corpo/furtiva não contam como "outra ação" no `ataque_declarado`; "salto e
+  golpeio o Goblin" segue ataque. Só busca/conversa barram o golpe.
+- [x] P5 — gates (30/12, sessão de continuação). A vizinhança do motor achou **11 regressões contra a main**
+  (`test_narrador_testes` ×2, `test_ajustes_origem_admin_cd_marcos`, `test_habilidades_poderes`,
+  `test_marco_so_com_sucesso`, `test_contratos_contrapeso` ×6; os mesmos 91 testes passam na main). Causa: com
+  Atletismo/Acrobacia/Furtividade em `FAMILIA_DA_PERICIA`, a perícia do árbitro caía sempre que o texto não usava o
+  vocabulário exato do 314 ("subo no caixote", "fujo pela janela", "atravesso em silêncio, nas sombras") e o
+  deslocar-sem-perigo zerava o teste. Correção (4dc030fd): essas três famílias são **abertas** — só caem diante de
+  outra abordagem dita no texto. O teste da branch `test_deslocar_sem_perigo_segue_sem_teste` exigia o comportamento
+  quebrado (Atletismo em "me afasto do portão" → sem teste); passou a usar Investigação (a perícia torta do 280) e
+  ganhou a contra-prova `test_corpo_e_furtiva_do_arbitro_ficam_sem_outra_abordagem` (5 casos, falham sem a correção).
+  Resultado: 314 129/129; vizinhança (117 arquivos) 3152/3152; `ruff check .` e `catraca.py` verdes.
+
+## Divergência do plano
+
+- O comportamento "Atletismo do árbitro + deslocar sem perigo = sem teste" saiu: contradizia contratos mergeados.
+  Fora dele, a matriz do portão (4 abordagens × 7 árbitros) segue igual.
 
 ## Limites nomeados
 
