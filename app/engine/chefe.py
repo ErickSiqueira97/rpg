@@ -200,13 +200,16 @@ def convenceu(rolagem: dict | None) -> bool:
 
 def _marcar_convencido(world: dict) -> None:
     from app.story import mission_markers
+    from app.story_progresso import registrar_ordem
 
     progresso = world.get("progressoConclusao")
     if not isinstance(progresso, dict):
         return
+    antes = dict(progresso)
     for marco in mission_markers(world):
         if marco.get("tipo") == "inimigo" and not progresso.get(marco["id"]):
             progresso[marco["id"]] = True
+    registrar_ordem(world, antes)  # cartão 342: o passo narrativo ultrapassado vira "pulado", não trava
 
 
 def depois_da_tentativa(character, res: dict, chefe: dict, seed: str, mode: str, profile: str) -> None:
