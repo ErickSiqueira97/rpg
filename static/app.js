@@ -6847,6 +6847,13 @@ function mostrarRecuperacao(atual) {
   document.addEventListener("pointerdown", () => { atual.dataset.parado = ""; }, { once: true, capture: true });
 }
 
+// Cartão 322: uma revelação por lance (static/animar.js). Prosa que entrou sem o ajudante (ainda baixando) ficou
+// inteira à vista, então o resto do lance também fica: o final não a esconde para trazê-la de volta em bloco.
+function revelarLance(no, contexto) {
+  if (!window.rpgAnimar) contexto.parada = true;
+  else if (!contexto.parada) rpgAnimar.revelar(no);
+}
+
 async function lerEventos(response, atual, acao, contexto = {}) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -6882,9 +6889,9 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           playerNode = paragrafoJogador(acao);
           atual.before(playerNode);
         }
-        // Cartão 273: o rascunho entra parado (já é provisório, esmaecido). Quem se revela é o texto final, no done.
         atual.textContent += data.texto || "";
         voz("rascunho", atual.textContent);
+        revelarLance(atual, contexto); // cartão 322: a revelação começa na 1ª prosa e o done a continua
       } else if (event === "done") {
         let fichaRefreshError = "";
         // Sem token nenhum, o parágrafo ainda é um status ("pensando"): o texto dele nunca vira prosa.
@@ -6894,7 +6901,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         voz("final", linhasVisiveis(String(textoFinal).split("\n"), { semLinhaDoTeste: contexto.placarDoTeste }).join("\n"));
         const consequencias = blocoConsequencias(consequenciasDoTurno(contexto.mundoAntes, data.mundo));
         atual.replaceWith(renderizado);
-        if (window.rpgAnimar) rpgAnimar.revelar(contexto.lance); // o final se revela com relógio que começa aqui (273)
+        revelarLance(contexto.lance, contexto);
         if (consequencias && contexto.lance) contexto.lance.append(consequencias);
         // Inimigo final superado: o que o herói ganhou na hora (XP e um item na mochila).
         if (data.recompensa) {
@@ -6948,12 +6955,14 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         // A tentativa que já escrevia falhou e o servidor tenta de novo: o rascunho some e entra o estado de
         // recuperação (cartão 290, parte 2), nunca um aviso escrito como narração.
         voz("parar");
+        if (window.rpgAnimar) rpgAnimar.recomecar(atual); // a cena nova se revela do começo
+        contexto.parada = false;
         mostrarRecuperacao(atual);
       } else if (event === "troca") {
-        // O texto que fica (a cena revisada) é prosa, mesmo chegando sem token depois da recuperação; entra parado,
-        // como o rascunho do token (cartão 273): quem se revela é o texto final, no done.
+        // O texto que fica (a cena revisada) é prosa, mesmo chegando sem token depois da recuperação; segue o relógio.
         atual.className = "narrador";
         atual.textContent = semEmoji(data.texto || "");
+        revelarLance(atual, contexto);
       } else if (event === "erro" || event === "cota") {
         voz("parar");
         if (playerNode) playerNode.remove();

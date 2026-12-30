@@ -1,8 +1,9 @@
-// Anime.js Onda 3: a narração da missão se revela frase a frase (rpgAnimar.revelar, static/animar.js) e os ganchos do
-// app.js. O texto inteiro está no DOM do começo ao fim (a revelação só muda opacity); toque ou tecla leva ao estado
-// final; movimento reduzido mostra tudo de uma vez. Cartão 273: na missão solo só o texto final (done) se revela, com
-// relógio que começa nele; o rascunho (token, troca) entra parado. O mecanismo de continuar o relógio do lance segue no
-// ajudante (a mesa em grupo da Onda 4 usa o mesmo revelar) e tem os seus testes aqui, marcados "(mecanismo)".
+// Anime.js Onda 3 + cartão 322: a narração da missão se revela palavra a palavra, uma vez só por lance
+// (rpgAnimar.revelar, static/animar.js), e os ganchos do app.js. O texto inteiro está no DOM do começo ao fim (a
+// revelação só muda opacity); toque ou tecla leva ao estado final; movimento reduzido mostra tudo de uma vez.
+// Cartão 322 (playtest do Erick, 29/12): o rascunho aparecia inteiro, o done o escondia e o final voltava em bloco.
+// Agora a revelação começa na primeira prosa (o rascunho) e o final continua dela: nenhum quadro mostra o texto
+// inteiro antes da hora, e o que já apareceu não volta a se esconder. Os testes de fluxo simulam os quadros (16 ms).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -16,11 +17,17 @@ class Nodo {
   constructor() { this.parentNode = null; }
   get isConnected() { return this.parentNode ? this.parentNode.isConnected : Boolean(this.raiz); }
   remove() { if (this.parentNode) { const f = this.parentNode.childNodes; f.splice(f.indexOf(this), 1); this.parentNode = null; } }
-  before(n) { const f = this.parentNode.childNodes; n.remove(); n.parentNode = this.parentNode; f.splice(f.indexOf(this), 0, n); }
-  replaceWith(n) {
+  before(n) {
     if (!this.parentNode) return;
     const novo = typeof n === "string" ? new Texto(n) : n;
-    this.before(novo);
+    novo.remove();
+    novo.parentNode = this.parentNode;
+    const f = this.parentNode.childNodes;
+    f.splice(f.indexOf(this), 0, novo);
+  }
+  replaceWith(n) {
+    if (!this.parentNode) return;
+    this.before(n);
     this.remove();
   }
 }
@@ -29,7 +36,7 @@ class Texto extends Nodo {
   get textContent() { return this.data; }
 }
 class Elemento extends Nodo {
-  constructor(tag, className = "") { super(); this.tagName = tag; this.className = className; this.nodeType = 1; this.childNodes = []; }
+  constructor(tag, className = "") { super(); this.tagName = tag; this.className = className; this.nodeType = 1; this.childNodes = []; this.style = {}; }
   append(...nos) { nos.forEach((n) => { n = typeof n === "string" ? new Texto(n) : n; n.remove(); n.parentNode = this; this.childNodes.push(n); }); return this; }
   get textContent() { return this.childNodes.map((n) => n.textContent).join(""); }
   set textContent(t) { this.childNodes.forEach((n) => { n.parentNode = null; }); this.childNodes = []; if (t) this.append(t); }
@@ -37,9 +44,11 @@ class Elemento extends Nodo {
   matches(sel) { return sel.startsWith(".") && this.classes.includes(sel.slice(1)); }
   closest(sel) { for (let n = this; n; n = n.parentNode) if (n.matches && n.matches(sel)) return n; return null; }
   descendentes() { return this.childNodes.flatMap((n) => (n.nodeType === 1 ? [n, ...n.descendentes()] : [])); }
+  querySelector(sel) { return this.descendentes().find((n) => n.tagName === sel) || null; }
   querySelectorAll(sel) {
     const [pai, filho] = sel.split(" ");
     const dentro = this.descendentes();
+    if (!filho) return dentro.filter((n) => n.matches(pai));
     return dentro.filter((n) => n.matches(filho) && dentro.includes(n.parentNode.closest(pai)));
   }
   normalize() {
@@ -53,42 +62,79 @@ class Elemento extends Nodo {
   }
 }
 const el = (tag, className, ...filhos) => new Elemento(tag, className).append(...filhos);
+const textos = (no) => (no.nodeType === 3 ? [no] : no.childNodes.flatMap(textos));
+const palavras = (t) => (t.match(/\S+/g) || []).length;
 
-// Um log com um lance: a jogada, o rascunho (p.narrador solto, como o token deixa) e nada mais.
-function logComRascunho(texto) {
+const PROSA = "A névoa recua devagar sobre as pedras molhadas do cais. Uma lanterna balança no fim do píer. "
+  + "Alguém assobia uma melodia antiga atrás das redes. O vento traz cheiro de sal e de fumaça.";
+const FALA = "— Se procura o farol, vai pelas pedras — diz Maíra, baixo.";
+// O rascunho da chamada única: a narração inteira num token só, com a linha do motor no começo (como no servidor).
+const RASCUNHO = "Zona: corpo → perto.\n\n" + PROSA + "\n\n" + FALA;
+
+// Um log com um lance: a jogada e o rascunho (p.narrador solto, como o token deixa).
+function logComRascunho(texto = RASCUNHO) {
   const log = el("section", "log");
   log.raiz = true;
-  const lance = el("article", "lance", el("p", "jogador", "Sigo a trilha"));
+  const lance = el("article", "lance", el("p", "jogador", "Observo o cais"));
   const rascunho = el("p", "narrador", texto);
   lance.append(rascunho);
   log.append(lance);
   return { log, lance, rascunho };
 }
-// O final do done: linhas do motor (estado, nunca animadas) e a prosa em parágrafos, com um nome realçado.
-function finalDoDone() {
+// O final do done: a linha do motor (estado, nunca animada) e a prosa em parágrafos, com um nome realçado.
+function finalDoDone(prosa = PROSA) {
   const nome = el("strong", "realce", "Maíra");
-  const p1 = el("p", "narrador", "A névoa cede. ", nome, " ergue a lanterna! O vau aparece.");
-  const p2 = el("p", "narrador fala", "— Agora ou nunca.");
-  const mecanica = el("ul", "mecanica", el("li", "", "Teste de Percepção: 14 (sucesso)"));
+  const p1 = el("p", "narrador", prosa);
+  const p2 = el("p", "narrador fala", "— Se procura o farol, vai pelas pedras — diz ", nome, ", baixo.");
+  const mecanica = el("ul", "mecanica", el("li", "", "Zona: corpo → perto."));
   return { frag: [mecanica, el("div", "prosa", p1, p2)], p1, p2, nome, mecanica };
 }
+function trocarPeloFinal(lance, rascunho, final = finalDoDone()) {
+  rascunho.replaceWith(final.frag[0]);
+  lance.append(final.frag[1]);
+  return final;
+}
 
-function animeFalso() {
+// Anime.js falso que sabe a opacidade de cada alvo num instante (a curva out(2) do ajudante).
+function animeFalso(tempo) {
   const chamadas = [];
   return {
     chamadas,
     animate(alvos, params) {
-      const anim = { alvos, params, revertido: 0, revert() { this.revertido += 1; return this; } };
+      const anim = { alvos, params, t0: tempo.agora, revertido: 0, revert() { this.revertido += 1; return this; } };
       chamadas.push(anim);
       return anim;
     },
   };
 }
+const valor = (v, alvo) => (typeof v === "function" ? v(alvo) : v);
+function opacidade(span, anime, agora) {
+  const viva = anime.chamadas.filter((a) => !a.revertido && a.alvos.includes(span)).at(-1);
+  if (!viva) return span.style && span.style.opacity !== undefined ? Number(span.style.opacity) : 1;
+  const { opacity, delay, duration } = viva.params;
+  const de = valor(opacity.from, span);
+  const p = (agora - viva.t0 - valor(delay, span)) / valor(duration, span);
+  if (p <= 0) return de;
+  if (p >= 1) return 1;
+  return de + (1 - de) * (1 - (1 - p) ** 2);
+}
+// O que o jogador vê num quadro: palavras da narração do lance (as linhas do motor ficam fora) com opacidade >= 0,5.
+function quadro(lance, anime, agora) {
+  let total = 0;
+  let vistas = 0;
+  lance.querySelectorAll(".narrador").forEach((p) => textos(p).forEach((t) => {
+    const k = palavras(t.data);
+    total += k;
+    if (opacidade(t.parentNode, anime, agora) >= 0.5) vistas += k;
+  }));
+  return { total, vistas };
+}
 
-function mundo({ anime = null, reduzido = false } = {}) {
+function mundo({ semAnime = false, reduzido = false } = {}) {
   const ouvintes = {};
   const relogios = [];
   const tempo = { agora: 1000 };
+  const anime = semAnime ? null : animeFalso(tempo);
   const doc = {
     hidden: false, head: new Elemento("head"),
     createElement: (tag) => new Elemento(tag),
@@ -96,194 +142,213 @@ function mundo({ anime = null, reduzido = false } = {}) {
   };
   const win = { anime, matchMedia: (q) => ({ matches: reduzido && q.includes("reduce") }) };
   vm.runInNewContext(fonteAnimar, {
-    window: win, document: doc, matchMedia: win.matchMedia, Map, Set, WeakMap, Math,
+    window: win, document: doc, matchMedia: win.matchMedia, Map, Set, WeakMap, Math, String,
     Date: { now: () => tempo.agora },
     setTimeout: (fn, ms) => { relogios.push({ fn, ms }); return relogios.length; },
     clearTimeout: (id) => { if (relogios[id - 1]) relogios[id - 1].fn = null; },
   });
-  return { api: win.rpgAnimar, ouvintes, relogios, tempo };
+  // Avança o relógio quadro a quadro, anotando o que estava à vista em cada um; termina as animações que acabaram.
+  const filme = [];
+  const rodar = (lance, ate) => {
+    for (; tempo.agora <= ate; tempo.agora += 16) {
+      filme.push({ t: tempo.agora, ...quadro(lance, anime, tempo.agora) });
+      anime.chamadas.filter((a) => !a.revertido && !a.fim).forEach((a) => {
+        const fimAnim = a.t0 + Math.max(...a.alvos.map((s) => valor(a.params.delay, s) + valor(a.params.duration, s)));
+        if (tempo.agora >= fimAnim) { a.fim = true; a.params.onComplete(); }
+      });
+    }
+  };
+  return { api: win.rpgAnimar, anime, ouvintes, relogios, tempo, filme, rodar };
+}
+// O filme do lance não pisca: nenhuma palavra que estava à vista some, e o texto não entra em bloco.
+function semPiscar(filme, rotulo) {
+  for (let i = 1; i < filme.length; i++) {
+    assert.ok(filme[i].vistas >= filme[i - 1].vistas, `${rotulo}: quadro ${filme[i].t} esconde palavra (${filme[i - 1].vistas} → ${filme[i].vistas})`);
+    assert.ok(filme[i].vistas - filme[i - 1].vistas <= 2, `${rotulo}: quadro ${filme[i].t} entra em bloco (+${filme[i].vistas - filme[i - 1].vistas})`);
+  }
 }
 
-const TEXTO = "A névoa cede. Maíra ergue a lanterna! O vau aparece.\n\n— Agora ou nunca.";
-
-test("o texto inteiro fica no DOM durante a revelação, e cada frase surge por opacity no ritmo", () => {
-  const anime = animeFalso();
-  const { api } = mundo({ anime });
-  const { rascunho } = logComRascunho(TEXTO);
-  assert.equal(api.revelar(rascunho), true);
-  assert.equal(rascunho.textContent, TEXTO); // voz e leitor de tela leem tudo desde o primeiro quadro
-  const { alvos, params } = anime.chamadas[0];
-  assert.deepEqual(Array.from(alvos, (s) => s.textContent), ["A névoa cede. ", "Maíra ergue a lanterna! ", "O vau aparece.\n\n", "— Agora ou nunca."]);
-  assert.deepEqual(Array.from(alvos, (s) => params.delay(s)), [0, 110, 220, 330]);
-  assert.equal(JSON.stringify(params.opacity), JSON.stringify({ from: 0 })); // termina no CSS normal, nunca preso em 0
-  assert.equal(params.duration, 280);
-  const animadas = Object.keys(params).filter((k) => !["opacity", "duration", "ease", "delay", "onComplete"].includes(k));
-  assert.deepEqual(animadas, []); // só opacity: nada de altura, margem ou posição
+test("cartão 322: rascunho da chamada única e done 700 ms depois — nenhum quadro com o texto inteiro antes da hora", () => {
+  const { api, anime, tempo, filme, rodar } = mundo();
+  const { lance, rascunho } = logComRascunho();
+  assert.equal(api.revelar(rascunho), true); // o token: a revelação começa na primeira prosa
+  assert.equal(rascunho.textContent, RASCUNHO); // voz e leitor de tela leem tudo desde o primeiro quadro
+  rodar(lance, 1700);
+  const { p1, p2, nome, mecanica } = trocarPeloFinal(lance, rascunho);
+  assert.equal(api.revelar(lance), true); // o done continua de onde estava
+  rodar(lance, 6000);
+  assert.ok(filme[0].vistas <= 1, `1º quadro: ${filme[0].vistas} palavras à vista`);
+  semPiscar(filme, "fluxo");
+  const cheio = filme.find((q) => q.vistas === q.total);
+  assert.ok(cheio && cheio.t - 1000 >= (cheio.total - 1) * 30, `texto inteiro só no fim da revelação (${cheio && cheio.t - 1000} ms)`);
+  assert.ok(!mecanica.descendentes().some((n) => n.tagName === "span")); // a linha do motor: estado, na hora
+  assert.equal(p1.childNodes.length, 1); // no fim os <span> saem e o parágrafo volta ao que o done desenhou
+  assert.equal(p2.childNodes.length, 3);
+  assert.equal(p2.childNodes[1], nome);
+  assert.equal(api.revelar(lance), false); // revelado uma vez, não reencena
+  assert.ok(anime.chamadas.every((a) => Object.keys(a.params).every((k) => ["opacity", "duration", "ease", "delay", "onComplete"].includes(k))));
+  assert.equal(tempo.agora > 1000, true);
 });
 
-test("narração longa: tudo chega até 2,4 s (as frases além do teto chegam junto da última)", () => {
-  const anime = animeFalso();
-  const { api, relogios } = mundo({ anime });
-  const { rascunho } = logComRascunho(Array.from({ length: 40 }, (_, i) => "Frase " + i + ".").join(" "));
+test("cartão 322: a palavra por vir nasce oculta no mesmo passo que a embrulha (nada depende do 1º quadro do Anime.js)", () => {
+  const { api, anime } = mundo();
+  const { rascunho } = logComRascunho();
   api.revelar(rascunho);
   const { alvos, params } = anime.chamadas[0];
-  assert.equal(alvos.length, 40);
-  assert.ok(Math.max(...Array.from(alvos, (s) => params.delay(s))) + params.duration <= 2400);
-  assert.ok(relogios.at(-1).ms <= 2400 + 400); // a rede de segurança cobre o teto
+  assert.equal(alvos.length, palavras(RASCUNHO));
+  assert.deepEqual(Array.from(alvos.slice(0, 4), (s) => s.textContent), ["Zona: ", "corpo ", "→ ", "perto.\n\n"]);
+  assert.deepEqual(Array.from(alvos.slice(0, 4), (s) => params.delay(s)), [0, 30, 60, 90]);
+  assert.ok(alvos.every((s) => s.style.opacity === "0"), "toda palavra ainda por surgir já está em opacity 0");
+  assert.equal(JSON.stringify(params.opacity.to), "1");
+  assert.equal(params.duration(alvos[5]), 180);
 });
 
-test("ao terminar, os trechos saem e o parágrafo volta a ser o que era", () => {
-  const anime = animeFalso();
-  const { api } = mundo({ anime });
-  const { rascunho } = logComRascunho(TEXTO);
+test("cartão 322: o done que chega depois da revelação acabar não esconde nada (o final só troca no lugar)", () => {
+  const { api, anime, filme, rodar, tempo } = mundo();
+  const { lance, rascunho } = logComRascunho();
   api.revelar(rascunho);
-  anime.chamadas[0].params.onComplete();
-  assert.equal(anime.chamadas[0].revertido, 1);
-  assert.equal(rascunho.childNodes.length, 1);
-  assert.equal(rascunho.childNodes[0].nodeType, 3);
-  assert.equal(rascunho.textContent, TEXTO);
+  rodar(lance, 1000 + 3000); // o servidor valida por segundos; o rascunho já se revelou inteiro
+  assert.equal(filme.at(-1).vistas, palavras(RASCUNHO));
+  const { p1 } = trocarPeloFinal(lance, rascunho);
+  assert.equal(api.revelar(lance), false);
+  assert.equal(anime.chamadas.length, 1);
+  assert.equal(p1.childNodes.length, 1); // nada ficou embrulhado nem oculto
+  assert.equal(quadro(lance, anime, tempo.agora).vistas, quadro(lance, anime, tempo.agora).total);
 });
 
-test("(mecanismo) toque ou tecla no meio revela tudo na hora, e o revelar seguinte do lance não reencena", () => {
-  for (const evento of ["pointerdown", "keydown"]) {
-    const anime = animeFalso();
-    const { api, ouvintes } = mundo({ anime });
-    const { lance, rascunho } = logComRascunho(TEXTO);
+test("cartão 322: final mais longo que o rascunho — as palavras novas surgem logo atrás da última, sem bloco", () => {
+  const { api, filme, rodar } = mundo();
+  const { lance, rascunho } = logComRascunho("A névoa recua. O cais espera.");
+  api.revelar(rascunho);
+  rodar(lance, 1500);
+  trocarPeloFinal(lance, rascunho);
+  assert.equal(api.revelar(lance), true);
+  rodar(lance, 6000);
+  semPiscar(filme, "final maior");
+  assert.equal(filme.at(-1).vistas, filme.at(-1).total);
+});
+
+test("cartão 322: streaming — cada pedaço cai no mesmo relógio, sem reesconder nem reencenar o que já apareceu", () => {
+  const { api, filme, rodar } = mundo();
+  const { lance, rascunho } = logComRascunho("");
+  const pedacos = PROSA.match(/\S+\s*\S*\s*\S*\s*/g);
+  pedacos.forEach((pedaco, i) => {
+    rascunho.textContent += pedaco; // o que o app faz a cada token (os <span> do pedaço anterior saem)
     api.revelar(rascunho);
+    rodar(lance, 1000 + (i + 1) * 40);
+  });
+  rodar(lance, 6000);
+  semPiscar(filme, "streaming");
+  assert.equal(filme.at(-1).vistas, palavras(PROSA));
+  assert.equal(rascunho.childNodes.length, 1);
+});
+
+test("cartão 322: a troca (cena revisada) no meio continua o relógio; a recuperação recomeça a cena nova do zero", () => {
+  const { api, anime, tempo, filme, rodar } = mundo();
+  const { lance, rascunho } = logComRascunho("A névoa se move. A cena espera a sua próxima ação.");
+  api.revelar(rascunho);
+  rodar(lance, 1150);
+  rascunho.textContent = PROSA; // troca: o texto que fica, no mesmo relógio
+  api.revelar(rascunho);
+  rodar(lance, 1300);
+  semPiscar(filme, "troca");
+  // A tentativa caiu (troca com rascunho): o app zera o lance; o 1º token da nova tentativa começa do zero.
+  api.recomecar(rascunho);
+  rascunho.textContent = PROSA;
+  assert.equal(api.revelar(rascunho), true);
+  assert.equal(quadro(lance, anime, tempo.agora).vistas, 0);
+});
+
+test("toque ou tecla no meio revela tudo na hora, e o done seguinte do lance não reencena", () => {
+  for (const evento of ["pointerdown", "keydown"]) {
+    const { api, anime, ouvintes, tempo } = mundo();
+    const { lance, rascunho } = logComRascunho();
+    api.revelar(rascunho);
+    tempo.agora += 200;
     ouvintes[evento]();
     assert.equal(anime.chamadas[0].revertido, 1, evento);
     assert.equal(rascunho.childNodes.length, 1, evento);
-    const { frag } = finalDoDone();
-    rascunho.replaceWith(frag[0]);
-    lance.append(frag[1]);
+    const { p1 } = trocarPeloFinal(lance, rascunho);
     assert.equal(api.revelar(lance), false, evento);
     assert.equal(anime.chamadas.length, 1, evento);
+    assert.equal(p1.childNodes.length, 1, evento);
   }
 });
 
-test("(mecanismo) um segundo revelar no mesmo lance continua o relógio: frase cujo horário passou nasce pronta", () => {
-  const anime = animeFalso();
-  const { api, tempo } = mundo({ anime });
-  const { lance, rascunho } = logComRascunho(TEXTO);
-  api.revelar(rascunho);
-  tempo.agora += 150; // o done chega com a 2ª frase já na vez
-  const { frag, p1, p2, nome, mecanica } = finalDoDone();
-  rascunho.replaceWith(frag[0]);
-  lance.append(frag[1]);
-  assert.equal(api.revelar(lance), true);
-  assert.equal(anime.chamadas[0].revertido, 1); // a revelação do rascunho saiu de cena sem marcar o lance como revelado
-  const { alvos, params } = anime.chamadas[1];
-  // A 1ª frase (0 ms) e a 2ª (110 ms, que começa com o nome realçado) já passaram; seguem a 3ª e a fala, no mesmo ritmo.
-  assert.deepEqual(Array.from(alvos, (s) => s.textContent), ["O vau aparece.", "— Agora ou nunca."]);
-  assert.deepEqual(Array.from(alvos, (s) => params.delay(s)), [220 - 150, 330 - 150]);
-  assert.ok(!alvos.includes(nome) && !alvos.some((s) => mecanica.descendentes().includes(s))); // linhas do motor: na hora
-  assert.equal(p1.textContent + p2.textContent, "A névoa cede. Maíra ergue a lanterna! O vau aparece.— Agora ou nunca.");
-  params.onComplete();
-  assert.equal(p1.childNodes.length, 3); // texto, o nome realçado, texto: idêntico ao que o done desenhou
-  assert.equal(p1.childNodes[1], nome);
-  assert.equal(p2.childNodes.length, 1);
-});
-
-test("(mecanismo) texto trocado no meio da revelação segue o relógio, sem reesconder o que já apareceu", () => {
-  const anime = animeFalso();
-  const { api, tempo } = mundo({ anime });
-  const { rascunho } = logComRascunho("A névoa se move. A cena espera.");
-  api.revelar(rascunho);
-  tempo.agora += 150;
-  rascunho.textContent = "Escolha: socorrer o guarda ou seguir o símbolo? " + TEXTO; // o que o app faz na troca
-  assert.equal(api.revelar(rascunho), true);
-  const { alvos, params } = anime.chamadas[1];
-  assert.deepEqual(Array.from(alvos, (s) => s.textContent).slice(0, 2), ["Maíra ergue a lanterna! ", "O vau aparece.\n\n"]);
-  assert.deepEqual(Array.from(alvos, (s) => params.delay(s)).slice(0, 2), [220 - 150, 330 - 150]);
-});
-
-test("o \"pensando\" (nó sem prosa) não gasta a revelação do lance nem dispara o relógio", () => {
-  const anime = animeFalso();
-  const { api, tempo } = mundo({ anime });
-  const { lance, rascunho } = logComRascunho("");
-  rascunho.className = "narrando";
-  rascunho.textContent = "O narrador está escrevendo";
-  assert.equal(api.revelar(rascunho), false);
-  tempo.agora += 5000; // o relógio só começa quando a prosa aparece
-  rascunho.className = "narrador";
-  rascunho.textContent = TEXTO;
-  assert.equal(api.revelar(lance), false); // ainda sem .prosa: o rascunho solto é revelado pelo gancho do token
-  assert.equal(api.revelar(rascunho), true);
-  assert.equal(anime.chamadas[0].params.delay(anime.chamadas[0].alvos[0]), 0);
-});
-
-test("cartão 273: o done chega segundos depois do rascunho e o texto final se revela inteiro, com relógio próprio", () => {
-  const anime = animeFalso();
-  const { api, tempo } = mundo({ anime });
-  const { lance, rascunho } = logComRascunho(TEXTO); // o rascunho chegou (token) e ficou parado: o app não o revela
-  tempo.agora += 3000; // o servidor valida a cena por segundos, como em produção
-  const { frag, p1, p2, nome, mecanica } = finalDoDone();
-  rascunho.replaceWith(frag[0]);
-  lance.append(frag[1]);
-  assert.equal(api.revelar(lance), true);
-  const { alvos, params } = anime.chamadas[0];
-  // O relógio começa no done: as frases do final, todas, no ritmo de sempre (o nome realçado surge com a frase dele).
-  assert.deepEqual(Array.from(alvos, (s) => s.textContent), ["A névoa cede. ", "Maíra", " ergue a lanterna! ", "O vau aparece.", "— Agora ou nunca."]);
-  assert.equal(alvos[1], nome);
-  assert.deepEqual(Array.from(alvos, (s) => params.delay(s)), [0, 110, 110, 220, 330]);
-  assert.ok(!alvos.some((s) => mecanica.descendentes().includes(s))); // linhas do motor: na hora
-  params.onComplete();
-  assert.equal(p1.childNodes.length, 3); // idêntico ao que o done desenhou
-  assert.equal(p1.childNodes[1], nome);
-  assert.equal(p2.childNodes.length, 1);
-  assert.equal(api.revelar(lance), false); // revelado uma vez, não reencena
-});
-
-test("(mecanismo) revelar de novo um lance cujo relógio já gastou não anima nada", () => {
-  const anime = animeFalso();
-  const { api, tempo } = mundo({ anime });
-  const { lance, rascunho } = logComRascunho(TEXTO);
-  api.revelar(rascunho);
-  tempo.agora += 3000;
-  const { frag, p1 } = finalDoDone();
-  rascunho.replaceWith(frag[0]);
-  lance.append(frag[1]);
-  assert.equal(api.revelar(lance), false);
-  assert.equal(anime.chamadas.length, 1);
-  assert.equal(p1.childNodes.length, 3); // nada ficou embrulhado
-});
-
-test("movimento reduzido ou sem o Anime.js: texto inteiro de uma vez, sem tocar no DOM", () => {
-  for (const opcoes of [{ anime: animeFalso(), reduzido: true }, {}]) {
-    const { api } = mundo(opcoes);
-    const { rascunho } = logComRascunho(TEXTO);
+test("movimento reduzido ou sem o Anime.js: texto inteiro de uma vez, e o done também não esconde nada", () => {
+  for (const opcoes of [{ reduzido: true }, { semAnime: true }]) {
+    const { api, anime } = mundo(opcoes);
+    const { lance, rascunho } = logComRascunho();
     assert.equal(api.revelar(rascunho), false);
     assert.equal(rascunho.childNodes.length, 1);
-    if (opcoes.anime) assert.equal(opcoes.anime.chamadas.length, 0);
+    const { p1 } = trocarPeloFinal(lance, rascunho);
+    assert.equal(api.revelar(lance), false, "o lance já entrou inteiro: o final não reencena");
+    assert.equal(p1.childNodes.length, 1);
+    if (anime) assert.equal(anime.chamadas.length, 0);
   }
-  const { api } = mundo({ anime: animeFalso() });
+  const { api } = mundo();
   assert.equal(api.revelar(null), false);
   assert.equal(api.revelar(el("p", "narrador", "Solto, fora da tela.")), false);
 });
 
-test("a rede de segurança leva ao estado final se o quadro travar", () => {
-  const anime = animeFalso();
-  const { api, relogios } = mundo({ anime });
-  const { rascunho } = logComRascunho(TEXTO);
+test("o \"pensando\" (nó sem prosa) não gasta a revelação do lance nem dispara o relógio", () => {
+  const { api, anime, tempo } = mundo();
+  const { lance, rascunho } = logComRascunho("");
+  rascunho.className = "narrando";
+  rascunho.textContent = "O narrador está escrevendo";
+  assert.equal(api.revelar(rascunho), false);
+  assert.equal(api.revelar(lance), false); // sem .prosa e o rascunho é .narrando: nada a revelar
+  tempo.agora += 5000; // o relógio só começa quando a prosa aparece
+  rascunho.className = "narrador";
+  rascunho.textContent = PROSA;
+  assert.equal(api.revelar(rascunho), true);
+  assert.equal(anime.chamadas[0].params.delay(anime.chamadas[0].alvos[0]), 0);
+});
+
+test("a rede de segurança leva ao estado final se o quadro travar, e o lance fica revelado", () => {
+  const { api, anime, relogios } = mundo();
+  const { lance, rascunho } = logComRascunho();
   api.revelar(rascunho);
+  assert.ok(relogios.at(-1).ms >= (palavras(RASCUNHO) - 1) * 30 + 180); // cobre a última palavra
   relogios.at(-1).fn();
   assert.equal(anime.chamadas[0].revertido, 1);
   assert.equal(rascunho.childNodes.length, 1);
+  trocarPeloFinal(lance, rascunho);
+  assert.equal(api.revelar(lance), false);
 });
 
-// --- app.js: os ganchos são mínimos e ficam nos dois pontos em que a narração ao vivo aparece.
-test("app.js: só o texto final (done) se revela; o rascunho (token, troca) entra parado; o ajudante baixa a cada turno", () => {
-  const token = fonteApp.indexOf('atual.textContent += data.texto || "";');
-  assert.ok(token > 0);
-  const fimToken = fonteApp.indexOf('} else if (event === "done")', token);
-  assert.doesNotMatch(fonteApp.slice(token, fimToken), /revelar/); // streaming: nada de <span> para o próximo token destruir
-  const done = fonteApp.indexOf("atual.replaceWith(renderizado);");
-  assert.match(fonteApp.slice(done, done + 200), /\n\s*if \(window\.rpgAnimar\) rpgAnimar\.revelar\(contexto\.lance\);/);
-  const turno = fonteApp.indexOf('// Nova ação: a fala do turno anterior para na hora.');
-  assert.match(fonteApp.slice(turno, turno + 250), /voz\("parar"\);\n\s*prepararAnimacao\(\);/);
-  const troca = fonteApp.indexOf('atual.textContent = semEmoji(data.texto || "");');
-  assert.ok(troca > 0);
-  assert.doesNotMatch(fonteApp.slice(troca, fonteApp.indexOf("} else if", troca)), /revelar/);
-  assert.equal((fonteApp.match(/rpgAnimar\.revelar\(/g) || []).length, 1); // histórico e turno fechado ficam parados
+// --- app.js: os ganchos.
+test("app.js: o rascunho (token, troca) e o final (done) passam pelo mesmo revelar do lance; a recuperação recomeça", () => {
+  const corpo = (de, ate) => fonteApp.slice(fonteApp.indexOf(de), fonteApp.indexOf(ate, fonteApp.indexOf(de)));
+  const token = corpo('} else if (event === "token") {', '} else if (event === "done")');
+  assert.match(token, /atual\.textContent \+= data\.texto \|\| "";\n\s*voz\("rascunho", atual\.textContent\);\n\s*revelarLance\(atual, contexto\);/);
+  const done = corpo("atual.replaceWith(renderizado);", "if (consequencias");
+  assert.match(done, /^atual\.replaceWith\(renderizado\);\n\s*revelarLance\(contexto\.lance, contexto\);\n\s*$/);
+  const recuperacao = corpo('} else if (event === "troca" && data.rascunho) {', "mostrarRecuperacao(atual);");
+  assert.match(recuperacao, /rpgAnimar\.recomecar\(atual\)/);
+  assert.match(recuperacao, /contexto\.parada = false;/);
+  const troca = corpo('atual.textContent = semEmoji(data.texto || "");', "} else if");
+  assert.match(troca, /revelarLance\(atual, contexto\);/);
+  assert.equal((fonteApp.match(/rpgAnimar\.revelar\(/g) || []).length, 1); // só pelo revelarLance
+  assert.equal((fonteApp.match(/revelarLance\(/g) || []).length, 4); // a definição + token, troca e done
   assert.doesNotMatch(fonteApp.slice(fonteApp.indexOf("function renderizarHistorico"), fonteApp.indexOf("function consequenciasDoTurno")), /revelar/);
+  const turno = fonteApp.indexOf("// Nova ação: a fala do turno anterior para na hora.");
+  assert.match(fonteApp.slice(turno, turno + 250), /voz\("parar"\);\n\s*prepararAnimacao\(\);/);
+});
+
+test("app.js: rascunho que entrou com o ajudante ainda baixando fica inteiro, e o done não o esconde para revelar", () => {
+  const fonte = fonteApp.slice(fonteApp.indexOf("function revelarLance("), fonteApp.indexOf("async function lerEventos("));
+  const chamadas = [];
+  const janela = {};
+  const ctx = { window: janela, rpgAnimar: { revelar: (n) => chamadas.push(n) } };
+  vm.runInNewContext(fonte + ";this.revelarLance = revelarLance;", ctx);
+  const contexto = {};
+  ctx.revelarLance("rascunho", contexto); // o token chegou antes do animar.js
+  janela.rpgAnimar = ctx.rpgAnimar; // o ajudante baixou durante a validação
+  ctx.revelarLance("lance", contexto); // done
+  assert.deepEqual(chamadas, []);
+  const outro = {};
+  ctx.revelarLance("rascunho", outro);
+  ctx.revelarLance("lance", outro);
+  assert.deepEqual(chamadas, ["rascunho", "lance"]);
 });
