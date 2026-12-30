@@ -33,6 +33,8 @@ abrem no nível 1 sem nada dizendo o nível.
 - [x] Investigação e causa raiz.
 - [x] Régua única em `guilda` + testes (`tests/test_cartao324_regua_nivel.py`: 8 verdes; 7 vermelhos na main).
 - [x] Cartões de missão e campanha (servidor e JS); ruff, catraca (igual à main), 278+34 da vizinhança e 552 JS verdes.
-- [ ] Prints nas 3 réguas.
-- [ ] Gates (ruff, catraca, testes focados e vizinhança).
+- [x] Prints nas 3 réguas (`~/workspace/orquestracao-claude/324-provas/`, antes = main 52c2222a, depois = branch;
+  detalhe dos Sinos com o herói nível 2 rank E e o evento no ar).
+- [x] Gates: ruff limpo, catraca igual à main, 8 testes novos + 312 da vizinhança, 552 JS e `checar-aventuras`
+  (351 OK, 0 FALHA, sem evento ligado, como no CI).
 - [ ] PR draft, CI, resultado.

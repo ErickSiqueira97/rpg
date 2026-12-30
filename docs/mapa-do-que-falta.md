@@ -85,6 +85,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] Fase 4: subir e cair de rank (reavaliação no balcão, queda por derrotas, abandonos e inatividade, histórico) — PR #71.
 - [x] Fase 5: balanceamento e playtest de E até A (jornada pela API, nenhum número mudou, bug da Prova corrigido; ver docs/guilda-balanceamento.md) — PR #72.
 - [x] Amarrar rank a faixa de nível: travas D 3, C 5, B 8, A 11, S 17 (faixas do SRD 5.2) — PR #58.
+- [x] Cartão 324 (D8 do playtest do Quati, 29/12): o aviso de nível dos atos de saga vale para todo conteúdo. `guilda.acesso` devolve `avisoNivel` na entrada liberada acima do nível do herói (missão, contrato, campanha e mesa de evento); a mesa do evento segue aberta a todos os ranks (decisão do Erick, 22/12) e agora avisa que o perigo se ajusta ao nível da mesa — PR do cartão 324 (branch `caju/cartao324-gating-rank`, `docs/fases/fase-gating-rank-evento.md`).
 
 ### 5. Carrossel de missões, campanhas e sagas (Fases 1 a 3 nos PRs #61, #66 e #68; Fase 4 no #70)
 - [x] Fase 0: inventário de onde vivem as 3 listas e desenho do cartão aprovado (plano aprovado em 07/12; regras em docs/ux/carrossel.md, PR #61).
