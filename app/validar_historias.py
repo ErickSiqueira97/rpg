@@ -1,7 +1,8 @@
 """Validador de histórias (missões avulsas e atos de saga): a segunda barreira antes de publicar.
 
 Confere o que o motor precisa para a história ser jogável e o que a docs/referencias/README.md proíbe:
-- campos obrigatórios (título, lugar, objetivo, cenas, nível) e exatamente um marco final;
+- campos obrigatórios (título, lugar, objetivo, cenas, nível) e os marcos de conclusão, com exatamente um marco
+  final e ele por último (cartão 359);
 - o rótulo do marco final cita o objeto da decisão (senão o jogador não consegue decidir com palavras);
 - o inimigo final, se houver, tem vida e CA dentro da faixa do nível recomendado;
 - todo marco aparece no mapa da missão (validar_mapas);
@@ -63,9 +64,15 @@ def validar_roteiro(script) -> list[str]:
     nivel = int(getattr(script, "recommended_level", 0) or 0)
     if not 1 <= nivel <= NIVEL_MAX:
         erros.append(f"{rid}: nível recomendado fora de 1 a {NIVEL_MAX}")
+    # Cartão 359: os marcos são o contrato de conclusão que a missão leva ao mundo (marcosConclusao), no solo e na
+    # mesa. Sem eles o motor não tem o que avaliar; a decisão final fecha a lista (o resto precisa vir antes dela).
+    if not getattr(script, "markers", ()):
+        erros.append(f"{rid}: sem marcos de conclusão")
     finais = [m for m in script.markers if m[2] == "final"]
     if len(finais) != 1:
         erros.append(f"{rid}: precisa de exatamente um marco final")
+    elif script.markers[-1] is not finais[0]:
+        erros.append(f"{rid}: o marco final não é o último")
     else:
         palavras = [w for w in re.findall(r"\w+", _fold(finais[0][1])) if len(w) >= 4 and w not in _PALAVRAS_GENERICAS_MARCO]
         if not palavras:

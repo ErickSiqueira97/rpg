@@ -53,6 +53,7 @@ TESTES_AMARRADOS = (
     "tests/test_equipamentos.py",
     "tests/test_carrossel_missoes.py",
     "tests/test_missoes_geradas.py",
+    "tests/test_cartao359_contrato_conclusao.py",  # o contrato de conclusão, no solo e na mesa
 )
 
 AUTOCONFERENCIA = """
