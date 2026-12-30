@@ -25,14 +25,18 @@ Origem: playtest do Quati, fatia A–S, corrida de 29/12 11:12–11:31. Branch `
   inverte exatamente essas regras.
 - A **mesa em grupo** (`static/grupo-ferramentas.js`) continua enviando a ideia num toque — o cartão fala da tela da
   missão; a mesa tem o fluxo "marcar pronto". Fica para outro cartão, se a mesa quiser.
+- Chips de mecânica (desfecho, sombras, Restauração do Poço, Rerrolar/Manter com Inspiração) também passam a
+  preencher: o cartão diz "nunca envia sozinha". Custa um toque a mais ("Agir").
+- Enter com o campo vazio durante o turno (o campo já esvaziou com a jogada) fica calado, sem "Escreva o que você faz".
 - Servidor intocado: a opção "Tentar de outro jeito" (`opcoes_de_repeticao`) já tem o texto-molde "Tento de outro
   jeito: "; o defeito era o toque mandar o molde sem completar.
 
 ## Checkpoint
 
-- [x] PR draft com este documento
-- [ ] acao.js: limpa no envio + volta na falha + molde incompleto não sai
-- [ ] app.js: ideia preenche
-- [ ] testes JS/py ajustados e novos; ruff + catraca
-- [ ] 3 réguas no app real (360×640, 412×892, 1366×768)
-- [ ] push + resultado em `~/workspace/orquestracao-claude/sasa-327-resultado.md`
+- [x] Branch publicada (push por SSH). PR draft: o conector recusou abrir; título e corpo no resultado, a mesa abre.
+- [x] acao.js: limpa no envio + "Jogada enviada." + volta na falha + molde incompleto não sai
+- [x] app.js: ideia preenche (foco e cursor no fim)
+- [x] testes JS (554/554) e py da tela; ruff limpo; catraca ok
+- [x] 3 réguas no app real: `~/workspace/orquestracao-claude/provas-cartao327/` (39 OK, capturas c327-*.png)
+- [ ] pytest completo (-n 4, fora do tmpfs)
+- [ ] resultado em `~/workspace/orquestracao-claude/sasa-327-resultado.md`
