@@ -20,7 +20,7 @@ class _Queda(RuntimeError):
 
 
 async def _concluir(pasta, monkeypatch, *, cair: bool) -> tuple[int, dict]:
-    """Sal no desfecho, botão de encerrar. Com `cair`, o 1º envio cai ao gravar o turno e o jogador reenvia.
+    """Sal no desfecho. Com `cair`, o botão de encerrar cai ao gravar o turno; depois o jogador decide por texto.
 
     Devolve (XP da ficha no fim, mundo gravado)."""
     pasta.mkdir()
@@ -49,7 +49,10 @@ async def _concluir(pasta, monkeypatch, *, cair: bool) -> tuple[int, dict]:
             # O turno não gravou: nem a marca de pago nem o XP na ficha.
             assert not store.saga_memory(user.id, saga_id)["mundo"].get("xpPago")
             assert int(store.get_character(user.id, pid).sheet.get("xp") or 0) == xp_antes
-        assert (await client.post(url, headers=sse, json=corpo)).status_code == 200
+        # O jogador escreve a decisão com outras palavras: chave de turno nova, o motor resolve de novo a partir
+        # da ficha gravada (a decisão do desfecho não rola dado, então não há turno pendente que feche antes).
+        assert (await client.post(url, headers=sse, json={"texto": "Devolvo o livro à guilda"})).status_code == 200
+        assert store.saga_memory(user.id, saga_id)["mundo"].get("xpPago") is True
         # Missão encerrada: o botão não paga de novo.
         assert (await client.post(url, headers={**headers, "Accept": "application/json"}, json=corpo)).status_code == 409
         xp = int(store.get_character(user.id, pid).sheet.get("xp") or 0)
