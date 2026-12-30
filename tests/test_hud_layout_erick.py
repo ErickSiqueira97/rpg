@@ -114,4 +114,4 @@ def test_pins_dos_arquivos_que_mudaram():
     assert 'HUD_MISSAO_CSS = "/static/hud-missao.css?v=8"' in app
     assert 'HUD_MISSAO_JS = "/static/hud-missao.js?v=2"' in app
     html = _ler("index.html")
-    assert '/static/app.js?v=131"' in html and '/static/ux.css?v=32"' in html
+    assert '/static/app.js?v=132"' in html and '/static/ux.css?v=32"' in html

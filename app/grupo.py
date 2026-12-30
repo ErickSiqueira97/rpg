@@ -173,24 +173,26 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
             from app.plans import dormant_message
 
             raise GrupoErro(403, "personagem_adormecido", dormant_message())
+        from app.eventos import missao_de_evento_no_ar
+
         campanha = historia_por_id(historia_id) if historia_id else None
+        no_ar = campanha is not None and missao_de_evento_no_ar(self.settings, self.now(), campanha.id)
         adm = campanha is not None and self._dono_adm(user_id)
         if campanha is not None and e_missao(campanha):
             # Missão em mesa: o porteiro do solo, por assento (rank, atos anteriores da saga, rotina do dia).
             barrada = recusa(ficha, campanha.id, abrindo=abrindo, dia=day_key(self.now(), self.settings.day_offset_hours),
-                             adm=adm)
+                             adm=adm, evento_no_ar=no_ar)
             if barrada is not None:
                 raise GrupoErro(409, *barrada)
         elif campanha is not None:
             # Guilda: régua única por membro (sem rank, o portão); a conta ADM dona do herói joga livre.
             # Mesa de evento NO AR: abre para todos os ranks enquanto o evento está no ar (decisão do
             # Erick, 22/12/2026) — vale para o anfitrião e para o convidado, que passam os dois por aqui.
-            from app.eventos import missao_de_evento_no_ar
             from app.guilda import acesso
 
             ac = acesso(ficha.sheet or {}, campanha.rank_minimo, attributes=ficha.attributes, alvo="campanha",
                         roteiro_id=campanha.id, adm=adm,
-                        evento_no_ar=missao_de_evento_no_ar(self.settings, self.now(), campanha.id))
+                        evento_no_ar=no_ar)
             if not ac["liberada"]:
                 raise GrupoErro(409, "rank_insuficiente", ac["motivo"])
         return ficha
