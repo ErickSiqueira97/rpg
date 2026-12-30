@@ -417,13 +417,14 @@ body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
 #jogo #acao:has(#acao-dado:not([hidden])) #tecnicas-cena,
 #jogo[data-mesa-rolando] #tecnicas-cena:not(:empty) { display: none; }
 #jogo #tecnicas-cena .golpe-tecnica {
-  display: grid; justify-items: center; flex: none; scroll-snap-align: start; margin: 0;
-  padding: var(--espaco-minimo) var(--espaco-compacto); gap: var(--espaco-minimo);
+  display: grid; place-items: center; flex: none; scroll-snap-align: start; margin: 0;
+  min-width: var(--toque); min-height: var(--toque);
+  padding: var(--espaco-minimo);
   color: var(--tinta); background: transparent; border: 1px solid transparent;
-  font: 600 var(--fs-sm)/1.2 var(--texto); letter-spacing: 0; text-transform: none;
 }
 #jogo .golpe-tecnica img { clip-path: circle(); }
-#jogo .golpe-tecnica small { font-variant-numeric: tabular-nums; }
+#jogo .golpe-tecnica svg { width: 36px; height: 36px; }
+#jogo .golpe-tecnica :is(.arv-miolo, .arv-moldura) { fill: none; stroke: currentColor; stroke-width: 2; }
 #jogo #tecnicas-cena .golpe-tecnica[aria-pressed="true"] {
   border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim);
   background: color-mix(in srgb, var(--carmim) 12%, var(--papel));

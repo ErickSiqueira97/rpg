@@ -152,6 +152,8 @@
       if (event.key !== "Enter" || event.shiftKey) return;
       event.preventDefault();
       if (event.isComposing || event.keyCode === 229) return;
+      // Com uma técnica marcada, só Agir confirma. Enter continua valendo para texto livre.
+      if (form.querySelector?.('#tecnicas-cena [aria-pressed="true"]')) return;
       enviarDoCampo();
     });
 

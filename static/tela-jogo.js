@@ -105,9 +105,9 @@ export function chaveDoDeck(personagemId, partida) {
 // Árvore (Lote A1, PR4): com a flag ligada, o painel Técnicas da partida é a MESMA teia do hub, em modo uso — nó
 // aceso → Usar (o mesmo texto que o "Usar" da lista escreve no campo); apagado, só leitura. A lista-deck não aparece.
 // A técnica é um rascunho. Só o formulário de Agir envia a jogada.
-export function barraDeTecnicas(barra, nos, { pe, alvo, campo, envio }) {
+export function barraDeTecnicas(barra, teia, { pe, alvo, campo, envio }) {
   const botoes = [];
-  for (const no of nos) {
+  for (const no of teia.dados.nos) {
     if (!no.utilizavel || ["passiva", "passivo", "reacao"].includes(no.modo)) continue;
     const custo = custoEmPe(no);
     const falta = custo > Number(pe || 0);
@@ -116,8 +116,7 @@ export function barraDeTecnicas(barra, nos, { pe, alvo, campo, envio }) {
     b.setAttribute("aria-label", titulo);
     if (custo) b.dataset.custaPe = "1";
     if (no.icone) b.append(el("img", { src: no.icone, alt: "", width: 36, height: 36 }));
-    else b.append(el("span", { textContent: no.nome }));
-    b.append(el("small", { textContent: custo + " PE" }));
+    else b.append(teia.seloDaCarta(no));
     const texto = textoDaTecnica(no, alvo);
     b.setAttribute("aria-pressed", String(!falta && campo.value === texto));
     b.addEventListener("click", () => {
@@ -162,7 +161,7 @@ export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, 
   if (window.rpgArvoreLigada) {
     try {
       const teia = await desenharArvore(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar });
-      if (barra && alvo && !bloqueado && barra.isConnected) barraDeTecnicas(barra, teia.dados.nos, { pe, alvo, campo, envio });
+      if (barra && !bloqueado && barra.isConnected) barraDeTecnicas(barra, teia, { pe, alvo, campo, envio });
     } catch (erro) {
       host.replaceChildren(el("p", { className: "muted", textContent: "A Árvore não abriu agora. " + (erro.message || "") }));
     }

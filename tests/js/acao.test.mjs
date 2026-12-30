@@ -272,20 +272,23 @@ test("envio direto (sugestão) trava via aoTravar, preserva o rascunho e reenvia
 });
 
 const { barraDeTecnicas } = await import("../../static/tela-jogo.js");
-function combate(pe = 3) {
+function combate(pe = 3, alvo = "o lobo") {
   const enviados = [];
   const t = montar(async ({ texto }) => { enviados.push(texto); return { ok: true }; });
   const barra = new Elemento(t.campo.ownerDocument, "div");
   const anterior = globalThis.document;
   globalThis.document = t.campo.ownerDocument;
   try {
-    barraDeTecnicas(barra, [
+    const nos = [
       { nome: "Rajada", utilizavel: true, custoPe: 2, icone: "rajada.webp" },
       { nome: "Passiva", utilizavel: true, modo: "passiva" },
       { nome: "Reação", utilizavel: true, modo: "reacao" },
       { nome: "Travada", utilizavel: false },
       { nome: "Cura", modo: "cura", utilizavel: true, custoPe: 0 },
-    ], { pe, alvo: "o lobo", campo: t.campo, envio: t.envio });
+    ];
+    barraDeTecnicas(barra, { dados: { nos }, seloDaCarta: () => document.createElement("svg") },
+      { pe, alvo, campo: t.campo, envio: t.envio });
+    t.form.querySelector = () => barra.children.find((b) => b.atributos["aria-pressed"] === "true");
   } finally {
     globalThis.document = anterior;
   }
@@ -310,6 +313,8 @@ test("348: selecionar marca sem disparar e preserva a ordem das ativas da Árvor
 test("348: Agir envia a técnica selecionada uma única vez", async () => {
   const t = combate();
   t.botoes[0].dispatch("click");
+  t.apertarEnter();
+  assert.deepEqual(t.enviados, []);
   t.clicarAgir();
   await tick();
   assert.deepEqual(t.enviados, ["Uso Rajada contra o lobo."]);
@@ -326,4 +331,16 @@ for (const pe of [3, 0]) test("348: texto livre sem seleção com " + pe + " PE"
   t.clicarAgir();
   await tick();
   assert.deepEqual(t.enviados, ["Corro até o portão."]);
+});
+
+test("348: fora de combate só há ícones e Agir usa a técnica sem inventar alvo", async () => {
+  const t = combate(3, "");
+  assert.equal(t.botoes[1].children[0].tagName, "svg");
+  assert.equal(t.botoes[0].children.length, 1);
+  assert.match(t.botoes[0].atributos["aria-label"], /Rajada · 2 PE/);
+  t.botoes[0].dispatch("click");
+  assert.deepEqual(t.enviados, []);
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(t.enviados, ["Uso Rajada."]);
 });
