@@ -511,9 +511,36 @@ def _acesso_no_portao(sheet: dict | None, base: dict, roteiro_id: str | None, al
     return {**base, "liberada": False, "faltam": [etapa], "motivo": motivo_txt}
 
 
-def acesso(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = False, comecada: bool = False,
-           avaliacao: dict | None = None, attributes: dict | None = None, alvo: str = "missão",
-           roteiro_id: str | None = None, adm: bool = False, evento_no_ar: bool = False) -> dict:
+def aviso_de_nivel(sugerido: int | None, sheet: dict | None, *, alvo: str = "ato", escala: bool = False) -> dict:
+    """A régua do aviso de nível (Fase 1d, antes só nos atos de saga; cartão 324: vale para todo conteúdo).
+
+    Conteúdo acima do nível do herói avisa no cartão, antes de entrar. `alvo`: "ato", "missão" ou "campanha".
+    `escala`: a mesa declara o eixo nível (`AtoGrupo.nivel_referencia`, app/mesa_escala.py, a mesa do evento),
+    então o perigo se ajusta ao nível de quem senta; o aviso diz isso em vez de "batem mais forte"."""
+    if not sheet or not sugerido:
+        return {}
+    nivel = int(sheet.get("nivel") or 1)
+    if int(sugerido) <= nivel:
+        return {}
+    efeito = ("O perigo se ajusta ao nível da mesa, mas o chefe não encolhe." if escala
+              else "Os inimigos batem mais forte.")
+    return {"avisoNivel": f"Acima do seu nível: {alvo} para o nível {sugerido}, seu herói está no {nivel}. {efeito}"}
+
+
+def acesso(sheet: dict | None, rank_minimo: str | None, *, nivel_sugerido: int | None = None, escala: bool = False,
+           **opcoes) -> dict:
+    """`acesso_por_rank` mais a régua do aviso de nível (cartão 324): com `nivel_sugerido`, a entrada liberada
+    de conteúdo acima do nível do herói traz `avisoNivel` — missão, contrato, campanha e mesa de evento, pela
+    mesma conta dos atos de saga. Trancada pelo rank, o motivo da trava basta (o aviso não se repete)."""
+    saida = acesso_por_rank(sheet, rank_minimo, **opcoes)
+    if saida["liberada"]:
+        saida.update(aviso_de_nivel(nivel_sugerido, sheet, alvo=opcoes.get("alvo", "missão"), escala=escala))
+    return saida
+
+
+def acesso_por_rank(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = False, comecada: bool = False,
+                    avaliacao: dict | None = None, attributes: dict | None = None, alvo: str = "missão",
+                    roteiro_id: str | None = None, adm: bool = False, evento_no_ar: bool = False) -> dict:
     """Se o herói pode aceitar uma missão pelo rank. Não olha a ordem dos atos (isso é de app/sagas.py).
 
     Régua única (decisão do Erick, 20/12/2026 19:04), sem exceção de herói antigo:

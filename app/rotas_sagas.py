@@ -229,13 +229,18 @@ def _rota_aventuras(app, c) -> None:
 
 
 def _campos_rank(rank: str, rank_minimo: str | None, character, *, contrato: bool = False, comecada: bool = False,
-                 avaliacao: dict | None = None, roteiro_id: str | None = None, adm: bool = False) -> dict:
-    """Campos da Guilda num cartão de missão. Sem herói: só rank e rankMinimo (sem trava calculada)."""
+                 avaliacao: dict | None = None, roteiro_id: str | None = None, adm: bool = False,
+                 nivel_sugerido: int | None = None) -> dict:
+    """Campos da Guilda num cartão de missão. Sem herói: só rank e rankMinimo (sem trava calculada).
+    Com `nivel_sugerido` (cartão 324): `avisoNivel` pela régua de guilda.aviso_de_nivel, a dos atos de saga."""
     campos = {"rank": rank, "rankMinimo": rank_minimo}
     if character is not None:
         ac = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=comecada,
-                           avaliacao=avaliacao, attributes=character.attributes, roteiro_id=roteiro_id, adm=adm)
+                           avaliacao=avaliacao, attributes=character.attributes, roteiro_id=roteiro_id, adm=adm,
+                           nivel_sugerido=nivel_sugerido)
         campos.update(liberada=ac["liberada"], faltam=ac["faltam"])
+        if "avisoNivel" in ac:
+            campos["avisoNivel"] = ac["avisoNivel"]
     return campos
 
 
@@ -311,7 +316,8 @@ def _rota_missoes_disponiveis(app, c) -> None:
         def cartao(script) -> dict:
             return {
                 **_campos_rank(guilda.rank_de_roteiro(script), script.rank_minimo, character,
-                               contrato=script.contrato, avaliacao=av, roteiro_id=script.id, adm=adm),
+                               contrato=script.contrato, avaliacao=av, roteiro_id=script.id, adm=adm,
+                               nivel_sugerido=script.recommended_level),
                 "id": script.id,
                 "titulo": script.title,
                 "tipo": script.kind,

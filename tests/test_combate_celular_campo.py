@@ -14,7 +14,8 @@ APP = (RAIZ / "static" / "app.js").read_text(encoding="utf-8")
 def test_coluna_rola_e_a_acao_fica_presa_embaixo_no_celular():
     assert "#jogo .coluna-log { overflow-y: auto;" in BLOCO
     assert "#jogo #acao { position: sticky; bottom: 0;" in BLOCO
-    assert "#jogo:has(#cena-combate:not([hidden])) .cena-objetivo { display: none; }" in BLOCO
+    # Cartão 318 (Erick, 29/12): em combate a linha de direção (Objetivo · Falta) fica na cena, junto da faixa do alvo.
+    assert ".cena-objetivo { display: none; }" not in BLOCO.replace("[data-mesa-rolando]", "")
     # A narração mantém o mínimo de 7rem (não foi encolhida para caber). Desde 22/12 ela acompanha o texto (flex 0 1
     # auto, junto da ação) em vez de esticar vazia; o mínimo de 45% da tela segue valendo em combate no celular.
     assert "#jogo .log-moldura { flex: 0 1 auto; min-height: 7rem;" in UX

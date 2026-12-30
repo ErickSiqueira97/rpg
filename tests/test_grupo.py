@@ -122,7 +122,7 @@ def test_dados_da_campanha_no_padrao_da_missao():
     raiz = Path(__file__).resolve().parent.parent / "static"
     js = (raiz / "grupo.js").read_text(encoding="utf-8")
     assert 'id="grupo-dados"' not in (raiz / "index.html").read_text(encoding="utf-8")
-    encenar = js.split("function encenar(host, rolagens, cena, texto)")[1].split("\n  }\n")[0]
+    encenar = js.split("function encenar(host, rolagens, cena, texto, depois = [])")[1].split("\n  }\n")[0]
     assert "await mesaModulo.jogarPedido(host, r.mesa, r.voce" in encenar
     assert "semClique: true" in encenar.split("r.voce")[1].split(":", 1)[1]  # só a dos outros rola sozinha
     assert "cena.hidden = false;" in encenar.split("finally")[1]

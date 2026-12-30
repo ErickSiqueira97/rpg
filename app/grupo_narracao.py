@@ -36,6 +36,7 @@ from app.grupo_rodada import guardar_diario
 from app.items import item_por_id
 from app.llm import USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, mensagem_ocupado, player_failure_text, resumo_da_ia
 from app.marco_acao import juntar_acoes
+from app.mesa_contexto import linha_do_heroi, mundo_da_mesa
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import day_key, effective_plan, llm_route
 from app.prosa_limpa import limpar_prosa
@@ -213,11 +214,10 @@ class NarracaoDaMesa:
                 recente = "\n".join(
                     (f"{nomes.get(m['user_id'], 'Jogador')}: " if m["role"] == "jogador" else ("Narrador: " if m["role"] == "narrador" else "Sistema: "))
                     + m["content"] for m in reversed(historico))
+                # Cartão 326: cada herói com o estado dele (caído, condições) e o mundo sem o "protagonista" do solo.
                 grupo_txt = "\n".join(
-                    f"- {identidade_grupo(f.name, f.archetype or (f.sheet or {}).get('classeId', ''), f.sheet)}: "
-                    f"vida {mundo['grupo']['herois'][uid].get('vida')}/"
-                    f"{mundo['grupo']['herois'][uid].get('vidaMax')}"
-                    + (f" · frente: {nomes_frente.get(mundo['grupo']['herois'][uid].get('local'), '')}" if ato.frentes else "")
+                    linha_do_heroi(identidade_grupo(f.name, f.archetype or (f.sheet or {}).get('classeId', ''), f.sheet),
+                                   mundo["grupo"]["herois"][uid], nomes_frente.get(mundo["grupo"]["herois"][uid].get("local"), ""))
                     for uid, f in fichas.items() if uid in mundo["grupo"]["herois"])
                 inimigos_txt = ""
                 if ato.frentes:
@@ -242,7 +242,7 @@ class NarracaoDaMesa:
                 narracao = [
                     {"role": "system", "content": _prompt_narrador() + GRUPO_NOTA},
                     {"role": "user", "content": (f"{roteiro}\n\nGRUPO\n{grupo_txt}{inimigos_txt}{self._contexto_ecos(ato, dados, nomes)}"
-                                                 f"\n\nMUNDO\n{format_world({k: v for k, v in mundo.items() if k != 'grupo'})}"
+                                                 f"\n\nMUNDO\n{mundo_da_mesa(mundo, nomes_frente)}"
                                                  f"\n\nÚltimos acontecimentos:\n{recente or '(início)'}\n\nRODADA {rodada}\n{pedido}")},
                 ]
                 # Uma chamada de narração por rodada; o uso dela diz quem narrou (provedor, modelo, fallback).

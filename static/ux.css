@@ -175,16 +175,11 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
    linhas no meio da frase; acima da narração, a coluna que rola até o último lance o tirava de vista no celular. */
 #jogo .coluna-log > .dicas-primeiro-turno { flex: none; }
 
-/* Ação fixa embaixo, como chat: ideias em chips que rolam na horizontal, campo e "Agir" lado a lado. */
+/* Ação fixa embaixo, como chat: campo e "Agir" lado a lado. Sem linha por cima (cartão 318, Erick 29/12: era a
+   divisória inútil acima das caixas; o filete do campo já separa a ação da narração). */
 #jogo #acao {
   flex: none; margin: 0; padding: var(--espaco-grupo) 0 calc(var(--espaco-grupo) + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--filete); background-color: var(--papel);
-}
-@media (min-width: 60rem) {
-  /* Sem a linha sobre a ação no computador (item 9 do Erick, 21/12): a moldura da narração e a
-     caixa de ação, já emoldurada, separam as duas áreas — a border-top era a segunda linha do
-     mesmo par. No celular a ação é fixa ao rolar e a linha separa de verdade: fica. */
-  #jogo #acao { border-top: 0; }
+  background-color: var(--papel);
 }
 #jogo .atalhos:not([hidden]) {
   display: flex; flex-wrap: nowrap; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-compacto); overflow-x: auto; overscroll-behavior-x: contain;
@@ -1650,6 +1645,12 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 .amigo-cartao:has(> .avatar) .amigo-info { flex: 1 1 auto; }
 /* Cartão 207: base 0 deixa o ⋯ na linha do nome; só o menu aberto (flex-basis 100%) desce. */
 @media (max-width: 30rem) { .amigo-cartao:has(> .avatar) { flex-wrap: wrap; } .amigo-cartao:has(> .avatar) .amigo-info { flex-basis: 0; } }
+
+/* Cartão 305: no desktop, o ⋯ fica no topo do cartão, na linha do nome, e não se move ao abrir o menu. */
+@media (min-width: 30.01rem) {
+  .amigo-mais { align-self: flex-start; }
+  .amigo-mais[open] { flex-basis: auto; }
+}
 .saguao-assento:has(> .avatar) { grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--espaco); align-items: center; }
 .saguao-assento > .avatar { grid-row: 1 / span 3; align-self: start; }
 .saguao-assento:has(> .avatar) > :not(.avatar) { grid-column: 2; }
@@ -2406,7 +2407,7 @@ body:has(#grupo-mesa:not([hidden])) > .barra-superior { min-height: 2.5rem; }  /
    2. No celular, a coluna da cena rola como um todo quando falta altura, e a ação fica presa embaixo dela
       (sticky). O app.js leva a coluna até o fim, então a última narração (mínimo de 7rem) fica logo acima
       do campo.
-   3. Em combate no celular, o objetivo sai (continua em Missão) e o painel de combate fica mais baixo.
+   3. Em combate no celular o painel de combate fica mais baixo; a linha de direção fica (cartão 318).
    4. Com o teclado aberto, só ficam a narração e a ação. */
 body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 @media (max-width: 59.99rem) {
@@ -2414,7 +2415,6 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
     scroll-padding-bottom: calc(var(--acao-altura, 7.5rem) + var(--espaco-largo)); }
   #jogo .coluna-log::-webkit-scrollbar { display: none; }
   #jogo #acao { position: sticky; bottom: 0; z-index: 15; }
-  #jogo:has(#cena-combate:not([hidden])) .cena-objetivo { display: none; }
   #jogo .cena-combate:not([hidden]) { max-height: 24dvh; }
   /* Playtest de 15/12: em combate, no 360×640, sobravam ~7rem para a narração e o texto ficava cortado numa caixa
      pequena. A narração ganha pelo menos 45% da tela; o que não cabe acima dela (HUD, painel de combate) sobe com
@@ -2567,9 +2567,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
   #lobby #duelos .desafio-recentes { margin-top: 1.25rem; }
 }
 
-/* Fim de missão sem palavra mágica (static/desfecho.js): aviso fixo acima do campo e chips do desfecho. */
-#jogo .aviso-desfecho { margin: 0 0 var(--espaco-compacto); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid var(--filete); font-weight: 600; color: var(--tinta); }
-#jogo .aviso-desfecho[hidden] { display: none; }
+/* Fim de missão sem palavra mágica (static/desfecho.js): chips do desfecho. O aviso é a linha de direção da cena (318). */
 #jogo .atalho.atalho-desfecho { border-color: var(--carmim); }
 #jogo .atalho.atalho-encerrar { border-style: dashed; }
 

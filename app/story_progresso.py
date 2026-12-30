@@ -400,6 +400,14 @@ def registrar_ordem(world: dict, antes: dict | None) -> list[str]:
     return pulados
 
 
+def chefe_creditado_pelo_motor(world: dict, antes: dict) -> None:
+    """Cartão 342: o motor creditou o chefe (dano, convencido, negociado). Pelo atalho pago (app/engine/chefe.py), os
+    passos narrativos que o herói foi direto ultrapassar viram "pulado": sem isto a Praga ficava com o rastro 0/1 para
+    sempre. Sem atalho o passo segue aberto e ainda se cumpre depois do chefe (o diário do Corvo-Marinho, bug 1)."""
+    if world.get("atalhoChefePago"):
+        registrar_ordem(world, antes)
+
+
 def como_creditou(world: dict, aceitos: dict, progresso: dict | None) -> dict[str, str]:
     """O caminho de cada marco narrativo aceito neste turno, pelo que o motor confirmou: o teste vencido ou a luta."""
     testes = (progresso or {}).get("testes") or []

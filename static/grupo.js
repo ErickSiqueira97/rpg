@@ -11,6 +11,10 @@
   let fichas = [];
   let mesaModulo = null;
   let filaDados = Promise.resolve();  // rolagens em ordem, uma mesa de cada vez
+  // Cartão 323: lances na fila (ou rolando) e a última resposta cujo PV está à vista (vistaDaRodada).
+  let dadosNaFila = 0;
+  let mesaNaTela = null;
+  let mesaVista = null;
   let ultimaMensagem = 0;
   // Ids já desenhados na crônica: refresh, reconexão ou duas respostas cruzadas não repetem texto.
   const mensagensVistas = new Set();
@@ -175,6 +179,7 @@
       $("#saguao-chat-texto").value = "";
     }
     mesaAtual = d;
+    mesaNaTela = null;
     ultimoChat = -1;
     amigosPedidoEm = 0;
     ultimaMensagem = 0;
@@ -245,6 +250,10 @@
   let desenhos = 0;  // quantas respostas já foram desenhadas (o polling descarta a que ficou para trás)
   function renderizar(d) {
     desenhos += 1;
+    // Cartão 323: com dado na fila (ou chegando nesta resposta), o PV e o resultado esperam o dado (vistaDaRodada).
+    if (!dadosNaFila && !rolagemChegando(d)) mesaNaTela = d;
+    d = vistaDaRodada(d, mesaNaTela);
+    mesaVista = d;
     marcarHomonimos(d.jogadores);
     // Bug 15 (15/12): o aviso do saguão ("Você entrou na sala…") sai quando a partida começa.
     if (d.estado !== estadoVisto) {
@@ -317,6 +326,7 @@
     const log = $("#grupo-log");
     const novas = d.mensagens.filter((m) => m.id > ultimaMensagem && !mensagensVistas.has(m.id));
     const cenas = [];
+    let aguarda = null;  // a cena que espera o dado: as linhas de sistema da mesma rodada (derrota, recompensa) vão com ela
     novas.forEach((m) => {
       mensagensVistas.add(m.id);
       ultimaMensagem = Math.max(ultimaMensagem, m.id);
@@ -338,7 +348,12 @@
         p.hidden = true;
         log.append(host, p);
         rolagens.forEach((r) => marcarVista(r.id));
-        encenar(host, rolagens, p, m.texto);
+        aguarda = { rodada: m.rodada, nos: [] };
+        encenar(host, rolagens, p, m.texto, aguarda.nos);
+      } else if (aguarda && m.papel === "sistema" && m.rodada === aguarda.rodada) {
+        p.hidden = true;
+        log.append(p);
+        aguarda.nos.push(p);
       } else { log.append(p); revelarCena(p); }
     });
     if (novas.length) log.scrollTop = log.scrollHeight;
@@ -618,11 +633,12 @@
 
   // Link da sala (cartão 147): cada jogador pronto tem o seu (o servidor só manda a quem pode); vale 24 h, até a sala
   // começar ou fechar. Copiar link, WhatsApp e Discord numa linha. Sala cheia: "Sala cheia" desligado, sem WhatsApp.
+  // Cartão 332: o botão fica sempre na sala; o convidado que ainda não sentou ouve, no toque, que o link vem ao entrar.
   function linkDaSala(d) {
     const link = d.link ? location.origin + "/?sala=" + encodeURIComponent(d.link) : "";
     const cheia = d.jogadores.length >= (d.maxJogadores || 8);
     const copiar = $("#saguao-copiar-link");
-    copiar.hidden = !link;
+    copiar.hidden = false;
     copiar.disabled = cheia;
     copiar.lastElementChild.textContent = cheia ? "Sala cheia" : "Copiar link";
     copiar.setAttribute("aria-label", cheia ? "Sala cheia" : "Copiar o link da sala");
@@ -690,8 +706,11 @@
 
   $("#saguao-copiar-link").addEventListener("click", () => acao(async () => {
     const link = $("#saguao-copiar-link").dataset.link || "";
-    try { await navigator.clipboard.writeText(link); say("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
-    catch (e) { say("Não deu para copiar."); } // cartão 188: sem a URL nem o token (os botões de enviar estão ao lado)
+    // Cartão 332: o "copiado" aparece no aviso flutuante, à vista em qualquer ponto da sala (a linha de status fica no topo).
+    const avisar = (texto, tipo) => (window.rpgAviso ? rpgAviso.mostrar(texto, tipo) : say(texto));
+    if (!link) return avisar("Entre na mesa com o seu herói: o seu link da sala fica pronto na hora.");
+    try { await navigator.clipboard.writeText(link); avisar("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
+    catch (e) { avisar("Não deu para copiar.", "erro"); } // cartão 188: sem a URL nem o token (os botões de enviar estão ao lado)
   }));
   $("#saguao-novo-link").addEventListener("click", () => acao(async () => {
     if (!await rpgConfirmar({ titulo: "Gerar um link novo?", texto: "O link antigo para de valer na hora, para todo mundo. Quem já está na sala não sai.", confirmar: "Gerar novo link", cancelar: "Voltar" })) return;
@@ -743,7 +762,10 @@
 
   // Dados da rodada, no padrão da missão: cada rolagem com a mesa de quem rolou, uma depois da outra, dentro
   // da crônica. A sua espera o "Lançar" (como na missão); as dos outros rolam sozinhas. A cena aparece depois.
-  function encenar(host, rolagens, cena, texto) {
+  // Cartão 323: enquanto o lance está na fila, a mesa mostra o PV de antes; no fim da fila ela se redesenha com o de agora.
+  function encenar(host, rolagens, cena, texto, depois = []) {
+    const daMesa = mesaAtual && mesaAtual.id;
+    dadosNaFila += 1;
     filaDados = filaDados.then(async () => {
       const mesa = $("#grupo-mesa");
       mesa.dataset.mesaRolando = "";
@@ -761,12 +783,37 @@
         console.warn("Mesa de dados não abriu:", erro);
       } finally {
         delete mesa.dataset.mesaRolando;
+        dadosNaFila -= 1;
+        if (!dadosNaFila && mesaAtual && mesaAtual.id === daMesa) renderizar(mesaAtual);
         cena.hidden = false;
+        for (const no of depois) no.hidden = false;
         revelarCena(cena);
         cena.scrollIntoView({ block: "nearest" });
         if (lerCenas && window.rpgVoz) window.rpgVoz.ler(texto);
       }
     });
+  }
+
+  // Há cena nova do narrador com rolagem que este navegador ainda não viu? (o mesmo filtro da crônica, sem marcar nada)
+  function rolagemChegando(d) {
+    return (d.mensagens || []).some((m) => m.papel === "narrador" && m.id > ultimaMensagem && !mensagensVistas.has(m.id)
+      && !narracoesVistas.has(String(m.texto || "").trim()) && rolagensDaRodada(d, m.rodada).length > 0);
+  }
+
+  // Cartão 323 (D6 do Quati): a mesa que a tela desenha enquanto o dado da rodada não caiu. A crônica, as rolagens, a
+  // ação e o pronto são os de agora; o que conta o resultado (PV de heróis e inimigos, topo, fim, ato, rodada) fica
+  // como na última resposta já à vista. O servidor já decidiu tudo; aqui só muda a hora em que a tela mostra.
+  function vistaDaRodada(d, antes) {
+    if (!antes || antes === d || antes.id !== d.id) return d;
+    const vista = { ...d };
+    for (const k of ["meuMundo", "meuDetalhamento", "meuTopo", "inimigosPorFrente", "marcos", "objetivo", "lugar",
+      "estado", "resultado", "ato", "rodada", "ligaPendente", "meusEcos"]) vista[k] = antes[k];
+    const eraAssim = new Map((antes.jogadores || []).map((j) => [j.usuario, j]));
+    vista.jogadores = (d.jogadores || []).map((j) => {
+      const a = eraAssim.get(j.usuario);
+      return a ? { ...j, vida: a.vida, vidaMax: a.vidaMax, vidaTemp: a.vidaTemp, furia: a.furia } : j;
+    });
+    return vista;
   }
 
   // Combate no padrão da missão (Fase 0): inimigos da sua cena com PV e CA, mais a ordem da rodada. Na mesa em grupo
@@ -808,7 +855,7 @@
     return m ? m.texto : "";
   }
   function participantesMesa() {
-    const d = mesaAtual;
+    const d = mesaVista || mesaAtual;
     if (!d || !window.rpgFolha) return;
     const lista = el("ul", { className: "hud-participantes" }, (d.jogadores || []).filter((j) => j.estado === "aceito").map((j) =>
       el("li", { textContent: (j.voce ? "Você — " : "") + quem(j.nome, true, j.usuario) + (j.classe ? " · " + j.classe : "")
