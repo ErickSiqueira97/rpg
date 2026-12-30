@@ -313,12 +313,12 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 #jogo #painel-missao .atalhos-titulo:has(+ .atalhos[hidden]) { display: none; }
 #jogo #painel-missao .atalhos:not([hidden]) {
   display: flex; flex-direction: column; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-amplo); padding: 0;
-  max-height: calc(3.5 * 48px + 3 * var(--espaco-compacto)); overflow: hidden auto; overscroll-behavior: contain;
+  max-height: calc(3.5 * var(--toque-fino) + 3 * var(--espaco-compacto)); overflow: hidden auto; overscroll-behavior: contain;
   -webkit-mask-image: none; mask-image: none;
 }
 #jogo #painel-missao .atalhos-lista, #jogo #painel-missao .atalhos-viagens:not([hidden]) { display: contents; }
 #jogo #painel-missao .atalho {
-  flex: none; width: 100%; max-width: none; height: auto; min-height: 48px; margin: 0; padding: var(--espaco-minimo) var(--espaco);
+  flex: none; width: 100%; max-width: none; height: auto; min-height: var(--toque-fino); margin: 0; padding: var(--espaco-minimo) var(--espaco);
   font: 400 var(--fs-md)/1.2 var(--texto); letter-spacing: 0; text-transform: none; font-variant: normal; white-space: normal;
   text-align: left; justify-content: center; align-items: flex-start; border-style: solid; border-color: var(--filete);
 }
