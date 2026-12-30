@@ -1,6 +1,6 @@
 # Cartão 224 · Plano 10/10 · 017 — Recuperação de conexão
 
-**Dono:** Conta 3 · branch `caju/cartao224-reconexao` (a partir da main `52c2222a`) · PR em draft.
+**Dono:** Conta 3 · branch `caju/cartao224-reconexao` (a partir da main `52c2222a`) · **PR #740** (draft).
 
 **Pedido:** a queda de conexão no meio da missão preserva a ação já escrita e a sessão; ao voltar, o jogador continua
 de onde estava. Critério da Fase 3: 0 ações perdidas e 0 duplicadas por reconexão, provado com conexão lenta e
@@ -59,8 +59,8 @@ interrupções. O servidor segue juiz: nada de reenviar ação às cegas.
   (33 arquivos: grupo, sagas, turno, termo, cota, carregando, peso, api) 331 passaram, 16 pulados; checadores de tela
   `checar-ci`, `checar-termo-a1` e `checar-carregando` sem FALHA no servidor da branch.
 - [x] Prova no navegador (servidor local real, narrador falso, Playwright) nas 3 réguas, main × branch — tabela abaixo.
-- [x] Push por SSH. O `create_pull_request` (draft) do conector estourou 15 min (rc=124): a op
-  `pr-cartao224-reconexao-conta3` está na fila de publicação, com o corpo em `conta3-224-pr-corpo.md`.
+- [x] Push por SSH. O PR #740 (draft) foi aberto pelo conector com um corpo provisório, depois de passar dos 15 min.
+  A troca pelo corpo final (`conta3-224-pr-corpo.md`) está na fila, na op `pr-cartao224-reconexao-conta3`.
 - [x] Resultado em `orquestracao-claude/conta3-224-resultado.md`.
 - [ ] CI do head: ler quando o PR abrir. O conector espera aprovação e a API pública estava com o limite esgotado.
 
