@@ -105,6 +105,7 @@ async def test_sessao_de_ranks_mistos_monta_a_sala_durante_o_evento(tmp_path):
         aventuras = (await client.get(f"/api/aventuras?personagemId={anfitriao['c']}", headers=anfitriao["h"])).json()
         cartao = next(c for c in aventuras["campanhas"] if c["id"] == ID)
         assert cartao["liberada"] is True and cartao["faltam"] == []
+        assert cartao["eventoNoAr"] is True
         # O sino carrega a mesa: o evento do topo lista as duas missões.
         topo = (await client.get(f"/api/topo?personagemId={anfitriao['c']}", headers=anfitriao["h"])).json()
         assert [m["id"] for m in topo["eventos"][0]["missoes"]] == ["longa-geada-de-vau-das-candeias", ID]
@@ -156,3 +157,46 @@ async def test_fora_da_janela_a_trava_de_rank_volta(tmp_path):
                 "historiaId": ID, "personagemId": dono["c"], "convidados": []})
             assert sala_a.status_code == 200, (nome, sala_a.text)
         app.state.store.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("rank", [None, *guilda.RANKS])
+@pytest.mark.parametrize("no_ar", [False, True])
+async def test_matriz_evento_catalogo_solo_e_mesa(tmp_path, monkeypatch, rank, no_ar):
+    # A Geada só aceita solo. Incluímos uma missão de rank A que também abre mesa.
+    roteiro = "contrato-fenda-rubra"
+    natal = eventos.registro()["grimdale-natal"]
+    monkeypatch.setitem(natal, "missoes", [*natal["missoes"], roteiro])
+    app, client = await _abrir_app(tmp_path, "matriz", SESSAO if no_ar else "2027-01-07")
+    livre = no_ar or rank in ("A", "S")
+    async with client:
+        for modo in ("solo", "mesa"):
+            jogador = await _jogador(client, app, modo, rank=rank, nivel=3)
+            pid, h = jogador["c"], jogador["h"]
+            dados = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()
+            cartao = next(m for m in dados["missoes"] if m["id"] == roteiro)
+            assert cartao["liberada"] is livre
+            assert bool(cartao.get("eventoNoAr")) is no_ar
+            if modo == "solo":
+                r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": roteiro})
+            else:
+                r = await client.post("/api/grupos", headers=h, json={
+                    "personagemId": pid, "historiaId": roteiro, "convidados": []})
+            assert r.status_code == (200 if livre else 409), r.text[:200]
+            if not livre:
+                assert r.json()["codigo"] == "rank_insuficiente"
+
+
+@pytest.mark.asyncio
+async def test_geada_antes_da_prova_com_aviso_sem_revelar_o_chefe(tmp_path):
+    app, client = await _abrir_app(tmp_path, "geada", SESSAO)
+    async with client:
+        heroi = await _jogador(client, app, "novato", rank=None, nivel=1)
+        pid, h = heroi["c"], heroi["h"]
+        dados = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()
+        roteiro = "longa-geada-de-vau-das-candeias"
+        geada = next(m for m in dados["missoes"] if m["id"] == roteiro)
+        assert geada["eventoNoAr"] and geada["liberada"] and not geada["banner"].get("imagem")
+        assert not any(m.get("eventoNoAr") for m in dados["missoes"] if m["id"] != roteiro)
+        r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": roteiro})
+        assert r.status_code == 200, r.text[:200]
