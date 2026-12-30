@@ -41,6 +41,18 @@ Desenho: `missao34-astra-evolucao.md` (mesa) + Padrão Anti-IA. PR em draft, **s
 7. **Oficina da Casa (Missão 33)** e **adestramento de bestas** não existem no repo: entram só os ganchos (tier
    exposto no payload da arma; `evolucao.pode_adestrar(rank_heroi, rank_besta)` com teste). Sem sistema vizinho.
 8. **Chefes A/S declarando faixa esperada**: tabela declarativa `FAIXA_ESPERADA_POR_RANK` (sem rebalancear chefes).
+9. **Ataque chega ao teto cedo**: pela regra (+1 no nível 2 de cada grau e +1 por grau completo), o ataque bate +3 no
+   Grau II · 2/4; dali em diante só o dano sobe até +9. O `min()` do teto segura a soma. Não mexi na tabela do desenho.
+10. **"Brilho dourado" da arma evoluída** virou filete de ouro no selo do grau (`data-conquista`), sem halo nem
+    sombra brilhante, pelo Padrão Anti-IA (ouro só em conquista, sem glow). A arte nova da arma por grau **não** foi
+    feita: a peça muda de nome ("Rapieira de Têmpera, do Fio Firme"), não de imagem.
+11. **Maestria só em técnica que fere ou cura** (ataque, área, cura ou condição com dano). Em técnica de utilidade
+    ela não teria efeito nenhum; o servidor recusa com o motivo, e a carta da Árvore nem mostra o botão. Na cura,
+    a maestria soma +1 de cura por nível.
+12. **A Forja fica só fora de missão** (409 `em_missao`): evoluir ou encaixar no meio da cena mudaria a arma do
+    turno em curso. Na tela, a Forja mora na Mochila da cidade.
+13. **Selo e barra do grau** ficam na Forja (cartão da arma); na Ficha entra o tile "Evolução +N" com a fórmula
+    (é onde a Ficha mostra números de combate). Também aparece na ficha pública.
 
 ## Fatias (checkpoint vivo)
 
@@ -57,11 +69,16 @@ Desenho: `missao34-astra-evolucao.md` (mesa) + Padrão Anti-IA. PR em draft, **s
 - Provas do motor: `tests/test_evolucao.py` (44) + `tests/test_evolucao_conclusao.py` (2, Farol jogado pela API até
   a conclusão paga; abandono não dropa). Vizinhança (38 arquivos: Árvore, economia, Diamante, combate, técnicas,
   conclusão): **640 passed**. ruff limpo; catraca sem piora (`_extra_damage` ficou ≤ 13 com dois ajudantes).
-- [ ] 5. Telas: Mochila (seção Pedras + Forja da arma com antes/depois), Ficha (selo de tier, "Evolução +N"), Árvore
-      (estrelas e Aprimorar). Prints 360×640, 412×892, 1366×768.
-- [ ] 6. Gates (ruff, catraca, stylelint, JS), vizinhança, resultado e nota do Painel.
+- [x] 5. Telas: Forja na Mochila (`static/evolucao.js`/`.css`, sob demanda: pedras, chips elementais, cartão da
+      arma com selo, barra, antes/depois, custo, botão com confirmação ou o que falta, encaixes), tile "Evolução +N"
+      na Ficha, estrelas e "Aprimorar" na Árvore (`static/arvore.js`). `0d2f51a5` + `a372c8fd`. Prints nas 3 réguas
+      (fora do repo, `tmp-122/prints/`): sem estouro lateral, sem borda dentro de borda, botões ≥ 44 px, 0 erro de JS.
+- [x] 6. Gates: ruff limpo; catraca 54 acima de 12 (sem piora), mypy 0; stylelint `evolucao.css` 0 e `arvore.css`
+      29 (igual à base); JS 554 passed; peso da primeira tela com folga (Forja carrega sob demanda); foco 129 passed.
+      Mapa do que falta marcado (PR #749).
 
 ## Andamento
 
+- 30/12: fatias 0–6 entregues; PR #749 segue em draft, sem merge.
 - 30/12: frente aberta; leitura do desenho, do Padrão Anti-IA e do código (carteira, combate, Árvore, respec,
   conclusão de missão).
