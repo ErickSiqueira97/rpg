@@ -600,11 +600,12 @@ class NarracaoDaMesa:
             pagar_recompensa(self.store, character_id=ficha.id, tipo="missao",
                              missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now, origem="grupo",
                              runas=premio["runas"] + int((achado or {}).get("runas") or 0))
+            pedras = _pedras_da_mesa(self.store, uid, f"grupo:{grupo_id}:{uid}{sufixo}", ultimo, rank_ato, now)
             # Bug 1 (playtest de 15/12): a tela de fim mostra o que cada herói ganhou, item por item.
             linha_xp = f"+{xp_pago} XP" + (f" (reduzido por {'; '.join(motivos_xp)})" if motivos_xp else "")
             ganhos = [linha_xp, f"+{rotulo_runas(premio['runas'] + int((achado or {}).get('runas') or 0))}",
                       *[i["nome"] for i in itens_heroi], *([selo] if selo else []),
-                      *([achado["nome"]] if achado and achado.get("nome") else [])]
+                      *([achado["nome"]] if achado and achado.get("nome") else []), *pedras]
             with self.store._lock, self.db:
                 self._mensagem(grupo_id, rodada, "sistema", None, f"Recompensa de {ficha.name}: " + ", ".join(ganhos) + ".", now)
             if achado:
@@ -623,6 +624,16 @@ class NarracaoDaMesa:
                     mochila["inventario"] = inventario + [nome]
                     return {"ok": True}
                 self.store.mutate_satchel(uid, ficha.id, entregar)
+
+
+def _pedras_da_mesa(store, user_id: str, missao_id: str, ultimo: bool, rank: str, now: int) -> list[str]:
+    """Cartão 122: a noite vencida em grupo também sorteia pedras (campanha de várias noites = missão longa; a última
+    noite traz o chefe). Devolve os nomes curtos para a linha de recompensa da mesa."""
+    from app.evolucao import ELEMENTOS
+
+    drop = store.pedras_da_missao(user_id, missao_id, {"comprimento": "longa", "chefe": ultimo, "rank": rank}, now)
+    nomes = ["Pedra de Evolução"] if drop["evolucao"] else []
+    return nomes + ([f"pedra de {ELEMENTOS[drop['elemento']][0]}"] if drop["elemento"] else [])
 
 
 def _selo_da_campanha(sheet: dict, campanha: CampanhaGrupo) -> tuple[dict, str]:

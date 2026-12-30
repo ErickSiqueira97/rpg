@@ -409,6 +409,13 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
                                   tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now,
                                   runas=premio["runas"] + runas_achado)
         world["runas"] = reward["runas"]
+        # Cartão 122: a Pedra de Evolução (teto 1/dia/conta) e a elemental caem só na conclusão paga.
+        from app.evolucao import entregar_pedras
+
+        pedras = entregar_pedras(store, user.id, saga_id, world, memory.get("tipo") or "missao", now)
+        world["pedrasGanhas"] = {k: pedras[k] for k in ("evolucao", "teto", "elemento")}
+        for linha in pedras["linhas"]:
+            anotar_evento(world, linha)
     _ganhos_da_conclusao(world, ficha_antes, sheet, eventos_antes, premio, rotina_sem_pagamento)
     from app.recompensa import montar
 
