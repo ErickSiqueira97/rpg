@@ -849,6 +849,10 @@ _AVANCA = re.compile(r"\b(sigo|siga|seguir|continuo|continuar|avanco|avancar|pro
                      r"espero|aguardo|descanso|durmo)\b")
 
 
+# Cartão 355: na mesa, de que herói e rodada é a última ação (app/engine/resolve.resolve_action a marca).
+ESCOPO_DA_ULTIMA = "ultimaAcaoEscopo"
+
+
 def acao_repetida(world: dict, action: str) -> bool:
     """Repetição fora de combate que não muda nada (v99): o mesmo texto, ou quase, de uma ação que
     **falhou** ou que **não pediu teste**. Sucesso de teste repetido segue normal (procurar de novo,
@@ -861,6 +865,10 @@ def acao_repetida(world: dict, action: str) -> bool:
 
     if quer_agir(world, _fold(action), False):
         return False  # na cena de fuga, tentar o trecho de novo é outro teste
+    from app.engine.testes import escopo_da_tentativa
+
+    if world.get("heroiChave") and world.get(ESCOPO_DA_ULTIMA) != escopo_da_tentativa(world):
+        return False  # cartão 355: na mesa, a ação da rodada seguinte é nova (rola de novo), mesmo com o mesmo texto
     last = str(world.get("ultimaAcao") or "")
     if not last or not mesma_acao(last, action):
         return False

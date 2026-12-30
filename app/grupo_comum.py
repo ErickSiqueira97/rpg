@@ -74,7 +74,10 @@ RECONVITE_SEGUNDOS = 60
 # herói: a cópia que mesas antigas guardaram no mundo comum não tem dono (era de quem agiu por último), não vaza
 # para a visão de ninguém e o primeiro _devolver a apaga.
 # Cartão 296: o acúmulo do Forjado na Luta também; no mundo comum a falha de um dava "forjado +N" ao ataque do outro.
-SO_DO_HEROI = ("concentracao", "_danoConcentracao", "aliadosDaMesa", "forjadoAcumulo")
+# Cartão 355: a memória da última ação (o "nada mudou" de app/engine/acao_fontes.acao_repetida) também; no mundo comum
+# o texto de um herói, com a falha de outro, saía como a falha repetida dele, sem dado.
+SO_DO_HEROI = ("concentracao", "_danoConcentracao", "aliadosDaMesa", "forjadoAcumulo",
+               "ultimaAcao", "ultimaSemTeste", "ultimaLinhas", "ultimaResolucao", "ultimaAcaoEscopo")
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",

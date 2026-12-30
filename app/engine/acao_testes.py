@@ -127,16 +127,6 @@ def _nome_do_alvo(challenge: dict, teste: object) -> str:
     return f"{nome} ({teste})" if nome else str(teste)
 
 
-def escopo_da_tentativa(world: dict) -> str:
-    """Cartão 355: na mesa em grupo o mundo (e os ``desafios``) é comum; a tentativa é do herói e da rodada
-    (``heroiChave@rodadaGrupo``). Sem isso a falha de um herói valia para o outro, e para ele mesmo na rodada
-    seguinte, sem dado. No solo, vazio: a tentativa é do obstáculo, como sempre."""
-    heroi = world.get("heroiChave")
-    if not heroi:
-        return ""
-    return f"{heroi}@{world.get('rodadaGrupo', '')}"
-
-
 def _alvo_da_chave(key: str) -> str:
     """O alvo de ``[escopo|]alvo|perícia`` (alvo e perícia não têm "|")."""
     partes = key.rsplit("|", 2)
@@ -147,7 +137,7 @@ def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict
     # Atletismo e Acrobacia no mesmo obstáculo são o mesmo desafio (app/engine/testes.py).
     skill = testes.grupo_pericia(str(intent.get("pericia") or intent.get("atributo") or "teste"))
     target = _challenge_target(intent, action)
-    escopo = escopo_da_tentativa(world)
+    escopo = testes.escopo_da_tentativa(world)
     prefixo = f"{escopo}|" if escopo else ""
     key = f"{prefixo}{target}|{skill}"
     challenges = como_dict(world.get("desafios"))

@@ -123,6 +123,16 @@ def calibrar_cd(dc: int, label: str, bonus: int) -> int:
     return dc
 
 
+def escopo_da_tentativa(world: dict) -> str:
+    """Cartão 355: na mesa em grupo o mundo (e os ``desafios``) é comum; a tentativa é do herói e da rodada
+    (``heroiChave@rodadaGrupo``). Sem isso a falha de um herói valia para o outro, e para ele mesmo na rodada
+    seguinte, sem dado. No solo, vazio: a tentativa é do obstáculo, como sempre."""
+    heroi = world.get("heroiChave")
+    if not heroi:
+        return ""
+    return f"{heroi}@{world.get('rodadaGrupo', '')}"
+
+
 def falhas_seguidas(challenge: dict | None) -> int:
     if not challenge or challenge.get("resolvido"):
         return 0
