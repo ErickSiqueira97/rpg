@@ -1035,9 +1035,11 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         now: int,
         memoria: dict | None = None,
         abertura: bool = False,
+        character: Character | None = None,
     ) -> dict | None:
-        """Mensagens, mundo, turno e memória do turno gravam juntos ou nada grava.
+        """Mensagens, mundo, turno, memória e a ficha do herói (se vier) gravam juntos ou nada grava.
 
+        A ficha junto do mundo (cartão 346): o XP da conclusão e a marca `xpPago` entram na mesma escrita.
         Abertura só grava numa saga sem mensagens; senão levanta AberturaJaGravada e nada muda."""
         criados = None
         with self._lock:
@@ -1064,6 +1066,11 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                     """,
                     (json.dumps(world, ensure_ascii=False), summary, title, now, saga_id, user_id),
                 )
+                if character is not None:
+                    self._db.execute(
+                        "UPDATE characters SET sheet_json = ? WHERE id = ? AND user_id = ?",
+                        (json.dumps(character.sheet or {}, ensure_ascii=False), character.id, character.user_id),
+                    )
                 self._db.execute(
                     """
                     INSERT INTO turns (
