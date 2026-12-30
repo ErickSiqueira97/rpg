@@ -879,7 +879,14 @@ def previa_respec(sheet: dict, satchel: dict, em_missao: bool = False, settings:
     def nome(tid: str) -> dict:
         return {"id": tid, "nome": TECNICAS[tid]["nome"] if tid in TECNICAS else tid}
 
+    from app.evolucao import custo_pago_da_maestria, maestrias
+
+    pagas = maestrias(sheet)
+    reembolso = sum(custo_pago_da_maestria(pagas[t]) for t in plano["apagam"] if t in pagas)
     return {**base, "pontosDevolvidos": plano["devolvidos"], "apagam": [nome(t) for t in plano["apagam"]],
+            # Cartão 122 (D-34.08): a maestria da técnica apagada volta inteira em Runas.
+            "runasDasMaestrias": reembolso,
+            "maestriasDevolvidas": [{**nome(t), "maestria": pagas[t]} for t in plano["apagam"] if t in pagas],
             "voltamACaminho": [nome(t) for t in plano["voltam"]],
             "mestresPerdidos": [{"id": m, "nome": _mestre(m)["nome"]} for m in plano["perdidos"]]}
 
@@ -904,10 +911,20 @@ def respec(sheet: dict, satchel: dict, em_missao: bool = False, agora: int | Non
                             "voltaramACaminho": plano["voltam"], "mestresPerdidos": plano["perdidos"], "em": quando}]
     if custo:
         satchel["runas"] = int(satchel.get("runas") or 0) - custo
+    # Cartão 122 (D-34.08): técnica apagada devolve 100% das Runas da maestria; técnica que fica conserva a dela.
+    from app.evolucao import devolver_maestrias
+
+    reembolso = devolver_maestrias(sheet, plano["apagam"])
+    if reembolso:
+        satchel["runas"] = int(satchel.get("runas") or 0) + reembolso
+        arvore["historico"][-1]["maestrias"] = reembolso
     linhas = [f"Árvore refeita: {plural(plano['devolvidos'], 'ponto', 'pontos')} de volta"
               + (f" (-{rotulo_runas(custo)})." if custo else " (o primeiro é grátis).")]
+    if reembolso:
+        linhas.append(f"As maestrias das técnicas apagadas voltaram inteiras: +{rotulo_runas(reembolso)}.")
     if plano["perdidos"]:
         linhas.append("Deixaram de valer: " + ", ".join(_mestre(m)["nome"] for m in plano["perdidos"])
                       + " (o investimento na Via caiu abaixo do pedido).")
-    return {"ok": True, "linhas": linhas, "runasCobradas": custo, "pontosDevolvidos": plano["devolvidos"],
+    return {"ok": True, "linhas": linhas, "runasCobradas": custo, "runasDevolvidas": reembolso,
+            "pontosDevolvidos": plano["devolvidos"],
             "apagados": plano["apagam"], "mestresPerdidos": plano["perdidos"]}

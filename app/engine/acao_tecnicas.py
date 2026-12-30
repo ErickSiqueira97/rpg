@@ -257,6 +257,13 @@ def _numeros_da_tecnica(character, sheet: dict, t) -> None:
     if marco_cd:
         t.dc = min(t.dc + marco_cd, technique_dc_cap(t.level))
     t.marco_dano, t.marco_dano_notas = marcos_classe.bonus(sheet, "dano_tecnica")
+    # Cartão 122: a maestria da técnica (I, II, III) soma +1 de dano por nível, com nome na linha.
+    from app.evolucao import ROMANOS, maestria_de
+
+    t.maestria = maestria_de(sheet, t.tecnica["id"]) if t.tecnica else 0
+    if t.maestria:
+        t.marco_dano += t.maestria
+        t.marco_dano_notas = [*t.marco_dano_notas, f"maestria {ROMANOS[t.maestria]} +{t.maestria}"]
     t.marco_cura, _ = marcos_classe.bonus(sheet, "cura_tecnica")
     t.atk_bonus, _ = clamp(t.mod + t.prof, attack_bonus_cap(t.level))
     t.dmg_type = t.via["dano"] if t.via else "energia"
@@ -386,7 +393,8 @@ def _tecnica_condicao(character, world, sheet, intent, t, linhas, seed, mode, pr
     if resisted:
         linhas.append(head + " — resiste.")
     else:
-        rounds = int(efeito.get("rodadas") or 1)
+        # Cartão 122: a Maestria II (e a III) estende a condição em 1 rodada.
+        rounds = int(efeito.get("rodadas") or 1) + (1 if int(getattr(t, "maestria", 0) or 0) >= 2 else 0)
         cond.aplicar(enemy, efeito["condicao"], rounds, cd=dc if efeito.get("sair") else 0, salvar=str(efeito.get("sair") or ""), fonte=str(world.get("heroiChave") or "heroi"),
                      magica=True)
         extras = magias_srd.condicoes_extras(enemy, efeito, rounds, dc, str(world.get("heroiChave") or "heroi"))

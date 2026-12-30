@@ -5,6 +5,8 @@
   carteira (a taxa do Mestre, quando a camada cruza um portão, sai das Runas do herói junto com o ponto);
 - `POST /api/personagens/{id}/arvore/mestre` `{"mestre": "1"|"2"|"3", "chave"?}` — `arvore.concluir_mestre` (A12: o
   1º Mestre se conclui na formação, sem camada; é o que abre o dip para o marcial).
+- `POST /api/personagens/{id}/arvore/maestria` `{"tecnica": id, "chave"?}` — cartão 122: Maestria I/II/III da técnica
+  acesa (500/1.500/3.000 Runas), pela mesma carteira;
 - `POST /api/personagens/{id}/arvore/respec/previa` — `arvore.previa_respec`: pontos que voltam, custo, o que apaga e os
   Mestres que deixam de valer. Não muda nada (PR4b);
 - `POST /api/personagens/{id}/arvore/respec` `{"chave"?}` — `arvore.respec`: só fora de missão (409 `em_missao` se o
@@ -143,7 +145,7 @@ async def _acao(c, request: Request, character_id: str, motivo: str, acao) -> di
         return _erro(400, "arvore", exc.message)
     if not result["ok"]:
         return _erro(400, "arvore", result["linhas"][0])
-    alvo = str(body.get("no") or "")[:80] or None
+    alvo = str(body.get("no") or body.get("tecnica") or "")[:80] or None
     return {"ok": True, "linhas": result["linhas"], "no": result.get("no"), "mestre": result.get("mestre"),
             "runasCobradas": int(result.get("runasCobradas") or 0),
             "arvore": payload_arvore(c, user.id, character_id, alvo)}
@@ -170,6 +172,19 @@ def _rota_mestre(app, c) -> None:
             return concluir_mestre(sheet, satchel, str(body.get("mestre") or ""), agora=c.clock(), settings=c.settings)
 
         return await _acao(c, request, character_id, "Árvore: Mestre", acao)
+
+
+def _rota_maestria(app, c) -> None:
+    from app.arvore import utilizaveis
+    from app.evolucao import aprimorar_tecnica
+
+    @app.post("/api/personagens/{character_id}/arvore/maestria")
+    async def arvore_maestria(character_id: str, request: Request):
+        def acao(sheet, satchel, _attributes, body):
+            return aprimorar_tecnica(sheet, satchel, str(body.get("tecnica") or "")[:80], c.clock(),
+                                     set(utilizaveis(sheet)))
+
+        return await _acao(c, request, character_id, "Árvore: maestria de técnica", acao)
 
 
 def _rota_respec_previa(app, c) -> None:
@@ -211,5 +226,6 @@ def instalar(app, c) -> None:
     _rota_estado(app, c)
     _rota_aprender(app, c)
     _rota_mestre(app, c)
+    _rota_maestria(app, c)
     _rota_respec_previa(app, c)
     _rota_respec(app, c)
