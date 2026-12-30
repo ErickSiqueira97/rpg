@@ -120,9 +120,11 @@ def _challenge_target(intent: dict, action: str) -> str:
     return " ".join(words[1:4]) or (words[0] if words else "cena")
 
 
-def _nome_do_alvo(challenge: dict) -> str:
-    """Cartão 330: o nome que o jogador lê é o do árbitro ("Bosque das Raposas"), não a chave sem "das" e minúscula."""
-    return str(challenge.get("nome") or challenge.get("alvo") or "")
+def _nome_do_alvo(challenge: dict, teste: object) -> str:
+    """Cartão 330: o jogador lê o alvo do árbitro ("Bosque das Raposas (Atletismo)"), nunca a chave sem "das" e minúscula;
+    sem alvo do árbitro, só o teste. Desafio salvo antes do cartão (sem "nome") segue com a chave."""
+    nome = challenge["nome"] if "nome" in challenge else challenge.get("alvo")
+    return f"{nome} ({teste})" if nome else str(teste)
 
 
 def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict | None]:
@@ -173,7 +175,7 @@ def _challenge_record(world: dict, key: str, intent: dict, action: str, label: s
     challenges = dict(world.get("desafios") or {}) if isinstance(world.get("desafios"), dict) else {}
     entry = dict(challenges.get(key) or {})
     entry.setdefault("alvo", key.split("|", 1)[0])
-    entry.setdefault("nome", " ".join(str(intent.get("alvo") or "").split()) or entry["alvo"])
+    entry.setdefault("nome", " ".join(str(intent.get("alvo") or "").split()))
     entry.setdefault("cd", int(roll["cd"]))
     entry["teste"] = label
     entry["tentativas"] = int(entry.get("tentativas") or 0) + 1
@@ -189,7 +191,7 @@ def _challenge_record(world: dict, key: str, intent: dict, action: str, label: s
 
 
 def _challenge_already_done(world: dict, sheet: dict, action: str, challenge: dict) -> dict:
-    line = f"✔ {_nome_do_alvo(challenge)}: já resolvido ({challenge.get('teste')}). Não precisa rolar de novo."
+    line = f"✔ {_nome_do_alvo(challenge, challenge.get('teste'))}: já resolvido. Não precisa rolar de novo."
     roll = dict(challenge.get("ultimaRolagem") or {})
     roll.update({"tipo": "teste", "resultado": "sucesso", "repetida": True})
     world["ultimaAcao"] = action
@@ -200,7 +202,7 @@ def _challenge_already_done(world: dict, sheet: dict, action: str, challenge: di
 def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, challenge: dict, label: str) -> dict:
     """Depois de 2 falhas no mesmo obstáculo, a ação passa com um custo. Sem nova rolagem e sem dano."""
     line = (
-        f"↷ {_nome_do_alvo(challenge)} ({label}): depois de {testes.falhas_seguidas(challenge)} falhas, você passa, "
+        f"↷ {_nome_do_alvo(challenge, label)}: depois de {testes.falhas_seguidas(challenge)} falhas, você passa, "
         "mas com um custo (tempo, barulho, cansaço ou um recurso gasto). Sem nova rolagem e sem perder PV."
     )
     roll = {
@@ -227,7 +229,7 @@ def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, c
 def _challenge_repeat(world: dict, sheet: dict, action: str, challenge: dict, label: str) -> dict:
     last = challenge.get("ultimaRolagem") or {}
     line = (
-        f"↺ {_nome_do_alvo(challenge)} ({label}): mesma abordagem, mesma situação. Vale o resultado anterior "
+        f"↺ {_nome_do_alvo(challenge, label)}: mesma abordagem, mesma situação. Vale o resultado anterior "
         f"({last.get('total')} vs CD {challenge.get('cd')}). Mude algo: outra perícia, uma ferramenta, "
         "ajuda, mais tempo ou o que você já descobriu."
     )

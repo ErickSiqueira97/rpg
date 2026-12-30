@@ -20,7 +20,7 @@ def test_o_jogador_le_o_nome_inteiro_do_obstaculo():
     primeiro = _sucesso("escalo o barranco do Bosque das Raposas", _intent(dificuldade="facil", alvo="Bosque das Raposas"))
     depois = _play("escalo o barranco do Bosque das Raposas", _intent(alvo="Bosque das Raposas"), world=primeiro["mundo"], seed="d")
     linha = next(linha for linha in depois["linhas"] if "já resolvido" in linha)
-    assert linha.startswith("✔ Bosque das Raposas: já resolvido"), linha
+    assert linha.startswith("✔ Bosque das Raposas (Atletismo): já resolvido"), linha
     # O narrador também recebe o nome inteiro (e não o repete torto na prosa).
     assert _challenge_lines(depois["mundo"])[0].startswith("Bosque das Raposas (Atletismo")
 
@@ -39,6 +39,9 @@ def test_sem_alvo_acoes_diferentes_nao_viram_o_mesmo_desafio():
     outro = _play("Salto pela ponte de corda podre", _intent(dificuldade="facil", alvo=""), world=primeiro["mundo"], seed="p")
     assert not any("já resolvido" in linha for linha in outro["linhas"]), outro["linhas"]
     assert outro["rolagem"]["dados"]  # rolou o teste da ação nova
+    # Sem alvo do árbitro, a linha nomeia o teste, não a chave cortada ("✔ escada molhada farol").
+    de_novo = _play("Escalo pela escada molhada do farol", _intent(alvo=""), world=primeiro["mundo"], seed="q")
+    assert any(linha.startswith("✔ Atletismo: já resolvido") for linha in de_novo["linhas"]), de_novo["linhas"]
 
 
 def test_uma_palavra_em_comum_nao_e_o_mesmo_obstaculo():
