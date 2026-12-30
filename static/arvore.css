@@ -205,8 +205,8 @@
 .arvore .arv-dom[data-selecionado] .arv-dom-fundo { fill: color-mix(in srgb, var(--arv-acao) 30%, var(--arv-fundo)); stroke: var(--arv-acao); stroke-width: 3; }
 .arvore .arv-dom[data-selecionado] .arv-dom-aura { stroke: var(--arv-acao); stroke-width: 2; animation: arv-pulso 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 .arvore .arv-dom:focus-visible .arv-dom-fundo { stroke: var(--foco-jogo); stroke-width: 4; }
-.arvore .arv-dom-nome { fill: var(--arv-texto); font-family: var(--titulo); font-size: 11px; text-anchor: middle; paint-order: stroke; stroke: var(--arv-fundo); stroke-width: 4px; display: none; }
-.arvore:is([data-perto]) .arv-dom-nome, .arvore .arv-dom[data-selecionado] .arv-dom-nome { display: inline; }
+.arvore .arv-dom-nome { fill: var(--arv-texto); font-family: var(--titulo); font-size: 11px; paint-order: stroke; stroke: var(--arv-fundo); stroke-width: 4px; display: none; }
+.arvore[data-perto] .arv-dons[data-nomes-de-lado] .arv-dom-nome, .arvore .arv-dom[data-selecionado] .arv-dom-nome { display: inline; }
 /* "Dons do herói": um botão flutuando no canto de baixo à direita da teia (a faixa de cima não tem lugar no celular). */
 .arvore .arv-dons-botao { position: absolute; z-index: 2; right: max(0.5rem, env(safe-area-inset-right)); bottom: max(0.5rem, env(safe-area-inset-bottom));
   display: inline-flex; align-items: center; gap: var(--espaco-grupo); width: auto; min-height: var(--toque); margin: 0; padding: 0 var(--espaco-amplo); border-radius: var(--botao-raio);
@@ -229,10 +229,17 @@
 .arvore .arv-via-selo:focus-visible .arv-via-aro { stroke: var(--foco-jogo); stroke-width: 4; }
 .arvore .arv-via-selo[data-selecionado] .arv-via-aro { stroke: var(--arv-acao); stroke-width: 5; }
 .arvore .arv-via-selo[data-selecionado] .arv-via-nome { fill: var(--arv-acao); }
-/* O nome embaixo de TODOS os emblemas (QA de 23/12 17:35). O tamanho é o da tela (10,5 px divididos pelo zoom, que
-   arvore.js põe em --arv-k): legível já na vista inicial; de perto, nunca menor que 12 unidades do mundo. */
-.arvore .arv-via-nome { fill: var(--c); font-family: var(--titulo); font-size: max(12px, calc(10.5px / var(--arv-k, 1))); letter-spacing: 0.01em; text-anchor: middle;
+/* O nome embaixo de TODOS os emblemas (QA de 23/12 17:35). Cartão 167: eram 10,5 px na tela, presos até o zoom 0,875,
+   e o "+" não mexia no texto. Agora o piso (--arv-piso) é o --fs-xs (12 px) na tela, no zoom de abertura (--arv-k0)
+   e mais longe; só com o celular deitado (tela baixa, abaixo), 1 px a menos: ali o anel abre no zoom 0,5 e, com 12 px,
+   os nomes vizinhos de baixo se encostam. Mais perto, o nome cresce com o "+" na metade do ritmo do desenho
+   (piso × (1 + k/k0) / 2 na tela): muda a cada toque sem inchar por cima dos nomes dos Dons. arvore.js põe os dois
+   zooms (--arv-k e --arv-k0). */
+.arvore .arv-via-nome { --arv-piso: var(--fs-xs);
+  fill: var(--c); font-family: var(--titulo); letter-spacing: 0.01em; text-anchor: middle;
+  font-size: max(calc(var(--arv-piso) / var(--arv-k, 1)), calc(var(--arv-piso) / 2 / var(--arv-k, 1) + var(--arv-piso) / 2 / var(--arv-k0, 1)));
   paint-order: stroke; stroke: var(--arv-fundo); stroke-width: calc(4px / var(--arv-k, 1)); stroke-linejoin: round; }
+@media (orientation: landscape) and (max-height: 30rem) { .arvore .arv-via-nome { --arv-piso: calc(var(--fs-xs) - 1px); } }
 .arvore .arv-via-selo[data-minha] .arv-via-nome { fill: color-mix(in srgb, var(--c) 55%, var(--arv-ouro-forte)); }
 
 /* ---------------------------------------------------------------- o pergaminho da técnica (especificação do Caju, 22/12)

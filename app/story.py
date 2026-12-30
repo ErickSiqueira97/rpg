@@ -542,6 +542,19 @@ def _local_do_evento(world: dict, local: object, progresso: dict | None) -> bool
     return ponto_do_local(str(world["roteiroId"]), local) is not None
 
 
+def e_a_regiao(world: dict, local: object) -> bool:
+    """A região inteira da missão ("Porto de Véspera e as Salinas do Relento") não é um lugar da cena."""
+    return bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
+
+
+def local_aceito(world: dict, local: object, *, moved: bool, progresso: dict | None) -> bool:
+    """O local do <estado> do narrador vira o local da cena? Só com movimento declarado (ou evento do motor no turno).
+    O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a muda de novo. A região inteira
+    não substitui o ponto atual."""
+    return bool(local) and (moved or _local_do_evento(world, local, progresso)) \
+        and not world.get("_movidoPeloMotor") and not e_a_regiao(world, local)
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
                             progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
@@ -569,10 +582,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     updates: dict = {}
 
     local = patch.pop("local", None)
-    regiao = bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
-    # O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a muda de novo.
-    # A região inteira ("Porto de Véspera") não é um lugar da cena: não substitui o ponto atual.
-    if local and (moved or _local_do_evento(world, local, progresso)) and not world.get("_movidoPeloMotor") and not regiao:
+    if local_aceito(world, local, moved=moved, progresso=progresso):
         updates["local"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
@@ -651,6 +661,9 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
     _marco_pelo_teste(world, player_text, accepted, progresso, abertura)
+    from app.engine.passo_da_cena import credita_passo
+
+    credita_passo(world, player_text, accepted, progresso, abertura)  # cartão 345: o crédito "teste_do_motor" é do motor
     marcos_por_evento(world, folded, avancou and not so_movimento(world, player_text), moved, progress, accepted, abertura)
     _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text, progresso)
     progress.update(accepted)
@@ -1282,7 +1295,7 @@ def _challenge_lines(world: dict) -> list[str]:
     lines = []
     for entry in list(challenges.values())[-6:]:
         state = "resolvido" if entry.get("resolvido") else f"{entry.get('tentativas', 0)} tentativa(s) sem sucesso"
-        lines.append(f"{entry.get('alvo')} ({entry.get('teste')}, CD {entry.get('cd')}): {state}")
+        lines.append(f"{entry.get('nome') or entry.get('alvo')} ({entry.get('teste')}, CD {entry.get('cd')}): {state}")
     return lines
 
 
@@ -1470,11 +1483,20 @@ def update_summary(current: str, beat: str, max_tokens: int) -> str:
     return text.strip()
 
 
-def _clip_message(text: str, max_tokens: int) -> str:
+def _clip_message(text: str, max_tokens: int, *, fim: bool = False) -> str:
+    """Corta a mensagem do histórico no teto. ``fim=True`` (a cena do narrador) guarda o FIM, a partir do começo de
+    uma frase: é onde a cena parou (a última fala, o gancho). Cartão 329: guardar o começo entregava ao narrador as
+    linhas do motor do topo e o 1º parágrafo, e ele perdia o fio e reescrevia a partir do começo da cena anterior."""
     max_chars = max_tokens * 4
     if len(text) <= max_chars:
         return text
-    return text[: max_chars - 1] + "…"
+    if not fim:
+        return text[: max_chars - 1] + "…"
+    resto = text[-(max_chars - 1):]
+    frase = re.search(r"(?:[.!?…]\s+|\n+)(?=\S)", resto)
+    if frase and frase.end() < len(resto) // 2:
+        resto = resto[frase.end():]
+    return "…" + resto.lstrip()
 
 
 def assemble_context(
@@ -1526,14 +1548,16 @@ def assemble_context(
         ]
         for item in chosen:
             role = "user" if item.role == "player" else "assistant"
-            messages.append({"role": role, "content": _clip_message(item.content, message_max_tokens)})
+            messages.append({"role": role, "content": _clip_message(item.content, message_max_tokens,
+                                                                    fim=role == "assistant")})
         messages.append({"role": "user", "content": action})
         return messages
 
     memory = summary
     if history_max_tokens is not None:
         def historico(chosen: list[StoryMessage], mem: str) -> int:
-            return estimate_tokens(mem) + sum(estimate_tokens(_clip_message(m.content, message_max_tokens)) for m in chosen)
+            return estimate_tokens(mem) + sum(estimate_tokens(_clip_message(m.content, message_max_tokens,
+                                                                            fim=m.role != "player")) for m in chosen)
 
         # As mensagens mais antigas saem primeiro (o resumo já guarda o que aconteceu nelas);
         # a última troca (ação + narração) fica sempre.

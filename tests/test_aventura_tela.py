@@ -30,11 +30,12 @@ def test_narracao_e_mecanica_nao_usam_innerhtml():
         assert "innerHTML" not in corpo, funcao
 
 
-def test_atalhos_enviam_direto_sem_passar_pelo_campo():
+def test_atalhos_preenchem_o_campo_e_nao_enviam():
+    """Cartão 327 (D11): ideia é rascunho, não ordem. Só "Encerrar a missão" (com confirmação) envia dali."""
     corpo = _bloco("function atualizarAtalhos", "\n}\n")
-    assert "envioDeAcao.enviar({ texto })" in corpo
-    assert "campo.value = ideia.texto" not in corpo
-    assert "envioDeAcao.preencher" not in corpo
+    assert "envioDeAcao.preencher(texto)" in corpo
+    assert "envioDeAcao.enviar({ texto })" not in corpo
+    assert corpo.count("envioDeAcao.enviar(") == 1 and "TEXTO_ENCERRAR, encerrar: true" in corpo
     assert "requestSubmit" not in corpo and "enviarTurno" not in corpo
 
 

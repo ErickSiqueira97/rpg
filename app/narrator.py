@@ -531,6 +531,7 @@ class Narrator:
                     now=now,
                     memoria=registro,
                     abertura=abertura,
+                    character=character,
                 )
             except AberturaJaGravada:
                 # Outra requisição (refresh, reconexão, outra aba) já gravou a abertura desta cena:
@@ -615,9 +616,9 @@ class Narrator:
             # Fase 2, item 27: o amigo convidado concluiu a primeira missão: cosmético para os dois, uma vez.
             linhas_queda = [*linhas_queda, *retorno.ao_concluir_missao(self.store, user.id, now)]
         reputacao.lembrar_npcs(sheet, world)
-        character.sheet = sheet
+        # A ficha grava no save_turn, junto do mundo (cartão 346): o XP pago e a marca `xpPago` entram juntos.
         # Só a ficha: a mochila volta pela diferença quando a missão termina.
-        self.store.update_character_sheet(character)
+        character.sheet = sheet
         return linhas_queda, premio_guardiao
 
     def _depois_de_gravar(self, user, character, saga_id: str, world: dict, day: str) -> int:
@@ -652,9 +653,8 @@ class Narrator:
         )
         saga_campanha = (world.get("campanha") or {}).get("id") if isinstance(world.get("campanha"), dict) else None
         if registro["echo"].get("reputacao") and saga_campanha:
-            # Facção da saga soube de algo: a reputação da campanha muda já, com origem no rumor.
+            # Facção da saga soube de algo: a reputação da campanha muda já, com origem no rumor (grava no save_turn).
             character.sheet = ajustar_reputacao(character.sheet or {}, saga_campanha, registro["echo"]["reputacao"])
-            self.store.update_character_sheet(character)
         return registro
 
     async def _resolver_acao(self, character, memory: dict, *, saga_id: str, key: str, turno: int, script_text: str,
@@ -854,7 +854,7 @@ class Narrator:
             character.sheet, linhas_rank = aplicar_prova(
                 character.sheet or {}, character.attributes, self.store.aventuras_do_personagem(user.id, character.id),
                 pontos=pontos_da_prova(locked_world), cronica=str(locked_world["prova"].get("cronica") or ""), agora=now)
-            self.store.update_character_sheet(character)
+            # O rank grava no save_turn, junto da marca `provaRankAplicado` (cartão 346: uma escrita só).
             locked_world["provaRankAplicado"] = True
             # Fase 2, item 26: a Prova termina com o convite da Guilda (o rank já gravado) na tela de recompensas.
             rank = guilda_estado(character.sheet)["rank"]

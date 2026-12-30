@@ -1,6 +1,6 @@
-// Sugestão de ação com um clique (missão solo e mesa em grupo):
-// tocar numa sugestão envia a ação na hora, sem passar pela caixa de texto, respeita
-// o estado de processamento (sem envio duplo) e o estado desabilitado da mesa (narrando/limite).
+// Sugestão de ação (missão solo e mesa em grupo). Cartão 327 (D11): na missão solo, tocar numa ideia PREENCHE o
+// campo (rascunho editável) e nunca envia sozinha. Na mesa em grupo ela ainda envia num toque (fora do cartão).
+// As duas respeitam o estado de processamento e o estado desabilitado da mesa (narrando/limite).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -42,6 +42,7 @@ class Elemento {
   addEventListener(tipo, fn) { (this.ouvintes[tipo] ||= []).push(fn); }
   querySelector(sel) {
     if (sel === ".atalhos-lista") return this.children.find((c) => c.className === "atalhos-lista") || null;
+    if (sel === ".golpes-lista") return this.children.find((c) => c.className === "golpes-lista") || null;
     if (sel === ".atalhos-viagens") return this.children.find((c) => c.className === "atalhos-viagens") || null;
     return null;
   }
@@ -74,22 +75,28 @@ function extrairFuncao(codigo, inicio, fim = "\n}\n") {
   return codigo.slice(i, j + fim.length);
 }
 
-test("solo: sugestão envia na hora pelo envioDeAcao sem mexer no campo de texto", async () => {
+test("solo (cartão 327): ideia preenche o campo para editar e não envia", async () => {
   const app = ler("static/app.js");
   const trecho = extrairFuncao(app, "function atualizarAtalhos(mundo)");
   const caixa = new Elemento("div");
   const lista = new Elemento("div");
   lista.className = "atalhos-lista";
   caixa.append(lista);
+  const caixaGolpes = new Elemento("div");
+  const listaGolpes = new Elemento("div");
+  listaGolpes.className = "golpes-lista";
+  caixaGolpes.append(listaGolpes);
   const campo = new Elemento("textarea");
   campo.value = "rascunho livre";
   const enviados = [];
   const acoes = [];
   let ocupado = false;
+  campo.focus = () => { campo.focado = true; };
+  campo.setSelectionRange = (a, b) => { campo.cursor = [a, b]; };
 
   const doc = {
     createElement: (tag) => new Elemento(tag),
-    querySelector: (sel) => (sel === "#atalhos" ? caixa : sel === "#texto" ? campo : null),
+    querySelector: (sel) => (sel === "#atalhos" ? caixa : sel === "#golpes" ? caixaGolpes : sel === "#texto" ? campo : null),
   };
 
   const montar = new Function(
@@ -102,8 +109,8 @@ test("solo: sugestão envia na hora pelo envioDeAcao sem mexer no campo de texto
     doc,
     {},
     {
-      enviar: (payload) => { enviados.push(payload); },
-      preencher: () => { throw new Error("não deve preencher a caixa"); },
+      enviar: () => { throw new Error("ideia não envia sozinha"); },
+      preencher: (texto) => { campo.value = texto; enviados.push({ texto }); },
       ocupado: () => ocupado,
     },
     () => false,
@@ -128,8 +135,11 @@ test("solo: sugestão envia na hora pelo envioDeAcao sem mexer no campo de texto
 
   await falar.clicar();
   assert.deepEqual(enviados, [{ texto: "Falo com Guardião do Farol." }]);
+  assert.equal(campo.value, "Falo com Guardião do Farol.");
+  assert.ok(campo.focado, "o foco vai ao campo, pronto para editar");
+  assert.deepEqual(campo.cursor, [campo.value.length, campo.value.length], "cursor no fim do texto");
 
-  // Com as ideias da cena do servidor (ideiasDaCena), são elas que viram chips; um toque envia o texto.
+  // Com as ideias da cena do servidor (ideiasDaCena), são elas que viram chips; um toque preenche o texto.
   caixa.querySelector(".atalhos-lista").replaceChildren();
   atualizarAtalhos({ ideiasDaCena: [{ rotulo: "Examinar o poste riscado", nota: "o Mestre decide se há teste",
     texto: "Examino o poste riscado de perto." }] });
@@ -141,7 +151,15 @@ test("solo: sugestão envia na hora pelo envioDeAcao sem mexer no campo de texto
   caixa.querySelector(".atalhos-lista").replaceChildren();
   atualizarAtalhos({ ideiasDaCena: [] });
   assert.equal(caixa.querySelectorAll(".atalho").length, 0);
-  assert.equal(campo.value, "rascunho livre", "campo livre permanece intacto");
+
+  // "Tentar de outro jeito" (depois de falhar duas vezes): entra o molde no campo, com o espaço para escrever como.
+  // Nada rola nem gasta o turno; o acao.js recusa enviar o molde sem completar (tests/js/acao.test.mjs).
+  caixa.querySelector(".atalhos-lista").replaceChildren();
+  atualizarAtalhos({ opcoesRepeticao: [{ id: "outro", rotulo: "Tentar de outro jeito", texto: "Tento de outro jeito: " }] });
+  const outro = caixa.querySelectorAll(".atalho").find((b) => b.atributos["aria-label"] === "Tentar de outro jeito");
+  await outro.clicar();
+  assert.equal(campo.value, "Tento de outro jeito: ");
+  assert.equal(enviados.length, 3);
 
   // Quando o envio está ocupado, as sugestões novas nascem desabilitadas.
   ocupado = true;
@@ -149,7 +167,7 @@ test("solo: sugestão envia na hora pelo envioDeAcao sem mexer no campo de texto
   const botoesOcupados = caixa.querySelectorAll(".atalho");
   assert.ok(botoesOcupados.every((b) => b.disabled));
   await botoesOcupados[0].clicar();
-  assert.equal(enviados.length, 2, "botão desabilitado não envia");
+  assert.equal(enviados.length, 3, "botão desabilitado não preenche");
 
   // Relato do Rizzo (23/12): presente para o motor, mas nunca citado na narração, não vira sugestão.
   ocupado = false;

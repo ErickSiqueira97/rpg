@@ -42,7 +42,7 @@
       </div>
     </details>
     <details class="menu-conta" id="menu-conta" hidden>
-      <summary aria-label="Menu da conta"><span class="avatar-conta" id="avatar-conta" aria-hidden="true">?</span></summary>
+      <summary aria-label="Menu da conta"><span class="avatar-conta" id="avatar-conta" aria-hidden="true">?</span><svg class="menu-conta-seta" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
       <div class="menu-conta-lista">
         <p class="menu-conta-nome"><small>Conta</small> <span id="menu-conta-nome"></span></p>
         <p class="menu-conta-plano muted" id="menu-conta-plano"></p>
@@ -216,7 +216,6 @@
       <h2 id="sec-personagens">Seus heróis</h2>
       <div id="personagens" class="cards"></div>
       <div id="herois-vazio" class="herois-vazio" hidden>
-        <div class="herois-vazio-carta" aria-hidden="true">?</div>
         <div>
           <h3>Nenhum herói no registro</h3>
           <p>Descreva quem você quer ser e a ficha sai pronta em cinco passos. Leva uns dois minutos.</p>
@@ -483,12 +482,14 @@
         <h3>Pedidos recebidos</h3>
         <ul id="amigos-recebidos" class="amigos-lista"></ul>
       </section>
+      <div id="amigos-seus" class="amigos-seus">
       <h3>Seus amigos <span id="amigos-qtd" class="muted"></span></h3>
       <ul id="amigos-lista" class="amigos-lista"></ul>
       <div id="amigos-vazio" class="vazio-cta amigos-vazio" hidden>
         <img src="/static/art/banners/grupo-corvo-marinho-768.webp?v=1" width="768" height="256" alt="" decoding="async" loading="lazy">
         <p class="vazio-cta-texto">Você ainda não tem amigos. Adicione alguém pelo nome ou jogue junto pelo link de uma sala.</p>
         <p class="muted">Amigos aparecem online na aba Heróis e entram na sua mesa com 1 toque.</p>
+      </div>
       </div>
       <section id="amigos-junto-caixa" class="amigos-bloco" hidden>
         <h3>Jogaram com você</h3>
@@ -851,11 +852,7 @@
             <button type="button" id="voz-pausar" aria-pressed="false">Pausar</button>
             <button type="button" id="voz-parar">Parar</button>
           </div>
-          <div id="atalhos" class="atalhos" hidden>
-            <p class="atalhos-rotulo visually-hidden" id="atalhos-rotulo">Ideias para esta cena (um toque envia a ação)</p>
-            <div class="atalhos-lista" role="group" aria-labelledby="atalhos-rotulo"></div>
-          </div>
-          <p id="aviso-desfecho" class="aviso-desfecho" role="status" aria-live="polite" hidden></p>
+          <p id="aviso-desfecho" class="aviso-desfecho visually-hidden" role="status" aria-live="polite" hidden></p>
           <p id="acao-dado" class="acao-dado" role="status" aria-live="polite" hidden></p>
           <div id="aviso-caido" class="aviso-caido" role="status" aria-live="polite" hidden>
             <p class="aviso-caido-texto"></p>
@@ -863,6 +860,9 @@
           </div>
           <p id="acao-aviso" class="acao-aviso" role="status" aria-live="polite" hidden></p>
 
+          <div id="golpes" class="golpes" hidden>
+            <div class="golpes-lista" role="group" aria-label="Ações de combate"></div>
+          </div>
           <div class="acao-campo">
             <label for="texto" class="visually-hidden">Sua ação</label>
             <textarea id="texto" name="texto" rows="1" maxlength="1500" placeholder="O que você faz?" aria-describedby="acao-dica"></textarea>
@@ -885,6 +885,10 @@
         </div>
         <div role="tabpanel" id="painel-missao" aria-labelledby="tab-missao">
           <div id="painel-vitais" class="vitais" aria-live="polite"></div>
+          <h3 class="atalhos-titulo" id="atalhos-rotulo">O que fazer agora</h3>
+          <div id="atalhos" class="atalhos" hidden>
+            <div class="atalhos-lista" role="group" aria-labelledby="atalhos-rotulo"></div>
+          </div>
           <button type="button" id="missao-ficha" class="botao-contorno" aria-haspopup="dialog">Ficha do herói</button>
           <p id="objetivo"></p>
           <p id="painel-local" class="muted"></p>
@@ -1316,7 +1320,7 @@
   <script defer src="/static/lore.js?v=1"></script>
   <script defer src="/static/app.js?v=130"></script>
   <script defer src="/static/duelos.js?v=40"></script>
-  <script defer src="/static/grupo.js?v=37"></script>
+  <script defer src="/static/grupo.js?v=38"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
   <script defer src="/static/rankings-entrada.js?v=12"></script>

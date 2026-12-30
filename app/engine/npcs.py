@@ -239,9 +239,19 @@ def ator_do_inimigo(world: dict, enemy: dict | None) -> dict | None:
     return next((a for a in atores(world) if a.get("inimigoId") and a.get("inimigoId") == enemy.get("id")), None)
 
 
+def acompanha(ator: dict | None) -> bool:
+    """Cartão 345: o guia que a missão declara (``acompanha``) segue o herói de cena em cena, desde a abertura. Só um
+    evento do motor o tira dali (a fuga). Antes, Gerlo ficava "fora de cena" na vila e na orla e surgia do nada no campo
+    de neve, porque a presença era só a lista fixa de ``locais``."""
+    return ator is not None and ator.get("acompanha") is True and not ator.get("fugiu")
+
+
 def em_cena(ator: dict, world: dict, folded_action: str = "") -> bool:
     """O NPC está onde o protagonista está. Quem fugiu só volta quando o jogador chega ao novo local."""
     if ator.get("emCena"):
+        return True
+    if acompanha(ator):
+        ator["emCena"] = True
         return True
     local = _fold(world.get("local") or "")
     chaves = [_fold(item) for item in ator.get("locais") or [] if item]
@@ -1254,6 +1264,29 @@ def marcar_olhar_geral(contexto: dict | None, folded: str, intent: dict) -> bool
     return geral
 
 
+def _acao_cumpre_o_marco(world: dict, alvo: dict, contexto: dict, folded: str) -> bool:
+    """Cartão 321 (Erick, Longa Geada): a tela pede uma ação ("Ler as marcas na neve depois da garganta"); feita com o
+    teste vencido, ela cumpre o marco ligado ao ator, mesmo que a pista liberada não some o peso da identidade.
+    Vale só a ação que cita o objetivo inteiro da tela: citar uma palavra dele ("o ritmo", "o casarão") é um dos
+    pontos de pista que somam (contratos de duas pistas)."""
+    pista = next((p for p in alvo.get("pistas") or [] if p.get("id") == contexto.get("pista")), None)
+    chave = alvo.get("marcoAoIdentificar")
+    if alvo.get("revelado") or not chave or not (pista or {}).get("revelada") \
+            or contexto.get("metodo") not in {"investigar", "observar", "arredores", "conversar"}:
+        return False
+    from app.desfecho import _GENERICAS
+    from app.mapas import objetivo_do_marco
+    from app.marco_acao import so_movimento
+
+    pendente = objetivo_do_marco(str(world.get("roteiroId") or ""), chave, "")
+    if not pendente or pendente.startswith("A cumprir"):
+        return False
+    # Sem o verbo ("Ler", "Descobrir"): o objeto do objetivo, nas raízes de 5 letras de raizes_do_marco.
+    alvo_raizes = {w[:5] for w in re.findall(r"\w+", _fold(pendente))[1:] if len(w) >= 4 and w not in _GENERICAS}
+    palavras = {w[:5] for w in re.findall(r"\w+", _fold(folded)) if len(w) >= 4}
+    return bool(alvo_raizes) and alvo_raizes <= palavras and not so_movimento(world, folded)
+
+
 def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None, contexto: dict | None,
                    tipo_acao: str, seed: str) -> dict:
     """Aplica investigação, furtividade e as reações dos NPCs. Devolve linhas visíveis e notas ao narrador.
@@ -1275,6 +1308,8 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
 
     if alvo is not None and contexto is not None and roll and not roll.get("repetida"):
         _aplicar_metodo(world, alvo, contexto, roll, g, situacao, estimulos, linhas, notas)
+        if g in {"sucesso", "critico"} and _acao_cumpre_o_marco(world, alvo, contexto, folded):
+            _revelar(world, alvo, linhas, "pistas")
     _travessia_as_claras(world, folded, contexto, tipo_acao, estimulos, linhas)
 
     linhas += chamar_aliado_do_heroi(world, folded)

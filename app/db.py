@@ -19,6 +19,7 @@ from app.admin_store import AdminStoreMixin
 from app.db_esquema import ESQUEMA_BASE, ORDEM_DAS_MENSAGENS
 from app.db_target import resolve_database_target
 from app.engine import apresentacao
+from app.engine.world import mission_terminal, objective_status
 from app.echo_store import EchoStoreMixin
 from app.titulos import AVENTURA_ENCERRADA, ROMANOS_TITULO, normalizar_titulo, titulo_base, titulos_sem_repeticao
 from app.carteira_store import CarteiraStoreMixin
@@ -76,6 +77,19 @@ def precisa_refazer_hash(stored: str) -> bool:
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _ganhos_do_historico(world: dict) -> dict:
+    """Só os ganhos efetivos da partida encerrada, sem saldos ou previsões do catálogo."""
+    if world.get("objetivoStatus") != "concluida":
+        return {}
+    premio = world.get("recompensa") or {}
+    ganhos = {}
+    for chave in ("xp", "runas", "diamantes"):
+        parcela = premio.get(chave)
+        if isinstance(parcela, dict) and isinstance(parcela.get("ganho"), int):
+            ganhos[chave] = parcela["ganho"]
+    return {"ganhos": ganhos} if ganhos else {}
 
 
 def _registrar_bestiario(db, user_ids, world: dict | None, now: int | None = None, luta: str = "") -> None:
@@ -500,8 +514,6 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
 
     def terminou_alguma_missao(self, user_id: str) -> bool:
         """A conta já encerrou uma missão (vitória, derrota, morte ou abandono), arquivada ou não."""
-        from app.engine.world import mission_terminal
-
         with self._lock:
             rows = self._db.execute(
                 "SELECT world_json FROM sagas WHERE user_id = ? AND kind = 'missao'", (user_id,)
@@ -920,11 +932,14 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                     "personagemNome": row["character_name"],
                     "tipo": row["kind"] or "missao",
                     "roteiroId": row["script_id"],
-                    "objetivoStatus": world.get("objetivoStatus") or "ativa",
+                    # Derrota e morte fecham como "falhou" (cartão 169); `encerrada` é a fonte da lista e do progresso.
+                    "objetivoStatus": objective_status(world),
+                    "encerrada": mission_terminal(world),
                     "marcos": world.get("progressoConclusao") or {},  # objetivos já cumpridos (mapa da saga)
                     "visitados": world.get("locaisVisitados") or [],  # pontos fora da névoa (prévia do mapa da missão)
                     "vida": world.get("vida"),
                     "vidaMax": world.get("vidaMax"),
+                    **_ganhos_do_historico(world),
                     "turnos": turns,
                     "vazia": turns == 0,
                 }
@@ -1020,9 +1035,11 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         now: int,
         memoria: dict | None = None,
         abertura: bool = False,
+        character: Character | None = None,
     ) -> dict | None:
-        """Mensagens, mundo, turno e memória do turno gravam juntos ou nada grava.
+        """Mensagens, mundo, turno, memória e a ficha do herói (se vier) gravam juntos ou nada grava.
 
+        A ficha junto do mundo (cartão 346): o XP da conclusão e a marca `xpPago` entram na mesma escrita.
         Abertura só grava numa saga sem mensagens; senão levanta AberturaJaGravada e nada muda."""
         criados = None
         with self._lock:
@@ -1049,6 +1066,11 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                     """,
                     (json.dumps(world, ensure_ascii=False), summary, title, now, saga_id, user_id),
                 )
+                if character is not None:
+                    self._db.execute(
+                        "UPDATE characters SET sheet_json = ? WHERE id = ? AND user_id = ?",
+                        (json.dumps(character.sheet or {}, ensure_ascii=False), character.id, character.user_id),
+                    )
                 self._db.execute(
                     """
                     INSERT INTO turns (

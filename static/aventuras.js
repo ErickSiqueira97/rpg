@@ -61,7 +61,8 @@ const ESTILO = `
    conteúdo já está montado quando abre, e nada dentro dela entra depois nem fica atrás de um clique. Fechar é seco. */
 #aventura-janela[open] { animation: aventura-janela-entra 220ms ease-out; box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 35%); }
 #aventura-janela[open]::backdrop { background: rgb(27 18 10 / 65%); animation: aventura-fundo-entra 220ms ease-out; }
-@keyframes aventura-janela-entra { from { opacity: 0; transform: translateY(1rem) scale(0.96); } to { opacity: 1; transform: none; } }
+/* Cartão 328 (antes 172): a janela nasce opaca e só se move; com opacidade, a lista vazava pelo texto ao abrir. */
+@keyframes aventura-janela-entra { from { transform: translateY(1rem) scale(0.96); } to { transform: none; } }
 @keyframes aventura-fundo-entra { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #aventura-janela[open], #aventura-janela[open]::backdrop { animation: none; } }
 #aventura-janela .saga-sabido > ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
@@ -143,7 +144,10 @@ const RANKS = rpgCarrossel.RANKS;
 const FALTA_PROVA = "fazer a Prova da Guilda";
 // Modo único (20/12): a regra da queda, antes de começar uma aventura sozinho.
 const QUEDA = "Cair é perigoso: jogando sozinho, os inimigos seguem atacando você no chão, e cair costuma virar derrota.";
-const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", concluida: "Concluída" };
+const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", concluida: "Concluída", falhou: "Derrota" };
+// Fechada se o status é de fim ou se o servidor diz `encerrada` (derrota e morte já chegam como "falhou", cartão 169).
+const ENCERRADA = new Set(["concluida", "falhou", "abandonada"]);
+const soloAberta = (s) => !s.encerrada && !ENCERRADA.has(s.objetivoStatus || "ativa");
 const VAZIO = { jogar: "Nada novo para jogar", andamento: "Nada em andamento", historico: "Nada concluído", todas: "Nenhuma aventura" };
 
 let painel = { itens: [], campanhas: [] }; // /api/aventuras: o índice de tudo e as campanhas, com o que o rank abre
@@ -172,6 +176,8 @@ const normalizarRank = (rank) => { const r = String(rank || "").toUpperCase().re
 const semTipo = (titulo) => String(titulo || "").replace(/^Rotina [EDCBAS]: /, "");
 const dia = (segundos) => (segundos ? new Date(segundos * 1000).toLocaleDateString("pt-BR") : "");
 const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+// Missão 31, D1 (Erick, 23/12): antes do fim, nada de total de etapas ("2/5" conta o tamanho do arco); só os feitos.
+const etapasFeitas = (n) => (n > 0 ? plural(n, "etapa feita", "etapas feitas") : "");
 const vistaAtual = () => $("#aventuras-vistas [aria-selected=true]").id.replace("aventuras-vista-", "");
 const heroiAtual = () => (fichasAtuais || []).find((f) => f.id === cidadePersonagemId) || null;
 
@@ -180,7 +186,7 @@ const heroiAtual = () => (fichasAtuais || []).find((f) => f.id === cidadePersona
 // saiu da lista e a aventura voltou para Para jogar, do começo.
 function partidas() {
   const solo = (sagasLista || []).filter((s) => s.objetivoStatus !== "abandonada").map((s) => ({ solo: s, roteiro: s.roteiroId, titulo: semTipo(s.titulo), quando: s.atualizadaEm || 0,
-    aberta: (s.objetivoStatus || "ativa") !== "concluida" }));
+    aberta: soloAberta(s) }));
   const mesas = (mesasDaConta || []).map((m) => ({ mesa: m, roteiro: m.historiaId, titulo: semTipo(m.titulo), quando: m.atualizada || 0,
     aberta: m.estado !== "encerrado", urgente: m.meuEstado === "convidado" || Boolean(m.anfitriaoPassou) || (m.estado === "ativo" && m.suaVez && !m.pausada) }));
   // A que espera você, depois a mais recente; a sem nenhum turno fica por último.
@@ -209,7 +215,7 @@ function daMissao(m) {
   return { id: m.id, titulo: semTipo(m.titulo), rank: normalizarRank(m.rank), nivel: m.nivelSugerido, banner: m.banner, antes: m.lugar,
     liberada: m.liberada !== false, faltam: m.faltam || [], rankMinimo: m.rankMinimo, sugerida: Boolean(m.sugerida),
     sigla: m.sigla || null, // missão de evento: o losango mostra a sigla (ES) no lugar da letra do rank
-    texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : ""], recompensa: m.recompensa,
+    texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", m.avisoNivel], recompensa: m.recompensa,
     aviso: m.rotina ? "Só hoje. " + (m.rotinaRestantesHoje ? m.rotinaRestantesHoje + " de 3 ainda pagam." : "As 3 que pagam já foram.") : "",
     mapas: m.mapa ? [((missoesProgresso[m.id] || {}).mapa) || m.mapa] : [], iniciar: m.id, mesa: m.lugares >= 2 ? m.id : null, refaz: true,
     etapas: (m.objetivos || []).map((o) => { const feita = etapaFeita(m.id, o.id);
@@ -238,7 +244,8 @@ function daCampanha(c) {
   return { id: c.id, titulo: c.titulo, rank: normalizarRank(c.rank), nivel: c.nivel, banner: c.banner, antes: c.lugar,
     liberada: c.liberada !== false, faltam: c.faltam || [], rankMinimo: c.rankMinimo, texto: c.objetivo, recompensa: c.recompensa,
     sigla: c.sigla || null, // campanha de evento (a mesa do Krampus): o losango mostra ES, como na missão solo
-    fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : ""],
+    fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : "",
+      c.avisoNivel], // cartão 324: a régua de nível dos atos de saga vale para a campanha e a mesa do evento
     mapas: mapasDaCampanha[chaveMapas(c.id)] || null, iniciar: null, mesa: c.id, refaz: true,
     etapas: (c.listaAtos || []).map((a) => ({ titulo: a.titulo, estado: "", resumo: a.resumo })) };
 }
@@ -268,7 +275,8 @@ function conteudos() {
 function estado(item, lista) {
   if (lista.some((p) => p.aberta)) return "andamento";
   if (!item.liberada) return "bloqueada";
-  const feita = item.feita != null ? item.feita : lista.some((p) => (p.solo ? !p.aberta : p.mesa.resultado === "vitoria"));
+  // Feita é a vencida: a derrota fecha a partida, mas a aventura volta a Para jogar, como na mesa.
+  const feita = item.feita != null ? item.feita : lista.some((p) => (p.solo ? p.solo.objetivoStatus === "concluida" : p.mesa.resultado === "vitoria"));
   return feita ? "concluida" : "disponivel";
 }
 
@@ -407,6 +415,15 @@ async function iniciar(roteiroId, b) {
 }
 
 // ------------------------------------------------------------------ cartão
+function ganhosDoHistorico(ganhos) {
+  const linhas = [];
+  for (const [chave, nome] of [["xp", "XP"], ["runas", "Runas"], ["diamantes", "Diamantes"]]) {
+    const valor = ganhos?.[chave];
+    if (Number.isInteger(valor)) linhas.push(nome + " " + (valor >= 0 ? "+" : "") + valor.toLocaleString("pt-BR"));
+  }
+  return linhas;
+}
+
 function cartao(item, vista) {
   const p = item.partidas[0] || null;
   const partida = item.status === "andamento" || vista === "historico" ? p : null; // o cartão fala da partida ou do conteúdo
@@ -416,19 +433,20 @@ function cartao(item, vista) {
     if (partida.solo) {
       const marcos = Object.values(partida.solo.marcos || {});
       antes = [partida.solo.personagemNome || "Personagem", dia(partida.quando)].filter(Boolean).join(" · ");
-      numeros = [marcos.length ? "Etapas " + marcos.filter(Boolean).length + "/" + marcos.length : "",
+      numeros = [etapasFeitas(marcos.filter(Boolean).length),
         partida.solo.vida != null && partida.solo.vidaMax ? "Vida " + partida.solo.vida + "/" + partida.solo.vidaMax : ""];
+      if (vista === "historico") numeros.push(...ganhosDoHistorico(partida.solo.ganhos));
     } else {
       const m = partida.mesa;
       antes = [m.jogadores.map((j) => j.nome || "um herói").join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
-      numeros = [m.ato && m.ato.total > 1 ? "Etapas " + (m.ato.numero - 1) + "/" + m.ato.total : "", m.rodada ? "Rodada " + m.rodada : ""];
+      numeros = [m.ato && m.ato.total > 1 ? etapasFeitas(m.ato.numero - 1) : "", m.rodada ? "Rodada " + m.rodada : ""];
     }
     linhas = [partida.titulo !== item.titulo ? partida.titulo : "", item.partidas.length > 1 ? "Mais " + plural(item.partidas.length - 1, "partida", "partidas") + " nos detalhes." : ""];
   } else {
     const feitas = item.etapas.filter((e) => e.estado === "feita").length;
     const soItens = item.status === "concluida";
     const recompensa = textoRecompensa(item.recompensa, soItens);
-    numeros = [item.nivel ? "Nível " + item.nivel : "", item.etapas.length ? "Etapas " + (soItens ? item.etapas.length : feitas) + "/" + item.etapas.length : ""];
+    numeros = [item.nivel ? "Nível " + item.nivel : "", soItens && item.etapas.length ? "Etapas " + item.etapas.length + "/" + item.etapas.length : etapasFeitas(feitas)];
     linhas = [item.sugerida ? "Comece por aqui." : "", item.aviso,
       [recompensa ? (soItens ? "Você ganhou: " : "Recompensa: ") + recompensa : "", (item.recompensa || {}).epicoTexto].filter(Boolean).join(" · ")];
   }
@@ -441,6 +459,7 @@ function cartao(item, vista) {
     detalhes: ver, detalhesId: "aventura-janela",
     abandonar: partida && podeAbandonar(partida) ? () => abandonar(partida).catch((erro) => say(erro.message)) : null,
   });
+  if (vista === "historico" && partida?.solo?.ganhos) carta.classList.add("historico-ganhos");
   if (ver) carta.querySelector(".carta-capa").addEventListener("click", ver);
   const detalhes = carta.querySelector(".carta-detalhes");
   detalhes?.removeAttribute("aria-expanded"); // abre uma janela, não expande nada no lugar
@@ -680,7 +699,9 @@ function montarJanela() {
     if (evento.clientX < r.left || evento.clientX > r.right || evento.clientY < r.top || evento.clientY > r.bottom) fecharDetalhe();
   });
   dialogo.addEventListener("cancel", (evento) => { evento.preventDefault(); fecharDetalhe(); }); // Esc
-  dialogo.addEventListener("close", () => { if (aberto) fecharDetalhe(); });
+  // O "close" chega numa tarefa depois do close(): se a janela já reabriu com outro conteúdo nesse meio (fechar e abrir na
+  // mesma tarefa), ele é do fechamento anterior e não fecha a nova (cartão 337). Só conta com a janela de fato fechada.
+  dialogo.addEventListener("close", () => { if (aberto && !dialogo.open) fecharDetalhe(); });
   $("#tela-aventuras").append(dialogo);
   // Um modal aberto numa tela escondida deixaria o resto do app inerte: se Aventuras sai de cena, a janela fecha.
   const vigia = new MutationObserver(() => { if (dialogo.open && !dialogo.checkVisibility()) fecharDetalhe({ semFoco: true }); });
@@ -714,6 +735,7 @@ const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id 
 // Abre a janela de um conteúdo da visão atual. Não toca na lista: nem redesenho, nem rolagem, nem pedido ao servidor (fora
 // o mapa de uma campanha, na primeira vez que ela abre).
 let voltarDoHistorico = null;
+let voltaPendente = null; // o history.back() de um fechamento, até o popstate dele chegar
 let abrindo = 0; // o último pedido de abertura: um toque em outro cartão durante a espera do mapa vence
 const ESPERA_DO_MAPA = 2500; // ms: depois disso a janela abre e o mapa entra quando chegar
 async function abrirDetalhe(id) {
@@ -733,12 +755,16 @@ async function abrirDetalhe(id) {
   if (!janela.dialogo.open) {
     janela.dialogo.showModal();
     // Voltar do celular fecha a janela em vez de sair da tela: um passo no histórico enquanto ela está aberta.
-    if (window.history && history.pushState) {
-      history.pushState({ rpgAventura: id }, "");
+    const empilhar = () => {
+      if (!aberto || !janela.dialogo.open || voltarDoHistorico) return; // fechou antes, ou o passo já está lá
+      history.pushState({ rpgAventura: aberto }, "");
       // O mapa em tela cheia, aberto da janela, tem o passo dele por cima: voltar dele fecha só o mapa.
       voltarDoHistorico = () => { if (!(history.state && history.state.rpgAventura)) fecharDetalhe({ peloVoltar: true }); };
       window.addEventListener("popstate", voltarDoHistorico);
-    }
+    };
+    // O history.back() do fechamento anterior ainda não chegou (cartão 337): o navegador já escolheu voltar à página, e
+    // empilhar agora deixaria o popstate dele fechar esta janela. Empilha quando ele chegar (o desenho do mapa.js, #674).
+    if (window.history && history.pushState) { if (voltaPendente) voltaPendente.then(empilhar); else empilhar(); }
   }
   // Depois do showModal: com a janela fechada o corpo não é desenhado e o zero não pega; ela reabriria rolada onde a
   // anterior ficou, com a capa e o objetivo escondidos em cima.
@@ -754,7 +780,13 @@ function fecharDetalhe(como = {}) {
   if (voltarDoHistorico) {
     window.removeEventListener("popstate", voltarDoHistorico);
     voltarDoHistorico = null;
-    if (!como.peloVoltar && history.state && history.state.rpgAventura) history.back();
+    if (!como.peloVoltar && history.state && history.state.rpgAventura) {
+      // Teto de 3 s caso o popstate nunca venha: uma abertura nunca fica presa esperando por ele.
+      const volta = new Promise((pronto) => { window.addEventListener("popstate", pronto, { once: true }); setTimeout(pronto, 3000); })
+        .then(() => { if (voltaPendente === volta) voltaPendente = null; });
+      voltaPendente = volta;
+      history.back();
+    }
   }
   if (!janela) return;
   if (janela.dialogo.open) janela.dialogo.close();

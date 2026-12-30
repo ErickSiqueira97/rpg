@@ -1,7 +1,10 @@
 /* Fase 2, Frente E: "Jogar agora", recompensa diária e convite de amigo. Carregado tarde. */
 #lobby .jogar-agora { grid-column: 1 / -1; }
 #lobby .jogar-agora h3 { margin: var(--espaco-grupo) 0 var(--espaco-compacto); font: 400 var(--fs-lg)/1.2 var(--titulo); }
-.jogar-agora-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--espaco-grupo); }
+/* Cartões dos heróis prontos em fileiras que se completam: quem sobra sozinho numa
+   fileira (o 3º herói, no 412) cresce e ocupa a largura inteira, sem metade vazia. */
+.jogar-agora-lista { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); }
+.jogar-agora-lista > .jogar-agora-heroi { flex: 1 1 9rem; }
 .jogar-agora-heroi {
   display: grid; gap: var(--espaco-minimo); text-align: left; min-height: var(--toque); padding: var(--espaco-grupo) var(--espaco);
   background: var(--papel); color: var(--tinta); border: 1px solid var(--filete); border-radius: 0; font: inherit; cursor: pointer;

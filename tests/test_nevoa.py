@@ -51,7 +51,8 @@ def test_ponto_nao_visitado_nasce_sob_a_nevoa_sem_nome_nem_detalhe():
     assert mapa["nevoa"]["raio"] > 0
     for escondido in ("Galeria da lanterna", "Topo do farol", "Passar pelo Guardião", "Decidir o destino da caixa"):
         assert escondido not in json.dumps(mapa, ensure_ascii=False), escondido
-    assert mapa["resumo"].startswith("0 de 3 objetivos")  # o total não muda: a névoa cobre o lugar, não a conta
+    # Missão 31, D1 (Erick, 23/12): sem total de objetivos antes do fim — nem a névoa nem o resumo contam o arco.
+    assert mapa["resumo"].startswith("0 objetivos concluídos") and "de 3" not in mapa["resumo"]
 
 
 def test_mesma_linguagem_do_mapa_da_saga():

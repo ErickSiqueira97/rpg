@@ -85,6 +85,8 @@ def importancia_do_texto(texto: str) -> tuple[int, str]:
 def sincronizar_presenca(world: dict, local_antes: str, patch: dict, player_text: str) -> None:
     """Cada NPC fica onde foi visto pela última vez. Só muda de local se acompanhar o protagonista
     (dito pelo jogador ou marcado pelo narrador) ou se o narrador disser que ele chegou."""
+    from app.engine import identidade
+
     local = str(world.get("local") or world.get("lugar") or "")
     moveu = not objetos_engine.mesmo_local(local_antes, local) and bool(local_antes)
     folded = _fold(player_text)
@@ -98,7 +100,7 @@ def sincronizar_presenca(world: dict, local_antes: str, patch: dict, player_text
         acompanha = bool(no_patch.get("acompanha")) or bool(
             re.search(r"\b(com|levo|chamo)\s+(a |o )?" + re.escape(primeiro) + r"\b", folded)
             or re.search(re.escape(primeiro) + r"\s+(vem|me acompanha|me segue|vai comigo)", folded)
-        )
+        ) or npcs_engine.acompanha(identidade.ator_da_entrada(world, npc))  # o guia da missão (cartão 345)
         if not objetos_engine.local_do_npc(npc, world):
             # Local desconhecido (ou só a região): quem o narrador mostra agora, ou quem estava na cena
             # que está sendo aberta, fica aqui; os demais ficam onde a cena estava.
@@ -376,7 +378,8 @@ PRESENCA = (
     r"esta(?:o)? (?:ali|aqui|perto)|segur\w* o folego|prend\w* a respiracao)"
 )
 # Menção legítima de quem está longe: lembrança, plano ou o lugar onde ele está.
-AUSENCIA = r"(lembr\w*|record\w*|pens\w* em|saudade|em outra cidade|longe daqui|ficou em|ficaram em|esta em|estao em|espera\w* em)"
+# Cartão 326: dizer que a pessoa NÃO está ("Lucrécio não está aqui") é a narração certa, não presença.
+AUSENCIA = r"(nao (?:esta|estao|aparec\w*|se ve)|lembr\w*|record\w*|pens\w* em|saudade|em outra cidade|longe daqui|ficou em|ficaram em|esta em|estao em|espera\w* em)"
 
 
 # Criatura hostil genérica (o motor não cria inimigo pela prosa: só os do roteiro lutam).
@@ -571,6 +574,45 @@ def mecanica_na_prosa(narrativa: str, resolved: dict) -> list[str]:
     return problemas
 
 
+
+def _fora_de_cena(world: dict) -> list[tuple[str, str]]:
+    """(nome, onde está) de quem o estado põe fora da cena: os NPCs do painel e, cartão 326 (Lucrécio no Cais), o ator
+    com segredo que ainda não entrou no painel. Só ator com nome próprio ("Lucrécio Dízimo"); o descrito pela
+    aparência ("a rival de outra turma") não tem uma palavra que o identifique na prosa."""
+    from app.engine.identidade import ator_da_entrada, nome_conhecido
+
+    presentes = {_fold(n) for n in testemunhas(world)}
+    npcs = [n for n in world.get("npcs") or [] if isinstance(n, dict) and n.get("nome")]
+    fora = [(str(n["nome"]), str(n.get("local") or "outro lugar")) for n in npcs if _fold(n["nome"]) not in presentes]
+    no_painel = {a["id"] for n in npcs if (a := ator_da_entrada(world, n))} | {_fold(n["nome"]) for n in npcs}
+    for ator in npcs_engine.atores(world):
+        nome = nome_conhecido(ator)
+        if nome[:1].isupper() and _fold(nome) not in presentes and ator.get("id") not in no_painel \
+                and _fold(nome) not in no_painel:
+            fora.append((nome, "outro lugar"))
+    return fora
+
+
+def conferir_ausentes(texto: str, world: dict) -> list[str]:
+    """PERCEPÇÃO (quem está fora de cena falando com você) e PRESENÇA (descrito na cena, assistindo, reagindo)."""
+    problemas: list[str] = []
+    for nome, onde in _fora_de_cena(world):
+        primeiro = _fold(nome).split()[0]
+        if len(primeiro) < 3:
+            continue
+        if re.search(r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,40}\b" + FALA + r"\b", texto):
+            problemas.append(f"PERCEPÇÃO: {nome} está em {onde} e não pode falar com você agora.")
+        for frase in re.split(r"(?<=[.!?…])\s+", texto):
+            if not re.search(r"\b" + re.escape(primeiro) + r"\b", frase) or re.search(r"\b" + AUSENCIA + r"\b", frase):
+                continue
+            perto = (r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,60}\b" + PRESENCA + r"\b",
+                     r"\b" + PRESENCA + r"\b[^.!?]{0,30}\b" + re.escape(primeiro) + r"\b")
+            if any(re.search(padrao, frase) for padrao in perto):
+                problemas.append(f"PRESENÇA: {nome} não está nesta cena (está em {onde}); "
+                                 "não o descreva aqui, assistindo nem reagindo.")
+                break
+    return problemas
+
 def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict | None = None,
             missao_encerra: bool = False, certezas: dict | None = None, vida_antes: int | None = None) -> list[str]:
     """Contradições objetivas entre a prosa e o que o motor/memória confirmam."""
@@ -621,33 +663,8 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
                 problemas.append(f"OBJETOS: {objeto.get('nome')} não está neste local ({objetos_engine.descrever(objeto)}).")
     problemas.extend(objeto_com_outra_pessoa(narrativa, world))
 
-    # PERCEPÇÃO/ALCANCE: NPC fora de cena falando com o protagonista.
-    presentes = {_fold(n) for n in testemunhas(world)}
-    for npc in world.get("npcs") or []:
-        if not isinstance(npc, dict) or not npc.get("nome") or _fold(npc["nome"]) in presentes:
-            continue
-        primeiro = _fold(npc["nome"]).split()[0]
-        if len(primeiro) >= 3 and re.search(r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,40}\b" + FALA + r"\b", texto):
-            problemas.append(f"PERCEPÇÃO: {npc['nome']} está em {npc.get('local') or 'outro lugar'} e não pode falar com você agora.")
-
-    # PRESENÇA: NPC fora da lista de presentes descrito como se estivesse na cena (assistindo à luta...).
-    for npc in world.get("npcs") or []:
-        if not isinstance(npc, dict) or not npc.get("nome") or _fold(npc["nome"]) in presentes:
-            continue
-        primeiro = _fold(npc["nome"]).split()[0]
-        if len(primeiro) < 3:
-            continue
-        for frase in re.split(r"(?<=[.!?…])\s+", texto):
-            if not re.search(r"\b" + re.escape(primeiro) + r"\b", frase) or re.search(r"\b" + AUSENCIA + r"\b", frase):
-                continue
-            perto = (r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,60}\b" + PRESENCA + r"\b",
-                     r"\b" + PRESENCA + r"\b[^.!?]{0,30}\b" + re.escape(primeiro) + r"\b")
-            if any(re.search(padrao, frase) for padrao in perto):
-                problemas.append(
-                    f"PRESENÇA: {npc['nome']} não está nesta cena (está em {npc.get('local') or 'outro lugar'}); "
-                    "não o descreva aqui, assistindo nem reagindo."
-                )
-                break
+    # PERCEPÇÃO/ALCANCE e PRESENÇA: quem está fora de cena não fala com você nem é descrito aqui.
+    problemas.extend(conferir_ausentes(texto, world))
 
     # INIMIGO: luta que o motor não sustenta (monstro inventado, ou "já derrotado" sem derrota).
     # Turno com luta resolvida pelo motor (golpe, ataque inimigo): a prosa pode contá-la mesmo

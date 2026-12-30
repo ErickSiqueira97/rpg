@@ -124,10 +124,12 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-pips-trilho { display: flex; flex: 1; gap: var(--espaco-minimo); min-width: 0; }
 .rk-pip {
   flex: 1; height: 0.85rem; border-radius: var(--raio); transform: skewX(-16deg);
-  border: 1.5px solid color-mix(in srgb, var(--tinta) 55%, var(--papel)); background: color-mix(in srgb, var(--tinta) 10%, var(--papel));
+  /* Vazio = vaga, não campo: fundo transparente e filete tracejado, para a cápsula
+     sem Fragmento não parecer uma caixa de texto esperando digitação (cartão 199). */
+  border: 1.5px dashed color-mix(in srgb, var(--tinta) 55%, var(--papel)); background: transparent;
 }
 .rk-pip-cheio {
-  border-color: var(--ouro); background: var(--ouro);
+  border-style: solid; border-color: var(--ouro); background: var(--ouro);
 }
 .rk-pip-novo { animation: rk-pip-acende 0.7s ease-out both; }
 @keyframes rk-pip-acende {
@@ -153,6 +155,9 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 #lobby .rk-ligas .carrossel[data-muitos] .carrossel-bolinhas { display: flex; }
 #lobby .rk-ligas .carrossel[data-muitos] .carrossel-contador { display: none; }
 #lobby .rk-ligas .carrossel-seta:disabled { opacity: 0.35; pointer-events: none; }
+/* Ponto atual do carrossel das ligas: redondo como os vizinhos, só muda o preenchimento
+   (a cápsula rosa alongada da folha comum destoa do conjunto escuro daqui, cartão 199). */
+#lobby .rk-ligas .carrossel-bolinha[aria-current="true"]::after { width: 0.6rem; border-radius: 50%; }
 @media (max-width: 47.99rem) {
   #lobby .rk-ligas .carrossel-bolinhas { flex-wrap: nowrap; padding-inline: calc(var(--toque) + var(--espaco-minimo)); }
   #lobby .rk-ligas .carrossel-bolinha { width: 2rem; }
