@@ -447,6 +447,42 @@
     acao(async () => aplicar(await post("/ranqueado", { ligado })));
   });
 
+  // Sala pública (cartão 351): o anfitrião deixa a sala na lista de Aventuras, Salas. Ela nasce privada.
+  function salaPublica(d) {
+    const caixa = $("#saguao-publica");
+    caixa.hidden = !d.anfitriao;
+    if (caixa.hidden) return;
+    $("#saguao-publica-chave").setAttribute("aria-checked", String(Boolean(d.publica)));
+    $("#saguao-publica-vale").textContent = d.publica ? "Aparece em Aventuras, Salas: quem tocar nela entra."
+      : "Privada: só entra quem você chamar ou tiver o link.";
+  }
+  $("#saguao-publica-chave").addEventListener("click", () => {
+    if (!mesaAtual) return;
+    const ligada = $("#saguao-publica-chave").getAttribute("aria-checked") !== "true";
+    acao(async () => aplicar(await post("/publica", { ligada })));
+  });
+
+  // Pedidos para entrar (cartão 349): o amigo de alguém da sala pública pede pela lista de amigos e o pedido chega aqui,
+  // só para o anfitrião, com prazo curto. Um aviso flutuante quando chega um novo.
+  let pedidosVistos = new Set();
+  function pedidosDeEntrada(d) {
+    const lista = d.pedidos || [];
+    $("#saguao-pedidos").hidden = !lista.length;
+    lista.filter((x) => !pedidosVistos.has(d.id + ":" + x.usuario)).forEach((x) => {
+      const texto = x.usuario + " pediu para entrar na sala.";
+      if (window.rpgAviso) rpgAviso.mostrar(texto); else say(texto);
+    });
+    pedidosVistos = new Set(lista.map((x) => d.id + ":" + x.usuario));
+    $("#saguao-pedidos-lista").replaceChildren(...lista.map((x) => el("li", { className: "amigo-cartao" }, [
+      el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: x.usuario })]),
+        el("p", { className: "muted", textContent: (x.heroi ? "herói: " + x.heroi + " · " : "") + "vence em " + tempoCurto(x.segundos) })]),
+      el("div", { className: "amigo-botoes" }, [
+        botao("Aceitar", () => acao(async () => aplicar(await post("/pedidos/aceitar", { usuario: x.usuario }))), "botao-selo"),
+        botao("Recusar", () => acao(async () => aplicar(await post("/pedidos/recusar", { usuario: x.usuario }))), "botao-contorno"),
+      ]),
+    ])));
+  }
+
   function saguao(d) {
     const aceitos = d.jogadores.filter((j) => j.estado === "aceito");
     const eu = d.jogadores.find((j) => j.voce);
@@ -546,6 +582,8 @@
       }
     }
     liga(d);
+    salaPublica(d);
+    pedidosDeEntrada(d);
     const iniciar = $("#grupo-iniciar");
     iniciar.hidden = !d.anfitriao;
     iniciar.textContent = "Começar " + que(d);
@@ -608,7 +646,9 @@
     const naSala = new Map(d.jogadores.map((j) => [j.usuario.toLowerCase(), j]));
     const pausas = new Map((d.pausasConvite || []).map((p) => [p.usuario.toLowerCase(), p]));
     const cheia = d.jogadores.length >= (d.maxJogadores || 8);
-    $("#saguao-amigos").replaceChildren(...amigosConvite.map((a) => {
+    // Quem já pediu para entrar está em "Pedidos para entrar" (cartão 349): não repete aqui.
+    const pediram = new Set((d.pedidos || []).map((x) => x.usuario.toLowerCase()));
+    $("#saguao-amigos").replaceChildren(...amigosConvite.filter((a) => !pediram.has(a.usuario.toLowerCase())).map((a) => {
       const j = naSala.get(a.usuario.toLowerCase());
       const pausa = pausas.get(a.usuario.toLowerCase());
       let b;
@@ -628,7 +668,7 @@
         el("div", { className: "amigo-botoes" }, [b]),
       ]);
     }));
-    $("#saguao-amigos-vazio").hidden = amigosConvite.length > 0;
+    $("#saguao-amigos-vazio").hidden = $("#saguao-amigos").childElementCount > 0;
   }
 
   // Link da sala (cartão 147): cada jogador pronto tem o seu (o servidor só manda a quem pode); vale 24 h, até a sala

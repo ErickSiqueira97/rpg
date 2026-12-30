@@ -194,7 +194,7 @@ for (const [w, h] of TELAS) {
 
     // O mesmo diálogo aberto do detalhe de Aventuras (outro contêiner): carta inteira e controles no lugar.
     await p.evaluate(() => document.querySelector("#inicio")?.click()); await p.waitForTimeout(1200);
-    await p.evaluate(() => { if (typeof irParaAventuras === "function") irParaAventuras("missao-muralha-de-brumal", "todas"); });
+    await p.evaluate(() => { if (typeof irParaAventuras === "function") irParaAventuras("missao-muralha-de-brumal", "jogar"); });
     await p.waitForFunction(() => [...document.querySelectorAll(":is(#aventura-bloco, #aventura-janela[open]) .mp-abrir")].some((x) => x.checkVisibility()), null, { timeout: 8000 }).catch(() => {});
     const abriu = await p.evaluate(() => { const x = [...document.querySelectorAll(":is(#aventura-bloco, #aventura-janela[open]) .mp-abrir")].find((y) => y.checkVisibility()); if (x) x.click(); return Boolean(x); });
     if (abriu) {

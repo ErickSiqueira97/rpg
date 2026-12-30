@@ -1645,6 +1645,9 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 .amigo-cartao:has(> .avatar) .amigo-info { flex: 1 1 auto; }
 /* Cartão 207: base 0 deixa o ⋯ na linha do nome; só o menu aberto (flex-basis 100%) desce. */
 @media (max-width: 30rem) { .amigo-cartao:has(> .avatar) { flex-wrap: wrap; } .amigo-cartao:has(> .avatar) .amigo-info { flex-basis: 0; } }
+/* Cartão 349: o "Pedir pra entrar" do amigo em sala desce para a linha dele no celular; o nome e a sala não espremem. */
+#amigos-lista .amigo-cartao > .amigo-botoes { flex: none; }
+@media (max-width: 30rem) { #amigos-lista .amigo-cartao > .amigo-botoes { order: 3; flex: 1 1 100%; } #amigos-lista .amigo-botoes > button { flex: 1 1 auto; } }
 
 /* Cartão 305: no desktop, o ⋯ fica no topo do cartão, na linha do nome, e não se move ao abrir o menu. */
 @media (min-width: 30.01rem) {

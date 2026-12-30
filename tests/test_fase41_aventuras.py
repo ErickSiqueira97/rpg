@@ -21,7 +21,7 @@ def _tela(nome: str) -> str:
 def test_quatro_visoes_e_seis_ranks_numa_lista_so():
     # Aventuras por rank (20/12): as seções por tipo saíram. Quatro visões, os ranks logo abaixo e uma lista.
     aventuras = _tela("aventuras")
-    assert re.findall(r'role="tab" id="aventuras-vista-(\w+)"', aventuras) == ["jogar", "andamento", "historico", "todas"]
+    assert re.findall(r'role="tab" id="aventuras-vista-(\w+)"', aventuras) == ["jogar", "andamento", "historico", "salas"]
     assert re.findall(r'<button type="button" data-rank="(\w)"', aventuras) == list("EDCBAS")
     assert aventuras.index('id="aventuras-vistas"') < aventuras.index('id="aventuras-ranks"') < aventuras.index('id="aventuras-lista"')
     assert aventuras.count('role="tabpanel"') == 1 and "aventuras-secao" not in HTML + MOD
