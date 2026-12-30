@@ -370,6 +370,12 @@ def pagar_guardiao(store, user, character, world: dict, saga_id: str, sheet: dic
 
 
 # --------------------------------------------------------------------------- conclusão
+def fechar_registro(world: dict) -> None:
+    """Cartão 316: a conclusão fecha o registro da missão (`missoes[].status`). Antes o Quati ficou com a recompensa
+    paga e a missão "ativa" no registro, que o narrador lê como missão em curso."""
+    world["missoes"] = [{**m, "status": "concluida"} if isinstance(m, dict) else m for m in world.get("missoes") or []]
+
+
 def conclusao_pendente(world: dict) -> bool:
     return bool(world.get("objetivoStatus") == "concluida" and world.get("recompensaElegivel")
                 and not world.get("xpPago"))
@@ -564,6 +570,7 @@ def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: st
     sheet = marcar_conclusao(sheet, chave_conclusao, ja_concluido=ja_concluido)
     sheet = registrar_eco(sheet, world)  # decisão que ecoa em outro conteúdo (app/ganchos.py)
     world["xpPago"] = True
+    fechar_registro(world)  # cartão 316: pago e fechado no mesmo mundo, que grava numa escrita só
     world["xpGanho"] = xp_ganho
     linha_xp = f"+{xp_ganho} XP (missão de rank {premio['rank']})"
     if rotina_sem_pagamento:
