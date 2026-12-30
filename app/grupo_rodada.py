@@ -269,23 +269,43 @@ class RodadaDaMesa:
             return self.ver(user, grupo_id)  # Fase 2, Prompt 1: resposta à oferta, fora da rodada e sem gastar turno
         rodada = int(grupo["round"])
         atual = self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ?", (grupo_id, rodada, user.id))
-        ja_pronto = bool(atual and atual[0]["pronto"])
         now = self.now()
-        dia = atual[0]["turno_dia"] if ja_pronto else ""
-        if pronto and not ja_pronto:
-            dia = await self._entrar_na_rodada(user, texto, now)
-        if not pronto and ja_pronto:
-            self.store.refund_turn(user.id, dia)
-            dia = ""
+        pago = ""  # o turno que ESTA chamada consumiu (só no "Marcar pronto" de quem ainda não estava pronto)
+        if pronto and not (atual and atual[0]["pronto"]):
+            pago = await self._entrar_na_rodada(user, texto, now)
+        # Cartão 353: a moderação acima espera (await), e nesse meio a mesa pode ter mudado (a rodada andou, a narração
+        # começou, a mesa pausou) ou outro envio do mesmo herói já ter gravado. Por isso a decisão e a gravação saem
+        # juntas, sob a trava, do estado consolidado de agora, nunca da leitura de antes da espera.
+        devolver: list[str] = []
         with self.store._lock, self.db:
-            self.db.execute(
-                """INSERT INTO grupo_acoes (grupo_id, round, user_id, texto, pronto, turno_dia, updated_at) VALUES (?,?,?,?,?,?,?)
-                   ON CONFLICT(grupo_id, round, user_id) DO UPDATE SET texto = excluded.texto, pronto = excluded.pronto,
-                   turno_dia = excluded.turno_dia, updated_at = excluded.updated_at""",
-                (grupo_id, rodada, user.id, texto, 1 if pronto else 0, dia, now))
-            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (now, grupo_id))  # houve ação: não está parada
+            vivo = self.db.execute("SELECT state, round, dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
+            mudou = (vivo is None or vivo["state"] != "ativo" or int(vivo["round"]) != rodada or grupo_id in self._ocupado
+                     or json.loads(vivo["dados_json"] or "{}").get(CAMPO_PAUSA))
+            if not mudou:
+                linha = self.db.execute("SELECT pronto, turno_dia FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ?",
+                                        (grupo_id, rodada, user.id)).fetchone()
+                ja_pronto = bool(linha and linha["pronto"])
+                dia = linha["turno_dia"] if ja_pronto else ""
+                if pronto and not ja_pronto:
+                    dia, pago = pago, ""
+                elif not pronto and ja_pronto:
+                    devolver.append(dia)  # desmarcou: o turno desta rodada volta
+                    dia = ""
+                self.db.execute(
+                    """INSERT INTO grupo_acoes (grupo_id, round, user_id, texto, pronto, turno_dia, updated_at) VALUES (?,?,?,?,?,?,?)
+                       ON CONFLICT(grupo_id, round, user_id) DO UPDATE SET texto = excluded.texto, pronto = excluded.pronto,
+                       turno_dia = excluded.turno_dia, updated_at = excluded.updated_at""",
+                    (grupo_id, rodada, user.id, texto, 1 if pronto else 0, dia, now))
+                self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (now, grupo_id))  # houve ação: não está parada
+        if pago:
+            devolver.append(pago)  # o turno pago não virou pronto (a mesa mudou, ou outro envio já tinha pago)
+        for dia_pago in devolver:
+            self.store.refund_turn(user.id, dia_pago)
+        if mudou:
+            raise GrupoErro(409, "rodada", "A mesa mudou enquanto sua ação era conferida. Ela não foi gravada: "
+                                           "leia a cena e mande de novo.")
         if pronto and self._todos_prontos(grupo_id, rodada):
-            await self._rodada_completa(grupo_id)
+            await self._rodada_completa(grupo_id, quem=user.id)
         return self.ver(user, grupo_id)
 
     async def _entrar_na_rodada(self, user, texto: str, now: int) -> str:
@@ -400,8 +420,10 @@ class RodadaDaMesa:
         if json.loads(grupo["dados_json"] or "{}").get(CAMPO_PAUSA):
             raise GrupoErro(409, "pausada", f"A {self._que(grupo)} está pausada. Toque em \"Retomar de onde parou\" para seguir.")
 
-    async def _rodada_completa(self, grupo_id: str) -> None:
-        resultado = await self._narrar(grupo_id)
+    async def _rodada_completa(self, grupo_id: str, quem: str = "") -> None:
+        """Narra a rodada. ``quem`` é o jogador cuja confirmação disparou a narração: se ela cair, só a ação dele volta
+        para editar (ele recebe o erro); as dos outros seguem prontas (cartão 353)."""
+        resultado = await self._narrar(grupo_id, quem=quem)
         if resultado == "proximo_ato":
             try:
                 await self._narrar(grupo_id, abertura=True)

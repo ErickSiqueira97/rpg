@@ -111,9 +111,14 @@ def _linha(app, gid, rodada, uid):
 
 
 def _encher_vagas(app, monkeypatch):
+    """Todas as vagas do narrador ocupadas; devolve a função que as libera (sem desfazer o resto do monkeypatch)."""
+    classe = type(app.state.narrator.gate)
+    original = classe.__aenter__
+
     async def cheia(_self):
         raise GateFull()
-    monkeypatch.setattr(type(app.state.narrator.gate), "__aenter__", cheia)
+    monkeypatch.setattr(classe, "__aenter__", cheia)
+    return lambda: monkeypatch.setattr(classe, "__aenter__", original)
 
 
 async def _ver(client, p, nome, gid):
@@ -126,7 +131,7 @@ async def test_narracao_que_falha_nao_apaga_o_pronto_de_quem_ja_tinha_confirmado
     app, client, p, gid, _clock, _mod = duo
     assert (await _acao(client, p, "ana", gid, "Seguro o leme")).status_code == 200
     usados_ana = _usados(app, p["ana"]["uid"])
-    _encher_vagas(app, monkeypatch)
+    liberar = _encher_vagas(app, monkeypatch)
     r = await _acao(client, p, "bia", gid, "Olho o mar")
     assert r.status_code == 429 and r.json()["codigo"] == "ocupado", r.text
     # Quem disparou recebe o erro e a ação volta para editar; a da Ana segue pronta e paga.
@@ -135,9 +140,10 @@ async def test_narracao_que_falha_nao_apaga_o_pronto_de_quem_ja_tinha_confirmado
     assert ana["rodada"] == 1 and ana["minhaAcao"]["pronto"] is True
     assert _usados(app, p["ana"]["uid"]) == usados_ana
     # Vagas livres: a Bia confirma de novo e a rodada sai com as duas ações.
-    monkeypatch.undo()
-    d = (await _acao(client, p, "bia", gid, "Olho o mar")).json()
-    assert d["rodada"] == 2
+    liberar()
+    r = await _acao(client, p, "bia", gid, "Olho o mar")
+    d = r.json()
+    assert r.status_code == 200 and d["rodada"] == 2, r.text[:300]
     assert {"Seguro o leme", "Olho o mar"} <= {m["texto"] for m in d["mensagens"] if m["papel"] == "jogador"}
 
 
@@ -196,10 +202,10 @@ async def test_pausa_por_inatividade_guarda_a_acao_pendente_e_a_retomada_narra(t
     app, client, p, gid, clock, _mod = trio
     await _acao(client, p, "ana", gid, "Seguro o leme")
     await _acao(client, p, "bia", gid, "Olho o mar")
-    _encher_vagas(app, monkeypatch)
+    liberar = _encher_vagas(app, monkeypatch)
     assert (await client.post(f"/api/grupos/{gid}/sair", headers=p["caio"]["h"])).status_code == 200
     assert (await _ver(client, p, "ana", gid))["minhaAcao"]["pronto"] is True
-    monkeypatch.undo()
+    liberar()
     clock.t += CAMPANHA_INATIVA_SEGUNDOS + 60
     pausada = await _ver(client, p, "ana", gid)
     assert pausada["pausa"]["motivo"] == "inativa"

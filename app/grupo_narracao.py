@@ -113,7 +113,7 @@ class NarracaoDaMesa:
                     escolha["testemunhas"].update({nome: "viu" for nome in presentes})
             self.store._echo_write(self.db, saga_id, registro, now, grupo_id=grupo_id)
 
-    async def _narrar(self, grupo_id: str, abertura: bool = False) -> str:
+    async def _narrar(self, grupo_id: str, abertura: bool = False, quem: str = "") -> str:
         if grupo_id in self._ocupado:
             return ""
         self._ocupado.add(grupo_id)
@@ -382,10 +382,16 @@ class NarracaoDaMesa:
         finally:
             self._ocupado.discard(grupo_id)
             if not salvo:
-                for acao in acoes:  # rodada não gravada: a cota de todos volta e as ações continuam prontas
+                # Rodada não gravada (cartão 353): só a ação de quem disparou a narração volta para editar, com o
+                # turno de volta, porque só ele recebe o erro. As dos outros seguem prontas e pagas: antes, o erro de
+                # um jogador zerava o pronto da rodada inteira e o outro nunca ficava sabendo (a mesa travava nele).
+                for acao in acoes:
+                    if acao["user_id"] != quem:
+                        continue
                     self.store.refund_turn(acao["user_id"], acao["turno_dia"])
-                with self.store._lock, self.db:
-                    self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ?", (grupo_id, rodada))
+                    with self.store._lock, self.db:
+                        self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
+                                        (grupo_id, rodada, quem))
         return resultado
 
     @asynccontextmanager
