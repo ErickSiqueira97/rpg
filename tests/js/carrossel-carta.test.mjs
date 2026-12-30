@@ -100,3 +100,16 @@ test("disponível: o par é sempre 'Jogar' + 'Detalhes' com as mesmas classes (D
   assert.deepEqual(botoes.map((b) => b.textContent), ["Jogar", "Detalhes"]);
   assert.deepEqual(botoes.map((b) => b.className), ["carta-acao botao-selo", "carta-detalhes botao-contorno"]); // UX5-06: as classes do sistema
 });
+
+test("a chamada do evento fica sobre pintura e gravura apenas durante a janela, mesmo com selo ES", () => {
+  const { window, document } = montarTela(require, ["../../static/carrossel.js"]);
+  window.rpgBanner = { desenhar: (b) => document.createElement(b.imagem ? "img" : "svg") };
+  for (const banner of [{ imagem: "capa.webp" }, { cena: "cidade" }]) {
+    const item = { titulo: "Geada", rank: "A", selo: "ES", status: "andamento", banner };
+    const carta = window.rpgCarrossel.carta({ ...item, eventoNoAr: true });
+    const capa = carta.querySelector(".carta-capa");
+    assert.equal(capa.children.at(-1).className, "carta-evento");
+    assert.deepEqual(textos(capa, ".carta-evento"), ["Evento no ar · Todos os ranks"]);
+    assert.deepEqual(textos(window.rpgCarrossel.carta(item), ".carta-evento"), []);
+  }
+});

@@ -72,7 +72,8 @@ def e_missao(campanha: CampanhaGrupo | None) -> bool:
     return campanha is not None and campanha.id not in HISTORIAS
 
 
-def recusa(ficha, roteiro_id: str, *, abrindo: bool, dia: str, adm: bool = False) -> tuple[str, str] | None:
+def recusa(ficha, roteiro_id: str, *, abrindo: bool, dia: str, adm: bool = False,
+           evento_no_ar: bool = False) -> tuple[str, str] | None:
     """(código, motivo) quando o herói não pode sentar nesta missão. O porteiro é por assento, como no solo.
     `adm`: a conta dona deste herói é ADM (playtest): a régua de rank não trava (a ordem dos atos e o quadro
     de rotina seguem valendo, como no solo)."""
@@ -87,7 +88,7 @@ def recusa(ficha, roteiro_id: str, *, abrindo: bool, dia: str, adm: bool = False
         return "rotina_fora_do_quadro", "Esse contrato de rotina não está no quadro de hoje deste herói."
     minimo, contrato, ato = guilda.rank_minimo_de_roteiro(roteiro_id)
     acesso = guilda.acesso(sheet, minimo, contrato=contrato, comecada=ato > 1, attributes=ficha.attributes,
-                           roteiro_id=roteiro_id, adm=adm)
+                           roteiro_id=roteiro_id, adm=adm, evento_no_ar=evento_no_ar)
     return None if acesso["liberada"] else ("rank_insuficiente", acesso["motivo"])
 
 
