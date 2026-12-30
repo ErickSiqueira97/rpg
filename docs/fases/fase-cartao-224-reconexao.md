@@ -30,7 +30,10 @@ interrupções. O servidor segue juiz: nada de reenviar ação às cegas.
 2. **Estado pós-reconexão:** sem conciliação, o turno que chegou ao servidor não aparece na tela até o jogador
    recarregar; a mensagem é a do navegador, em inglês.
 3. **Sessão:** rede caída na abertura vira "Entre de novo." e apaga a marca da sessão.
-4. **Grupo:** rascunho não mandado some ao recarregar.
+4. **Grupo:** rascunho não mandado some ao recarregar. E, achado na leitura do servidor: o "pronto" que fecha a
+   rodada e volta sem resposta, mandado de novo, entra na **rodada seguinte** (`grupo_rodada.acao` grava na rodada
+   atual do servidor) e gasta outro turno do dia — duplicação. Provado: `test_pronto_reenviado_...` falha na main
+   (200 em vez de 409).
 
 ## Plano
 
@@ -45,9 +48,12 @@ interrupções. O servidor segue juiz: nada de reenviar ação às cegas.
 ## Checkpoint
 
 - [x] Leitura do caminho completo e causas candidatas (acima).
-- [ ] Testes vermelhos das causas.
-- [ ] Correção solo (acao.js + app.js).
-- [ ] Sessão na abertura.
-- [ ] Grupo.
+- [x] Testes vermelhos das causas (`tests/js/acao-reconexao.test.mjs`, 8 de 9 vermelhos; `tests/test_cartao224_reconexao.py`,
+  o do grupo vermelho na main) — commit `7c33201d`.
+- [x] Correção solo em `acao.js` (envio pendente no aparelho, queda em pt-BR, conciliação) — `44274c24`.
+- [x] `app.js`: offline corta o turno, volta concilia, reabrir concilia, logout limpa, sessão só cai com 401 — `550fda61`.
+- [x] Grupo: rodada no corpo + 409 `rodada_passou`, rascunho por mesa, queda em pt-BR — `2fbffaba`.
+- Nota: os `?v=` do index.html são trocados pelo hash do conteúdo ao servir (`app/estaticos.py`): sem bump manual.
+- Peso da primeira tela: 237,5 → 239,0 KB (teto 240).
 - [ ] Gates (node, ruff, catraca, peso), prints nas 3 réguas.
 - [ ] PR/CI e resultado.
