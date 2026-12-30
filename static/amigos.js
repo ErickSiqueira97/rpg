@@ -131,10 +131,13 @@
   }
 
   // ------------------------------------------------------------------ aviso do lobby e reconexão
+  let pedidoDeAvisos = 0; // só a resposta do pedido mais novo pinta: a volta de 45 s que saiu antes de um Sair não reacende o banner
   async function avisos() {
     if ($("#lobby").hidden) return null;
+    const meu = ++pedidoDeAvisos;
     let d;
     try { d = await api("/api/amigos/avisos"); } catch (e) { return null; }
+    if (meu !== pedidoDeAvisos) return null;
     const cont = document.querySelector('[data-contador="amigos"]');
     if (cont) {
       cont.textContent = String(d.total);
@@ -213,6 +216,10 @@
     }
   }
   new MutationObserver(aoAbrirLobby).observe($("#lobby"), { attributes: true, attributeFilter: ["hidden"] });
+  // Cartão 325: a lista de mesas da conta chegou de novo (Abandonar ou Sair da mesa em Aventuras, Recusar, a volta da
+  // mesa). O banner "Sua mesa em grupo está rolando" e o contador de convites são a mesma conta do servidor: conferem
+  // na hora, e quem saiu da mesa não fica com um "Voltar para a mesa" que não leva a lugar nenhum.
+  document.addEventListener("rpg:mesas", () => { avisos(); });
   setInterval(() => { if (document.visibilityState === "visible") avisos(); }, INTERVALO);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") avisos(); });
   $("#tela-tab-amigos").addEventListener("click", () => atualizarTudo().catch((erro) => say(erro.message)));
