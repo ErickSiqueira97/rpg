@@ -72,15 +72,37 @@ ainda surgindo. Em vez da revelação palavra por palavra, o jogador vê um flas
 - [x] 2. Prova ANTES (causa provada no navegador: quadro a quadro, texto inteiro → some → bloco)
 - [x] 3. Teste JS do fluxo (nenhum quadro com o texto inteiro antes da hora) — vermelho na base (9/12)
 - [x] 4. Correção (`static/animar.js` + gancho no `app.js`) — `02b197f5`
-- [ ] 5. Prova DEPOIS: missão longa e combate nas 3 réguas, toque e movimento reduzido, prints fora do tmpfs
+- [x] 5. Prova DEPOIS (`~/workspace/orquestracao-claude/cartao322-provas/`, ferramentas em `ferramentas/`)
 - [x] 6. Gates: JS **554/554** · pytest da vizinhança (148 arquivos que citam `app.js`, `animar`, peso ou `index.html`)
   **2461 passed, 18 skipped** · `ruff check .` limpo · `python scripts/catraca.py` rc=0 (54 acima de 12, mypy 0; sem
   Python tocado) · peso da primeira tela 243.267 B (+52 B; folga 2.493) · sem CSS tocado (stylelint e trava anti-IA
   sem arquivo a conferir) · mescla com o 318 (`caju/cartao318-tela-tempo`) sem conflito, JS do conjunto verde.
 - [ ] 7. Push, CI, resultado
 
+## Prova jogada (A/B quadro a quadro)
+
+App real em modo falso, chamada única (o padrão de produção), dois servidores: `main` `52c2222a` (8823, worktree
+`wt-322-base`) e esta branch (8822). Turno digitado e enviado; o corpo da resposta passa por um repasse que troca a frase
+do narrador falso por 9 frases (~105 palavras de prosa) e **segura o `done` 1,5 s** (o servidor validando). Missão
+longa (Farol, observar) e combate (Prova da Guilda, atacar o Boneco com a mesa esperando o clique), em 360×640,
+412×892 e 1366×768. O amostrador lê, depois de cada pintura, quantas palavras do lance estão à vista (prosa e linhas
+do motor em separado). Critério (`analisar.mjs`): 1º quadro com menos de 25% da prosa; nenhuma queda (palavra à vista
+que some além do que o texto encolheu); texto inteiro só depois de 1,5 s; nenhum trecho acima do ritmo (dt/30 + 6
+palavras entre quadros a até 300 ms).
+
+| rodada | antes (`main`) | depois |
+|---|---|---|
+| missão longa ×3 telas | **FALHA 3/3**: 1º quadro 136/136 (o rascunho inteiro); no `done` somem 95–105 palavras num quadro; volta em saltos de ~40 palavras por 300 ms | **OK 3/3**: 1º quadro 0–31/136; 0 quedas; inteiro em 3,3–4,1 s |
+| combate ×3 telas | **FALHA 3/3**: prosa em saltos de 39 palavras por 300 ms, inteira em 0,9 s (no desktop, inteira no 1º quadro) | **OK 3/3**: prosa 1–6/105 no 1º quadro; 0 quedas; inteira em 2,9–3,1 s |
+| toque no meio | — | **OK 6/6**: o 1º quadro pintado depois do toque já tem tudo, sem trecho |
+| movimento reduzido | — | **OK 6/6**: texto inteiro desde o 1º quadro, sem trecho nem queda |
+
+Limite da máquina: no desktop desta VM o quadro sai a cada 200–470 ms (7–8 quadros acima de 300 ms por rodada); o
+ritmo palavra a palavra se mede no celular (quadros de 16–40 ms), o desktop prova a ausência de flash e de queda.
+Prints de cada rodada (1º quadro com prosa, logo após o `done`, fim) em `antes/` e `depois/`.
+
 ## Checkpoint
 
-Head `b69df313` empurrado. PR: o conector `create_pull_request` segue esperando aprovação (não repetir); op
-`pr-cartao322-revelacao-conta3` na fila do vigia com o corpo em `conta3-322-pr-corpo.md`. Prova A/B final rodando
-(`tmp-322/rodar-tudo.sh`, contagem de prosa e de linhas do motor em separado).
+Prova fechada; head `7cca4ac6` empurrado + este checkpoint. PR: o conector `create_pull_request` segue esperando
+aprovação (não repetir); op `pr-cartao322-revelacao-conta3` na fila do vigia, corpo em `conta3-322-pr-corpo.md`.
+Falta: número do PR, CI do head e o resultado (`conta3-322-resultado.md`).
