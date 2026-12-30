@@ -59,6 +59,14 @@ def juntar_diario(mundo: dict, diario: dict | None) -> None:
     mundo["npcs"] = [*antigos, *(mundo.get("npcs") or [])]
 
 
+
+def _barrar_rodada_passada(grupo, pronto: bool, rodada_vista: int | None) -> None:
+    """Cartão 224: o "pronto" que fechou a rodada voltou sem resposta (a conexão caiu) e o jogador manda de novo.
+    A ação já entrou na rodada que o cliente viu; marcá-la pronta na rodada nova jogaria a mesma ação duas vezes
+    (e gastaria outro turno do dia). O cliente manda a rodada que via; a que já passou é recusada e ele relê a mesa."""
+    if pronto and rodada_vista is not None and rodada_vista != int(grupo["round"]):
+        raise GrupoErro(409, "rodada_passou", "A rodada já andou: a sua ação entrou na cena anterior.")
+
 class RodadaDaMesa:
     """Parte do GrupoService (mixin): ecos, montar o ato, começar, a rodada de ações e o limite de turnos com narrador."""
 
@@ -250,7 +258,8 @@ class RodadaDaMesa:
         return self.ver(user, grupo_id)
 
     # ------------------------------------------------------------------ rodada
-    async def acao(self, user, grupo_id: str, texto: str, pronto: bool, frente: str = "") -> dict:
+    async def acao(self, user, grupo_id: str, texto: str, pronto: bool, frente: str = "",
+                   rodada_vista: int | None = None) -> dict:
         grupo = self._grupo(grupo_id)
         membro = self._membro(grupo_id, user.id)
         if grupo["state"] != "ativo" or membro["state"] != "aceito":
@@ -258,6 +267,7 @@ class RodadaDaMesa:
         self._barrar_pausada(grupo)
         if grupo_id in self._ocupado:
             raise GrupoErro(429, "ocupado", "O mestre está narrando a rodada. Espere um instante.")
+        _barrar_rodada_passada(grupo, pronto, rodada_vista)
         texto = " ".join(str(texto or "").split())
         if len(texto) > 1500:
             raise GrupoErro(400, "acao_longa", "A ação pode ter até 1500 caracteres.")

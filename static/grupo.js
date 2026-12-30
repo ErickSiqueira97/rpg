@@ -66,8 +66,19 @@
   // Fase 4.2+4.4: a mesa joga uma campanha ou uma missão; os textos seguem isso.
   function que(d) { return d && d.tipo === "missao" ? "missão" : "campanha"; }
 
+  // Cartão 224: a queda de rede não chega crua ("Failed to fetch") ao jogador.
+  const QUEDA_MESA = "A conexão caiu. Sua ação está guardada no campo: mande de novo quando a conexão voltar.";
+  const mensagemDoErro = (erro) => (window.rpgQuedaDeRede && rpgQuedaDeRede(erro, navigator.onLine) ? QUEDA_MESA : erro.message);
   async function acao(fn) {
-    try { return await fn(); } catch (erro) { say(erro.message); return null; }
+    try { return await fn(); } catch (erro) { say(mensagemDoErro(erro)); return null; }
+  }
+  // O rascunho da ação na mesa fica no aparelho, por mesa (sobrevive a recarregar e à queda); o prefixo é o do solo,
+  // para sair junto ao sair da conta (envioDeAcao.esquecerTudo).
+  const chaveRascunho = (id) => "rascunhoAcao:grupo-" + id;
+  function lerRascunho(id) { try { return localStorage.getItem(chaveRascunho(id)) || ""; } catch (e) { return ""; } }
+  function gravarRascunho(id, texto) {
+    try { if (String(texto || "").trim()) localStorage.setItem(chaveRascunho(id), texto); else localStorage.removeItem(chaveRascunho(id)); }
+    catch (e) { /* sem armazenamento: o campo segue */ }
   }
   function vistas() {
     try { return JSON.parse(localStorage.getItem(CHAVE_VISTAS) || "[]"); } catch (e) { return []; }
@@ -171,7 +182,9 @@
     if (mesaAtual?.id !== d.id) {
       const campo = $("#grupo-texto");
       delete campo.dataset.sujo;
-      campo.value = d.minhaAcao?.texto || "";
+      const salvo = lerRascunho(d.id);
+      campo.value = salvo || d.minhaAcao?.texto || "";
+      if (salvo) campo.dataset.sujo = "1";  // o que foi escrito e não mandado vale mais que a cópia do servidor
       $("#saguao-chat-texto").value = "";
     }
     mesaAtual = d;
@@ -880,23 +893,36 @@
     if (!mesaAtual || enviandoAcao) return;
     if (pronto && !estadoDoPronto(mesaAtual).habilitado) return;
     const rodadaAntes = mesaAtual.rodada;
+    const id = mesaAtual.id;
     enviandoAcao = true;
     travarAcao(true);
     try {
-      const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
-        body: JSON.stringify({ texto, pronto, frente: $("#grupo-frente-caixa").hidden ? "" : $("#grupo-frente").value }) });
+      // Cartão 224: a rodada que esta tela via vai junto. O "pronto" que fechou a rodada e voltou sem resposta,
+      // mandado de novo, é recusado (rodada_passou) em vez de entrar na rodada seguinte.
+      const d = await api("/api/grupos/" + id + "/acao", { method: "POST",
+        body: JSON.stringify({ texto, pronto, rodada: rodadaAntes, frente: $("#grupo-frente-caixa").hidden ? "" : $("#grupo-frente").value }) });
       if (d.id !== mesaAtual?.id) return;
       delete $("#grupo-texto").dataset.sujo;
+      if (doCampo) gravarRascunho(id, "");  // o servidor guardou o texto
       if (doCampo && d.rodada !== rodadaAntes) $("#grupo-texto").value = "";
       aplicar(d);
     } catch (erro) {
-      say(erro.message);
+      if (erro.data && erro.data.codigo === "rodada_passou") {
+        // A ação já valeu na cena anterior: sai do campo e a mesa se relê do servidor.
+        if (doCampo && $("#grupo-texto").value.trim() === String(texto).trim()) { $("#grupo-texto").value = ""; gravarRascunho(id, ""); }
+        delete $("#grupo-texto").dataset.sujo;
+        await recarregar().catch(() => {});
+      }
+      say(mensagemDoErro(erro));
     } finally {
       enviandoAcao = false;
       travarAcao(false);
     }
   }
-  $("#grupo-texto").addEventListener("input", () => { $("#grupo-texto").dataset.sujo = "1"; });
+  $("#grupo-texto").addEventListener("input", () => {
+    $("#grupo-texto").dataset.sujo = "1";
+    if (mesaAtual) gravarRascunho(mesaAtual.id, $("#grupo-texto").value);
+  });
   // Trocar de frente vale na hora (sem marcar pronto): os outros veem onde você está.
   $("#grupo-frente").addEventListener("change", () => acao(async () => {
     if (!mesaAtual) return;
