@@ -82,3 +82,8 @@ Branch `caju/cartao326-narracao-estado` (Conta 3), a partir da main `52c2222a`.
 
 - 30/12: investigação fechada, causas 1–3 provadas.
 - 30/12: P1–P4 feitos e commitados (c4840c60, 644b133c, 389c0b7b, 490d8cc1); ruff e catraca verdes. Próximo: suíte inteira, PR, CI.
+- 30/12 (retomada): diff revisado contra a main 52c2222a (main não andou); ruff e catraca verdes de novo; testes do
+  cartão 10/10. A catraca aponta 3 ganhos em arquivos de outras frentes (`llm_gateway`, `pagamentos`, `rotas_comum`):
+  não gravados aqui, para não conflitar. Vizinhança (133 arquivos que tocam memória, story, mesa e turno) rodando;
+  PR draft pedido ao conector. A suíte anterior parou em `test_carga.py::test_cem_jogadores_simultaneos` (tempo, 35 s):
+  separar carga da máquina de falha real rodando-o sozinho aqui e na main.
