@@ -29,13 +29,22 @@ pausou por inatividade. Três caminhos no código levam a isso:
       pagas.
 - [x] Pausa por inatividade guarda a ação pendente; a retomada narra a rodada se todos estão prontos.
 - [x] Refatoração para a catraca: `_gravar_acao` (rodada) e `_devolver_quem_disparou` (narração); `_narrar` 34→33.
-- [ ] Gates: testes focados (5/5 ✓) + vizinhança (rodando), `ruff check` ✓, `python scripts/catraca.py` ✓.
+- [x] Gates: testes focados 5/5 ✓; vizinhança (174 arquivos de teste que citam `grupo`, `-n 8`): 3225 passaram,
+      103 pulados, 1 reprovado → era o contrato antigo da pausa (ver Divergências), ajustado e 22/22 ✓ no arquivo;
+      `ruff check` ✓; `python scripts/catraca.py` ✓.
+- [x] Push da branch. PR draft: a ferramenta do GitHub foi negada e o `gh` não está autenticado → a mesa abre
+      (título e corpo no relatório `conta2-353-resultado.md`).
 - [ ] Relatório `~/workspace/orquestracao-claude/conta2-353-resultado.md`.
 
 ## Divergências
 
-(nenhuma ainda)
+- **Contrato da pausa por inatividade (fase 1d) trocado de propósito.** `test_trinta_minutos_sem_acao_pausa_e_devolve_a_cota`
+  (`tests/test_ajustes_lobby_responsivo.py`) exigia que a pausa devolvesse o turno do pronto não narrado. O item 3 do
+  diagnóstico é justamente isso: a pausa zerava o pronto e a retomada perdia a ação. Agora o pronto segue pronto e pago, e a
+  retomada narra a rodada. O teste virou `..._pausa_e_guarda_o_pronto` e confere a linha (`pronto=1`, mesmo `turno_dia`)
+  e a cota intacta, sem afrouxar nada. A mensagem da pausa já dizia "Tudo fica salvo". O encerramento por abandono
+  (todos saíram) continua devolvendo os prontos.
 
 ## Checkpoint
 
-Passo atual (30/12, sessão de relançamento): correção completa e commitada; rodando a vizinhança (testes que citam `grupo`). Falta: push, PR draft, relatório.
+Passo atual (30/12): correção + gates fechados, branch no ssh. Falta só a mesa abrir o PR draft (sem permissão daqui).
