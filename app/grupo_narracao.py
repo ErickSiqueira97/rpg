@@ -382,17 +382,20 @@ class NarracaoDaMesa:
         finally:
             self._ocupado.discard(grupo_id)
             if not salvo:
-                # Rodada não gravada (cartão 353): só a ação de quem disparou a narração volta para editar, com o
-                # turno de volta, porque só ele recebe o erro. As dos outros seguem prontas e pagas: antes, o erro de
-                # um jogador zerava o pronto da rodada inteira e o outro nunca ficava sabendo (a mesa travava nele).
-                for acao in acoes:
-                    if acao["user_id"] != quem:
-                        continue
-                    self.store.refund_turn(acao["user_id"], acao["turno_dia"])
-                    with self.store._lock, self.db:
-                        self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
-                                        (grupo_id, rodada, quem))
+                self._devolver_quem_disparou(grupo_id, rodada, acoes, quem)
         return resultado
+
+    def _devolver_quem_disparou(self, grupo_id: str, rodada: int, acoes: list, quem: str) -> None:
+        """Rodada não gravada (cartão 353): só a ação de quem disparou a narração volta para editar, com o turno de
+        volta, porque só ele recebe o erro. As dos outros seguem prontas e pagas: antes, o erro de um jogador zerava o
+        pronto da rodada inteira e o outro nunca ficava sabendo (a mesa travava nele até pausar)."""
+        for acao in acoes:
+            if acao["user_id"] != quem:
+                continue
+            self.store.refund_turn(quem, acao["turno_dia"])
+            with self.store._lock, self.db:
+                self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
+                                (grupo_id, rodada, quem))
 
     @asynccontextmanager
     async def _vaga(self):

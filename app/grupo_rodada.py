@@ -273,9 +273,17 @@ class RodadaDaMesa:
         pago = ""  # o turno que ESTA chamada consumiu (só no "Marcar pronto" de quem ainda não estava pronto)
         if pronto and not (atual and atual[0]["pronto"]):
             pago = await self._entrar_na_rodada(user, texto, now)
-        # Cartão 353: a moderação acima espera (await), e nesse meio a mesa pode ter mudado (a rodada andou, a narração
-        # começou, a mesa pausou) ou outro envio do mesmo herói já ter gravado. Por isso a decisão e a gravação saem
-        # juntas, sob a trava, do estado consolidado de agora, nunca da leitura de antes da espera.
+        self._gravar_acao(grupo_id, rodada, user.id, texto, pronto, pago, now)
+        if pronto and self._todos_prontos(grupo_id, rodada):
+            await self._rodada_completa(grupo_id, quem=user.id)
+        return self.ver(user, grupo_id)
+
+    def _gravar_acao(self, grupo_id: str, rodada: int, user_id: str, texto: str, pronto: bool, pago: str, now: int) -> None:
+        """Grava a ação do herói, atômica por herói (cartão 353). A moderação do "Marcar pronto" espera (await), e nesse
+        meio a mesa pode ter mudado (a rodada andou, a narração começou, a mesa pausou) ou outro envio do mesmo herói
+        já ter gravado. Por isso a decisão e a gravação saem juntas, sob a trava, do estado consolidado de agora, nunca
+        da leitura de antes da espera. ``pago`` é o dia do turno que esta chamada consumiu ("" se não consumiu): se ele
+        não virar pronto, volta. Mesa mudou: nada é gravado e a resposta é 409 (o jogador manda de novo)."""
         devolver: list[str] = []
         with self.store._lock, self.db:
             vivo = self.db.execute("SELECT state, round, dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
@@ -283,7 +291,7 @@ class RodadaDaMesa:
                      or json.loads(vivo["dados_json"] or "{}").get(CAMPO_PAUSA))
             if not mudou:
                 linha = self.db.execute("SELECT pronto, turno_dia FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ?",
-                                        (grupo_id, rodada, user.id)).fetchone()
+                                        (grupo_id, rodada, user_id)).fetchone()
                 ja_pronto = bool(linha and linha["pronto"])
                 dia = linha["turno_dia"] if ja_pronto else ""
                 if pronto and not ja_pronto:
@@ -295,18 +303,15 @@ class RodadaDaMesa:
                     """INSERT INTO grupo_acoes (grupo_id, round, user_id, texto, pronto, turno_dia, updated_at) VALUES (?,?,?,?,?,?,?)
                        ON CONFLICT(grupo_id, round, user_id) DO UPDATE SET texto = excluded.texto, pronto = excluded.pronto,
                        turno_dia = excluded.turno_dia, updated_at = excluded.updated_at""",
-                    (grupo_id, rodada, user.id, texto, 1 if pronto else 0, dia, now))
+                    (grupo_id, rodada, user_id, texto, 1 if pronto else 0, dia, now))
                 self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (now, grupo_id))  # houve ação: não está parada
         if pago:
             devolver.append(pago)  # o turno pago não virou pronto (a mesa mudou, ou outro envio já tinha pago)
         for dia_pago in devolver:
-            self.store.refund_turn(user.id, dia_pago)
+            self.store.refund_turn(user_id, dia_pago)
         if mudou:
             raise GrupoErro(409, "rodada", "A mesa mudou enquanto sua ação era conferida. Ela não foi gravada: "
                                            "leia a cena e mande de novo.")
-        if pronto and self._todos_prontos(grupo_id, rodada):
-            await self._rodada_completa(grupo_id, quem=user.id)
-        return self.ver(user, grupo_id)
 
     async def _entrar_na_rodada(self, user, texto: str, now: int) -> str:
         """A ação marcada como pronta: termo de conduta, moderação, limite do narrador e o turno do dia. Devolve o dia."""
