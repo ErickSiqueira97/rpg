@@ -25,9 +25,9 @@ Branch `caju/cartao351-349-salas`. Um PR só: os dois cartões mexem nos mesmos 
 - [x] 2. Backend 351 (publica, salas, entrar) + testes
 - [x] 3. Backend 349 (pedidos) + testes
 - [x] 4. Aventuras: "Todas" → "Salas" (aventuras.js, index.html, testes/checadores)
-- [ ] 5. Saguão: alternância pública/privada + pedidos (grupo.js)
-- [ ] 6. Amigos: "em sala · missão" + "Pedir pra entrar" (amigos.js)
-- [ ] 7. Gates: ruff, catraca, testes focados + vizinhança, JS
+- [x] 5. Saguão: alternância pública/privada + pedidos (grupo.js)
+- [x] 6. Amigos: "em sala · missão" + "Pedir pra entrar" (amigos.js)
+- [x] 7. Gates: ruff, catraca, testes focados + vizinhança, JS
 - [ ] 8. Visual nas 3 telas + relatório `sasa-salas-resultado.md`
 
 ## Divergências do plano (nomear no PR)

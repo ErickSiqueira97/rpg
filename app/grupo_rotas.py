@@ -51,6 +51,11 @@ def _rotas_das_salas(app, servico: GrupoService, run, read_body) -> None:
             return servico.entrar_publica(user, grupo_id)
         return await run(request, fn)
 
+    _rotas_dos_pedidos(app, servico, run, read_body)
+
+
+def _rotas_dos_pedidos(app, servico: GrupoService, run, read_body) -> None:
+    """"Pedir pra entrar" (cartão 349): quem pede, quem acompanha a resposta e o anfitrião que aceita ou recusa."""
     @app.post("/api/grupos/{grupo_id}/pedir")
     async def grupos_pedir(grupo_id: str, request: Request):
         async def fn(user):

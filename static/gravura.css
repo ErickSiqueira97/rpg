@@ -3373,6 +3373,9 @@ body:has(#auth:not([hidden])) > footer { padding-bottom: 4.5rem; }
 #grupo-iniciar:disabled { opacity: 0.55; cursor: not-allowed; }
 .saguao-convidar, .saguao-chat { border-top: 1px solid var(--filete); padding-top: var(--espaco-grupo); display: grid; gap: var(--espaco-grupo); }
 .saguao-convidar h3, .saguao-chat h3 { margin: 0; }
+.saguao-pedidos { display: grid; gap: var(--espaco-compacto); margin: 0 0 var(--espaco); }
+.saguao-pedidos[hidden] { display: none; }
+.saguao-pedidos h3 { margin: 0; }
 .saguao-linha { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); align-items: center; margin: 0; }
 .saguao-linha input { flex: 1 1 10rem; min-width: 0; min-height: var(--toque); margin: 0; }
 .saguao-linha button { min-height: var(--toque); margin: 0; }

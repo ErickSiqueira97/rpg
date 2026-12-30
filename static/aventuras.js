@@ -556,27 +556,23 @@ function blocoDaAcao(item, vista) {
   const p = item.status === "andamento" || vista === "historico" ? item.partidas[0] : null;
   const daPartida = p && !listaDePartidas(item) && acaoDaPartida(p);
   const comHeroi = Boolean(cidadePersonagemId);
-  // Um caminho só para começar: o "Iniciar" do rodapé e o "Jogar de novo" do Histórico.
-  const jogar = (classe) => {
-    const b = botao(classe, item.status === "concluida" || vista === "historico" ? "Jogar de novo" : "Iniciar", () => iniciar(item.iniciar, b));
-    b.dataset.gastaTurno = "";
-    travarSemTurnos(b);
-    return b;
-  };
+  // Cartão 351: a visão Todas saiu; refazer o que já terminou fica no Histórico ("Jogar de novo", com o Rever ao lado).
+  const refazer = vista === "historico" && item.catalogo && item.refaz && item.liberada && comHeroi;
   let principal = null;
-  if (daPartida) {
+  if (daPartida && !refazer) {
     principal = botao("botao-selo", daPartida.texto, daPartida.aoClicar);
-  } else if (!p && item.status !== "bloqueada" && item.iniciar && comHeroi && (item.status !== "concluida" || item.refaz)) {
-    principal = jogar("botao-selo");
+  } else if ((!p || refazer) && item.status !== "bloqueada" && item.iniciar && comHeroi && (item.status !== "concluida" || item.refaz)) {
+    principal = botao("botao-selo", item.status === "concluida" ? "Jogar de novo" : "Iniciar", () => iniciar(item.iniciar, principal));
+    principal.dataset.gastaTurno = "";
+    travarSemTurnos(principal);
   }
   if (principal) { principal.id = "prep-iniciar"; acoes.append(principal); }
+  if (refazer && daPartida) acoes.append(botao(principal ? "botao-contorno" : "botao-selo", daPartida.texto, daPartida.aoClicar));
   if (vista === "jogar" && item.mesa && item.liberada && comHeroi && !(p && p.mesa) && (item.status !== "concluida" || item.refaz)) {
     const mesa = botao(principal ? "botao-contorno" : "botao-selo", "Abrir mesa", () => abrirMesa(item.mesa, item.tituloMesa || item.titulo));
     mesa.id = "prep-mesa";
     acoes.append(mesa);
   }
-  // Cartão 351: a visão Todas saiu; refazer o que já terminou fica no Histórico, ao lado do Rever.
-  if (vista === "historico" && item.catalogo && item.iniciar && item.refaz && item.liberada && comHeroi) acoes.append(jogar("botao-contorno"));
   // Abandonar a partida do botão de cima, ao lado dele. Com várias partidas, cada linha tem o seu.
   if (p && item.partidas.length === 1 && podeAbandonar(p)) {
     const sair = botao("botao-contorno", rotuloSair(p), () => abandonar(p));
