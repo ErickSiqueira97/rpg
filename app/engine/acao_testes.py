@@ -79,6 +79,8 @@ _STOPWORDS = {
     "em", "com", "para", "pra", "pro", "por", "que", "e", "eu", "me", "meu", "minha", "seu", "sua", "isso",
     "esse", "essa", "este", "esta", "aquele", "aquela", "ele", "ela", "novo", "nova", "outra", "outro", "vez",
     "mais", "bem", "muito", "calma", "cuidado", "cuidadosamente", "atentamente", "tento", "tentar", "quero",
+    # Cartão 330: "subo pela escada" e "passo pela ponte" viravam o mesmo desafio "pela" ("✔ pela: já resolvido").
+    "pela", "pelo", "pelas", "pelos", "ao", "aos", "sobre", "sob", "ate", "entre", "atras",
 }
 
 
@@ -114,8 +116,13 @@ def _challenge_target(intent: dict, action: str) -> str:
         words = [word for word in re.findall(r"\w+", target) if word not in _STOPWORDS]
         return " ".join(words[:3]) or target[:40]
     words = [word for word in re.findall(r"\w+", _fold(action)) if word not in _STOPWORDS and len(word) > 2]
-    # Primeira palavra costuma ser o verbo ("examino a joia"): o alvo é a seguinte.
-    return (words[1] if len(words) > 1 else (words[0] if words else "cena"))[:40]
+    # Primeira palavra costuma ser o verbo ("examino a joia"): o alvo são as seguintes (até 3).
+    return " ".join(words[1:4]) or (words[0] if words else "cena")
+
+
+def _nome_do_alvo(challenge: dict) -> str:
+    """Cartão 330: o nome que o jogador lê é o do árbitro ("Bosque das Raposas"), não a chave sem "das" e minúscula."""
+    return str(challenge.get("nome") or challenge.get("alvo") or "")
 
 
 def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict | None]:
@@ -133,8 +140,10 @@ def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict
     if last.get("resultado") == "falha" and last_key in challenges and last_key.endswith("|" + skill):
         last_target = last_key.split("|", 1)[0]
         same_action = _fold(str(world.get("ultimaAcao") or "")).strip() == _fold(action).strip()
-        overlap = {w for w in last_target.split() if len(w) >= 4} & {w for w in target.split() if len(w) >= 4}
-        if same_action or overlap:
+        # Cartão 330: um nome contém o outro ("muro" / "muro alto"); só uma palavra em comum ("escada farol" /
+        # "parede farol") é outro obstáculo, e a resposta "mesma abordagem" não tinha relação com a ação.
+        antes, agora = ({w for w in t.split() if len(w) >= 4} for t in (last_target, target))
+        if same_action or (antes and agora and (antes <= agora or agora <= antes)):
             return last_key, challenges[last_key]
     return key, None
 
@@ -164,6 +173,7 @@ def _challenge_record(world: dict, key: str, intent: dict, action: str, label: s
     challenges = dict(world.get("desafios") or {}) if isinstance(world.get("desafios"), dict) else {}
     entry = dict(challenges.get(key) or {})
     entry.setdefault("alvo", key.split("|", 1)[0])
+    entry.setdefault("nome", " ".join(str(intent.get("alvo") or "").split()) or entry["alvo"])
     entry.setdefault("cd", int(roll["cd"]))
     entry["teste"] = label
     entry["tentativas"] = int(entry.get("tentativas") or 0) + 1
@@ -179,7 +189,7 @@ def _challenge_record(world: dict, key: str, intent: dict, action: str, label: s
 
 
 def _challenge_already_done(world: dict, sheet: dict, action: str, challenge: dict) -> dict:
-    line = f"✔ {challenge.get('alvo')}: já resolvido ({challenge.get('teste')}). Não precisa rolar de novo."
+    line = f"✔ {_nome_do_alvo(challenge)}: já resolvido ({challenge.get('teste')}). Não precisa rolar de novo."
     roll = dict(challenge.get("ultimaRolagem") or {})
     roll.update({"tipo": "teste", "resultado": "sucesso", "repetida": True})
     world["ultimaAcao"] = action
@@ -190,7 +200,7 @@ def _challenge_already_done(world: dict, sheet: dict, action: str, challenge: di
 def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, challenge: dict, label: str) -> dict:
     """Depois de 2 falhas no mesmo obstáculo, a ação passa com um custo. Sem nova rolagem e sem dano."""
     line = (
-        f"↷ {challenge.get('alvo')} ({label}): depois de {testes.falhas_seguidas(challenge)} falhas, você passa, "
+        f"↷ {_nome_do_alvo(challenge)} ({label}): depois de {testes.falhas_seguidas(challenge)} falhas, você passa, "
         "mas com um custo (tempo, barulho, cansaço ou um recurso gasto). Sem nova rolagem e sem perder PV."
     )
     roll = {
@@ -217,7 +227,7 @@ def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, c
 def _challenge_repeat(world: dict, sheet: dict, action: str, challenge: dict, label: str) -> dict:
     last = challenge.get("ultimaRolagem") or {}
     line = (
-        f"↺ {challenge.get('alvo')} ({label}): mesma abordagem, mesma situação. Vale o resultado anterior "
+        f"↺ {_nome_do_alvo(challenge)} ({label}): mesma abordagem, mesma situação. Vale o resultado anterior "
         f"({last.get('total')} vs CD {challenge.get('cd')}). Mude algo: outra perícia, uma ferramenta, "
         "ajuda, mais tempo ou o que você já descobriu."
     )
