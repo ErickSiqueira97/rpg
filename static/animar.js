@@ -403,7 +403,12 @@
     const spans = palavras.flat();
     const agora = Date.now();
     const textos = palavras.map((w) => w.map((s) => s.textContent).join("").trim());
-    const horarios = relogio.horarios.slice(desvio(relogio.textos || [], textos));
+    const corte = desvio(relogio.textos || [], textos);
+    const horarios = relogio.horarios.slice(corte);
+    // As linhas do motor que saíram (agora em .mecanica, na hora) não seguram a prosa: a próxima palavra surge já.
+    const vez = horarios.findIndex((h) => h > agora);
+    const folga = corte && vez >= 0 ? horarios[vez] - agora : 0;
+    for (let i = vez; folga > PALAVRA && i < horarios.length; i++) horarios[i] -= folga;
     Object.assign(relogio, { horarios, textos });
     const plano = new Map();
     palavras.forEach((w, i) => {

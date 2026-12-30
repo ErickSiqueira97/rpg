@@ -205,6 +205,21 @@ test("cartão 322: as linhas do motor saem do rascunho no done e a prosa continu
   assert.ok(depois >= antes && depois - antes <= 2, `no done: ${antes} → ${depois} palavras à vista`);
 });
 
+test("cartão 322: combate — rascunho e done no mesmo instante (depois do dado): a prosa começa já, sem esperar as linhas do motor", () => {
+  const { api, anime } = mundo();
+  const linhas = "Ataque: d20 14 + 3 = 17 contra defesa 12, acerta. Dano: 1d8 5 + 3 = 8. O boneco de treino fica com 4 de 12 PV.";
+  const { lance, rascunho } = logComRascunho(linhas + "\n\n" + PROSA);
+  api.revelar(rascunho); // token e done tratados juntos: o rascunho nem chega a ser pintado
+  const final = finalDoDone();
+  final.mecanica.append(el("li", "", linhas));
+  trocarPeloFinal(lance, rascunho, final);
+  assert.equal(api.revelar(lance), true);
+  const { alvos, params } = anime.chamadas.at(-1);
+  assert.equal(alvos[0].textContent.trim(), PROSA.split(" ")[0]);
+  assert.equal(params.delay(alvos[0]), 0, "a 1ª palavra da prosa surge na hora");
+  assert.equal(params.delay(alvos[1]), 30);
+});
+
 test("cartão 322: a palavra por vir nasce oculta no mesmo passo que a embrulha (nada depende do 1º quadro do Anime.js)", () => {
   const { api, anime } = mundo();
   const { rascunho } = logComRascunho();
