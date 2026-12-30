@@ -7,7 +7,6 @@ scripts/ux/checar-sala-fecha.mjs.
 """
 
 import json
-import re
 from pathlib import Path
 
 import httpx
@@ -185,6 +184,4 @@ def test_tela_da_sala_fechada_esconde_a_lista_e_avisa_por_audiencia():
     assert '"A sala fechou por ficar 30 minutos parada."' in aviso and '"Esta sala fechou."' in aviso
     assert 'if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = avisoSalaFechada(d);' in js
     assert "o anfitrião fechou ou ficou 30 minutos parada" not in js  # o texto único antigo saiu
-    # O cache do grupo.js andou junto (v=37 neste cartão); cartão que mexer depois no grupo.js sobe o número.
-    versao = re.search(r"/static/grupo\.js\?v=(\d+)", (STATIC / "index.html").read_text(encoding="utf-8"))
-    assert versao and int(versao.group(1)) >= 37
+    assert "/static/grupo.js?v=38" in (STATIC / "index.html").read_text(encoding="utf-8")

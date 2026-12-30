@@ -12,7 +12,7 @@ Branch `caju/cartao323-rolagem-primeiro`, base `main` `52c2222a`. Conta 3.
 - [x] 3. Teste automatizado da ordem (`tests/js/cartao323-rolagem-primeiro.test.mjs`): roda o `renderizar`/`encenar`
   reais com o dado segurado. Branch 3/3; com o `grupo.js` da main (`GRUPO_JS=`) 2/3 vermelhos: "Severino 18/30 PV"
   com o seu dado na espera do Lançar e "Vida 0/20" antes do dado da rodada 7.
-- [ ] 4. Gates (JS, pytest da vizinhança, ruff, catraca, peso)
+- [x] 4. Gates: JS 555/555; pytest da vizinhança (43 arquivos que citam `grupo.js`) 272/272; ruff; catraca; trava anti-IA (nada coberto mudou). Pins atualizados sem afrouxar: `grupo.js?v=38` exato e a assinatura nova do `encenar` em `test_grupo.py`.
 - [ ] 5. Conferência jogada nas 3 réguas (360×640, 412×892, 1366×768), prints fora do tmpfs
 - [ ] 6. PR draft, CI do head, resultado em `conta3-323-resultado.md`
 
