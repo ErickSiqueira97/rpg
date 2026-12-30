@@ -38,7 +38,7 @@ Origem: playtest do Quati, fatia A–S, corrida de 29/12 11:12–11:31. Branch `
   `scripts/ux/checar-bestiario-aviso.mjs` com a regra nova (frase inteira; a narração só perde a 2ª linha) — tudo certo
   nas 3 réguas × 2 temas.
 - [x] ruff limpo; catraca sem regressão; `test_peso_do_front` verde; `node --test tests/js/*.test.mjs` 552/552.
-- [ ] Suíte Python inteira fora do tmpfs (rodando).
+- [x] Suíte Python inteira fora do tmpfs (`-n 4`, basetemp em `~/tmp328`): 7617 passed, 126 skipped; `test_carga::test_cem_jogadores_simultaneos` deselecionado (tempo, divide a máquina).
 
 ## Divergências do plano
 
