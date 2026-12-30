@@ -19,7 +19,7 @@ Branch `caju/cartao323-rolagem-primeiro`, base `main` `52c2222a`. Conta 3.
   - branch: só a Vida e o PV de antes (360: 7, inimigo 14; 412: 7, 14; 1366: 7, 14) até o lance; depois do dado a tela
     alcança o servidor (Vida 1/0/3, inimigo 6/9). Sem erro de JS.
   - Prints, amostras e relatórios em `~/workspace/orquestracao-claude/tmp-323/telas/` (`main-*`, `branch-*`, `branch1366-*`).
-- [ ] 6. PR draft, CI do head, resultado em `conta3-323-resultado.md`
+- [~] 6. Branch empurrada; conector do PR travou (2×) → op `pr-cartao323-rolagem-primeiro-conta3` na fila de publicação (DRAFT). CI só roda com o PR aberto. Resultado em `conta3-323-resultado.md`. Sem merge.
 
 ## Causa raiz
 
