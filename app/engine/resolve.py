@@ -439,15 +439,20 @@ def _npc_hook(res: dict, *, character, action: str, intent: dict, seed: str) -> 
 def _mark_engine_progress(world: dict) -> None:
     """Marcos que só o motor pode afirmar (ex.: o Guardião caiu de fato)."""
     from app.story import mission_markers
+    from app.story_progresso import registrar_ordem
 
     progress = world.get("progressoConclusao")
     if not isinstance(progress, dict):
         return
+    antes = dict(progress)
     for enemy in world.get("inimigos") or []:
         if enemy.get("final") and int(enemy.get("vida") or 0) <= 0:
             for item in mission_markers(world):
                 if item.get("tipo") == "inimigo":
                     progress[item["id"]] = True
+    if progress != antes:
+        # Cartão 342: sem isto o passo narrativo que o chefe ultrapassou (atalho) ficava aberto para sempre.
+        registrar_ordem(world, antes)
 
 
 def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str, character=None) -> dict | None:
