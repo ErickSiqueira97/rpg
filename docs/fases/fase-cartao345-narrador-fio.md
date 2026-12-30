@@ -26,8 +26,12 @@ O 345 não é texto perdido: é o motor convertendo a ação para o lugar errado
   Só `test_carga` reprovou (p95 de 58 s contra o teto de 30 s, a flake de carga da VM)
 - [x] 4d. Rebase sobre a main fd276212 (7 PRs novos, entre eles o #745/326), limpo; pós-rebase, 59 arquivos (vizinhança,
   testes dos PRs novos e o do cartão) com 2444 passando
-- [ ] 4e. CI do head 372f82fd (pré-rebase): `python 3.12 · grupo 1` e `python 3.13` vermelhos. Investigando: a jornada
-  da Guilda roda à parte; log do job pedido ao conector
+- [x] 4e. CI do head 372f82fd (pré-rebase): `python 3.12 · grupo 1` e `python 3.13` vermelhos, falha REAL desta frente.
+  A jornada da Guilda (que a vizinhança local tinha deixado de fora) reprovou: na rotina do Recado do Cinzário, "Ataco
+  Arquivista Chamuscado" (o nome real do Vulto de luvas queimadas, que fica na Tocaia) deixou de alcançar o chefe,
+  porque `chefe_longe` só reconhecia o nome do mundo e o codinome. Correção na causa: o nome real que o jogador
+  escreve também chama o chefe (`passo_da_cena._nomeado`), com teste de guarda. Jornada 3/3, cartão 16/16,
+  conclusão 17/17. O conector não entrega o log do job (`get_job_logs` fora do conjunto de leitura)
 - [x] 5. Gates: `ruff check app tests scripts` e `python scripts/catraca.py` verdes (mypy do motor: 0 erros)
 - [ ] 6. Push (SSH, head no remoto), PR #752 draft aberto pelo conector, corpo final enviado; CI do head a ler
 - [ ] 7. Resultado em `conta3-345-resultado.md`

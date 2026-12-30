@@ -62,13 +62,21 @@ def _mira_pessoa(world: dict, folded: str) -> bool:
     return any(p in folded for nome in nomes for p in _fold(nome).split() if len(p) >= 4)
 
 
+def _nomeado(world: dict, enemy: dict, folded: str) -> bool:
+    """O jogador escreveu um nome do chefe: o do mundo, o codinome ou o nome real ("Ataco Arquivista Chamuscado",
+    o Vulto de luvas queimadas do Recado do Cinzário). Quem o chama pelo nome vai até ele (o atalho)."""
+    from app.engine.chefe import citado
+
+    real = str((npcs.ator_do_inimigo(world, enemy) or {}).get("nomeReal") or "").split(",")[0]
+    return citado(enemy, folded, world) or any(p in folded.split() for p in _fold(real).split() if len(p) >= 4)
+
+
 def chefe_longe(world: dict, enemy: dict, folded: str) -> bool:
     """O chefe está em outro ponto do mapa e o jogador não o nomeou: um golpe aqui não o alcança."""
-    from app.engine.chefe import citado
     from app.engine.objetos import cena_atual, mesmo_local
     from app.story import _local_do_inimigo
 
-    if not enemy.get("final") or not world.get("roteiroId") or citado(enemy, folded, world):
+    if not enemy.get("final") or not world.get("roteiroId") or _nomeado(world, enemy, folded):
         return False
     lugar = _local_do_inimigo(world, enemy)
     return bool(lugar) and not mesmo_local(lugar, cena_atual(world))

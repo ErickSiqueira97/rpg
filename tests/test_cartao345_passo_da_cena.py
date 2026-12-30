@@ -251,3 +251,15 @@ def test_importador_recusa_npc_na_abertura_fora_dos_locais():
     erros = []
     entrada._ator({**gerlo, "acompanha": "sim"}, 0, set(), erros)
     assert any("acompanha é true ou false" in x for x in erros)
+
+
+def test_chefe_longe_chamado_pelo_nome_real_vem_ao_atalho():
+    """Guarda (jornada da Guilda, Recado do Cinzário): "Ataco Arquivista Chamuscado" no Balcão chama o Vulto de luvas
+    queimadas, que fica na Tocaia. Quem escreve um nome do chefe vai até ele; o golpe sem nome, não."""
+    from app.rotina import ROTINAS
+
+    world = initial_world(_heroi(), ROTINAS["rotina-recado-cinzario-d"])
+    chefe = next(e for e in world["inimigos"] if e.get("final"))
+    assert not chefe_longe(world, chefe, npcs._fold("Ataco Arquivista Chamuscado com a espada."))
+    assert not chefe_longe(world, chefe, npcs._fold("Ataco o vulto de luvas queimadas."))
+    assert chefe_longe(world, chefe, npcs._fold(FRASE))
