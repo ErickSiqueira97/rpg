@@ -276,6 +276,9 @@ export function jogarRanqueada() {
   }, 250);
 }
 
+// O botão da Liga em Rankings leva à fila de Duelos, onde o botão é "Entrar na fila" (static/index.html).
+const IR_PARA_A_FILA = "Ir para a fila";
+
 export function textoDoRival(rival) {
   if (!rival) return "";
   return "Supere " + rival.usuario + " por " + plural(rival.faltam, "Fragmento", "Fragmentos");
@@ -317,7 +320,9 @@ export function minhaPosicao(eu) {
   const geral = eu.posicoes && eu.posicoes.liga;
   const escudos = el("span", { className: "rk-escudos", ariaLabel: liga.escudos + " de " + liga.maxEscudos + " escudos" });
   for (let i = 0; i < liga.maxEscudos; i++) escudos.append(escudo(i < liga.escudos));
-  const jogar = el("button", { type: "button", className: "rk-jogar", textContent: "Jogar ranqueada" });
+  // Achado jogando em 30/12: este botão dizia "Jogar ranqueada" e o de Duelos, aonde ele leva, "Entrar na fila": o mesmo
+  // caminho com dois nomes. Ele não entra na fila sozinho, só leva até lá; o nome agora diz isso (IR_PARA_A_FILA).
+  const jogar = el("button", { type: "button", className: "rk-jogar", textContent: IR_PARA_A_FILA });
   jogar.addEventListener("click", jogarRanqueada);
   caixa.append(...[
     el("div", { className: "rk-minha-topo" }, [
@@ -448,7 +453,7 @@ function vazio(dados) {
   const minhaLiga = estado.eu && estado.eu.liga ? (estado.eu.liga.trono ? "trono" : estado.eu.liga.liga) : "recruta";
   const caixa = el("div", { className: "rk-vazio" }, [emblema(minhaLiga, "pequeno", "rk-vazio-emblema")]);
   if (dados.ranking === "liga" && dados.temporada) {
-    const jogar = el("button", { type: "button", className: "rk-jogar", textContent: "Jogar agora" });
+    const jogar = el("button", { type: "button", className: "rk-jogar", textContent: IR_PARA_A_FILA });
     jogar.addEventListener("click", jogarRanqueada);
     caixa.append(el("p", { className: "rk-vazio-titulo", textContent: "Seja o primeiro da liga" }),
       el("p", { textContent: "Ninguém jogou uma partida ranqueada nesta temporada ainda." }), jogar);
