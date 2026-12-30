@@ -299,8 +299,13 @@ class ConvitesDaMesa:
 
     async def depois_de_sair(self, grupo_id: str) -> None:
         """Quem saiu era o único que faltava: a rodada segue com quem ficou (a mesa não trava)."""
+        await self.seguir_rodada_pendente(grupo_id)
+
+    async def seguir_rodada_pendente(self, grupo_id: str) -> None:
+        """Todos os que estão de pé já marcaram pronto e a rodada não foi narrada (quem faltava saiu, a mesa foi
+        retomada da pausa com a ação guardada, cartão 353): narra agora. Pausada ou narrando, espera."""
         grupo = self._grupo(grupo_id)
-        if grupo["state"] != "ativo" or grupo_id in self._ocupado:
+        if grupo["state"] != "ativo" or grupo_id in self._ocupado or self._dados(grupo).get(CAMPO_PAUSA):
             return
         rodada = int(grupo["round"])
         if self._todos_prontos(grupo_id, rodada):
