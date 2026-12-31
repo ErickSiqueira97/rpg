@@ -184,22 +184,22 @@
   }
 
   function opcoesDe(ctx, alvo) {
-    var c = ctx || {};
-    var nivel = Number(c.nivel || 0);
-    var compacto = Boolean(alvo && alvo.classList && (alvo.classList.contains("retrato-cartao") || alvo.classList.contains("retrato-pequeno")));
+    var { nome, nivel, moldura = "" } = ctx || {};
+    var classes = alvo?.classList;
+    nome = (nome || "").replace(/[#*0-9]\ufe0f?\u20e3|[\s\p{So}\p{Emoji_Modifier}\u200d\ufe0e\ufe0f→≋]+/gu, " ").trim();
     return {
-      compacto: compacto,
-      ficha: alvo && alvo.classList.contains("retrato-ficha"),
+      compacto: classes?.contains("retrato-cartao") || classes?.contains("retrato-pequeno"),
+      ficha: classes?.contains("retrato-ficha"),
       numeral: nivel > 0 ? romano(nivel) : "",
-      titulo: c.nome || "",
-      moldura: c.moldura || "",
-      rotulo: "Retrato de " + (c.nome || "herói") + (nivel > 0 ? ", nível " + nivel : ""),
+      titulo: nome,
+      moldura,
+      rotulo: "Retrato de " + (nome || "herói") + (nivel > 0 ? ", nível " + nivel : ""),
     };
   }
 
   // Galeria: "raca:<id>" desenha a gravura da raça (se houver); o resto, o estudo neutro.
   function desenhar(galeriaId, legenda, ctx) {
-    var o = opcoesDe(Object.assign({ nome: legenda }, ctx || {}));
+    var o = opcoesDe({ nome: legenda, ...ctx });
     var raca = racaDe({ tipo: "galeria", id: galeriaId || "" }, null);
     return carta(raca ? imagemRaca(raca, o.compacto) : estudo, o);
   }

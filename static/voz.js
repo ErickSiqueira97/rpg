@@ -26,11 +26,12 @@ const SIGLAS = [
   [/\bNPCs?\b/g, "personagem"],
 ];
 
+function semSimbolos(texto) {
+  return String(texto || "").replace(/[#*0-9]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\uFE0E\uFE0F\u200D\u20E3\u2190-\u21FF\u25A0-\u27BF\u2B00-\u2BFFⓘ≋]+/gu, " ").replace(/[ \t]+/g, " ").trim();
+}
+
 export function limparParaFala(texto) {
-  let t = String(texto || "");
-  t = t.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}︎️‍⃣]/gu, "");
-  // Glifos do motor e enfeites que não são letras.
-  t = t.replace(/[\u2190-\u21FF\u2022\u00B7\u25A0-\u25FF\u2600-\u27BF\u27F6\u224B]/g, " ");
+  let t = semSimbolos(texto).replace(/[•·⟶]/g, " ");
   // Marcações (negrito, itálico, títulos, código).
   t = t.replace(/[*_`#~^|<>{}[\]\\]/g, "");
   // Dados: "2d6+3" → "2 dê 6 mais 3"; "d20" → "dê 20".
@@ -745,7 +746,7 @@ function aviso(texto) {
 }
 
 function avisoSemVoz() {
-  aviso("Este aparelho não tem voz em português. Escolha uma voz do servidor nos ajustes, ou a narração segue em texto.");
+  aviso("Este aparelho não tem voz em português. Escolha uma voz do jogo nos ajustes, ou a narração segue em texto.");
 }
 
 // Pede o áudio de uma frase ao servidor (com o login da conta) e devolve uma URL blob: para o <audio>.
@@ -780,7 +781,7 @@ async function carregarMotores() {
 function opcao(valor, texto, selecionada, desabilitada = false) {
   const item = document.createElement("option");
   item.value = valor;
-  item.textContent = texto;
+  item.textContent = semSimbolos(texto) || "Voz";
   item.selected = Boolean(selecionada);
   item.disabled = Boolean(desabilitada);
   return item;
@@ -799,13 +800,13 @@ function preencherAjustes() {
     const vozes = vozesPtBr(vozesAparelho);
     const escolhida = escolherVoz(vozesAparelho, config.voz, generoAtual);
     seletor.replaceChildren(...vozes.map((v) => opcao(v.name,
-      v.name.replace(/^(Microsoft|Google)\s+/i, "").replace(/\s*\(.*\)\s*$/, "") || v.name, escolhida && v.name === escolhida.name)));
+      semSimbolos(v.name).replace(/^(Microsoft|Google)\s+/i, "").replace(/\s*\(.*\)\s*$/, "") || v.name, escolhida && v.name === escolhida.name)));
     quantas = vozes.length;
   } else {
     const motor = (motoresServidor || []).find((m) => m.id === config.fonte);
     const vozes = motor ? motor.vozes : [];
     const efetiva = vozServidorDoGenero(config.fonte, config.vozServidor, generoAtual);
-    seletor.replaceChildren(...vozes.map((v) => opcao(v.id, v.nome + (motor.instalado ? "" : " (não instalada no servidor)"),
+    seletor.replaceChildren(...vozes.map((v) => opcao(v.id, v.nome + (motor.instalado ? "" : " (indisponível)"),
       v.id === efetiva, !motor.instalado)));
     quantas = motor && motor.instalado ? vozes.length : 0;
   }
@@ -857,7 +858,7 @@ async function trocarFonte(fonte) {
   const vozServidor = motor && motor.vozes.some((v) => v.id === atual) ? atual : (motor && motor.vozes[0] ? motor.vozes[0].id : "");
   salvar({ fonte, vozServidor });
   preencherAjustes();
-  if (motor && !motor.instalado) aviso("Estas vozes do jogo ainda não estão no servidor. A voz do aparelho segue lendo.");
+  if (motor && !motor.instalado) aviso("Estas vozes ainda estão indisponíveis. A voz do aparelho segue lendo.");
 }
 
 function ligarControles() {
