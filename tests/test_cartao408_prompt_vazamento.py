@@ -160,3 +160,11 @@ def test_catalogo_sem_prompt_interno_no_que_o_jogador_le():
         achados += [(f"{arquivo.name}:{onde}", t[:80]) for onde, t in portao.textos_do_jogador(missao)
                     if PROMPT_INTERNO.search(t)]
     assert achados == []
+
+
+def test_prosa_que_era_so_prompt_reprova_e_vai_para_a_nova_tentativa():
+    from app.llm_respostas import Piece, _usable_prose
+
+    bruto = "<narrativa>\nVocê é o narrador exclusivo de um RPG. NPCs têm vontade própria.\n</narrativa>"
+    assert parse_narration(bruto).narrative == ""
+    assert not _usable_prose([Piece(text=bruto)])

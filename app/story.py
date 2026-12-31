@@ -1791,8 +1791,9 @@ def parse_narration(raw: str) -> ParsedTurn:
                                                                                     re.IGNORECASE):
             narrative = _ate_a_ultima_frase(narrative)  # cartão 290: prosa cortada (tokens ou prazo)
     narrative = sem_lacunas(narrative)
-    if contaminada(narrative):
-        # Rede de segurança: vazia, a prosa reprova em _usable_prose e entra a nova tentativa ou a reserva.
+    if contaminada(narrative) or not sem_jargao_do_motor(narrative).strip():
+        # Rede de segurança: vazia, a prosa reprova em _usable_prose e entra a nova tentativa ou a reserva. Prosa que era
+        # só bastidor (motor ou prompt interno, cartão 408) também: limpa, a Cena ficaria vazia.
         narrative = ""
     # Cartão 408: o valor que copia o molde do prompt (ou fala do motor) não chega ao Diário nem à Cena.
     state = estado_sem_prompt(_json_object(_STATE.search(raw).group(1) if _STATE.search(raw) else ""))

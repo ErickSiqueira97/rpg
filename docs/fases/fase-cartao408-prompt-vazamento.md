@@ -34,6 +34,8 @@ Texto do prompt interno (instruções do sistema/narrador) aparece para o jogado
   de lista sai). Chamado nos dois produtores (`parse_narration` e `narrador_unico`), antes de o `beat` ser tirado.
   Assim o beat, o resumo, a memória e o Diário nascem limpos; o beat de reserva (feito da prosa) também passa pelo
   filtro.
+- Prosa que era só bastidor (motor ou prompt): `parse_narration` a esvazia, e entra a nova tentativa ou a reserva
+  (antes a Cena ficava vazia depois da limpeza).
 - Leitura (`db.get_saga`): a narração gravada e o `resumo` passam pelo filtro, então o que foi gravado antes da
   correção também chega limpo, sem migração.
 
@@ -45,7 +47,7 @@ Texto do prompt interno (instruções do sistema/narrador) aparece para o jogado
 
 ## Testes
 
-- [x] `tests/test_cartao408_prompt_vazamento.py` (18 verdes): frases do prompt saem da prosa e a cena fica; prosa
+- [x] `tests/test_cartao408_prompt_vazamento.py` (19 verdes): frases do prompt saem da prosa e a cena fica; prosa
   comum e o chefe "Eco do Protagonista" ficam; o molde copiado não chega ao estado (parse e chamada única); turno
   por SSE com prosa e estado vazados (solo e chamada única) chega limpo na Cena, no resumo, no histórico e no mundo;
   histórico e resumo antigos saem limpos na leitura; portão recusa; varredura do catálogo zerada na classe.
