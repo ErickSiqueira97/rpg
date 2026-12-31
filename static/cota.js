@@ -27,9 +27,11 @@
 
   // Parte dos turnos no rótulo do plano: "turnos ilimitados hoje", "turnos hoje 3/10",
   // "turnos com narrador hoje 12/60".
+  // No teto ou além (61/60), o número fica o real e o rótulo explica: a missão aberta vai até o fim (válvula 1).
   function textoTurnos(v) {
     if (!v) return "turnos ilimitados hoje";
-    return (v.narrador ? "turnos com narrador hoje " : "turnos hoje ") + v.usados + "/" + v.limite;
+    const base = (v.narrador ? "turnos com narrador hoje " : "turnos hoje ") + v.usados + "/" + v.limite;
+    return v.usados >= v.limite ? base + ": missão nova só depois da meia-noite; a aberta vai até o fim" : base;
   }
 
   function esgotado(v) {

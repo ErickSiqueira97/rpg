@@ -70,10 +70,19 @@ Decisão do Erick (25/12 13:35): o teto diário do plano grátis sobe de 40 pra 
 > não existe na main e não tem branch, nem local nem remota: os prompts das partes 5 e 6 nunca foram lançados. Esta
 > parte faz a metade dos avisos. O custo estimado no cartão e a itemização ficam para a 5b, num PR próprio.
 
-- [ ] Aviso ao cruzar 75% e 90% do teto, uma vez por faixa no dia, no mesmo canal do aviso de "último turno"
+- [x] Aviso ao cruzar 75% e 90% do teto, uma vez por faixa no dia, no mesmo canal do aviso de "último turno"
       (`static/hud-missao.js`, `.hud-aviso`), que vale para o solo e para a mesa. Sem teto (Pro, admin), sem aviso.
-- [ ] Chip honesto acima do teto (ressalva da parte 2): o `61/60` continua visível, e o rótulo explica que o
+- [x] Chip honesto acima do teto (ressalva da parte 2): o `61/60` continua visível, e o rótulo explica que o
       limite barra só missão nova e que a aberta vai até o fim.
-- [ ] Aviso da devolução da derrota (ressalva da parte 3): o `turnosDevolvidos` do evento `done` vira uma linha
+- [x] Aviso da devolução da derrota (ressalva da parte 3): o `turnosDevolvidos` do evento `done` vira uma linha
       no lance do turno.
-- [ ] Testes JS (regras puras do `cota.js` e do `hud-missao.js`) + gates (JS, ruff, catraca, trava do padrão).
+- [x] Como ficou: `avisoDeTurnos(v, hoje)` (regra pura em `hud-missao.js`) escolhe o aviso (último turno > 90% > 75%)
+      e devolve as chaves do dia. A do aviso mostrado e as das faixas abaixo ficam marcadas juntas no `localStorage`:
+      quem pula de 70% para 92% vê só o de 90%. 75% = 45/60 e 90% = 54/60 (`ceil` do limite). Sem componente visual
+      novo: os avisos usam o `.hud-aviso` que já existia, e a devolução usa a `.recompensa-linha` do prêmio.
+- [x] Testes: `tests/js/orcamento-avisos.test.mjs` (6): faixas, sem repetir na mesma faixa, 90% marca o 75%,
+      último turno, dia novo libera, sem teto ou sem restante não avisa, chip 61/60 com o rótulo honesto.
+- [x] Gates: `node --test tests/js/*.test.mjs` 662/662; `scripts/catraca.py` exit 0; pytest de `test_novato_fluxo`,
+      `test_peso_do_front`, `test_cota_chip`, `test_limite_ia_visivel` e `test_orcamento_valvula3` com 67 passed.
+      Nenhum Python mudou.
+- [ ] PR draft.

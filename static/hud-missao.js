@@ -39,6 +39,25 @@
     return restam === 1 ? "hudUltimoTurno:" + hoje + ":" + v.limite : "";
   }
 
+  // Válvula 4 (cartão 72): avisos ao cruzar 75% e 90% do teto, mais o do último turno. Cada aviso sai uma vez por dia.
+  // chaves[0] é a do aviso mostrado; as outras são as faixas abaixo, que ficam marcadas junto (quem pula de 70% para
+  // 92% vê só o de 90%). Sem teto, sem turno restante ou abaixo de 75%: null.
+  function avisoDeTurnos(v, hoje) {
+    if (!v || v.limite == null) return null;
+    const limite = Number(v.limite), usados = Number(v.usados || 0), restam = Math.max(0, limite - usados);
+    if (!(limite > 0) || restam === 0) return null;
+    const faixa = (p) => "hudFaixaTurnos:" + hoje + ":" + limite + ":" + p;
+    const ultimo = chaveUltimoTurno(v, hoje);
+    if (ultimo) return { chaves: [ultimo, faixa(90), faixa(75)], texto: "Último turno de hoje. Depois dele, a missão fica salva para amanhã." };
+    if (usados >= Math.ceil(limite * 0.9)) {
+      return { chaves: [faixa(90), faixa(75)], texto: "Restam " + restam + " dos " + limite + " turnos de hoje. Se acabarem, a missão aberta ainda vai até o fim." };
+    }
+    if (usados >= Math.ceil(limite * 0.75)) {
+      return { chaves: [faixa(75)], texto: "Você já usou " + usados + " dos " + limite + " turnos de hoje. Restam " + restam + "." };
+    }
+    return null;
+  }
+
   // Ordem de iniciativa para a faixa: quem age agora e os 2 seguintes (dando a volta na rodada).
   function janelaIniciativa(ordem, atual) {
     const lista = Array.isArray(ordem) ? ordem : [];
@@ -64,7 +83,7 @@
     }) || null;
   }
 
-  const regras = { abreviar, numeroBr, pvCritico, chaveUltimoTurno, janelaIniciativa, npcEmConversa };
+  const regras = { abreviar, numeroBr, pvCritico, chaveUltimoTurno, avisoDeTurnos, janelaIniciativa, npcEmConversa };
   if (typeof module !== "undefined" && module.exports) module.exports = regras;
   if (typeof document === "undefined") return;
 
@@ -640,11 +659,11 @@
   }
   // v = rpgCota.visivel(cota): { usados, limite } ou null (sem teto).
   function turnos(v) {
-    const chave = chaveUltimoTurno(v, hojeBr());
-    if (!chave || !hud) return;
-    try { if (localStorage.getItem(chave)) return; localStorage.setItem(chave, "1"); } catch { /* sem armazenamento: avisa assim mesmo */ }
+    const a = avisoDeTurnos(v, hojeBr());
+    if (!a || !hud) return;
+    try { if (localStorage.getItem(a.chaves[0])) return; a.chaves.forEach((c) => localStorage.setItem(c, "1")); } catch { /* sem armazenamento: avisa assim mesmo */ }
     const aviso = hud.querySelector(".hud-aviso");
-    aviso.textContent = "Último turno de hoje. Depois dele, a missão fica salva para amanhã.";
+    aviso.textContent = a.texto;
     aviso.hidden = false;
     clearTimeout(aviso._t);
     aviso._t = setTimeout(() => { aviso.hidden = true; }, 6000);
