@@ -33,7 +33,12 @@ têm frente própria: nada deles entra aqui.
 - [x] Checador `scripts/ux/checar-378-cena.mjs` no job de telas (grupo ci): mede e fotografa abertura, objetivo,
   escolha, combate e mapa, solo e mesa, nas 3 telas.
 - [x] Texto dos itens R24 a R36 recebido (Erick, 31/12 15:42) e cada um conferido contra o componente (tabela acima).
-- [ ] Prova visual do CI lida (capturas do job "testes de tela (ci)", passo "Cena da missão (378)").
+- [x] Prova visual do CI (job "testes de tela (ci)", passo "Cena da missão (378)", head `bc6316e5`): tudo certo nas 3
+  telas, solo e mesa. CI inteiro verde nesse head (15 jobs + balanceamento pulado).
+- [x] Achado no caminho (C-12 no 360): o toque no objetivo do solo não abria a aba Missão quando a coluna rola (360).
+  O toque focava a linha (tabindex), o `focusin` chamava `acompanharTeclado` → `colunaAteOFim`, a coluna descia
+  entre o apertar e o soltar e o clique caía em outro lugar. Agora a coluna não desce com o dedo apertado nela
+  (`dedoNaColuna`, `static/app.js`). Esse defeito já existia antes do 375, quando o HUD ligava o toque.
 
 ## Achados e correções
 
@@ -46,7 +51,7 @@ têm frente própria: nada deles entra aqui.
    não tem mapa e o botão abria a aba Duelo com o quadro tracejado do "mapa futuro". Saem o botão e o quadro. O
    Diário do duelo FICA: é decisão do bug 18 (15/12, crônica e regras do duelo); tirá-lo é decisão do Erick.
 
-## Gates locais
+## Gates
 
-JS 637/637 · `tests/test_cartao378_cena.py` 3/3 · ruff ok · catraca exit 0. Sem navegador nesta máquina (o
-Playwright não baixa o Chromium aqui): a prova de tela é a do CI.
+Local: JS 637/637 · `tests/test_cartao378_cena.py` 7/7 · ruff ok · catraca exit 0. Sem navegador nem as dependências
+do servidor nesta máquina: a prova de tela e o pytest completo são os do CI (verdes em `bc6316e5`).
