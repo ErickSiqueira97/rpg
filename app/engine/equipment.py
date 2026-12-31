@@ -7,6 +7,8 @@ no balanceamento; o que muda é que agora a arma existe, aparece e pode ser troc
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Any
 
 SLOT_NAMES: dict[str, Any] = {
@@ -674,14 +676,20 @@ def _chaves_sugeridas(class_id: str, attributes: dict | None = None) -> list[str
     return keys
 
 
-def opcoes_item_inicial(class_id: str, attributes: dict | None = None, arma_arquetipo: str = "") -> list[dict]:
-    """Opções de arma inicial da classe para a revisão; a sugerida vem marcada (`sugerida`)."""
+def opcoes_item_inicial(class_id: str, attributes: dict | None = None, arma_arquetipo: str = "",
+                        arma_pedida: str = "") -> list[dict]:
+    """Opções de arma inicial da classe para a revisão; a sugerida vem marcada (`sugerida`).
+
+    `arma_pedida` (cartão 363): a arma comum que o jogador citou ao descrever o herói. Se a classe a usa e ela
+    não está entre as opções, entra como mais uma; a opção dela vem marcada (`pedida`)."""
     listas = [list(op) for op in ITEM_INICIAL_OPCOES.get(class_id, OPCOES_CONJURADOR)]
     sugerida = _chaves_sugeridas(class_id, attributes)
     if arma_arquetipo and any(id_opcao_item(op) == arma_arquetipo for op in listas):
         sugerida = next(op for op in listas if id_opcao_item(op) == arma_arquetipo)
     if sugerida not in listas:
         listas.insert(0, sugerida)
+    if arma_avulsa_valida(class_id, arma_pedida) and [arma_pedida] not in listas:
+        listas.append([arma_pedida])
     equipa = class_id in STARTING_KITS
     saida = []
     for keys in listas:
@@ -692,6 +700,7 @@ def opcoes_item_inicial(class_id: str, attributes: dict | None = None, arma_arqu
             "itens": nomes,
             "equipa": equipa,
             "sugerida": keys == sugerida,
+            "pedida": bool(arma_pedida) and id_opcao_item(keys) == arma_pedida,
         })
     return saida
 
@@ -700,9 +709,93 @@ def validar_item_inicial(class_id: str, escolha: object, attributes: dict | None
     """Id da opção pedida, se for uma das opções da classe; vazio = sugestão. ValueError se não for."""
     if escolha in (None, ""):
         return ""
-    if not isinstance(escolha, str) or escolha not in {op["id"] for op in opcoes_item_inicial(class_id, attributes)}:
+    if not isinstance(escolha, str):
+        raise ValueError("Essa arma inicial não está entre as opções da classe.")
+    if escolha not in {op["id"] for op in opcoes_item_inicial(class_id, attributes)} and not arma_avulsa_valida(class_id, escolha):
         raise ValueError("Essa arma inicial não está entre as opções da classe.")
     return escolha
+
+
+# Cartão 363 (Nota 91, criação): a arma que o jogador cita ao descrever o herói ("sentinela com uma lança") vira a
+# escolha da revisão. Valem as armas comuns: as do kit das classes e as da Loja do Porto (SRD), nunca as mágicas.
+ARMAS_COMUNS: tuple[str, ...] = tuple(dict.fromkeys(
+    pid for pid in [*(k for ops in ITEM_INICIAL_OPCOES.values() for op in ops for k in op),
+                    *(k for op in OPCOES_CONJURADOR for k in op), *_itens_armas.ARMAS]
+    if pid in EQUIPMENT and EQUIPMENT[pid]["slot"] in {"arma", "distancia"}
+))
+# Nome do jogo sem artigo ("lanca", "machado de batalha") e os nomes que o jogador usa no lugar. Fora: "funda" e
+# "pique", que no português de todo dia são outra coisa ("cicatriz funda", "ir a pique").
+_ARMA_NAO_CITAVEL = {"funda", "pique"}
+_SINONIMOS_DE_ARMA: dict[str, tuple[str, ...]] = {
+    "espada": ("espada_longa", "espada_curta"), "espadas": ("espada_curta", "espada_longa"),
+    "espadao": ("montante",), "espada grande": ("montante",),
+    "machado": ("machado_grande", "machado_batalha", "machadinha"), "machados": ("machadinha",),
+    "martelo": ("martelo_guerra", "martelo_leve"), "arco": ("arco_longo", "arco_curto"),
+    "frigideira": ("frigideira",), "punhal": ("adaga",), "adagas": ("adaga",), "cajado": ("bordao",),
+    "bastao": ("bordao",), "florete": ("rapieira",), "porrete": ("clava",), "lancas": ("lanca",), "dardos": ("dardo",),
+}
+
+
+def _dobrar(texto: object) -> str:
+    sem_acento = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode().casefold()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", sem_acento).split())
+
+
+def _termos_de_arma() -> dict[str, tuple[str, ...]]:
+    termos: dict[str, tuple[str, ...]] = {}
+    for pid in ARMAS_COMUNS:
+        nome = _dobrar(EQUIPMENT[pid]["nome"]).split(" ", 1)[-1]  # sem o artigo
+        if nome not in _ARMA_NAO_CITAVEL:
+            termos.setdefault(nome, (pid,))
+    termos.update(_SINONIMOS_DE_ARMA)
+    return termos
+
+
+TERMOS_DE_ARMA = _termos_de_arma()
+
+
+def arma_avulsa_valida(class_id: str, escolha: object) -> bool:
+    """Uma arma comum sozinha, que a classe sabe usar: vale como arma inicial quando o jogador pediu."""
+    return escolha in ARMAS_COMUNS and not requisito_para_equipar(EQUIPMENT[str(escolha)], class_id)
+
+
+def armas_citadas(texto: str) -> list[tuple[str, tuple[str, ...]]]:
+    """(termo, ids) de cada arma comum citada, na ordem do texto. O termo mais longo ganha: "espada curta",
+    não "espada"; e "espadachim" não cita espada."""
+    dobrado = f" {_dobrar(texto)} "
+    achados: list[tuple[int, str]] = []
+    tomados: list[tuple[int, int]] = []
+    for termo in sorted(TERMOS_DE_ARMA, key=len, reverse=True):
+        for m in re.finditer(rf"(?<= ){re.escape(termo)}(?= )", dobrado):
+            if any(m.start() < fim and inicio < m.end() for inicio, fim in tomados):
+                continue
+            tomados.append((m.start(), m.end()))
+            achados.append((m.start(), termo))
+    return [(termo, TERMOS_DE_ARMA[termo]) for _inicio, termo in sorted(achados)]
+
+
+def _opcao_com(ids: tuple[str, ...], class_id: str, attributes: dict | None) -> str:
+    """Opção de arma inicial com a arma pedida: primeiro as da classe (o arco do Caçador vem com a lâmina), depois a
+    arma sozinha, se a classe sabe usar. Vazio = a classe não usa nenhuma delas."""
+    opcoes = [op["id"] for op in opcoes_item_inicial(class_id, attributes)]
+    for pid in ids:
+        achada = next((op for op in opcoes if pid in op.split("+")), "")
+        if achada:
+            return achada
+    return next((pid for pid in ids if arma_avulsa_valida(class_id, pid)), "")
+
+
+def arma_pedida(texto: str, class_id: str, attributes: dict | None = None) -> dict:
+    """A arma que a descrição do jogador cita, como opção de arma inicial da classe.
+
+    {} = nenhuma arma comum citada; {"termo", "opcao"} = a primeira citada que a classe usa;
+    {"termo", "opcao": ""} = citou, mas a classe não tem proficiência com nenhuma."""
+    citadas = armas_citadas(texto)
+    for termo, ids in citadas:
+        opcao = _opcao_com(ids, class_id, attributes)
+        if opcao:
+            return {"termo": termo, "opcao": opcao}
+    return {"termo": citadas[0][0], "opcao": ""} if citadas else {}
 
 
 def starting_kit(class_id: str, attributes: dict | None = None, escolha: str = "") -> list[dict]:

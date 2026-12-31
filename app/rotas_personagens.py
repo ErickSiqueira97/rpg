@@ -62,8 +62,10 @@ def _rota_detalhamento_personagem(app, c) -> None:
         kit = {"inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]), "equipados": {}}
         grant_starting_kit(kit, str(sheet.get("classeId") or ""), attributes, arma_escolhida)
         entregar_pocao_inicial(kit)
+        # Cartão 363: a arma que a descrição pediu fica entre as opções mesmo depois de o jogador trocar.
         opcoes_arma = opcoes_item_inicial(str(sheet.get("classeId") or ""), attributes,
-                                          str((kit_do_arquetipo(kit_arquetipo) or {}).get("arma") or ""))
+                                          str((kit_do_arquetipo(kit_arquetipo) or {}).get("arma") or ""),
+                                          str(body.get("armaPedida") or arma_escolhida or ""))
         detail = _character_detail(
             attributes,
             sheet,
