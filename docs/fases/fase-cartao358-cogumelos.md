@@ -15,7 +15,13 @@ Não é a família 316/352 (finalização não atômica): o #755 já estava em p
 - [x] 3. Causa raiz nomeada (abaixo)
 - [x] 4. Correção na causa: motor (`bdce661c`) e máquina de missão (`f2791185`, `8cd2cd81`)
 - [x] 4a. Testes do cartão: 15/15 na branch; na main d080027c, 13 reprovam e os 2 guardas de aceitação passam
-- [ ] 5. Gates: suíte inteira, `ruff check app tests scripts` (verde), `python scripts/catraca.py`
+- [x] 5. Gates (31/12, head `c0faa041`): suíte inteira `-n 4` = 7838 passed, 127 skipped, **1 failed**:
+  `test_carga::test_cem_jogadores_simultaneos` (p95 48,9 s > 30 s, máquina carregada). Flake de carga pré-existente:
+  isolado passa 3/3 na branch (29,6 s / 32,8 s / 31,0 s) e passa na base `d080027c` (33,6 s); o diff não toca o
+  caminho da carga. (O F a ~29% do log da sessão anterior, morta por falta de memória, não foi identificado; na
+  rodada inteira de hoje a única falha é esta.) Focados 358 + vizinhança (27 arquivos: marcos, objetivos, mapas,
+  passo da cena, gerador/portão): 584 passed, 12 skipped. `ruff check app tests scripts` verde; `catraca.py` verde
+  (54 funções > 12, mypy do motor 0). Sem conflito com a main `eba6095a`.
 - [ ] 6. Push + PR draft (ou título/corpo prontos)
 - [ ] 7. Resultado em `conta2-358-resultado.md`
 
