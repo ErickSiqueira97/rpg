@@ -857,8 +857,11 @@ class Narrator:
             from app.engine.prova import pontos as pontos_da_prova
             from app.guilda import aplicar_prova
             from app.guilda import estado as guilda_estado
+            from app.guilda import prova_feita
             from app.guilda import rotulo_rank as guilda_rotulo
 
+            # Cartão 334: a repetição (outra Prova aberta antes de a primeira acabar) não ganha cerimônia nem convite.
+            repeticao = prova_feita(character.sheet)
             character.sheet, linhas_rank = aplicar_prova(
                 character.sheet or {}, character.attributes, self.store.aventuras_do_personagem(user.id, character.id),
                 pontos=pontos_da_prova(locked_world), cronica=str(locked_world["prova"].get("cronica") or ""), agora=now)
@@ -866,9 +869,10 @@ class Narrator:
             locked_world["provaRankAplicado"] = True
             # Fase 2, item 26: a Prova termina com o convite da Guilda (o rank já gravado) na tela de recompensas.
             rank = guilda_estado(character.sheet)["rank"]
-            locked_world["conviteGuilda"] = {"rank": rank, "texto": (
-                f"A Guilda do Arremate te recebe como {guilda_rotulo(rank)}. Os contratos do seu rank já estão no "
-                "balcão: escolha o primeiro e volte com uma história.")}
+            if not repeticao:
+                locked_world["conviteGuilda"] = {"rank": rank, "texto": (
+                    f"A Guilda do Arremate te recebe como {guilda_rotulo(rank)}. Os contratos do seu rank já estão no "
+                    "balcão: escolha o primeiro e volte com uma história.")}
             if linhas_rank:
                 resolved["linhas"] = [*(resolved.get("linhas") or []), *linhas_rank]
                 locked_world["ultimaLinhas"] = list(resolved["linhas"])
