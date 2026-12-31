@@ -1,6 +1,26 @@
 {
  "nota": "Gerado por scripts/arte/medir_borda_icones.py (cartão 288): raio da pedra e da ponta das gemas, em fração da largura.",
  "icones": {
+  "aura_impacto": {
+   "pedra": 0.402,
+   "gemas": 0.441
+  },
+  "aura_onda": {
+   "pedra": 0.405,
+   "gemas": 0.456
+  },
+  "aura_pele_ferro": {
+   "pedra": 0.39,
+   "gemas": 0.425
+  },
+  "aura_punho": {
+   "pedra": 0.347,
+   "gemas": 0.402
+  },
+  "aura_punho_partemuros": {
+   "pedra": 0.374,
+   "gemas": 0.429
+  },
   "energia_explosao": {
    "pedra": 0.355,
    "gemas": 0.402
@@ -252,6 +272,10 @@
   "magia_golpe_consagrado": {
    "pedra": 0.382,
    "gemas": 0.445
+  },
+  "magia_gravidade": {
+   "pedra": 0.374,
+   "gemas": 0.417
   },
   "magia_halito_fera": {
    "pedra": 0.409,
