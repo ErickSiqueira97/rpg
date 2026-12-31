@@ -253,6 +253,7 @@
     // Cartão 323: com dado na fila (ou chegando nesta resposta), o PV e o resultado esperam o dado (vistaDaRodada).
     if (!dadosNaFila && !rolagemChegando(d)) mesaNaTela = d;
     d = vistaDaRodada(d, mesaNaTela);
+    if (mesaVista?.id !== d.id || mesaVista?.ato?.numero !== d.ato?.numero) pistasTodasAbertas = false;
     mesaVista = d;
     marcarHomonimos(d.jogadores);
     // Bug 15 (15/12): o aviso do saguão ("Você entrou na sala…") sai quando a partida começa.
