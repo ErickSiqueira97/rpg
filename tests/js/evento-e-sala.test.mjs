@@ -1,0 +1,68 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const fonte = readFileSync(new URL("../../static/aventuras.js", import.meta.url), "utf8");
+const funcao = (nome, js = fonte) => js.match(new RegExp("(?:async )?function " + nome + "\\([^]*?\\n}"))[0];
+const montar = (deps, corpo) => new Function(...Object.keys(deps), corpo)(...Object.values(deps));
+
+test("356: Grimdale encontra a solo e a mesa, sem revelar bloqueadas", () => {
+  const evento = { titulo: "Grimdale", missoes: [{ id: "solo" }, { id: "mesa" }, { id: "tranca" }] };
+  const buscar = montar({ window: { rpgEventosNoAr: [evento] } },
+    fonte.match(/const semAcento = .+/)[0] + "\nreturn " + funcao("achados"));
+  const itens = [{ id: "solo", titulo: "Longa Geada" }, { id: "mesa", titulo: "Krampus" },
+    { id: "tranca", status: "bloqueada" }, { id: "outra", titulo: "Farol" }];
+  assert.deepEqual(buscar(itens, "GRIMDALE"), itens.slice(0, 2));
+  assert.deepEqual(buscar(itens, "geada grimdale"), itens.slice(0, 1));
+  assert.deepEqual(buscar(itens, "farol"), itens.slice(3));
+  assert.equal(buscar(itens, " "), null);
+});
+
+test("377: o portal abre o rank do histórico e avisa se não há partida do herói", async () => {
+  let vista = "jogar", aviso, abriu;
+  const ranks = {};
+  const abrir = montar({
+    esperarPronto: async () => {}, vistaAtual: () => vista, conteudos: () => [],
+    daVista: (v) => v === "historico" ? [{ id: "geada", rank: "B", partidas: [true] }] : [],
+    doHeroi: Boolean, $: () => ({ click() { vista = "historico"; } }),
+    trancaDoRank: (_, v) => v !== "historico", erroDaMesa: (t) => { aviso = t; },
+    campoBusca: {}, rankDaVista: ranks, desenhar() {}, document: { querySelectorAll: () => [] },
+    abrirDetalhe: (id) => { abriu = id; },
+  }, "return " + funcao("abrirConteudo"));
+  await abrir("geada");
+  assert.equal(abriu, "geada");
+  assert.deepEqual(ranks, { historico: "B" });
+  vista = "jogar";
+  await abrir("faltou");
+  assert.match(aviso, /não está disponível/);
+});
+
+test("373: bloqueio oferece a mesa atual e libera o botão", async () => {
+  let aviso, destino;
+  const b = { textContent: "Entrar" };
+  const entrar = montar({
+    api: async () => { throw { data: { codigo: "mesas_abertas" }, message: "Mesa ativa" }; },
+    rpgGrupo: { carregar: async () => {} }, mesasDaConta: [{ id: "atual", estado: "ativo", meuEstado: "aceito" }],
+    irAMesa: (id) => { destino = id; }, erroDaMesa: (texto, atalho) => { aviso = { texto, atalho }; },
+    carregarSalas: async () => {},
+  }, funcao("atalhoDaMesa") + "\nreturn " + funcao("entrarNaSala"));
+  const pedido = entrar({ id: "outra" }, b);
+  assert.equal(b.disabled, true);
+  await pedido;
+  assert.equal(aviso.texto, "Mesa ativa");
+  aviso.atalho.aoClicar();
+  assert.equal(destino, "atual");
+  assert.equal(b.disabled, false);
+  assert.equal(b.textContent, "Entrar");
+});
+
+test("357: só o fim da subida atualiza os saldos do saguão", () => {
+  let cargas = 0;
+  const js = readFileSync(new URL("../../static/torre.js", import.meta.url), "utf8");
+  const aplicar = montar({ window: { atualizarSaguao() { cargas++; } }, voltarAGuilda() {}, desenharSubida() {} },
+    "let ultimoFim, estado = {}; return " + funcao("aplicar", js));
+  aplicar({ subida: {} });
+  assert.equal(cargas, 0);
+  aplicar({ fim: { runas: 30 } });
+  assert.equal(cargas, 1);
+});

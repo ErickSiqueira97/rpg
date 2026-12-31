@@ -129,7 +129,10 @@ def classificar_escolhas(*, antes: dict, depois: dict, resolved: dict, player_te
             escolha("matar", resultado="confirmado", estado="confirmada", alvo_=nome, executado=f"{nome} caiu em combate", importancia=4)
         elif inimigo.get("rendido") and not anterior.get("rendido"):
             escolha("vencer_rendido", resultado="confirmado", estado="confirmada", alvo_=nome, executado=f"{nome} se rendeu", importancia=4)
-        elif inimigo.get("superado") and not anterior.get("superado"):
+        # Contornar, concluir um objetivo ou ver o adversário recuar não declara clemência.
+        elif (inimigo.get("superado") and not anterior.get("superado") and int(inimigo.get("vida") or 0) > 0
+              and re.search(r"^(?:eu )?(?:poupo|decido poupar|vou poupar|poupar|deixo viver)\b", folded)
+              and (alvo == nome_unico(depois, nome) if alvo else len(depois.get("inimigos") or []) == 1)):
             escolha("poupar", resultado="confirmado", estado="confirmada", alvo_=nome, executado=f"{nome} foi superado sem morrer", importancia=4)
     if roll.get("tipo") == "ataque" and not any(e["tipo"] in {"matar", "vencer_rendido"} for e in escolhas):
         acertou = roll.get("resultado") == "sucesso"
