@@ -221,7 +221,8 @@
     }
     // Sem upload: a gravura da raça do herói; sem gravura, o estudo de proporção.
     var raca = racaDe(retrato, contexto);
-    alvo.appendChild(carta(raca ? imagemRaca(raca, o.compacto) : estudo, o));
+    var reserva = contexto && contexto.semEstudo ? capuz : estudo;
+    alvo.appendChild(carta(raca ? imagemRaca(raca, o.compacto, reserva) : reserva, o));
   }
 
   // A carta de um herói de verdade fora da Ficha (a moldura "Na vitrine" da folha do jogador): a foto dele, a gravura

@@ -229,13 +229,16 @@
     caixa.dataset.critico = vida <= Math.ceil(max / 4) ? "true" : "false";
     // Retrato redondo (UX5-02, R8): o placar é o único lugar dos lutadores; o toque abre o perfil do jogador.
     const retrato = el("button", { type: "button", className: "placar-retrato" });
-    retrato.setAttribute("aria-label", "Ver o perfil de " + (f.usuario || "jogador"));
+    const identidade = f.nome || (f.voce ? "seu herói" : "oponente");
+    retrato.setAttribute("aria-label", (f.usuario ? "Ver o perfil de " : "Retrato de ") + identidade);
     const fig = el("figure", { className: "retrato retrato-pequeno" });
-    if (window.rpgRetrato && f.nome) rpgRetrato.mostrar(fig, f.retrato || null, { nome: f.nome, racaId: f.racaId, classeId: f.classeId });
+    if (window.rpgRetrato) rpgRetrato.mostrar(fig, f.retrato || null, {
+      nome: identidade, racaId: f.racaId, corpo: f.corpo, classeId: f.classeId, semEstudo: true,
+    });
     retrato.append(fig);
     if (f.usuario) retrato.addEventListener("click", () => window.rpgDuelos.perfil(f.usuario));
     else retrato.disabled = true;
-    const quem = el("p", { className: "placar-quem", textContent: f.voce ? "Você" : f.nome || "Oponente" });
+    const quem = el("p", { className: "placar-quem", textContent: f.voce ? "Você" : "Oponente" });
     const nome = el("p", { className: "placar-nome", textContent: f.nome || "?" });
     const pv = el("p", { className: "placar-pv" });
     pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
@@ -244,7 +247,7 @@
     if (f.furia) pv.append(document.createTextNode(" · Em Fúria"));
     const barra = el("div", { className: "barra-vida" });
     barra.setAttribute("role", "meter");
-    barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));
+    barra.setAttribute("aria-label", "Vida de " + identidade);
     barra.setAttribute("aria-valuemin", "0");
     barra.setAttribute("aria-valuemax", String(max));
     barra.setAttribute("aria-valuenow", String(vida));
