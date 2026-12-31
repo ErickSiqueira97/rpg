@@ -4695,10 +4695,17 @@ aoMontarSolo(() => {
 // (combate, 2 linhas de sugestões, tela baixa), ela rola como um todo e a ação fica presa embaixo (ux.css); aqui
 // a coluna vai até o fim, para a última narração ficar logo acima do campo. Com o teclado aberto, a aventura
 // passa a ter a altura da parte visível da tela (--vv-altura) e só mostra a narração e a ação (data-teclado).
+// Cartão 378: com o dedo (ou o botão do mouse) apertado na coluna, ela não pula para o fim. No 360 a coluna rola; quem
+// subia até o objetivo e tocava nele via a coluna descer entre o apertar e o soltar (um redesenho mudava o tamanho do
+// log), e o toque caía em outro lugar: a aba Missão não abria.
+let dedoNaColuna = false;
+document.addEventListener("pointerdown", (evento) => { dedoNaColuna = Boolean(evento.target.closest && evento.target.closest("#jogo .coluna-log")); }, true);
+["pointerup", "pointercancel"].forEach((tipo) => document.addEventListener(tipo, () => { dedoNaColuna = false; }, true));
 function colunaAteOFim() {
   const coluna = document.querySelector("#jogo .coluna-log");
   // Cartão 212: tocar numa caixinha do turno (foco) abre a dica; a coluna não pula para o fim debaixo do dedo.
   if (!coluna || !jogoEl || jogoEl.hidden || document.activeElement.dataset.dica) return;
+  if (dedoNaColuna) return;
   // Cartão 106: a cerimônia da Prova fica do começo (recompensa.js), não rola até o fim.
   if (coluna.querySelector("[data-cerimonia=prova]")) return;
   if (coluna.scrollHeight > coluna.clientHeight + 1) coluna.scrollTop = coluna.scrollHeight;

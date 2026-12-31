@@ -71,3 +71,13 @@ def test_r24_r36_escolha_na_cena_com_a_balanca():
     assert "escolha · tem consequência" not in componente and "voto · tem consequência" not in componente
     assert 'consequencia: true, naCena: true' in componente
     assert 'className: "atalho-balanca", textContent: "⚖︎"' in componente
+
+
+def test_coluna_nao_desce_com_o_dedo_apertado():
+    # No 360 a coluna rola: o toque no objetivo foca a linha (tabindex), o focusin chamava colunaAteOFim, a coluna
+    # descia entre o apertar e o soltar e o clique caía em outro lugar. Com o dedo apertado na coluna, ela fica.
+    app = _ler("app.js")
+    trecho = app.split("function colunaAteOFim() {", 1)[1].split("\n}\n", 1)[0]
+    assert "if (dedoNaColuna) return;" in trecho
+    assert 'evento.target.closest("#jogo .coluna-log")' in app
+    assert '["pointerup", "pointercancel"].forEach((tipo) => document.addEventListener(tipo, () => { dedoNaColuna = false; }, true));' in app

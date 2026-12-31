@@ -150,7 +150,9 @@ for (const [w, h, tag] of TELAS) {
     await p.evaluate(() => { window.__folha378 = []; const t = document.querySelector("#jogo");
       t.__obs378 = new MutationObserver(() => window.__folha378.push((t.dataset.folha || "-") + "@" + Math.round(performance.now())));
       t.__obs378.observe(t, { attributes: true, attributeFilter: ["data-folha"] });
-      window.__evento378 = typeof document.querySelector("#jogo").eventosDaTela?.abrirMissao; });
+      window.__evento378 = typeof document.querySelector("#jogo").eventosDaTela?.abrirMissao;
+      const c = document.querySelector("#jogo .coluna-log");
+      ["pointerdown", "pointerup", "click"].forEach((tipo) => document.addEventListener(tipo, (e) => window.__folha378.push(tipo + ":" + (e.target.id || e.target.className || e.target.tagName) + ":" + Math.round(c.scrollTop)), { capture: true, once: true })); });
     await p.click("#cena-objetivo");
     await p.waitForTimeout(500);
     medida(`${tag} solo objetivo depois do toque`, await p.evaluate(() => ({ folha: window.__folha378, evento: window.__evento378,
