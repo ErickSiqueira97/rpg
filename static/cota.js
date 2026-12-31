@@ -38,7 +38,7 @@
     return Boolean(v) && restam(v) === 0;
   }
 
-  // Frase que vai depois de "Isso gasta 1 turno com narrador: ..." na confirmação. Sem limite: nada.
+  // Frase que vai depois do aviso da abertura na confirmação de começar. Sem limite: nada.
   function textoConfirmacao(v) {
     if (!v) return "";
     const n = restam(v);
@@ -56,7 +56,24 @@
       + "meia-noite (horário de Brasília), quando eles renovam. Nada foi gasto.";
   }
 
-  const api = { visivel, restam, valorChip, textoTurnos, esgotado, textoConfirmacao, textoEsgotado };
+  // Cartão 72 (válvula 4): o custo estimado da missão por etapa (app/estimativa_turnos.py) contra o que resta hoje.
+  // e = { min, max, noites, etapas: [{ nome, min, max }] }; sem estimativa, nada. Não barra nada: quem barra é o servidor.
+  function faixa(a, b) {
+    return a === b ? String(a) : a + " a " + b;
+  }
+  function textoCustoMissao(e, v) {
+    if (!e || !(e.max > 0)) return "";
+    const etapas = (e.etapas || []).map((x) => x.nome + " " + faixa(x.min, x.max)).join(", ");
+    const base = "Custo estimado: " + faixa(e.min, e.max) + " turnos" + (e.noites > 1 ? " por noite" : "")
+      + (etapas ? " (" + etapas + ")." : ".");
+    if (!v) return base;
+    const n = restam(v);
+    if (n === 0) return base + " Os turnos de hoje acabaram: dá para começar depois da meia-noite.";
+    if (n >= e.max) return base + " Cabe nos " + n + " que restam hoje.";
+    return base + " Restam " + n + " hoje: pode não caber, mas a missão começada vai até o fim mesmo passando do limite.";
+  }
+
+  const api = { visivel, restam, valorChip, textoTurnos, esgotado, textoConfirmacao, textoEsgotado, textoCustoMissao };
   raiz.rpgCota = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

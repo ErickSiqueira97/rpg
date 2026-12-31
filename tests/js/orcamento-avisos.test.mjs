@@ -60,3 +60,23 @@ test("chip além do teto: o número é o real (61/60) e o rótulo explica que a 
   assert.equal(c.textoTurnos(c.visivel({ usados: 60, limite: 60 })), "turnos hoje 60/60: missão nova só depois da meia-noite; a aberta vai até o fim");
   assert.equal(c.textoTurnos(c.visivel({ usados: 59, limite: 60 })), "turnos hoje 59/60");
 });
+
+// Parte 5b: o custo estimado no cartão da missão (app/estimativa_turnos.py) contra o que resta hoje.
+const est = { min: 8, max: 17, noites: 1, etapas: [
+  { nome: "começar", min: 0, max: 0 }, { nome: "rodadas", min: 7, max: 14 }, { nome: "resolução", min: 1, max: 3 }] };
+
+test("cartão: custo por etapa e 'cabe' quando o que resta cobre o teto da estimativa", () => {
+  const c = cota();
+  const base = "Custo estimado: 8 a 17 turnos (começar 0, rodadas 7 a 14, resolução 1 a 3).";
+  assert.equal(c.textoCustoMissao(est, null), base);
+  assert.equal(c.textoCustoMissao(est, c.visivel({ usados: 40, limite: 60 })), base + " Cabe nos 20 que restam hoje.");
+  assert.match(c.textoCustoMissao(est, c.visivel({ usados: 50, limite: 60 })), /Restam 10 hoje: pode não caber, mas a missão começada vai até o fim/);
+  assert.match(c.textoCustoMissao(est, c.visivel({ usados: 60, limite: 60 })), /acabaram: dá para começar depois da meia-noite\.$/);
+});
+
+test("cartão: sem estimativa não escreve nada; campanha diz 'por noite'", () => {
+  const c = cota();
+  assert.equal(c.textoCustoMissao(null, null), "");
+  assert.equal(c.textoCustoMissao({ min: 0, max: 0 }, null), "");
+  assert.match(c.textoCustoMissao(Object.assign({}, est, { noites: 2 }), null), /^Custo estimado: 8 a 17 turnos por noite \(/);
+});
