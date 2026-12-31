@@ -951,6 +951,7 @@
       hud.atualizar({ chave: "mesa:" + d.id, vida: mundo.vida ?? topo.vida, vidaMax: mundo.vidaMax ?? topo.vidaMax, vidaTemp: mundo.vidaTemp, encerrada,
         xp: topo.xp, xpProximoNivel: topo.xpProximoNivel, nivelSeguinte: topo.nivel ? topo.nivel + 1 : null });
       hud.pe($("#grupo-acao"), mundo.pe, encerrada ? 0 : mundo.peMax);
+      hud.poco(!encerrada && mundo.chamado, topo.personagemId, "#grupo-partida");  // cartão 390: o Poço da mesa, como no solo
       // Subiu de nível na mesa: o momento de rolar o dado de vida (static/vida-nivel.js, via app.js).
       if (Array.isArray(topo.vidaPendente) && topo.vidaPendente.length && window.rpgMomentoDaVida) window.rpgMomentoDaVida(topo.personagemId);
       hud.contexto(d.estado === "ativo" && window.rpgContextoDaCena ? window.rpgContextoDaCena(mundo, minhaUltimaAcao(d), ordemDaMesa(d)) : null);

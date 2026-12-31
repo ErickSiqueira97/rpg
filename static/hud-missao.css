@@ -234,7 +234,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 :is(#jogo, #grupo-partida) .jogo-folha-poco { padding-inline: var(--espaco-compacto); }
 .jogo-folha-poco-num { font-variant-numeric: tabular-nums lining-nums; }
 @media (min-width: 60rem) {
-  #jogo .coluna-painel > .jogo-folha-poco {
+  :is(#jogo, #grupo-partida) .coluna-painel > .jogo-folha-poco {
     width: 100%; min-height: var(--toque); margin: 0 0 var(--espaco-compacto); padding: 0 var(--espaco);
   }
 }
