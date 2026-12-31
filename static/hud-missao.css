@@ -241,7 +241,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 }
 /* Painel no mínimo (21rem, até ~1120 px): as abas descem para o corpo de lista para caber com o Poço. */
 @media (min-width: 60rem) and (max-width: 69.99rem) {
-  #coluna-painel:has(> .jogo-folha-poco:not([hidden])) > [role="tablist"] > [role="tab"] { padding-inline: 0.125rem; font-size: var(--fs-base); letter-spacing: 0; }
+  #coluna-painel:has(> .jogo-folha-poco:not([hidden])) > [role="tablist"] > [role="tab"] { padding-inline: 0; font-size: var(--fs-base); letter-spacing: 0; }
 }
 /* A folha do Poço usa o card do Chamado da aba Técnicas (.tec-chamado, gravura.css e ux.css); só o respiro da lista. */
 .folha-chamado .tec-chamado { margin: 0 0 var(--espaco-grupo); }
