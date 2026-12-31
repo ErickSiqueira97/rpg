@@ -1223,6 +1223,7 @@ def format_world(world: dict) -> str:
             str(entry.get("nome") if isinstance(entry, dict) else entry) for entry in (world.get("equipados") or {}).values()
         ) or "nada"),
         _linha_golpe(world),
+        *_linha_protecao(world),
         "Pistas já descobertas (não esqueça nem contradiga): " + ("; ".join(world.get("pistas") or []) or "nenhuma"),
         "Desafios em andamento: " + ("; ".join(_challenge_lines(world)) or "nenhum"),
         *(["Perigos já avisados ao jogador: " + "; ".join(world["perigosAvisados"])] if world.get("perigosAvisados") else []),
@@ -1283,6 +1284,21 @@ def _linha_golpe(world: dict) -> str:
     if golpe["desarmado"]:
         return "Ataque do protagonista: desarmado, com os punhos (não invente arma na mão dele)."
     return f"Ataque do protagonista: {golpe['texto']} (é a arma equipada; não troque por outra arma)."
+
+
+def _linha_protecao(world: dict) -> list[str]:
+    """Nota 91 (auditoria jogada de 30/12): o Sentinela sem armadura nem escudo lia na prosa "o peso da sua armadura"
+    e "o movimento do escudo". Na luta, uma linha curta diz ao narrador o que o protagonista veste de verdade (fora
+    dela, fica de fora para não pesar no contexto)."""
+    from app.engine.acao_comum import _in_combat
+    from app.engine.equipment import equipped_item
+
+    if not _in_combat(world):
+        return []
+    armadura, escudo = equipped_item(world, "armadura"), equipped_item(world, "escudo")
+    veste = [f"veste {armadura['nome']}" if armadura else "sem armadura", f"usa {escudo['nome']}" if escudo else "sem escudo"]
+    falta = " nem ".join(n for n, item in (("armadura", armadura), ("escudo", escudo)) if not item)
+    return [f"Proteção: {', '.join(veste)}" + (f" (não narre {falta} dele)." if falta else ".")]
 
 
 def _describe_object(item: dict) -> str:
