@@ -12,7 +12,9 @@
     if (window.rpgJogarAgora) window.rpgJogarAgora.estilo();
     const [estado, convite] = await Promise.all([api("/api/retorno"), api("/api/convite").catch(() => null)]);
     const partes = [];
-    if (estado.disponivel) {
+    // Cartão 385 (Auditoria 108, R14): no primeiro dia da conta não há "retorno" a premiar; o bloco aparece do 2º dia.
+    if (estado.disponivel && !estado.primeiroDia) {
+      const secao = no("section", "retorno-bloco");
       const titulo = no("h3", null, "Recompensa de retorno");
       const dias = no("ol");
       dias.setAttribute("aria-label", "Sequência de dias");
@@ -41,10 +43,13 @@
           botao.disabled = false;
         }
       });
-      partes.push(titulo, dias, texto, botao, saida);
+      secao.append(titulo, dias, texto, botao, saida);
+      partes.push(secao);
     }
+    // R15: retorno e convite são duas seções planas, cada uma com o seu título, separadas por filete (antes moravam
+    // juntas numa moldura só).
     if (convite) {
-      const bloco = no("div", "convite-amigo");
+      const bloco = no("section", "convite-amigo");
       const link = new URL(convite.link, location.origin).href;
       // Cartão 188: a URL não aparece na tela (era um campo com "127.0.0.1:8795/?convit…"). Fica a frase e o botão.
       // Cartão 350: "Copiar link" no jogo é só o link da sala (#saguao-copiar-link); este copia o convite de amigo.

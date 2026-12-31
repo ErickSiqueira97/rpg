@@ -2149,7 +2149,7 @@ function mostrarJogarAgora() {
 // Fase 2, item 27: recompensa diária e convite de amigo (static/retorno.js), no lobby de quem já tem herói.
 function mostrarRetorno() {
   carregarTardio("/static/jogar-agora.js?v=2")
-    .then(() => carregarTardio("/static/retorno.js?v=1"))
+    .then(() => carregarTardio("/static/retorno.js?v=2"))
     .then(() => window.rpgRetorno.montar(document.querySelector("#retorno-diario"), {
       api, personagemId: () => cidadePersonagemId, aoGanhar: () => carregarCidade().catch(() => {}),
     })).catch(() => {});
@@ -2305,6 +2305,7 @@ async function carregarFichas() {
   });
   destacarSelecionado();
   renderizarHub();
+  atualizarAssentoNovo().catch(() => {});
   // Boas-vindas só para quem ainda não tem herói (UX5-02, R6): com herói, o card de retomada guia.
   if (fichas.length) document.querySelector("#boas-vindas").hidden = true;
   if (fichas.length) carregarAmigosOnline().catch(() => {});
@@ -2423,6 +2424,25 @@ async function apagarPersonagem(ficha) {
   await carregarSagas().catch(() => {});
 }
 
+// Cartão 385 (Auditoria 108, R11): no plano grátis com a vaga ocupada, "Novo personagem" sempre levava ao "Sem vaga".
+// No lugar do botão fica o segundo assento apagado, que diz o que o Pro libera. Assinante sem vaga segue com o botão
+// (o diálogo explica o teto). Sem resposta do servidor, o botão fica: o clique ainda confere a vaga.
+function assentoDoPro(vagas) {
+  if (!vagas || vagas.podeCriar || vagas.assinante) return null;
+  const herois = Math.max(1, Number(vagas.assinatura) || 1);
+  return "O Pro libera " + herois + (herois === 1 ? " herói" : " heróis");
+}
+
+async function atualizarAssentoNovo() {
+  const botao = document.querySelector("#abrir-ficha");
+  const assento = document.querySelector("#assento-pro");
+  if (!botao || !assento) return;
+  const texto = assentoDoPro(await api("/api/personagens/vagas").catch(() => null));
+  botao.hidden = Boolean(texto);
+  assento.hidden = !texto;
+  if (texto) document.querySelector("#assento-pro-texto").textContent = texto;
+}
+
 // Antes de abrir a criação: se não há vaga, explica o limite sem fazer a pessoa preencher cinco etapas à toa.
 async function haVagaParaCriar() {
   const vagas = await api("/api/personagens/vagas").catch(() => null);
@@ -2467,6 +2487,25 @@ function atualizarHudHeroi() {
   document.querySelector("#hud-xp-cheio").style.width = pct + "%";
   botao.setAttribute("aria-label", ficha.nome + ", nível " + (ficha.nivel || 1)
     + (progresso.xpProximoNivel == null ? ", nível máximo" : ", XP " + (progresso.xp || 0) + " de " + progresso.xpProximoNivel) + ": abrir o herói");
+  vigiarCartaoDoHeroi();
+}
+
+// Cartão 385 (Auditoria 108, R13): "Taro nv 1" no topo repetia o cartão logo abaixo. Enquanto o cartão do herói
+// escolhido está na tela, o nome do topo some (data-repetido); rolou o cartão para fora, ou trocou de tela, ele volta.
+let vigiaCartaoHeroi = null;
+function vigiarCartaoDoHeroi() {
+  const botao = document.querySelector("#hud-heroi");
+  if (!botao || typeof IntersectionObserver !== "function") return;
+  if (vigiaCartaoHeroi) vigiaCartaoHeroi.disconnect();
+  const cartao = [...document.querySelectorAll("#personagens .card-personagem")].find((c) => c.dataset.id === cidadePersonagemId);
+  delete botao.dataset.repetido;
+  if (!cartao) return;
+  vigiaCartaoHeroi = new IntersectionObserver((registros) => {
+    const visivel = registros.some((r) => r.isIntersecting);
+    if (visivel) botao.dataset.repetido = "true";
+    else delete botao.dataset.repetido;
+  });
+  vigiaCartaoHeroi.observe(cartao);
 }
 
 // O círculo do topo é o HERÓI ATIVO (ordem do Erick, 21/12: "ele vai se orientar conforme a foto de perfil;

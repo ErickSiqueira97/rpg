@@ -182,11 +182,20 @@ def _rota_retorno_e_convite(app, c) -> None:
 
     @app.get("/api/retorno")
     async def ver_retorno(request: Request):
-        """Fase 2, item 27: a recompensa diária de hoje (Runas para o herói; cosmético no 7º dia seguido)."""
+        """Fase 2, item 27: a recompensa diária de hoje (Runas para o herói; cosmético no 7º dia seguido).
+
+        Cartão 385 (Auditoria 108, R14): ``primeiroDia`` diz se a conta nasceu hoje (o mesmo dia de jogo do contador
+        de turnos). A tela esconde a "Recompensa de retorno" nesse dia; o resgate e a sequência não mudam.
+        """
+        from app.plans import day_key
+
         user = _user(request, store)
         if isinstance(user, JSONResponse):
             return user
-        return retorno.estado(store, user.id, _dia())
+        hoje = _dia()
+        criada = int(user.created_at or 0)
+        primeiro_dia = bool(criada) and day_key(criada, settings.day_offset_hours) == hoje
+        return {**retorno.estado(store, user.id, hoje), "primeiroDia": primeiro_dia}
 
     @app.post("/api/retorno")
     async def pegar_retorno(request: Request):

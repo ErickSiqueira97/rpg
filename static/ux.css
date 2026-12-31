@@ -3070,3 +3070,66 @@ body > .barra-superior .menu-conta > summary:hover .menu-conta-seta { color: var
   :root { --respiro-grupo-acao: calc(var(--grupo-acao-altura, 13rem) + var(--espaco-largo)); }
   body:has(#grupo-mesa:not([hidden]) #grupo-acao:not([hidden])) { padding-bottom: var(--respiro-grupo-acao); }
 }
+
+/* =====================================================================
+   Cartão 385 (Auditoria 108, F11): entrada, criação e lobby.
+   ===================================================================== */
+/* R01: a entrada abre pelo jogo, não pela "Aparência" (que mora no menu da conta depois de entrar); o formulário é
+   plano, sem a moldura dupla; no celular o banner é mais baixo, para o "Entrar" subir para perto da dobra. */
+body:has(#auth:not([hidden])) > .barra-superior > .aparencia { display: none; }
+#auth #auth-form { margin-top: var(--espaco-grupo); padding: 0; outline: 0; box-shadow: none; }
+@media (max-width: 30rem) {
+  #auth { margin-top: var(--espaco-amplo); }
+  #auth .auth-gravura { margin: var(--espaco-grupo) 0 0; }
+  #auth .auth-gravura img { aspect-ratio: 6 / 1; object-position: 50% 40%; }
+}
+
+/* R08: raça, origem e traço no celular com o mesmo respiro dos dois lados. Antes a fileira passava da borda direita
+   (margem negativa) e a segunda coluna encostava nela; agora duas colunas cabem inteiras e as outras rolam. */
+@media (max-width: 40rem) {
+  .gravura #ficha :is([data-picker-for="raca"], [data-picker-for="origem-id"], [data-picker-for="traco"]) .catalog-options {
+    grid-auto-columns: calc((100% - var(--espaco-grupo)) / 2);
+    margin-right: 0; padding-inline: var(--espaco-minimo); scroll-padding-inline: var(--espaco-minimo);
+  }
+}
+
+/* R09: "Detalhar" e "Voltar" seguem o secundário do sistema (.botao-contorno): borda carmim simples, sem a moldura
+   dupla. O primário do rodapé já usa o .botao-selo do sistema. */
+#ficha .colofao > :is(#criar-rapido, #confirmar-ficha, #etapa-voltar).botao-secundario {
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--fixo-tinta) 16%, transparent);
+}
+
+/* R11: plano grátis com a vaga ocupada. No lugar do "Novo personagem", o segundo assento apagado. */
+#lobby .herois-fila > p:has(#abrir-ficha[hidden]) { display: none; }
+#lobby .herois-fila > .assento-pro {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--espaco-grupo);
+  box-sizing: border-box; min-height: var(--botao-altura); margin: var(--espaco-grupo) 0 0; padding: var(--espaco-minimo) var(--espaco);
+  border: 1px dashed var(--filete); border-radius: var(--botao-raio); color: var(--tinta-suave); text-align: center;
+}
+#lobby .herois-fila > .assento-pro[hidden] { display: none; }
+#lobby .assento-pro-titulo { font: 400 var(--fs-md)/1.2 var(--titulo); color: var(--tinta-suave); }
+#lobby .assento-pro-texto { font: 400 var(--fs-sm)/1.3 var(--texto); }
+
+/* R13: a ampulheta diz o que conta ("Turnos de hoje"; no celular estreito, "Turnos"); o nome do topo some enquanto
+   o cartão do herói está na tela (app.js, vigiarCartaoDoHeroi). */
+.hud-turnos-texto { display: grid; justify-items: start; line-height: 1; }
+.hud-turnos-legenda { font: 600 var(--fs-xs)/1.1 var(--texto); letter-spacing: 0.02em; text-transform: none; opacity: 0.85; }
+@media (max-width: 30rem) { .hud-turnos-legenda-resto { display: none; } }
+body > .barra-superior .hud-heroi[data-repetido="true"] { display: none; }
+
+/* R15: recompensa de retorno e convite são seções planas, cada uma com o seu título, separadas por filete. */
+#lobby .herois-fila > .retorno-diario { padding: 0; border: 0; background: none; }
+#lobby .retorno-diario > section { margin: 0; padding: var(--espaco) 0 0; border-top: 1px solid var(--filete); }
+#lobby .retorno-diario > section + section { margin-top: var(--espaco); }
+#lobby .retorno-bloco > p { margin: 0 0 var(--espaco-grupo); }
+#lobby .retorno-bloco > .botao-selo { width: 100%; margin: 0; }
+
+/* R16: Vida e XP no cartão do herói são o mesmo componente: rótulo em cima, barra embaixo, mesma altura e a
+   mesma letra. Só a cor do preenchimento muda (carmim da vida, ouro do XP). */
+#lobby .card-personagem .ficha-info :is(.ficha-vida, .ficha-xp) {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-minimo); flex: 1 0 100%; width: 100%;
+  margin: var(--espaco-minimo) 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); font-variant-numeric: lining-nums;
+}
+#lobby .card-personagem .ficha-info :is(.ficha-vida, .ficha-xp) > .barra-vida {
+  display: block; box-sizing: border-box; width: 100%; max-width: none; height: 0.5rem; margin: 0;
+}
