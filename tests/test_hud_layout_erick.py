@@ -105,7 +105,7 @@ def test_item3_sem_caixa_ao_redor_regra_10():
     linha = re.search(r"\.hud-pe-linha \{([^}]+)\}", css).group(1)
     lista = re.search(r"\n\.hud-turno \{([^}]+)\}", css).group(1)
     assert "border" not in linha and "border" not in lista
-    chip = re.search(r"#jogo \.hud-turno \.cena-condicao \{([^}]+)\}", css).group(1)
+    chip = re.search(r":is\(#jogo, #grupo-partida\) \.hud-turno \.cena-condicao \{([^}]+)\}", css).group(1)
     assert "border: 0" in chip and "padding: 0" in chip
 
 

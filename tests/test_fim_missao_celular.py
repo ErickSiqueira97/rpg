@@ -12,7 +12,7 @@ REC = (RAIZ / "static" / "recompensa.css").read_text(encoding="utf-8")
 
 def test_narracao_mantem_45_por_cento_com_o_fim_da_missao():
     bloco = UX[UX.index("Reteste de 10/12 · 02"):]
-    assert "#jogo:has(#fim-missao:not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }" in bloco
+    assert ":is(#jogo, #grupo-partida):has(:is(#fim-missao, #grupo-fim-missao):not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }" in bloco
 
 
 def test_cartao_de_recompensas_e_plano():

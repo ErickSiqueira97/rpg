@@ -30,11 +30,11 @@ def test_faixa_da_voz_entra_no_fluxo_em_toda_regua():
     # Cartão 328 (Quati, 29/12): flutuando, a faixa tapava a narração no computador e, no celular, até o celular.css
     # tardio chegar. A regra no fluxo mora no ux.css (primeira tela) e nenhuma folha a tira do fluxo.
     ux = (STATIC / "ux.css").read_text(encoding="utf-8")
-    corpo = next(c for s, c in re.findall(r"([^{}]+)\{([^{}]*)\}", ux) if s.strip().endswith("#jogo .voz-faixa"))
+    corpo = next(c for s, c in re.findall(r"([^{}]+)\{([^{}]*)\}", ux) if s.strip().endswith(":is(#jogo, #grupo-partida) .voz-faixa"))
     assert "display: flex" in corpo and "position" not in corpo and "border" not in corpo and "box-shadow" not in corpo
     for folha in STATIC.glob("*.css"):
         for seletor, regra in re.findall(r"([^{}]+)\{([^{}]*)\}", folha.read_text(encoding="utf-8")):
-            if "#jogo .voz-faixa" in seletor and "[hidden]" not in seletor:
+            if re.search(r"#jogo\b[^,{]*\.voz-faixa", seletor) and "[hidden]" not in seletor:
                 assert not re.search(r"position:\s*(absolute|fixed)", regra), f"{folha.name}: a faixa da voz voltou a flutuar"
 
 

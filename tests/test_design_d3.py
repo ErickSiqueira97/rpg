@@ -116,7 +116,9 @@ def test_missao_cabecalho_folhas_e_hud():
     assert ".tela-jogo .jogo-folhas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);" in D3
     assert ".tela-jogo .jogo-folha-contador:not(:empty) {\n    position: absolute;" in D3
     assert ':is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.75rem; }' in D3  # mesa espelho: o mesmo HUD
-    assert '"até o nível " + (progresso.nivelSeguinte || "")' in JS
+    # Cartão 375: o medidor de XP da Cena (solo e mesa) é do componente; o nível seguinte vem de nivelSeguinte.
+    tela = (Path(__file__).resolve().parent.parent / "static" / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'v.xp.nivel ? "até o nível " + v.xp.nivel : ""' in tela and "nivel: xp.nivelSeguinte || null" in tela
     assert ":is(#jogo, #grupo-partida) .cena-objetivo { display: block; -webkit-line-clamp: unset; overflow: visible; }" in D3
 
 

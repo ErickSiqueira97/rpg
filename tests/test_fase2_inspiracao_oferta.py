@@ -252,9 +252,12 @@ def test_grupo_a_oferta_e_os_dados_da_salvaguarda_sao_de_cada_heroi():
 def test_telas_mostram_a_recusa_ao_lado_da_rerrolagem():
     # solo: os dois botões vêm do motor (mundo.ofertaInspiracao); grupo e duelo: o chip ao lado da rerrolagem
     app_js = Path("static/app.js").read_text(encoding="utf-8")
-    assert "if (oferta && oferta.botoes) ideias.unshift(...oferta.botoes);" in app_js
+    # Cartão 375: as opções da missão (solo e mesa) são do componente único; os botões do motor vêm na frente.
+    tela = Path("static/missao-tela.js").read_text(encoding="utf-8")
+    assert "const daOferta = oferta && Array.isArray(oferta.botoes) ? oferta.botoes : (presenca && presenca.podeRerrolar" in tela
+    assert "...daOferta.map((b) => ({ tipo: \"rascunho\", ...b }))" in tela
     assert "!ultima.inspiracaoRecusada" in app_js
-    for arquivo in ("static/grupo-ferramentas.js", "static/duelo-tela.js"):
+    for arquivo in ("static/missao-tela.js", "static/duelo-tela.js"):
         js = Path(arquivo).read_text(encoding="utf-8")
         assert re.search(r'rotulo: "Manter o resultado", nota: "guarda a Inspiração · não gasta turno"', js), arquivo
 
