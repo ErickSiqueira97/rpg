@@ -9,6 +9,7 @@
 //   .carta({ titulo, status, rank, rankMinimo, faltam, numeros, linha | linhas, acao, detalhes, ... }) -> <article>
 //   .acessoRank(guildaDaFicha, rankMinimo)  { liberada, faltam }: a mesma conta de app/guilda.acesso
 //   .textoDaTrava(rank, rankMinimo, tipo)  a linha do cadeado ("Missão B · liberada no rank C")
+//   .motivoDaTrava(rank, rankMinimo, tipo, faltam)  { titulo, faltam }: o motivo verdadeiro no título (cartão 365)
 (function () {
   var RANKS = ["E", "D", "C", "B", "A", "S"];
   var STATUS = ["disponivel", "andamento", "concluida", "bloqueada"];
@@ -59,6 +60,18 @@
     if (!rankMinimo) return "Ainda sob a névoa";
     if (RANKS.indexOf(rank) >= 0 && rank !== rankMinimo) return (tipo || "Missão") + " " + rank + " · liberada no rank " + rankMinimo;
     return "Liberada no rank " + rankMinimo;
+  }
+
+  // Cartão 365: o cadeado diz o motivo verdadeiro. O servidor (app/guilda.acesso) põe "chegar ao rank X" em `faltam`
+  // só quando o rank é a trava; sem isso (ex.: "concluir a primeira missão" para quem já está no rank E), o título é
+  // esse motivo, e o rank fica no losango. Com o rank como título, a linha "chegar ao rank X" não se repete na lista.
+  function motivoDaTrava(rank, rankMinimo, tipo, faltam) {
+    var lista = (faltam || []).filter(Boolean);
+    var peloRank = lista.filter(function (f) { return /^chegar ao rank /.test(f); });
+    if (!lista.length || peloRank.length) {
+      return { titulo: textoDaTrava(rank, rankMinimo, tipo), faltam: lista.filter(function (f) { return peloRank.indexOf(f) < 0; }) };
+    }
+    return { titulo: lista[0].charAt(0).toUpperCase() + lista[0].slice(1), faltam: lista.slice(1) };
   }
 
   function h(tag, classe, texto) {
@@ -336,11 +349,12 @@
     if (o.status === "bloqueada") {
       var trava = h("div", "carta-trava");
       var tituloTrava = h("p", "carta-trava-titulo");
-      tituloTrava.append(cadeado(), document.createTextNode(textoDaTrava(o.rank, o.rankMinimo, o.tipo)));
+      var motivo = motivoDaTrava(o.rank, o.rankMinimo, o.tipo, o.faltam);
+      tituloTrava.append(cadeado(), document.createTextNode(motivo.titulo));
       trava.append(tituloTrava);
-      if ((o.faltam || []).length) {
+      if (motivo.faltam.length) {
         var ul = h("ul", "carta-faltam");
-        o.faltam.forEach(function (f) { ul.append(h("li", null, f)); });
+        motivo.faltam.forEach(function (f) { ul.append(h("li", null, f)); });
         trava.append(ul);
       }
       corpo.append(trava);
@@ -376,5 +390,5 @@
     return art;
   }
 
-  window.rpgCarrossel = { montar: montar, carta: carta, avisoEvento: avisoEvento, cadeado: cadeado, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, textoDaTrava: textoDaTrava, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
+  window.rpgCarrossel = { montar: montar, carta: carta, avisoEvento: avisoEvento, cadeado: cadeado, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, textoDaTrava: textoDaTrava, motivoDaTrava: motivoDaTrava, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
 })();

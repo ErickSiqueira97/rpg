@@ -19,6 +19,14 @@
   },
   "objetivos": [
     {
+      "marco": "provaChegada",
+      "subtitulo": "Salão da Guilda do Arremate",
+      "x": 220,
+      "y": 470,
+      "pendente": "Apresentar-se a Quitéria no salão",
+      "apelidos": []
+    },
+    {
       "marco": "provaAtributo",
       "subtitulo": "Sala de provas",
       "x": 400,

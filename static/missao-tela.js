@@ -250,7 +250,7 @@ export function marcosDaMissao(mundo, faltas = null, desfecho = null) {
     const pulado = feito && typeof valor === "string" && valor.startsWith("pulado");
     const faltaDoDesfecho = !feito && desfecho && typeof desfecho.faltaDoMarco === "function" ? desfecho.faltaDoMarco(mundo, m) : "";
     const daSala = feito ? "" : String((porRotulo.get(m.rotulo) || {}).falta || "");
-    let texto = pulado ? rotulo + ": pulado"
+    let texto = pulado ? (m.objetivo || rotulo) + ": pulado" // cartão 365: o pulado pelo objetivo, não pelo resultado
       : feito ? rotulo + (typeof valor === "string" && valor ? ": " + valor : "")
         : faltaDoDesfecho || (daSala ? rotulo + " · Falta: " + daSala : m.objetivo || "A cumprir: " + rotulo);
     if (!feito && !faltaDoDesfecho && !daSala && dica && dica.marco === m.id) texto += ". " + dica.texto;
@@ -316,8 +316,10 @@ export function frase(texto) {
   return !t || /[.!?…]$/.test(t) ? t : t + ".";
 }
 
+// Cartão 365: o painel é fiel à cena: só quem a narração já apresentou. O recorrente ainda não narrado (elenco da saga,
+// gente de outra noite da mesa) fica no Diário (Pessoas), não no painel como se estivesse ali.
 export function npcsDoPainel(mundo) {
-  return ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && (n.apresentado !== false || n.recorrente)).map((n) => {
+  return ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && n.apresentado !== false).map((n) => {
     const fora = n.presente === false;
     return { nome: String(n.nome), notas: String(n.notas || ""), fora, falar: !fora && n.apresentado !== false };
   });

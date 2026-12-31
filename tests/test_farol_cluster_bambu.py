@@ -507,7 +507,7 @@ def test_tecnica_nao_aprendida_segue_recusada_sem_gastar_a_vez(d20):
     _guardiao(world)["ativo"] = True
     res = _agir(world, "Uso o Sopro de Geada no Guardião.", TECNICA, heroi=_com_fagulha_na_arvore())
     assert res["linhas"] == ["Você não aprendeu Sopro de Geada. Nada foi gasto e a vez continua sua."]
-    assert _guardiao(res["mundo"])["vida"] == 8
+    assert _guardiao(res["mundo"])["vida"] == 16  # cartão 365: chefe do nível 1 acima do maior golpe
 
 
 # ======================================================================== item 7: a heroína no feminino

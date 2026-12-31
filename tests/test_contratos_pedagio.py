@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from app import pontos
+from app import desfecho, pontos
 from app.catalog import ensure_level_one_marks
 from app.contratos import PEDAGIO
 from app.engine import npcs
@@ -294,7 +294,8 @@ def test_vencer_os_capangas_acha_o_porao_a_forca():
                   falhou)["mundo"]
     capangas(mundo)["vida"] = 0
     npcs.sincronizar(mundo)
-    assert ator(mundo, "capataz")["revelado"] is True and marcos(mundo)["paiLocalizado"] is True
+    # Cartão 365: a queda revela, o passo fica pulado (não cumprido); a coerção segue sabida pelo marco.
+    assert ator(mundo, "capataz")["revelado"] is True and desfecho.foi_pulado(marcos(mundo)["paiLocalizado"])
     linhas: list[str] = []
     npcs.coacao_no_mundo(mundo, linhas)
     # Fugida e já no casarão, Rosália vê o pai localizado e passa para o lado do herói.

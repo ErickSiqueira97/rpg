@@ -965,7 +965,10 @@ def validar_mapas() -> list[str]:
         for pos in dados_saga["atos"]:
             if not set(pos["locais"]) <= ids:
                 erros.append(f"{nome}: ato {pos['numero']} cita lugar inexistente")
-    for rid in list(CATALOG) + list(ATOS):
+    from app.engine.prova import PROVA_ID
+
+    # Cartão 365: a Prova fica fora do catálogo, mas a tela lista os objetivos dela como os de qualquer missão.
+    for rid in [*CATALOG, *ATOS, PROVA_ID]:
         dados = _dados(f"missao-{rid}")
         if not dados:
             erros.append(f"missão {rid} sem mapa")

@@ -16,7 +16,6 @@ from app import desfecho
 from app.catalog import ensure_level_one_marks
 from app.engine.npcs import mundo_publico
 from app.engine.sheet import blank_sheet
-from app.guilda import feitos_da_missao
 from app.saga_herdeiros import ATO_1
 from app.story import Character, apply_engine_updates, apply_patch, initial_world, validate_narrator_patch
 
@@ -84,7 +83,7 @@ def test_wendel_decide_duas_vezes_com_a_testemunha_morta_e_o_fim_libera():
     assert desfecho.em_desfecho(world)
     tela = mundo_publico(world)["decisaoFinal"]
     assert tela["ativa"] and tela["liberado"] and tela["podeEncerrar"]
-    assert tela["contornados"] == ["Quem viu o ladrão da Brasa descoberto"]
+    assert tela["contornados"] == ["Descobrir quem viu o ladrão da Brasa"]  # cartão 365: o pulado se diz pelo objetivo
     assert [o["rotulo"] for o in tela["opcoes"]][0] == "Defendê-lo diante da Casa"
     # Um toque no chip fecha a missão.
     world, updates = _turno(world, tela["opcoes"][0]["texto"])
@@ -192,7 +191,7 @@ def test_narrador_recebe_o_que_foi_contornado():
     world = _herdeiros("casaConhecida", "loboSuperado")
     world["fimLiberado"] = "decisoes"
     linhas = " ".join(desfecho.linhas_narrador(world))
-    assert "FIM LIBERADO" in linhas and "Quem viu o ladrão da Brasa descoberto" in linhas
+    assert "FIM LIBERADO" in linhas and "Descobrir quem viu o ladrão da Brasa" in linhas
 
 
 def test_chefe_contornado_de_save_antigo_paga_metade_do_xp():
@@ -235,4 +234,4 @@ def test_marco_pulado_aparece_como_pulado_e_na_ordem_do_evento():
     from pathlib import Path
 
     tela = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
-    assert '"pulado: " : "cumprido: "' in tela  # as consequências do turno dizem "Marco pulado"
+    assert '"Marco pulado: " + (marco.objetivo' in tela  # as consequências do turno dizem "Marco pulado" pelo objetivo

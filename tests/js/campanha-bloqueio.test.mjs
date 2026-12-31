@@ -23,7 +23,7 @@ test("acessoRank: a mesma regra do servidor", () => {
   assert.equal(acessoRank(null, "E").liberada, false, "sem ficha da Guilda, o cartão não presume acesso; o servidor é o juiz");
 });
 
-test("campanha bloqueada pela Prova: cadeado, 'Liberada no rank E' e 'Ir à Prova', nunca 'Abrir sala'", () => {
+test("campanha bloqueada pela Prova: cadeado com o motivo ('Fazer a Prova da Guilda') e 'Ir à Prova', nunca 'Abrir sala'", () => {
   const rpg = carrossel();
   const acesso = rpg.acessoRank({ criadoNaGuilda: true, rank: null }, "E");
   let foi = false;
@@ -34,7 +34,7 @@ test("campanha bloqueada pela Prova: cadeado, 'Liberada no rank E' e 'Ir à Prov
   });
   assert.equal(carta.dataset.status, "bloqueada");
   assert.deepEqual(carta.querySelectorAll("span.carta-status").map((n) => n.textContent), ["Sob a névoa"]);
-  assert.deepEqual(carta.querySelectorAll("p.carta-trava-titulo").map((n) => n.textContent), ["Liberada no rank E"]);
+  assert.deepEqual(carta.querySelectorAll("p.carta-trava-titulo").map((n) => n.textContent), ["Fazer a Prova da Guilda"]);
   assert.ok(carta.querySelector("svg.carta-cadeado") || carta.querySelector(".carta-cadeado"), "cadeado na trava");
   const botoes = carta.querySelectorAll("button").map((b) => b.textContent);
   assert.deepEqual(botoes, ["Ir à Prova"]);

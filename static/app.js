@@ -5785,7 +5785,8 @@ function consequenciasDoTurno(antes, depois) {
   });
   (depois.marcosConclusao || []).forEach((marco) => {
     if (progressoDepois[marco.id] && !progressoAntes[marco.id]) {
-      lista.push({ efeito: "bom", texto: "Marco " + (pulado(marco.id) ? "pulado: " : "cumprido: ") + (marco.rotulo || marco.id) });
+      // Cartão 365: o pulado se diz pelo objetivo (marco.objetivo, app/engine/npcs._marco_publico), não pelo resultado.
+      lista.push({ efeito: "bom", texto: pulado(marco.id) ? "Marco pulado: " + (marco.objetivo || marco.id) : "Marco cumprido: " + (marco.rotulo || marco.id) });
     }
   });
   const inimigosAntes = new Map((antes.inimigos || []).map((inimigo) => [inimigo.id, inimigo]));

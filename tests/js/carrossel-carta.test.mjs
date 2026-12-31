@@ -14,14 +14,14 @@ test("bloqueado: névoa, 'Liberada no rank C', o que falta sem título nem açõ
   let abriu = false;
   const carta = carrossel().carta({
     titulo: "O livro-caixa do Mercado de Sal", status: "bloqueada", rank: "C", rankMinimo: "C",
-    faltam: ["chegar ao nível 5", "fazer a Prova da Guilda"],
+    faltam: ["chegar ao rank C", "chegar ao nível 5"],
     acao: { texto: "Jogar", aoClicar: () => { jogou = true; } }, detalhes: () => { abriu = true; }, detalhesId: "missao-detalhe",
   });
   assert.equal(carta.dataset.status, "bloqueada");
   assert.ok(carta.querySelector("span.carta-nevoa"));
   assert.deepEqual(textos(carta, "span.carta-status"), ["Sob a névoa"]);
   assert.deepEqual(textos(carta, "p.carta-trava-titulo"), ["Liberada no rank C"]);
-  assert.deepEqual(textos(carta, "ul.carta-faltam li"), ["chegar ao nível 5", "fazer a Prova da Guilda"]);
+  assert.deepEqual(textos(carta, "ul.carta-faltam li"), ["chegar ao nível 5"], "o rank está no título, não se repete");
   assert.equal(carta.querySelectorAll("button").length, 0);
   assert.equal(carta.querySelector(".carta-titulo"), null);
   assert.ok(!carta.textContent.includes("Mercado de Sal"));
@@ -126,4 +126,20 @@ test("cartão 174: rank da missão e rank de entrada diferentes cabem num texto 
   assert.equal(linha({ rankMinimo: "D" }), "Liberada no rank D", "sem rank da missão, só a entrada");
   assert.equal(linha({ rank: "B" }), "Ainda sob a névoa");
   for (const r of ["E", "D", "C", "B", "A", "S"]) assert.ok(!linha({ rank: r, rankMinimo: "C" }).includes("exigido"));
+});
+
+// Cartão 365 (auditoria R17): o herói no rank E via "Liberada no rank E" num cadeado cujo motivo era outro. O título é o
+// motivo verdadeiro (o que o servidor manda em `faltam`); o rank vira título só quando ele é a trava.
+test("cartão 365: o cadeado diz o motivo verdadeiro, não o rank que o herói já tem", () => {
+  const rpg = carrossel();
+  const ver = (o) => {
+    const carta = rpg.carta({ titulo: "x", status: "bloqueada", rank: "E", rankMinimo: "E", ...o });
+    return [textos(carta, "p.carta-trava-titulo")[0], textos(carta, "ul.carta-faltam li")];
+  };
+  assert.deepEqual(ver({ faltam: ["concluir a primeira missão"] }), ["Concluir a primeira missão", []]);
+  assert.deepEqual(ver({ faltam: ["fazer a Prova da Guilda"] }), ["Fazer a Prova da Guilda", []]);
+  assert.deepEqual(ver({ rank: "D", rankMinimo: "D", faltam: ["chegar ao rank D", "chegar ao nível 3"] }),
+    ["Liberada no rank D", ["chegar ao nível 3"]]);
+  assert.deepEqual(ver({ faltam: [] }), ["Liberada no rank E", []]);
+  assert.deepEqual(rpg.motivoDaTrava("C", "C", null, ["fazer a Prova da Guilda"]), { titulo: "Fazer a Prova da Guilda", faltam: [] });
 });

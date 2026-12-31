@@ -168,7 +168,7 @@ besta:
   id: rimo_pardo
   nome: "Rimo-Pardo"
   tipo: fada
-  vida: 12
+  vida: 16
   ca: 12
   ataque: 4
   dado: 6
