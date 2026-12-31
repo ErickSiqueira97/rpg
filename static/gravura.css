@@ -914,16 +914,20 @@ article.gravura h2 { font: 400 var(--fs-2xl)/1.2 var(--titulo); margin: var(--es
 #duelo .topo > .ao-vivo { grid-column: 3; grid-row: 1; }
 #duelo #duelo-meta { grid-column: 1 / -1; grid-row: 3; margin: 0; text-align: center; font: italic var(--fs-base)/1.35 var(--titulo-italico); color: var(--tinta-suave); }
 #duelo .mesa { margin-top: var(--espaco-amplo); gap: var(--espaco-largo); }
+/* Cartão 378 (Auditoria 108, R35): o registro do duelo é narração plana, como a da missão (cartão 105): sem a moldura
+   dupla grossa por fora nem por dentro. */
 #duelo #duelo-log {
-  border: 0; outline: 1px solid var(--filete); outline-offset: -0.35rem;
-  box-shadow: inset 0 0 0 calc(0.35rem + 3px) var(--papel), inset 0 0 0 calc(0.35rem + 4px) var(--filete);
-  padding: 1.25rem var(--espaco-amplo); min-height: 16rem; max-height: 62vh; max-height: 62dvh; overflow: auto; background: transparent;
+  border: 0; outline: 0; box-shadow: none;
+  padding: var(--espaco-grupo) 0; min-height: 16rem; max-height: 62vh; max-height: 62dvh; overflow: auto; background: transparent;
 }
 #duelo #duelo-log p { margin: 0 0 var(--espaco-amplo); white-space: pre-wrap; }
 #duelo #duelo-log .narrador { font-size: var(--fs-lg); line-height: 1.65; }
 #duelo #duelo-log .jogador { padding-left: var(--espaco); border-left: 2px solid var(--carmim); font-style: italic; color: var(--tinta-suave); }
 #duelo #duelo-log .sistema { font: italic var(--fs-base)/1.4 var(--titulo-italico); color: var(--tinta-suave); text-align: center; }
-#duelo #duelo-log .sistema::before, #duelo #duelo-log .sistema::after { content: "–"; margin: 0 0.4em 0 0.1em; color: var(--sepia); font-style: normal; }
+/* Cartão 378 (R35): a entrada do sistema não vem mais entre travessões colados ao texto (sobrava um "5).–" órfão quando
+   a linha quebrava); o separador é o mesmo frisão dos lances, numa linha própria, acima dela. */
+#duelo #duelo-log .sistema::before { content: ""; display: block; height: 0.75rem; margin: 0 auto var(--espaco-grupo); max-width: 9rem; background: var(--filete); -webkit-mask: var(--frisao) center / contain no-repeat; mask: var(--frisao) center / contain no-repeat; opacity: 0.8; }
+#duelo #duelo-log > .sistema:first-child::before { content: none; }
 #duelo #duelo-log .narrando { color: var(--tinta-suave); font-style: italic; }
 #duelo #duelo-acao button[type="submit"] {
   background: var(--carmim); color: var(--carmim-tinta); border-color: var(--carmim);
@@ -1558,7 +1562,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
    texto rola por dentro, sumindo devagar nas bordas. O texto não passa mais
    por cima dos filetes ao rolar.
    --------------------------------------------------------------------- */
-:is(#jogo, #grupo-partida) .log-moldura, #duelo .log-moldura {
+:is(#jogo, #grupo-partida) .log-moldura {
   position: relative;
   outline: 1px solid var(--filete);
   outline-offset: -0.35rem;

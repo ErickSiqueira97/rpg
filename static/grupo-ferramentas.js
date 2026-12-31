@@ -159,7 +159,6 @@ export async function painelDoDuelo(duelo, escrever, aoMudarDuelo) {
   atualizarPainel(tela, {
     prefixo: "duelo",
     vitais: { vida: eu.vida, vidaMax: eu.vidaMax, vidaTemp: eu.vidaTemp, pe: eu.pe, peMax: eu.peMax, ca: eu.ca },
-    mapa: null,
     inventario,
     mochila: { usar, aviso: suaVez ? "Usar um item não passa a vez (ação bônus). A mochila da saga não muda." : "Itens só na sua vez." },
     tecnicas: { personagemId: eu.personagemId, partida: "duelo:" + duelo.id, pe: eu.pe, alvo: ele.nome || "o oponente", escrever, bloqueado: !suaVez },

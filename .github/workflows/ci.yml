@@ -271,6 +271,11 @@ jobs:
       - name: tela de carregamento
         if: matrix.grupo == 'ci'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-carregando.mjs /tmp/telas-ci/carregando
+      # Cartão 378 (31/12): a Cena da missão no 360 contra o Componente Master (fileira sem caixa, narração plana,
+      # objetivo abre a aba Missão, escolha, combate e mapa), solo e mesa, em 360, 412 e 1366.
+      - name: Cena da missão (378)
+        if: matrix.grupo == 'ci'
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-378-cena.mjs /tmp/telas-ci/cena-378
       # Fase 4 (T): um duelo inteiro entre duas contas, uma no celular e outra no computador.
       - name: duelo ao vivo
         if: matrix.grupo == 'duelo'

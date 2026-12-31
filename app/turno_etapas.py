@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from app.frases import runas as rotulo_runas
 import re
+import unicodedata
 from dataclasses import dataclass, replace
 
 from app.engine import pergaminhos
@@ -169,6 +170,33 @@ class ConferenciaCena:
 
 
 # --------------------------------------------------------------------------- texto que vai para a tela
+_LINHA_DA_ESCOLHA = "⚖️ Escolha: "
+
+
+def _sem_pontuacao(texto: str) -> str:
+    """Minúsculas, sem acento, só letras e números com um espaço entre as palavras."""
+    base = unicodedata.normalize("NFD", texto.lower())
+    base = "".join(c for c in base if not unicodedata.combining(c))
+    return " ".join(re.findall(r"[a-z0-9]+", base))
+
+
+def sem_pergunta_repetida(linhas: list[str], prosa: str) -> list[str]:
+    """Cartão 378 (R26): a linha "⚖️ Escolha: <pergunta>" sai quando a narração deste turno já escreveu a mesma
+    pergunta; o jogador lia a pergunta duas vezes seguidas. Os botões da escolha (``escolhaAberta``) não dependem da
+    linha, e a narração que traz a pergunta apresenta quem ela nomeia (o mesmo papel da linha no cartão 159)."""
+    corpo = _sem_pontuacao(prosa or "")
+    if not corpo:
+        return linhas
+
+    def repetida(linha: str) -> bool:
+        if not linha.startswith(_LINHA_DA_ESCOLHA):
+            return False
+        pergunta = _sem_pontuacao(linha[len(_LINHA_DA_ESCOLHA):])
+        return bool(pergunta) and pergunta in corpo
+
+    return [linha for linha in linhas if not repetida(linha)]
+
+
 def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: dict, resolved: dict) -> tuple[str, bool]:
     """O nome do personagem no lugar do usuário, nomes colados separados e as linhas do motor no topo.
 
@@ -188,7 +216,7 @@ def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: d
     separado = preencher_cd_vazia(separado, cd)
     espacos_corrigidos = separado != narrative
     narrative = separado
-    linhas = [line for line in (resolved.get("linhas") or []) if line]
+    linhas = sem_pergunta_repetida([line for line in (resolved.get("linhas") or []) if line], narrative)
     if linhas:
         narrative = "\n".join([*linhas, "", narrative])
     return narrative, bool(linhas) or espacos_corrigidos or genero_corrigido

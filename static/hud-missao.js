@@ -197,19 +197,9 @@
       obs.observe(contexto);
       if (folhas) obs.observe(folhas);
     }
-    // Cartão 105: o objetivo é 1 linha no alto da narração; o toque (ou Enter/Espaço) abre a aba Missão, com o texto inteiro.
-    const objetivo = document.querySelector("#cena-objetivo");
-    if (objetivo) {
-      objetivo.tabIndex = 0;
-      objetivo.setAttribute("role", "button");
-      objetivo.title = "Ver o objetivo completo";
-      const abrirObjetivo = () => {
-        const aba = document.querySelector('#jogo .jogo-folhas [data-folha-aba="tab-missao"]');
-        (aba && aba.checkVisibility() ? aba : document.querySelector("#tab-missao")).click();
-      };
-      objetivo.addEventListener("click", abrirObjetivo);
-      objetivo.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); abrirObjetivo(); } });
-    }
+    // Cartão 105 (C-12): o objetivo é 1 linha no alto da narração e o toque abre a aba Missão. Cartão 378: quem liga
+    // o toque é o componente da missão (static/missao-tela.js, evento abrirMissao), no solo e na mesa; ligar aqui
+    // dependia de o componente já estar montado quando o HUD chega, o que nem sempre acontece.
     return hud;
   }
 
@@ -550,9 +540,12 @@
     const ligado = (t) => (t && t.ligado ? t.ligado() : false);
     const topo = el("header", { classe: "hud-menu-topo" }, [
       el("div", {}, [el("p", { classe: "hud-menu-sobre", texto: mesa ? "Mesa em grupo" : "Missão" }), el("h2", { id: "hud-menu-titulo", texto: (a.titulo && a.titulo()) || "Missão" })]),
-      itemMenu("Fechar", () => {}, { classe: "hud-menu-fechar" }),
+      // Cartão 378 (R33): o × da casa, como nas outras folhas (era o botão "Fechar", além da alça).
+      itemMenu("×", () => {}, { classe: "hud-menu-fechar fechar-x", "aria-label": "Fechar o menu" }),
     ]);
     const aventura = secao("Aventura", [
+      // Cartão 378 (R33): o mapa em tela cheia também mora no ⋯ (no celular a aba Missão só mostra a miniatura).
+      a.mapa && (!a.mapa.visivel || a.mapa.visivel()) && itemMenu("Mapa", a.mapa.abrir),
       a.ficha && itemMenu("Ficha", a.ficha),
       a.inventario && itemMenu("Mochila", a.inventario),
       a.arvore && itemMenu("Árvore de Habilidades", a.arvore),

@@ -258,7 +258,8 @@ dialog.hud-menu::backdrop, dialog.hud-sem-turnos::backdrop { background: rgb(18 
 .hud-menu-sobre { margin: 0; font: 400 0.8125rem/1.2 var(--titulo); letter-spacing: 0.05em; color: var(--tinta-suave); }
 .hud-menu-topo h2 { margin: 0; font-size: var(--fs-xl); line-height: 1.2; }
 .hud-menu-secao { margin: var(--espaco-grupo) 0 0; }
-.hud-menu-secao-titulo { margin: var(--espaco) 0 var(--espaco-minimo); font: 400 0.8125rem/1.2 var(--titulo); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta-suave); }
+/* Cartão 378 (R33): rótulo de seção em versalete normal (era caixa alta espaçada). */
+.hud-menu-secao-titulo { margin: var(--espaco) 0 var(--espaco-minimo); font: 400 var(--fs-md)/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.02em; text-transform: none; color: var(--tinta-suave); }
 .gravura .hud-menu-item, .hud-menu-item {
   display: flex; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: var(--espaco-compacto) var(--espaco-minimo); border: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--filete) 35%, transparent); background: transparent; color: var(--tinta);
@@ -266,7 +267,7 @@ dialog.hud-menu::backdrop, dialog.hud-sem-turnos::backdrop { background: rgb(18 
 }
 .gravura .hud-menu-item:hover { background: color-mix(in srgb, var(--tinta) 6%, transparent); }
 .gravura .hud-menu-item::before { content: none; }
-.gravura .hud-menu-fechar { width: auto; flex: none; min-width: 44px; padding: 0 var(--espaco); border: 1px solid var(--filete); justify-content: center; font-size: 0.9375rem; }
+.gravura .hud-menu-fechar { width: auto; flex: none; min-width: 44px; justify-content: center; border-bottom: 0; }
 .hud-menu-perigo { margin: 1.25rem 0 0; padding-top: var(--espaco-grupo); border-top: 1px solid color-mix(in srgb, var(--filete) 55%, transparent); }
 /* Abandonar: separado, em vermelho suave, e sempre pede confirmação (o fluxo antigo do botão). */
 .gravura .hud-menu-abandonar { border-bottom: 0; color: var(--carmim); }
@@ -342,6 +343,10 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 :is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes) .atalho small { display: block; }
 :is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes) .atalho.atalho-desfecho { border-color: var(--carmim); }
 :is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes) .atalho:is(.atalho-encerrar, :disabled) { border-style: dashed; }
+/* Cartão 378 (R24/R36): a escolha consequente fora de combate mora aqui, logo abaixo da narração que termina na
+   pergunta; a balança da casa (carmim, antes do rótulo) diz que ela tem consequência, sem legenda de sistema. */
+:is(#jogo, #grupo-partida, #grupo-mesa) .atalho[data-consequencia] { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--espaco-compacto); }
+:is(#jogo, #grupo-partida, #grupo-mesa) .atalho-balanca { flex: none; color: var(--carmim); font-family: var(--texto); }
 /* "Seguir" não é rótulo: é a primeira escolha, com a seta no fim. */
 :is(#jogo, #grupo-partida) .atalho-viagem[data-tipo="seguir"] { order: -1; }
 :is(#jogo, #grupo-partida) .atalho-viagem > span::before { content: none; }

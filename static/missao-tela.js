@@ -172,9 +172,12 @@ export function opcoesDaCena(mundo, { desfecho, heroi = {}, extras = [], presenc
     }
   } else if (!emCombate && votacao) {
     // (b) Com mais de um herói, a escolha é voto: as mesmas opções, o toque vota.
-    votacao.opcoes.forEach((o) => opcoes.push({ tipo: "voto", id: o.id, rotulo: o.rotulo, nota: "voto · tem consequência", marcado: votacao.meuVoto === o.id }));
+    // Cartão 378 (R36): a balança da casa diz "tem consequência"; a legenda em minúsculas de sistema saiu.
+    votacao.opcoes.forEach((o) => opcoes.push({ tipo: "voto", id: o.id, rotulo: o.rotulo, consequencia: true, marcado: votacao.meuVoto === o.id }));
   } else if (!emCombate && mundo.escolhaAberta && Array.isArray(mundo.escolhaAberta.opcoes)) {
-    mundo.escolhaAberta.opcoes.forEach((o) => rascunho({ rotulo: o.rotulo, nota: "escolha · tem consequência", texto: o.texto }));
+    // Cartão 378 (R24): a escolha consequente mora na Cena, logo abaixo da narração que termina na pergunta, e não
+    // na folha Missão (onde ficava escondida no celular). Com a balança no lugar da legenda (R36).
+    mundo.escolhaAberta.opcoes.forEach((o) => rascunho({ rotulo: o.rotulo, texto: o.texto, consequencia: true, naCena: true }));
   } else if (emCombate && Array.isArray(mundo.opcoesCombate) && mundo.opcoesCombate.length) {
     mundo.opcoesCombate.forEach((o) => {
       if (o.id === "tecnica" && heroi.nulo) return;
@@ -591,8 +594,12 @@ function medidor(el, tipo, rotulo, valor, maximo, extra) {
 
 function botaoDeOpcao(el, o, travado, motivo) {
   const preso = Boolean(travado) && o.tipo !== "mochila";
-  const b = el("button", { type: "button", className: "atalho", title: preso && motivo ? motivo : o.rotulo + (o.nota ? " (" + o.nota + ")" : ""), disabled: preso,
-    dados: { tipo: o.tipo }, attrs: { "aria-label": o.aria || o.rotulo } }, [el("span", { textContent: o.rotulo }), ...(o.nota ? [el("small", { textContent: o.nota, attrs: { "aria-hidden": "true" } })] : [])]);
+  const nota = o.consequencia ? "escolha com consequência" : o.nota;
+  const b = el("button", { type: "button", className: "atalho", title: preso && motivo ? motivo : o.rotulo + (nota ? " (" + nota + ")" : ""), disabled: preso,
+    dados: { tipo: o.tipo }, attrs: { "aria-label": o.aria || o.rotulo } }, [
+    ...(o.consequencia ? [el("span", { className: "atalho-balanca", textContent: "⚖︎", attrs: { "aria-hidden": "true" } })] : []),
+    el("span", { textContent: o.rotulo }), ...(o.nota ? [el("small", { textContent: o.nota, attrs: { "aria-hidden": "true" } })] : [])]);
+  if (o.consequencia) b.dataset.consequencia = "1";
   if (o.generica) b.dataset.generica = "1";
   if (o.custaPe) b.dataset.custaPe = "1";
   if (o.desfecho) b.classList.add("atalho-desfecho");
@@ -641,6 +648,8 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   const listaGolpes = golpes.querySelector(".golpes-lista");
   const listaMissao = parte(raiz, "mt-opcoes").querySelector(".atalhos-lista");
   const naCena = modelo.opcoes.lugar === "cena";
+  // Cartão 378 (R24): fora de combate, a escolha consequente vai para a Cena; o resto fica no painel Missão.
+  const daCena = modelo.opcoes.lista.map((o) => naCena || Boolean(o.naCena));
   const botoes = modelo.opcoes.lista.map((o) => {
     // Na sala, com o pronto marcado o campo trava: o rascunho espera o Desmarcar (o voto segue livre).
     const marcado = Boolean(modelo.presenca && modelo.presenca.pronto.marcado);
@@ -660,17 +669,20 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
     });
     return b;
   });
-  listaGolpes.replaceChildren(...(naCena ? botoes : []));
-  golpes.hidden = !naCena || !botoes.length;
-  listaMissao.replaceChildren(...(naCena ? [] : botoes));
+  const naCenaBotoes = botoes.filter((_, i) => daCena[i]);
+  const noPainel = botoes.filter((_, i) => !daCena[i]);
+  listaGolpes.replaceChildren(...naCenaBotoes);
+  golpes.hidden = !naCenaBotoes.length;
+  golpes.dataset.escolha = String(!naCena && naCenaBotoes.length > 0);
+  listaMissao.replaceChildren(...noPainel);
   // (b) Votação aberta: a pergunta fica junto das opções que viram voto.
   const votacao = modelo.presenca && modelo.presenca.votacao;
-  if (!naCena && votacao && votacao.pergunta && botoes.some((b) => b.dataset.tipo === "voto")) {
+  if (!naCena && votacao && votacao.pergunta && noPainel.some((b) => b.dataset.tipo === "voto")) {
     listaMissao.prepend(el("p", { className: "mt-pergunta", textContent: votacao.pergunta, dados: { presenca: "votacao" } }));
   }
   // UX5-05 (E7): a que sobra sozinha na última linha ocupa a largura toda; cartão 105: 2 colunas com 3 ou mais.
-  botoes.forEach((b, i) => b.classList.toggle("atalho-sobra", botoes.length % 2 === 1 && i === botoes.length - 1));
-  parte(raiz, "mt-opcoes").classList.toggle("atalhos-duas", !naCena && botoes.length > 2);
+  [naCenaBotoes, noPainel].forEach((lista) => lista.forEach((b, i) => b.classList.toggle("atalho-sobra", lista.length % 2 === 1 && i === lista.length - 1)));
+  parte(raiz, "mt-opcoes").classList.toggle("atalhos-duas", !naCena && noPainel.length > 2);
   parte(raiz, "mt-opcoes").hidden = modelo.encerrada || naCena;
   if (!naCena && !botoes.length && !modelo.encerrada) {
     listaMissao.append(el("p", { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
