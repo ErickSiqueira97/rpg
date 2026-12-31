@@ -2974,19 +2974,21 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 /* F4g, régua de leitura (só computador; o celular já lê em 34–42 caracteres por linha e não muda). Lore ganha teto em ch;
    a entrelinha sobe para 1,5–1,65 no texto corrido. Sem token novo.
    Cartão 269: a narração (solo e em grupo) e o objetivo da cena perderam o teto de 70ch. No computador ele deixava uma
-   coluna estreita no meio da moldura, com faixas mortas dos dois lados; a régua da tela da missão é a largura da caixa. */
+   coluna estreita no meio da moldura, com faixas mortas dos dois lados; a régua da tela da missão é a largura da caixa.
+   Cartão 134 (Erick, 31/12): a coluna de leitura cai para 55ch. Na EB Garamond o "0" é largo e 68–70ch davam 79–98
+   caracteres por linha; 55ch dá 60–70 (mediana 66) no texto do jogo, dentro da meta de até ~75. */
 @media (min-width: 60rem) {
   #grupo-mesa #grupo-log { line-height: 1.65; }
   :is(#jogo, #grupo-partida) .cena-objetivo:not(:empty) { line-height: 1.65; }
   :is(#jogo, #grupo-partida) :is(#objetivo, #grupo-objetivo) { line-height: 1.5; }
   /* Lore: a história do herói na ficha e o texto da criatura no Bestiário. */
   #ficha-aventura #ficha-aventura-objetivo,
-  .bestiario-lore { max-width: 68ch; line-height: 1.55; }
+  .bestiario-lore { max-width: 55ch; line-height: 1.55; }
 }
 
 /* A história do herói em partes (item 19 do Samuel): o mesmo corpo da narração (#log .narrador: --fs-lg/1.65,
    tinta cheia), cada parte com subtítulo e respiro. Plano (regra 10): sem moldura nem caixa. */
-#ficha-aventura .lore { max-width: 38rem; color: var(--tinta); font: 400 var(--fs-lg)/1.65 var(--texto); overflow-wrap: anywhere; }
+#ficha-aventura .lore { max-width: 55ch; color: var(--tinta); font: 400 var(--fs-lg)/1.65 var(--texto); overflow-wrap: anywhere; }
 #ficha-aventura .lore-parte + .lore-parte,
 #ficha-aventura .lore:not([hidden]) + [hidden] + .lore > .lore-parte { margin-top: var(--espaco-largo); }
 #ficha-aventura .lore h4 { margin: 0 0 var(--espaco-compacto); font: 400 var(--fs-xl)/1.25 var(--titulo); letter-spacing: 0; color: var(--carmim); }
