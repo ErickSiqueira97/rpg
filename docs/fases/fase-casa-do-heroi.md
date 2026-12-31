@@ -57,11 +57,23 @@ aquele trabalho para a main atual em **2 PRs pequenos e empilhados**:
 - [x] Vizinhança: `test_casa_heroi`, `test_economia`, `test_loja`, `test_saldo_moeda`, `test_bestiario`,
       `test_bestiario2`, `test_torre_store`, `test_torre_marcos`, `test_limite_personagens`,
       `test_ajustes_admin_teste`, `test_cartao388_loja` e `test_fase1d_loja`, com 110 passed e 29 skipped.
-- [x] Push da branch por SSH; PR draft pedido ao conector.
+- [x] Push da branch por SSH; PR draft **#829**.
 
 ## Checkpoint — PR 2 (telas)
 
-- [ ] Porte de `static/casa*.{js,css}`, do botão no `index.html`, da regra de 360 no `gravura.css`,
-      da porta no `perfis.js` e do checador `checar-herois-tecnicas.mjs`, revistos contra a main atual.
-- [ ] Peso da primeira tela ≤ 240 KB (no #568 ficou em 239,96).
-- [ ] Capturas em 360×640, 412×892 e 1366×768, mais o checador da barra.
+- [x] `static/casa.js`, `static/casa.css` e `static/casa-entrada.js` vindos do head final do #568, sem mudança.
+- [x] `static/index.html`: o botão "Casa" na barra do herói (entre Árvore e Ficha, fora do tablist, como a
+      Ficha) e a tag do `casa-entrada.js`. `static/perfis.js`: 1 linha, a porta "Visitar…" no perfil público.
+- [x] `scripts/ux/checar-herois-tecnicas.mjs`: a barra passa a ser `Mochila|Árvore|Casa|Ficha` (a main renomeou
+      Inventário→Mochila e Técnicas→Árvore depois do #568), com Casa e Ficha fora do tablist e a mesma régua.
+- [x] **Divergência do #568: a regra de 360 no `gravura.css` não entrou.** Com os rótulos curtos de hoje, os 4
+      botões cabem iguais em 360 sem o ícone em cima do rótulo. O checador confirma: 113 OK e 0 falha em 360×640,
+      412×892, 768×1024, 1024×768 e 1366×768.
+- [x] Peso da primeira tela: `test_peso_do_front` com 5 passed (teto de 240 KB mantido).
+- [x] Capturas (fora do repo, em `tmp-cartao120-c3/provas/`): trancada, dono no Salão e visita, em 360×640,
+      412×892 e 1366×768. Sem rolagem lateral e sem erro de JS nas 9 vistas, sem caixa dentro de caixa
+      (borda só nos botões e filetes entre os cômodos). Receita em `tmp-cartao120-c3/ferramentas/capturar.mjs`.
+- [x] Trava do padrão anti-IA: `casa.css` 0→0, nenhum arquivo piorou. JS: `node --test` com 656/656.
+      `scripts/catraca.py` com exit 0.
+- [ ] Vizinhança Python das telas (testes que leem `index.html`, a barra do hub ou o `perfis.js`).
+- [ ] Push e PR draft empilhado sobre o #829.
