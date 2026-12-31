@@ -649,6 +649,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
     problemas.extend(conferir_alvo_e_atores(narrativa, world, resolved))
     problemas.extend(conferir_vida_e_mochila(narrativa, world, resolved))
     problemas.extend(conferir_de_pe_e_preso(narrativa, world))
+    problemas.extend(conferir_golpes_contados(narrativa, resolved))
     problemas.extend(conferir_decisao(narrativa, world))
 
     # INVENTÁRIO e OBJETOS.
@@ -849,7 +850,8 @@ def diagnostico(tipo: str, turno: int, dados: dict) -> dict:
 # Atores, alvo, resultado, PV, decisão e inventário conferidos contra o evento do motor e o Diário da Guilda.
 _GOLPE_NO_ALVO = (r"(?:acerta\w*|atinge|atingiu|fere|feriu|corta|cortou|rasga|rasgou|perfura|perfurou|crava\w*|"
                   r"derruba\w*|golpeia|golpeou|abate|abateu)")
-_ATAQUE_DO_ATOR = r"(?:ataca\w*|avanca\w*|investe|golpeia|morde|desfere|arremete\w*|salta sobre|parte para cima)"
+_ATAQUE_DO_ATOR = r"(?:ataca\w*|avanca\w*|investe|golpeia|morde|desfere|arremete\w*|salta sobre|parte para cima|" \
+                  r"recua\w*|foge|fugiu|se afasta\w*|se levanta\w*|se ergue\w*|rosna\w*)"  # Nota 91: morto não recua
 _ILESO = re.compile(r"\bvoce\s+(?:esta|segue|continua|permanece)\s+(?:ainda\s+)?(?:ileso|ilesa|intact[oa]|inteir[oa])\b"
                     r"|\bsem um (?:unico )?arranhao\b|\bnenhum ferimento em voce\b")
 _QUASE_MORTO = re.compile(r"\b(?:a beira da morte|quase mort[oa]|mal (?:se aguenta|consegue ficar) de pe|"
@@ -897,7 +899,7 @@ def conferir_alvo_e_atores(narrativa: str, world: dict, resolved: dict) -> list[
         for frase in frases:
             if _cita(frase, inimigo["nome"]) and re.search(r"\b" + _ATAQUE_DO_ATOR + r"\b", frase) \
                     and not re.search(NEGACAO, frase):
-                problemas.append(f"ATORES: {inimigo['nome']} já caiu (confirmado). Ele não ataca nem avança; "
+                problemas.append(f"ATORES: {inimigo['nome']} já caiu (confirmado). Ele não ataca, não avança nem recua; "
                                  "narre só quem está de pé.")
                 break
     return problemas
@@ -935,6 +937,28 @@ def conferir_de_pe_e_preso(narrativa: str, world: dict) -> list[str]:
             problemas.append("AGARRADO: você continua Agarrado (o motor não soltou). Não narre que se solta ou escapa; "
                              "narre o aperto que continua.")
     return problemas
+
+
+# Nota 91: a mesa rolou 1 golpe e a prosa contava 3 ("você desfere três golpes"). A prosa não conta mais golpes do
+# herói do que o motor rolou (roll["golpes"] só existe com 2 ou mais).
+_NUMEROS = {"dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5}
+_GOLPES_CONTADOS = re.compile(
+    r"\b(?:voce|seus|suas)\b[^.!?]{0,40}?\b(dois|duas|tres|quatro|cinco)\s+(?:\w+\s+)?"
+    r"(?:golpes|cortes|estocadas|ataques|investidas|socos|talhos|disparos|flechas)\b"
+    r"|\bvoce\s+(?:\w+\s+)?(?:golpeia|corta|ataca|acerta|fere|estoca|atinge|dispara)\w*\s+(?:\w+\s+){0,3}?"
+    r"(duas|tres|quatro|cinco) vezes\b")
+
+
+def conferir_golpes_contados(narrativa: str, resolved: dict) -> list[str]:
+    """Golpe do herói que a prosa multiplica: "três golpes" quando o motor rolou um."""
+    roll = resolved.get("rolagem") or {}
+    if roll.get("tipo") not in {"ataque", "tecnica"}:
+        return []
+    rolados = len(roll.get("golpes") or []) or 1
+    for match in _GOLPES_CONTADOS.finditer(_fold(narrativa)):
+        if _NUMEROS[match.group(1) or match.group(2)] > rolados:
+            return [f"GOLPES: o motor rolou {rolados} golpe(s) seu(s) neste turno. Narre {rolados}, não mais."]
+    return []
 
 
 def conferir_vida_e_mochila(narrativa: str, world: dict, resolved: dict) -> list[str]:
