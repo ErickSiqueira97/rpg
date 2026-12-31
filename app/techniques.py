@@ -1094,43 +1094,8 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
     elif modo == "utilidade" and efeito.get("salvar"):
         salvar = efeito["salvar"]
         saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES.get(salvar, salvar))
-    saida["notaAcerto"] = nota_de_acerto(tecnica, sheet, attributes)
     return saida
 
-
-def _sinal(n: int) -> str:
-    return f"+{n}" if n >= 0 else str(n)
-
-
-def nota_de_acerto(tecnica: dict, sheet: dict, attributes: dict | None) -> str:
-    """Nota 91 (cartão 364): a técnica de ataque grátis (o Golpe de Energia) com acerto abaixo do da arma explica a
-    diferença na carta, em vez de parecer a escolha certa por não gastar PE.
-
-    O acerto da técnica é o de `regra` (atributo da Via ou, sem Via, o mental mais alto, + proficiência, com o teto do
-    nível). O da arma é o atributo da arma da classe + proficiência, com o mesmo teto (itens mágicos de fora: a carta
-    não sabe o que está equipado). Acerto igual ou maior, ou técnica que custa PE: sem nota."""
-    from app.catalog import VIAS
-    from app.engine.combat import weapon_profile
-    from app.engine.math import ATTR_NAMES, attack_bonus_cap, clamp
-    from app.engine.sheet import proficiency_bonus
-
-    if tecnica.get("modo") != "ataque" or custo_da_tecnica(tecnica, sheet) > 0:
-        return ""
-    attrs = attributes or {}
-    via_id = tecnica["via"] if tecnica["via"] not in {"", "*"} else str(sheet.get("viaId") or "")
-    via = next((v for v in VIAS if v["id"] == via_id), None)
-    atributo = tecnica.get("atributo") or (via["atributo"] if via else atributo_sem_via(sheet, attrs))
-    nivel = int(sheet.get("nivel") or 1)
-    prof = proficiency_bonus(sheet)
-    teto = attack_bonus_cap(nivel)
-    da_tecnica, _ = clamp(modifier(int(attrs.get(atributo, 10))) + prof, teto)
-    _lados, _tipo, _longe, atributo_arma = weapon_profile(str(sheet.get("classeId") or "espadachim"), sheet, attrs)
-    da_arma, _ = clamp(modifier(int(attrs.get(atributo_arma, 10))) + prof, teto)
-    if da_tecnica >= da_arma:
-        return ""
-    nome_t, nome_a = ATTR_NAMES.get(atributo, atributo), ATTR_NAMES.get(atributo_arma, atributo_arma)
-    return (f"Acerto {_sinal(da_tecnica)} ({nome_t}), abaixo do da sua arma ({_sinal(da_arma)}, {nome_a}): "
-            f"{tecnica['nome']} não gasta PE, mas mira com {nome_t}, não com o atributo da arma.")
 
 
 def custo_do_catalogo(tecnica: dict, sheet: dict) -> dict:

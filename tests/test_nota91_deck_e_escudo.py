@@ -1,20 +1,18 @@
-"""Nota 91 · Motor (cartão 364): deck único da missão e do duelo, Escudo de Tinta que evita o acerto e a carta do
-Golpe de Energia.
+"""Nota 91 · Motor (cartão 364): deck único da missão e do duelo e Escudo de Tinta que evita o acerto.
 
 1. A missão conjura pelo nome o deck mais a Árvore (`citaveis`); o duelo e o Treino liam só o deck preparado, e a
    habilidade da criação (o Brado de Ferro do kit) não aparecia em nenhum dos dois. Agora os dois leem `deck_unico`.
 2. O Escudo de Tinta concedido na criação ou aceso na Árvore ficava fora do deck preparado e nunca disparava; e,
    com outra reação antes dele que não bastava, o motor desistia. Agora dispara a primeira reação que evita o acerto.
-3. O Golpe de Energia é grátis e mira com o atributo mental mais alto: abaixo do acerto da arma, a carta explica."""
+O Golpe de Energia (acerto abaixo do da arma) fica de fora: decisão pendente do Erick."""
 import json
 
 from app.arvore import arvore_nova
-from app.arvore_tela import _no_publico
 from app.engine.acao_inimigos import _react_on_hit
 from app.engine.resolve import resolve_action
 from app.pvp import _tecnicas_do_duelo
 from app.story import Character
-from app.techniques import TECNICAS, citaveis, deck, deck_unico, nota_de_acerto
+from app.techniques import citaveis, deck, deck_unico
 from app.treino_patio import TreinoErro, jogada_da_carta
 from conftest import em_combate  # noqa: E402
 
@@ -105,24 +103,3 @@ def test_escudo_de_tinta_dado_na_criacao_dispara_no_turno_do_inimigo():
             return
     raise AssertionError("o Escudo de Tinta nunca disparou")
 
-
-# ------------------------------------------------------------------ 3. Golpe de Energia
-def _sentinela(**attrs):
-    return {"classeId": "sentinela", "nivel": 1, "reserva": "meia"}, {**ATTRS, "forca": 16, "percepcao": 10,
-                                                                      "intelecto": 10, "essencia": 10, **attrs}
-
-
-def test_golpe_de_energia_abaixo_da_arma_explica_na_carta():
-    sheet, attrs = _sentinela()
-    nota = nota_de_acerto(TECNICAS["energia_golpe"], sheet, attrs)
-    assert nota == ("Acerto +2 (Percepção), abaixo do da sua arma (+5, Força): Golpe de Energia não gasta PE, "
-                    "mas mira com Percepção, não com o atributo da arma.")
-    no = {"id": "energia_golpe", "tronco": "", "troncoNome": "Energia (sem Via)", "galho": "ataque", "galhoNome": "Golpe",
-          "camada": 0, "camadaNome": "I — Entrada", "preRequisito": None, "portao": None, "custo": 1}
-    assert _no_publico(no, TECNICAS["energia_golpe"], sheet, attrs, {}, None)["efeito"].endswith(nota)
-
-
-def test_golpe_de_energia_com_acerto_igual_ou_maior_nao_tem_nota():
-    sheet, attrs = _sentinela(essencia=16)
-    assert nota_de_acerto(TECNICAS["energia_golpe"], sheet, attrs) == ""
-    assert nota_de_acerto(TECNICAS["energia_explosao"], *_sentinela()) == ""  # custa PE: é outra escolha

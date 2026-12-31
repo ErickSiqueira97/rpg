@@ -307,12 +307,9 @@ def caminho(sheet: dict, alvo: str, indice: dict[str, dict]) -> dict | None:
 
 
 def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, posicao: dict, selo: dict | None) -> dict:
-    from app.techniques import arte, custo_da_tecnica, nota_de_acerto, publica
+    from app.techniques import arte, custo_da_tecnica, publica
 
     pub = publica(tecnica)
-    # Nota 91 (cartão 364): o Golpe de Energia grátis com acerto abaixo do da arma diz por quê na própria carta.
-    nota = nota_de_acerto(tecnica, sheet, attributes)
-    efeito = f"{pub['efeito']}. {nota}" if nota else pub["efeito"]
     portao = no.get("portao")
     if portao:
         # O atributo do portão por extenso, o do herói (ARV5): "Força 12+", não "atributo 12+".
@@ -327,7 +324,7 @@ def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, p
         "circulo": no["camada"],
         "preRequisito": no.get("preRequisito"), "portao": portao, "custo": no["custo"],
         "custoPe": custo_da_tecnica(tecnica, sheet), "modo": tecnica["modo"], "modoNome": pub["modoNome"],
-        "efeito": efeito, "dano": tecnica.get("dano") or "", "fonte": tecnica["fonte"],
+        "efeito": pub["efeito"], "dano": tecnica.get("dano") or "", "fonte": tecnica["fonte"],
         "arte": arte(tecnica), "selo": selo, "icone": icone(no["id"]), "iconeBorda": borda_icone(no["id"]),
         "apice": no["camada"] == 5, "abertura": not no.get("preRequisito"),
         **posicao,
