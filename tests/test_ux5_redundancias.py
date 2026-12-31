@@ -18,7 +18,7 @@ def test_menu_da_conta_tem_cada_item_uma_vez():
     topo = html[html.index('<section id="lobby"'):html.index('<nav class="lobby-nav"')]
     assert "abrir-perfil" not in topo and 'id="sair"' not in topo and "Changelog" not in topo
     # Limpeza da tela do herói (#357): a Ficha virou botão da barra de ações (ícone + rótulo, como
-    # Inventário e Técnicas) — continua existindo uma vez só, com o mesmo id e aria-label.
+    # Mochila e Árvore) — continua existindo uma vez só, com o mesmo id e aria-label.
     assert html.count('id="hub-perfil"') == 1
     assert 'id="hub-perfil" class="hub-barra-acao" aria-label="Ficha do herói">' in html
 
@@ -46,7 +46,7 @@ def test_missao_cartao_so_seleciona_e_cta_unico():
 
 def test_treino_em_duelos_e_sem_atualizar():
     html = _ler("index.html")
-    assert "hub-tab-treino" not in html and 'id="treino-titulo">Treino contra bot</h3>' in html
+    assert "hub-tab-treino" not in html and '<span class="duelo-modo-nome">Treino contra bot</span>' in html
     assert "duelo-atualizar" not in html and "grupo-atualizar" not in html and html.count('class="ao-vivo"') == 2
 
 
@@ -77,4 +77,22 @@ def test_heroi_escolhido_marcado_so_pela_borda():
     for seletor in (".card-personagem.selecionado .ficha-nome::after", ".card-personagem.selecionado h3::after",
                     ".card-personagem.selecionado .ficha-nome::before", ".card-personagem.selecionado h3::before"):
         assert seletor not in css, seletor
-    assert "#lobby .card-personagem.selecionado { border-color: var(--ouro);" in css
+    # F4e (decisão do Erick, 23/12): a borda passa de ouro com halo a filete carmim, sem brilho em volta.
+    regra = "#lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }"
+    assert regra in css
+    assert css.count("#lobby .card-personagem.selecionado {") == 1, "outra regra pode trazer o halo de volta"
+
+
+def test_mochila_e_arvore_tem_o_mesmo_nome_no_hub_e_na_missao():
+    html = _ler("index.html")
+    for hub, nome in (("mochila", "Mochila"), ("tecnicas", "Árvore")):
+        botao = html.split(f'id="hub-tab-{hub}"', 1)[1].split("</button>", 1)[0]
+        assert f">{nome}" in botao
+    # Cartão 375: as abas e a faixa da missão (tab-* e data-folha-aba) nascem do mesmo ABAS do componente único.
+    tela = _ler("missao-tela.js")
+    abas = tela.split("const ABAS = ", 1)[1].split("\n", 1)[0]
+    assert '["inventario", "Mochila"]' in abas and '["tecnicas", "Árvore"]' in abas
+    assert 'el("button", { type: "button", id: id("tab-" + aba), textContent: rotulo' in tela
+    assert 'textContent: rotulo, dados: { folhaAba: id("tab-" + aba) }' in tela
+    assert 'itemMenu("Mochila", a.inventario)' in _ler("hud-missao.js")
+    assert '["tecnicas", "Árvore"]' in _ler("tela-jogo.js")

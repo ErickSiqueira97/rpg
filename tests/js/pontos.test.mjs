@@ -1,4 +1,4 @@
-// Pontos de interesse e rumo: chip "Pedir um rumo" e as seções "Pistas achadas" e "Em aberto" do Diário.
+// Pontos de interesse e rumo: chip "Pedir um rumo" e as seções "Pistas achadas" e "Objetivos da história" do Diário.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -31,33 +31,53 @@ test("Diário: as 3 pistas mais novas primeiro, e 'ver todas' mostra o resto", (
   assert.deepEqual(pontos.pistasDoDiario({ pistas: ["só uma"] }, false), { visiveis: ["só uma"], total: 1, escondidas: 0 });
 });
 
-test("Diário: 'Em aberto: N pontos' só com os rótulos, pontinho no visto e cadeado no oculto", () => {
+test("Diário: 'Em aberto: N pontos' só com os rótulos, cada um frase da folha; o não encontrado diz isso no texto", () => {
   const aberto = pontos.emAberto(MUNDO);
   assert.equal(aberto.titulo, "Em aberto: 2 pontos");
+  assert.equal(aberto.contagem, "");
   assert.deepEqual(aberto.itens, [
-    { texto: "O homem de capa encerada", marca: "•", estado: "visto" },
-    { texto: "A porta dos fundos do armazém", marca: "◇", estado: "oculto" },
+    { texto: "O homem de capa encerada.", estado: "visto" },
+    { texto: "A porta dos fundos do armazém (ainda não encontrado).", estado: "oculto" },
   ]);
   assert.equal(pontos.emAberto({ pontosDeInteresse: { abertos: [{ id: "a", rotulo: "X", estado: "visto" }] } }).titulo, "Em aberto: 1 ponto");
-  assert.deepEqual(pontos.emAberto({}), { titulo: "", itens: [] });
+  assert.deepEqual(pontos.emAberto({}), { titulo: "", contagem: "", itens: [] });
 });
 
-test("Diário: com objetivos da história, eles substituem os pontos genéricos (playtest da saga, 15/12)", () => {
-  const mundo = {
-    pontosDeInteresse: {
-      ...MUNDO.pontosDeInteresse,
-      objetivos: [
-        { id: "registros", feito: true, texto: "Registros da Clepsidra examinados", onde: "", como: "" },
-        { id: "poco", feito: false, texto: "Chegar à Boca do Poço", onde: "Salinas do Relento", como: "" },
-        { id: "caderno", feito: false, texto: "Decidir o destino do caderno", onde: "Boca do Poço do Avesso", como: "entrar, levar ou negociar" },
-      ],
-    },
-  };
-  const aberto = pontos.emAberto(mundo);
-  assert.equal(aberto.titulo, "Objetivos da história: 1 de 3");
-  assert.deepEqual(aberto.itens.map((i) => i.marca), ["✓", "•", "•"]);
-  assert.equal(aberto.itens[1].texto, "Chegar à Boca do Poço (Salinas do Relento)");
-  assert.equal(aberto.itens[2].texto, "Decidir o destino do caderno (Boca do Poço do Avesso): entrar, levar ou negociar");
+const OBJETIVOS = [
+  { id: "registros", feito: true, texto: "Registros da Clepsidra examinados", onde: "", como: "" },
+  { id: "poco", feito: false, texto: "Chegar à Boca do Poço", onde: "Salinas do Relento", como: "" },
+  { id: "caderno", feito: false, texto: "Decidir o destino do caderno", onde: "Boca do Poço do Avesso", como: "entrar, levar ou negociar" },
+];
+
+test("Diário: com objetivos da história, cada um é uma frase da folha, sem marcador (cartão 141)", () => {
+  const aberto = pontos.emAberto({ pontosDeInteresse: { ...MUNDO.pontosDeInteresse, objetivos: OBJETIVOS } });
+  assert.equal(aberto.titulo, "Objetivos da história");
+  assert.deepEqual(aberto.itens.map((i) => i.estado), ["feito", "visto", "visto"]);
+  assert.ok(aberto.itens.every((i) => !("marca" in i) && !/^[•✓◇]/.test(i.texto)));
+  assert.equal(aberto.itens[0].texto, "Registros da Clepsidra examinados.");
+  assert.equal(aberto.itens[1].texto, "Chegar à Boca do Poço (Salinas do Relento).");
+  assert.equal(aberto.itens[2].texto, "Decidir o destino do caderno (Boca do Poço do Avesso). Entrar, levar ou negociar.");
+});
+
+test("Diário (M31): o título não conta o total; só 'N feitos', com plural, e sem feitos não há contagem", () => {
+  const com = (feitos) => pontos.emAberto({ pontosDeInteresse: { objetivos: OBJETIVOS.map((o, i) => ({ ...o, feito: i < feitos })) } });
+  assert.equal(com(0).contagem, "");
+  assert.equal(com(1).contagem, "1 feito");
+  assert.equal(com(2).contagem, "2 feitos");
+  for (const n of [0, 1, 2, 3]) assert.ok(!/\d+ de \d+/.test(com(n).titulo + " " + com(n).contagem));
+});
+
+test("Diário (M31): o objetivo guardado pelo servidor sai só como 'Por descobrir.', sem lugar nem 'como'", () => {
+  const guardado = { id: "chefe", feito: false, texto: "Por descobrir.", onde: "", como: "" };
+  const aberto = pontos.emAberto({ pontosDeInteresse: { objetivos: [guardado] } });
+  assert.deepEqual(aberto.itens, [{ texto: "Por descobrir.", estado: "visto" }]);
+});
+
+test("frase da folha: termina em ponto sem dobrar a pontuação", () => {
+  assert.equal(pontos.frase("Óleo na escada"), "Óleo na escada.");
+  assert.equal(pontos.frase("Quem roubou?"), "Quem roubou?");
+  assert.equal(pontos.frase("Saiu…"), "Saiu…");
+  assert.equal(pontos.frase(""), "");
 });
 
 test("Linha do tempo: só marcos cumpridos e decisões do motor, na ordem; o resumo da IA não entra", () => {

@@ -35,7 +35,11 @@ def test_item19_revelacao_carrega_tarde_e_tem_destaque_por_raridade():
     for rar in ("incomum", "raro", "epico", "lendario", "mitico"):
         assert f'data-raridade="{rar}"' in css
     js = Path("static/app.js").read_text(encoding="utf-8")
-    assert 'const RECOMPENSA_JS = "/static/recompensa.js?v=3";' in js and "rpgRecompensa.revelar(host, mundo.recompensa)" in js
+    assert 'const RECOMPENSA_JS = "/static/recompensa.js?v=6";' in js and "rpgRecompensa.revelar(host, recompensa, prova && {" in js
+    # Cartão 375: o componente chama a revelação (eventos.revelar) uma vez por recompensa; o solo a liga.
+    assert "revelar: revelarRecompensa," in js
+    tela = Path("static/missao-tela.js").read_text(encoding="utf-8")
+    assert "eventos.revelar(host, f.recompensa, f.prova)" in tela
 
 
 def test_item20_nivel_tem_momento_proprio_com_o_que_destravou():
@@ -53,17 +57,19 @@ def test_item20_critico_celebra_com_selo_pequeno_e_som_sem_bloquear():
     assert 'rpgCelebrar("Crítico!"' in rec and 'tom("critico")' in rec
     css = Path("static/gravura.css").read_text(encoding="utf-8")
     assert '.celebracao-selo[data-tipo="critico"]' in css  # selo menor; .celebracao já é pointer-events: none
-    assert ".celebracao { position: fixed; inset: 1rem 0 auto; z-index: 60; display: flex; justify-content: center; pointer-events: none; }" in css
+    assert ".celebracao { position: fixed; inset: 5rem 0 auto; z-index: 60; display: flex; justify-content: center; pointer-events: none; }" in css
 
 
-def test_item21_contadores_sobem_ate_o_valor_do_servidor_e_diamantes_tem_origem():
+def test_item21_contadores_no_valor_do_servidor_e_diamante_nao_conta():
+    # Cartão 128: a conclusão não paga Diamante; mesmo um mundo salvo com o campo antigo não anima Diamantes.
     mundo = _mundo(diamantesGanhos={"valor": 5, "origem": "conclusão de missão", "saldo": 25})
     r = montar(mundo, {"xp": 260, "nivel": 1}, {"xp": 302, "nivel": 1}, {"runas": 30}, inventario_antes=["um broquel"])
-    assert r["xp"] == {"ganho": 42, "antes": 260, "total": 302, "motivo": None}
+    assert r["xp"] == {"ganho": 42, "antes": 260, "total": 302, "motivo": None, "parcelas": [], "naLuta": None}
     assert r["runas"] == {"ganho": 30, "saldo": 130}
-    assert r["diamantes"] == {"ganho": 5, "saldo": 25, "origem": "conclusão de missão"}
+    assert r["diamantes"] is None
     rec = Path("static/recompensa.js").read_text(encoding="utf-8")
-    assert "function contar(" in rec and "prefers-reduced-motion" in rec
+    # Cartão 164: o painel não conta o "+N" (a contagem lida no meio mostrava números parciais); nasce final.
+    assert "rpgAnimar.contar" not in rec and "function contar(" not in rec and "prefers-reduced-motion" in rec
 
 
 def test_item21_rotina_sem_pagamento_nao_anima_runas_nem_diamantes():

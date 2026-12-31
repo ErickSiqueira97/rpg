@@ -21,7 +21,7 @@ c = httpx.Client(base_url=sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.
 SHEET = {"nome": "Taro", "origem": "Porto de Véspera", "arquetipo": "Errante", "conceito": "procura o livro",
          "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
 nome = sys.argv[2] if len(sys.argv) > 2 else "ux_desfecho"
-r = c.post("/api/cadastro", json={"usuario": nome, "senha": "segredo123"})
+r = c.post("/api/cadastro", json={"usuario": nome, "senha": "segredo123", "termo": True})
 if r.status_code != 200:
     r = c.post("/api/entrar", json={"usuario": nome, "senha": "segredo123"})
 tok = r.json()["token"]

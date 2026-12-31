@@ -31,11 +31,16 @@ def test_atos_nao_entram_no_catalogo_de_missoes():
 
 def test_seis_atos_dois_jogaveis_e_ordem_de_liberacao():
     estados = [a["estado"] for a in publica(CICATRIZ, {})["atos"]]
+    for futuro in publica(CICATRIZ, {})["atos"][1:]:
+        assert futuro["titulo"] == futuro["resumo"] == "Por descobrir."
+        assert futuro["banner"]["fechado"]
     assert estados == ["disponivel", "travado", "travado", "travado", "travado", "travado"]
     depois = registrar_conclusao({}, {"campanha": {"id": CICATRIZ.id}, "roteiroId": ATO_1.id,
                                       "marcosConclusao": [{"id": "destinoDoCaderno", "tipo": "final"}],
                                       "progressoConclusao": {"destinoDoCaderno": "levou o caderno à Ordem"}})
     vista = publica(CICATRIZ, depois)
+    assert vista["atos"][1]["titulo"] == CICATRIZ.atos[1].titulo
+    assert vista["atos"][2]["resumo"] == "Por descobrir."
     assert [a["estado"] for a in vista["atos"]][:2] == ["concluido", "disponivel"]
     assert vista["revelacoes"] == ["Existem masmorras, e algumas são anormais."]
     assert vista["decisoes"][0] == "Ato 1: levou o caderno à Ordem"  # o desfecho narrado
@@ -349,3 +354,20 @@ def test_regressao_mundo_salvo_com_npc_na_regiao_inteira_se_conserta():
     # Um NPC que ficou num ponto específico continua ausente (a regra do teste B segue valendo).
     world["npcs"].append({"nome": "Guarda Bento", "local": "cais leste", "presente": False})
     assert alcance_dialogo(world, "Falo com Guarda Bento") == ["Guarda Bento não está aqui para ouvir você (ficou em cais leste)."]
+
+
+def test_catalogo_e_mapa_nao_antecipam_os_atos_nem_os_marcos():
+    from app.aventuras import itens
+    from app.mapas import mapa_da_saga
+    from app.sagas import SAGAS
+
+    for item in itens():
+        if item["tipo"] != "saga":
+            continue
+        saga = SAGAS[item["id"]]
+        assert all(a["titulo"] == "Por descobrir." for a in item["atos"][1:])
+        mapa = mapa_da_saga(saga.id, {})
+        for no in mapa["nos"]:
+            if no["objetivos"]:
+                assert all(o["titulo"] == "Por descobrir." for o in no["objetivos"][1:])
+                assert no["objetivos"][0]["titulo"] != saga.atos[0].script.markers[0][1]

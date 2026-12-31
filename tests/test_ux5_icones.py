@@ -37,16 +37,18 @@ def test_contadores_redondos_cheios_ou_ponto():
     bloco = ux[ux.index("/* I1 — Contadores"):ux.index("/* I3 — Ícones")]
     assert "border-radius: 999px; background: var(--carmim)" in bloco
     assert '.contador:not([data-urgente="true"])' in bloco and "font-size: 0" in bloco
-    # Ação sua: duelos (sua vez/convite), campanha (convite/sua vez), amigos (pedidos e convites) e o sino.
-    assert 'span.dataset.urgente = nome === "duelos" && valor ? "true" : "false";' in _ler("duelos.js")
+    # Cartão 106 (M20-D4): cheio só para convite esperando resposta (duelo, amizade, mesa) e o sino.
+    duelos = _ler("duelos.js")
+    assert 'span.dataset.urgente = urgente && valor ? "true" : "false";' in duelos
+    assert "convites.length > 0);" in duelos and "dataset.urgente = \"true\"" not in duelos
     assert 'cont.dataset.urgente = "true"' in _ler("grupo.js") and 'cont.dataset.urgente = "true"' in _ler("amigos.js")
     assert 'id="avisos-contador" data-urgente="true"' in _ler("index.html")
 
 
-def test_aba_ativa_e_uma_pilula_de_56_por_32():
+def test_aba_ativa_e_um_fundo_de_56_por_32():
     ux = _ler("ux.css")
     bloco = ux[ux.index("/* I2 — Barra de baixo"):ux.index("/* I4 — Avatar")]
-    assert "width: 1.5rem; height: 1.5rem; padding: 0.25rem 1rem; border-radius: 1rem;" in bloco  # 24+32 × 24+8 = 56×32
+    assert "width: 1.5rem; height: 1.5rem; padding: var(--espaco-minimo) var(--espaco-amplo); border-radius: var(--raio);" in bloco  # 24+32 × 24+8 = 56×32
     assert "border-top: 0" in bloco and '[aria-selected="true"] { color: var(--carmim); }' in bloco
 
 
@@ -79,7 +81,9 @@ def test_um_so_fechar_em_todos_os_dialogos():
     assert 'h("button", "mp-fechar fechar-x", "×")' not in mapa  # o painel do ponto perdeu o X (21/12): um X só, o de fechar o mapa
     assert 'botao("", "fechar-detalhe fechar-x", acao)' in _ler("inventario.js")
     gravura = _ler("gravura.css")
-    assert ":is(body, #_ #_) .fechar-x.fechar-x {" in gravura and "width: 2.75rem; height: 2.75rem;" in gravura
+    fechar = gravura.split(":is(body, #_ #_) .fechar-x.fechar-x {", 1)[1].split("}", 1)[0]
+    assert "width: var(--toque); height: var(--toque);" in fechar
+    assert "--toque: 2.75rem;" in _ler("styles.css")
     assert 'class="fechar-x" aria-label="Fechar fichas">×</button>' in _ler("admin.html")
 
 

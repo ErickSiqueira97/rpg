@@ -199,7 +199,8 @@ def test_diario_mostra_os_objetivos_do_ato():
     objetivos = objetivos_da_historia(world)
     assert [o["texto"] for o in objetivos] == [
         "Registros da Clepsidra examinados", "Confrontar os relatos", "Chegar à Boca do Poço", "Decidir o destino do caderno"]
-    assert objetivos[0]["feito"] and objetivos[2]["onde"] == "Salinas do Relento"
+    # Cartão 279: o lugar do passo seguinte ao da vez espera o mapa tirar a névoa (o próximo já mostra o dele).
+    assert objetivos[0]["feito"] and objetivos[1]["onde"] and objetivos[2]["onde"] == ""
 
 
 def test_objeto_longe_nao_vaza_o_estado_interno():

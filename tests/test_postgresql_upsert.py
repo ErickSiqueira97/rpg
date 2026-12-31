@@ -225,6 +225,25 @@ def test_postgres_nao_repete_escrita_apos_queda(store):
     assert value == 0
 
 
+def test_turnos_no_mesmo_segundo_releem_na_ordem_jogada(store):
+    """Cartão 281: jogada e narração do turno gravam com o mesmo created_at e a tabela messages não tem rowid no
+    PostgreSQL; o Rever lia o empate em qualquer ordem. O seq de gravação desempata nas duas bases, e as linhas de
+    antes do seq (nulo) põem a jogada antes da narração."""
+    user, _character, saga_id = _heroi(store)
+    with store.transaction() as db:  # linhas antigas, sem seq, gravadas com a narração primeiro
+        for i, (role, texto) in enumerate((("narrator", "resultado 0"), ("player", "ação 0"))):
+            db.execute("INSERT INTO messages (id, saga_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)",
+                       (f"antiga-{i}", saga_id, role, texto, NOW - 10))
+    for n in range(1, 8):
+        store.save_turn(user_id=user.id, saga_id=saga_id, player_text=f"ação {n}", narrative=f"resultado {n}",
+                        world={}, summary="", title="t", route="r", model="m", estimated_prompt_tokens=0,
+                        estimated_completion_tokens=0, provider_prompt_tokens=None, provider_completion_tokens=None,
+                        now=NOW)
+    esperado = [t for n in range(8) for t in (f"ação {n}", f"resultado {n}")]
+    assert [m["texto"] for m in store.get_saga(user.id, saga_id)["mensagens"]] == esperado
+    assert [m["content"] for m in store.saga_memory(user.id, saga_id)["mensagens"]] == esperado
+
+
 def test_postgres_nao_reconecta_dentro_de_transacao_interrompida(store):
     from app.db_postgres import PostgresConnection
 

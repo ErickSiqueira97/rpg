@@ -234,7 +234,7 @@ class TreinoService:
         self._aberta(user.id)  # expira a sessão velha antes de listar
         with self.store._lock:
             rows = self.db.execute(
-                "SELECT * FROM treino_caderno WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                "SELECT * FROM treino_caderno WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
                 (user.id, CADERNO_LIMITE)).fetchall()
         return [{"sessaoId": r["sessao_id"], "personagemId": r["character_id"], "heroi": r["heroi"],
                  "adversario": r["adversario"], "resultado": r["resultado"], "rodadas": int(r["rodadas"]),
@@ -421,6 +421,7 @@ def _lutador(foto: dict, mundo: dict, assento: int, *, voce: bool) -> dict:
     base = {
         "assento": assento, "voce": voce, "usuario": None, "nome": foto["nome"], "classeId": foto["classeId"],
         "racaId": foto["racaId"], "nivel": foto["nivel"], "retrato": foto.get("retrato"),
+        "corpo": (foto.get("sheet") or {}).get("corpo") if voce else None,
         "vida": int(mundo.get("vida") or 0), "vidaMax": foto["vidaMax"], "ca": foto["ca"],
         "ataque": foto.get("ataque"), "ataqueOrigem": foto.get("ataqueOrigem", ""),
         "ataques": int(foto.get("ataques") or 1), "pe": mundo.get("pe"), "peMax": mundo.get("peMax"),

@@ -1,6 +1,6 @@
 """Item 5 da fila de provedores: limite diário de turnos com IA por jogador (sem cobrança).
 
-NARRADOR_TURNOS_IA_DIA (padrão 40; 0 = sem limite), desligado para contas de teste e admin.
+NARRADOR_TURNOS_IA_DIA (padrão 60 desde 25/12, era 40; 0 = sem limite), desligado para contas de teste e admin.
 """
 
 import sys
@@ -24,7 +24,8 @@ async def _jogar(client, headers, sid, texto):
 
 
 def test_padrao_e_variavel():
-    assert Settings().narrador_turnos_ia_dia == 40
+    assert Settings().narrador_turnos_ia_dia == 60
+    assert load_settings({}).narrador_turnos_ia_dia == 60
     assert load_settings({"NARRADOR_TURNOS_IA_DIA": "0"}).narrador_turnos_ia_dia == 0
     assert load_settings({"NARRADOR_TURNOS_IA_DIA": "15"}).narrador_turnos_ia_dia == 15
 
@@ -37,27 +38,48 @@ def test_mensagem_diz_quando_renova():
 
 
 @pytest.mark.asyncio
-async def test_limite_diario_barra_depois_de_n_turnos_com_ia_e_repeticao_segue(tmp_path):
+async def test_limite_diario_barra_comecar_depois_de_n_turnos_e_a_saga_aberta_segue(tmp_path):
+    """Válvula 1 do orçamento (25/12): no teto, o que barra é começar outra missão (sem chamar a IA). A saga já
+    aberta segue (o turno conta) e a ação repetida continua respondendo sem gastar. Antes desta válvula, o 4º turno
+    da saga aberta era barrado com 402."""
     roteiro = Roteiro(json_texto=CENA)
     async with _mesa(tmp_path, _gateway(roteiro), narrador_turnos_ia_dia=3) as (app, client, headers, sid):
-        await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True})  # 1 (abertura)
-        for texto in ACOES[:2]:  # 2 e 3
+        # Válvula 2 (25/12): a abertura não gasta; antes ela era o 1º turno e duas ações chegavam a 3.
+        await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True})  # 0 (abertura)
+        for texto in ACOES[:3]:  # 1, 2 e 3
             r = await _jogar(client, headers, sid, texto)
             assert r.status_code == 200, r.text[:300]
         store = app.state.store
         user = store.user_by_username("lia")
-        antes = store.saga_memory(user.id, sid)
+        dia = _dia()
+        assert store.daily_turns(user.id, dia) == 3
+        # No teto, a saga aberta continua: o turno passa e conta.
+        r = await _jogar(client, headers, sid, ACOES[3])
+        assert r.status_code == 200, r.text[:300]
+        assert store.daily_turns(user.id, dia) == 4
+        # Ação repetida não usa IA: responde sem gastar.
+        r = await _jogar(client, headers, sid, ACOES[3])
+        assert r.status_code == 200 and "Insistir do mesmo jeito" in r.json()["narrativa"]
+        assert store.daily_turns(user.id, dia) == 4
+        # Começar outra missão: barrado, com a mensagem do limite, sem chamar a IA nem criar nada.
         chamadas = len(roteiro.chamadas)
-        r = await _jogar(client, headers, sid, ACOES[2])
+        sagas = store.list_sagas(user.id)
+        pid = store.saga_memory(user.id, sid)["personagemId"]
+        r = await client.post("/api/sagas", headers=headers, json={"personagemId": pid, "roteiroId": "farol-de-vespera"})
         assert r.status_code == 402  # contador único (Fase 1d): o teto é o menor entre o plano e o narrador
         dados = r.json()
         assert dados["codigo"] == "cota" and "renovam à meia-noite" in dados["mensagem"] and dados["resetEm"]
-        assert dados["usados"] == dados["limite"] == 3
+        assert dados["limite"] == 3 and dados["usados"] == 4
         assert len(roteiro.chamadas) == chamadas  # nem chamou a IA
-        assert len(store.saga_memory(user.id, sid)["mensagens"]) == len(antes["mensagens"])
-        # Ação repetida não usa IA: segue funcionando depois do limite.
-        r = await _jogar(client, headers, sid, ACOES[1])
-        assert r.status_code == 200 and "Insistir do mesmo jeito" in r.json()["narrativa"]
+        assert store.list_sagas(user.id) == sagas
+
+
+def _dia():
+    import time
+
+    from app.plans import day_key
+
+    return day_key(int(time.time()), -3)
 
 
 @pytest.mark.asyncio
@@ -115,16 +137,25 @@ async def test_limite_vale_pela_rota_sse_do_navegador(tmp_path):
         store = app.state.store
         user = store.user_by_username("lia")
         dia = day_key(int(time.time()), -3)
+        pid = store.saga_memory(user.id, sid)["personagemId"]
+        outra = (await client.post("/api/sagas", headers=headers,
+                                   json={"personagemId": pid, "roteiroId": "farol-de-vespera"})).json()["id"]
         abertura = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"abertura": True}))
         assert "done" in abertura, abertura
-        assert store.daily_turns(user.id, dia) == 1
+        assert store.daily_turns(user.id, dia) == 0  # válvula 2 (25/12): a abertura não gasta (antes: 1)
+        for n, (texto, id_turno) in enumerate(((ACOES[0], "a"), (ACOES[1], "b")), start=1):
+            r = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
+                                               json={"texto": texto, "idTurno": id_turno}))
+            assert "done" in r, r
+            assert store.daily_turns(user.id, dia) == n
+        # Válvula 1 (25/12): no teto, a saga aberta continua pelo SSE e o turno conta.
         r = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
-                                           json={"texto": ACOES[0], "idTurno": "a"}))
+                                           json={"texto": ACOES[2], "idTurno": "c"}))
         assert "done" in r, r
-        assert store.daily_turns(user.id, dia) == 2
+        assert store.daily_turns(user.id, dia) == 3
+        # A abertura de uma saga nova (criada antes do teto) é barrada pelo SSE, sem chamar a IA.
         chamadas = len(roteiro.chamadas)
-        barrado = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
-                                                 json={"texto": ACOES[1], "idTurno": "b"}))
+        barrado = _eventos_sse(await client.post(f"/api/sagas/{outra}/turnos", headers=sse, json={"abertura": True}))
         assert barrado.get("cota") and barrado["cota"][0]["codigo"] == "cota", barrado
         assert len(roteiro.chamadas) == chamadas
 
@@ -242,13 +273,74 @@ async def test_narracao_de_reserva_devolve_o_turno(tmp_path):
             assert store.daily_turns(user.id, dia) == antes  # falhou: também não gasta
 
 
-def test_plano_gratis_tem_40_turnos_por_dia_por_padrao():
+def test_plano_gratis_tem_60_turnos_por_dia_por_padrao():
     """Erick, 19/12 ("Pode subir o teto para 40"): o grátis sobe de 20 para 40 turnos por dia, igual ao teste de 7
-    dias e ao teto do narrador. Uma FREE_TURNS_PER_DAY definida no ambiente continua mandando."""
+    dias e ao teto do narrador. Erick, 25/12 (cartão 170): os três sobem juntos para 60 por dia, com as válvulas do
+    orçamento. Uma FREE_TURNS_PER_DAY definida no ambiente continua mandando."""
     from app.limite_ia import limite_unico
 
-    assert Settings().free_turns_per_day == 40
+    assert Settings().free_turns_per_day == 60 == Settings().trial_turns_per_day
     padrao = load_settings({})
-    assert padrao.free_turns_per_day == 40 == padrao.trial_turns_per_day == padrao.narrador_turnos_ia_dia
-    assert limite_unico(_StoreFalso(), padrao, _usuario(plan="free"), now=1_000) == 40
+    assert padrao.free_turns_per_day == 60 == padrao.trial_turns_per_day == padrao.narrador_turnos_ia_dia
+    assert limite_unico(_StoreFalso(), padrao, _usuario(plan="free"), now=1_000) == 60
+    assert limite_unico(_StoreFalso(), padrao, _usuario(plan="trial", trial_ends_at=5_000), now=1_000) == 60
     assert load_settings({"FREE_TURNS_PER_DAY": "20"}).free_turns_per_day == 20
+
+
+# --- Orçamento de turnos, parte 1 (Erick, 25/12, cartão 170): teto 60 por dia ------------------------------
+
+def test_pro_segue_sem_teto_com_os_padroes_novos():
+    """Com os padrões de 60, o Pro (gravado ou comprado) continua sem teto nenhum."""
+    from app.limite_ia import limite_do_jogador, limite_unico
+
+    for padrao in (Settings(), load_settings({})):
+        for pro in (_usuario(plan="paid"), _usuario(plan="free", pro_ate=2_000)):
+            assert limite_unico(_StoreFalso(), padrao, pro, now=1_000) is None
+            assert limite_do_jogador(_StoreFalso(), padrao, pro, now=1_000) is None
+
+
+def test_mensagem_do_teto_60_cita_60():
+    texto, _ = mensagem_limite(60, 1_765_000_000, -3)
+    assert "Você usou os 60 turnos de hoje." in texto
+
+
+@pytest.mark.asyncio
+async def test_gratis_com_59_usados_joga_e_com_60_para(tmp_path):
+    """Sem nenhum teto passado no cenário (só os padrões): o grátis com 59 turnos usados joga o 60º; com 60, o
+    servidor barra começar outra missão, o limite único é 60 e a mensagem cita 60 (a saga aberta segue: válvula 1)."""
+    import time
+
+    from app.limite_ia import limite_unico, turnos_do_dia
+    from app.plans import day_key
+
+    roteiro = Roteiro(json_texto=CENA)
+    async with _mesa(tmp_path, _gateway(roteiro)) as (app, client, headers, sid):
+        store = app.state.store
+        user = store.user_by_username("lia")
+        store.set_plan(user.id, "free")
+        user = store.user_by_username("lia")
+        settings = app.state.settings
+        dia = day_key(int(time.time()), settings.day_offset_hours)
+        r = await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True})
+        assert r.status_code == 200, r.text[:300]
+        while store.daily_turns(user.id, dia) < 59:
+            store.consume_turn(user.id, dia, None)
+        assert turnos_do_dia(store, settings, user) == {"usados": 59, "limite": 60}
+        r = await _jogar(client, headers, sid, ACOES[0])
+        assert r.status_code == 200, r.text[:300]
+        assert store.daily_turns(user.id, dia) == 60
+        assert limite_unico(store, settings, user) == 60
+        # Com 60, começar outra missão para (válvula 1, 25/12): a mensagem cita 60 e a IA nem é chamada.
+        chamadas = len(roteiro.chamadas)
+        pid = store.saga_memory(user.id, sid)["personagemId"]
+        r = await client.post("/api/sagas", headers=headers, json={"personagemId": pid, "roteiroId": "farol-de-vespera"})
+        assert r.status_code == 402, r.text[:300]
+        dados = r.json()
+        assert dados["codigo"] == "cota" and dados["usados"] == dados["limite"] == 60
+        assert "Você usou os 60 turnos de hoje." in dados["mensagem"]
+        assert len(roteiro.chamadas) == chamadas  # nem chamou a IA
+        assert store.daily_turns(user.id, dia) == 60
+        # A saga já aberta continua no teto (o turno conta).
+        r = await _jogar(client, headers, sid, ACOES[1])
+        assert r.status_code == 200, r.text[:300]
+        assert store.daily_turns(user.id, dia) == 61

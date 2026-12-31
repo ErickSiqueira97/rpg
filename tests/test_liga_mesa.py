@@ -72,6 +72,8 @@ async def _sala(client, p, nomes, historia="grupo-corvo-marinho", ranqueado=True
     criada = (await client.post("/api/grupos", headers=p[anfitriao]["h"], json={
         "historiaId": historia, "personagemId": p[anfitriao]["c"], "convidados": list(convidados)})).json()
     gid = criada["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p[anfitriao]["h"], json={"personagemId": p[anfitriao]["c"]})
     for nome in convidados:
         await client.post(f"/api/grupos/{gid}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
     if ranqueado:
@@ -193,6 +195,7 @@ async def test_todos_cairam_e_derrota(liga):
         if fim["estado"] == "encerrado":
             break
     assert fim["resultado"] == "derrota", fim
+    assert any("Na Guilda, todos se recuperaram" in m["texto"] for m in fim["mensagens"])
     assert [r["resultado"] for r in _partidas(app)] == ["derrota", "derrota"]
     assert app.state.liga.estado(p["ana"]["uid"])["derrotas"] == 1
 

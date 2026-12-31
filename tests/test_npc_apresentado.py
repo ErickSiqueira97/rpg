@@ -221,6 +221,8 @@ async def test_rodada_da_mesa_em_grupo(mesa2, monkeypatch):  # noqa: F811
     monkeypatch.setattr(base, "_narracao", lambda blob: f"<narrativa>\n{prosa['texto']}\n</narrativa>\n<estado>\n{estado}\n</estado>")
     gid = (await client.post("/api/grupos", headers=p["rizzo"]["h"], json={
         "historiaId": "grupo-corvo-marinho", "personagemId": p["rizzo"]["c"], "convidados": ["sasa"]})).json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
     await client.post(f"/api/grupos/{gid}/aceitar", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})
     await client.post(f"/api/grupos/{gid}/iniciar", headers=p["rizzo"]["h"])
     prosa["texto"] = "A maré recua devagar."
@@ -230,3 +232,119 @@ async def test_rodada_da_mesa_em_grupo(mesa2, monkeypatch):  # noqa: F811
     prosa["texto"] = "Dona Ilda acena da areia."
     d = await base._rodada(client, p, gid, "Escuto o vento", "Escuto o vento")
     assert "Dona Ilda" in _sugeriveis(d["meuMundo"]) and _mapa(d["meuMundo"])[0] == ["Dona Ilda"]
+
+
+# --------------------------------------------------------------------------- cartão 159: a escolha consequente (Ideias)
+# Sol, auditoria 141: no livro-caixa, as Ideias já ofereciam "Proteger Tico / Contar a Odete" antes de a narração
+# apresentar Tico e Odete. A escolha só vira chip depois que o jogador LEU quem ela nomeia.
+# Cartão 131 (Sol): a linha "⚖️ Escolha:" também espera. Antes ela saía na abertura e ela mesma apresentava Tico e
+# entregava o papel dele ("deixou o cofre aberto"); agora quem o apresenta é a narração, no passo do roteiro.
+
+CENA_DO_TICO = "Tico, o aprendiz da guilda, torce o avental perto do cofre e evita o seu olhar."
+
+
+def _rotulos(world):
+    aberta = mundo_publico(world).get("escolhaAberta")
+    return [o["rotulo"] for o in aberta["opcoes"]] if aberta else []
+
+
+def test_escolha_do_livro_caixa_so_e_oferecida_depois_que_a_narracao_apresenta_tico_e_odete():
+    from app import escolhas
+
+    world = _mundo(SAL.id, local="Sala da Guilda do Sal")
+    # Antes de qualquer texto: nem chip, nem linha do motor, nem pedido ao narrador nomeiam Tico.
+    assert _rotulos(world) == [] and escolhas.linha_para_o_narrador(world) == ""
+    assert escolhas.registrar(world, "", abertura=True) == [] and "escolhaOferecida" not in world
+    # Só a Odete apresentada (a abertura do roteiro) ainda não basta: a escolha nomeia os dois.
+    registrar(world, "Na sala da Guilda do Sal, a mestra Odete Varra conta o roubo do livro-caixa.")
+    assert escolhas.registrar(world, "Examino o cofre.") == [] and _rotulos(world) == []
+    # A narração chega a Tico (passo 3 do roteiro), sem o segredo dele: daí a escolha abre, linha e chips.
+    registrar(world, CENA_DO_TICO)
+    assert "Tico" in escolhas.linha_para_o_narrador(world)
+    linha = escolhas.registrar(world, "Pergunto a Tico o que ele viu.")
+    assert linha[0].startswith("⚖️ Escolha: Tico, o aprendiz") and world["escolhaOferecida"] == 2
+    assert _rotulos(world) == ["Proteger Tico", "Contar a Odete"]
+
+
+def test_escolha_do_livro_caixa_sem_narracao_que_apresente_tico_nao_se_oferece():
+    """O preço da régua (antes, #572): narração que nunca cita Tico não abre a escolha. Ela é opcional; o spoiler não."""
+    from app import escolhas
+
+    world = _mundo(SAL.id, local="Sala da Guilda do Sal")
+    linhas = escolhas.registrar(world, "", abertura=True)
+    registrar(world, "\n".join([*linhas, "", "Observa."]))
+    assert linhas == [] and _rotulos(world) == []
+
+
+def test_escolha_escrita_a_mao_vale_antes_da_cena():
+    from app import escolhas
+
+    world = _mundo(SAL.id, local="Sala da Guilda do Sal")
+    escolhas.registrar(world, "", abertura=True)
+    linhas = escolhas.registrar(world, "Prometo a Tico que não conto nada à mestra Odete.")
+    assert linhas[0] == "⚖️ Escolha feita: Guardou o segredo de Tico."
+
+
+def _texto(escolha):
+    return " ".join([escolha["pergunta"], *[t for o in escolha["opcoes"] for t in (o["rotulo"], o["texto"])]])
+
+
+def _nomes_proprios(texto):
+    """Palavras com maiúscula fora do começo da frase: o que pode ser uma pessoa."""
+    import re
+
+    return {p for frase in re.split(r"(?<=[.!?])\s+", texto) for p in re.findall(r"[\wÀ-ú'-]+", frase)[1:] if p[:1].isupper()}
+
+
+# Maiúsculas que são lugar, bando ou coisa, não gente: podem aparecer na escolha antes da cena.
+NAO_SAO_GENTE = {"Viaduto", "Engrenagens", "Caçada", "Docas", "Metrônomo", "Pedrasul", "Véspera", "Capitã", "Mãe",
+                 "Estrada", "Velha", "Salteadores", "Bando", "Ponteiros", "Soltos", "Aquarela", "Borradores", "Ladeira",
+                 "Cinzário", "Rescaldo", "Saqueadores", "Avesso", "Corda", "Torta", "Voz", "Desfiador", "Mascarado"}
+
+
+def _na_vez_da_escolha(roteiro):
+    from app import escolhas
+    from app.story_progresso import mission_markers
+
+    world = initial_world(_hero(), mission_by_id(roteiro))
+    marco = (escolhas.da_missao(world) or {}).get("marco")
+    for m in mission_markers(world):
+        if m["id"] == marco:
+            break
+        if marco:
+            world["progressoConclusao"][m["id"]] = True
+    return world
+
+
+def test_nenhuma_escolha_nomeia_alguem_na_tela_antes_da_cena_e_todas_voltam_depois():
+    """A varredura do cartão 159: toda escolha consequente que nomeia alguém (declarado em ``pessoas`` ou NPC
+    cadastrado) fica fora da tela até a narração apresentar a cena, e volta inteira depois dela."""
+    from app import escolhas
+    from app.engine.apresentacao import cita_desconhecido
+    from app.escolhas_dados import ESCOLHAS
+
+    nomeiam = 0
+    for roteiro, escolha in ESCOLHAS.items():
+        texto = _texto(escolha)
+        pedacos = [escolha["pergunta"], *[t for o in escolha["opcoes"] for t in (o["rotulo"], o["texto"])]]
+        sobra = set().union(*map(_nomes_proprios, pedacos)) - NAO_SAO_GENTE - {
+            p for nome in escolha.get("pessoas") or () for p in nome.split()}
+        world = _na_vez_da_escolha(roteiro)
+        assert escolhas.disponivel(world), roteiro
+        # Maiúscula nova que não é lugar precisa ser declarada em ``pessoas`` ou ser um NPC cadastrado da missão.
+        assert not sobra or cita_desconhecido(world, " ".join(sobra)), (roteiro, sobra)
+        if not (escolha.get("pessoas") or cita_desconhecido(world, texto)):
+            assert escolhas.aberta(world), roteiro  # sem ninguém nomeado, a escolha segue na tela desde o começo
+            continue
+        nomeiam += 1
+        assert mundo_publico(world).get("escolhaAberta") is None, roteiro
+        linha = escolhas.registrar(world, "", abertura=not escolha.get("marco"))
+        if not escolha.get("marco"):
+            # Cartão 131: nem a linha do motor nem o pedido ao narrador saem antes da narração apresentar quem ela nomeia.
+            assert linha == [] and escolhas.linha_para_o_narrador(world) == "", roteiro
+            registrar(world, texto)  # a narração, no passo do roteiro, apresenta quem a escolha nomeia
+            linha = escolhas.registrar(world, "Olho em volta.")
+        assert linha and linha[0].startswith("⚖️ Escolha: "), roteiro
+        registrar(world, *linha, texto)
+        assert escolhas.aberta(world), roteiro
+    assert nomeiam >= 19

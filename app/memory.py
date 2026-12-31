@@ -25,7 +25,7 @@ from app.engine import objetos as objetos_engine
 log = logging.getLogger("rpg.memoria")
 
 HIERARQUIA = (
-    "Em caso de conflito vale, nesta ordem: estado atual do motor > eventos confirmados pelo motor > "
+    "Em caso de conflito vale, nesta ordem: estado atual do mundo > eventos confirmados > "
     "estado salvo do mundo > eventos > fatos > resumo > histórico de mensagens > inferências."
 )
 
@@ -85,6 +85,8 @@ def importancia_do_texto(texto: str) -> tuple[int, str]:
 def sincronizar_presenca(world: dict, local_antes: str, patch: dict, player_text: str) -> None:
     """Cada NPC fica onde foi visto pela última vez. Só muda de local se acompanhar o protagonista
     (dito pelo jogador ou marcado pelo narrador) ou se o narrador disser que ele chegou."""
+    from app.engine import identidade
+
     local = str(world.get("local") or world.get("lugar") or "")
     moveu = not objetos_engine.mesmo_local(local_antes, local) and bool(local_antes)
     folded = _fold(player_text)
@@ -98,7 +100,7 @@ def sincronizar_presenca(world: dict, local_antes: str, patch: dict, player_text
         acompanha = bool(no_patch.get("acompanha")) or bool(
             re.search(r"\b(com|levo|chamo)\s+(a |o )?" + re.escape(primeiro) + r"\b", folded)
             or re.search(re.escape(primeiro) + r"\s+(vem|me acompanha|me segue|vai comigo)", folded)
-        )
+        ) or npcs_engine.acompanha(identidade.ator_da_entrada(world, npc))  # o guia da missão (cartão 345)
         if not objetos_engine.local_do_npc(npc, world):
             # Local desconhecido (ou só a região): quem o narrador mostra agora, ou quem estava na cena
             # que está sendo aberta, fica aqui; os demais ficam onde a cena estava.
@@ -315,7 +317,7 @@ def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int =
     atuais += [f"- {npc['nome']}: {'presente' if npc['nome'] in presentes else 'fora de cena'}"
                f" ({npc.get('local') or 'local não registrado'})"
                for npc in world.get("npcs") or [] if isinstance(npc, dict) and npc.get("nome")]
-    secoes.append(("ESTADO ATUAL DE OBJETOS E NPCs (motor; vale sobre qualquer lembrança)", atuais, "estado"))
+    secoes.append(("ESTADO ATUAL DE OBJETOS E NPCs (vale sobre qualquer lembrança)", atuais, "estado"))
     # ECHO: consequências ativas e o que os NPCs presentes lembram vêm logo depois do estado do motor.
     secoes.extend(echo_secoes or [])
 
@@ -336,7 +338,7 @@ def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int =
             partes = [f"{i['tipo']}{' de ' + i['origem'] if i['tipo'] == 'recebido' else ''}: {i['conteudo']}" for i in itens[-5:]]
             linhas_npc.append(f"- {nome} sabe só isto: " + " | ".join(partes) + ". Não sabe de mais nada que não viu ou não lhe contaram.")
         else:
-            linhas_npc.append(f"- {nome} não presenciou nada registrado com o protagonista; não conhece acontecimentos anteriores.")
+            linhas_npc.append(f"- {nome} não presenciou nada registrado com o herói; não conhece acontecimentos anteriores.")
     secoes.append(("O QUE CADA NPC PRESENTE SABE (conhecimento individual)", linhas_npc, "npc"))
 
     usados, descartados, linhas, ja = 0, 0, [HIERARQUIA], set()
@@ -376,7 +378,8 @@ PRESENCA = (
     r"esta(?:o)? (?:ali|aqui|perto)|segur\w* o folego|prend\w* a respiracao)"
 )
 # Menção legítima de quem está longe: lembrança, plano ou o lugar onde ele está.
-AUSENCIA = r"(lembr\w*|record\w*|pens\w* em|saudade|em outra cidade|longe daqui|ficou em|ficaram em|esta em|estao em|espera\w* em)"
+# Cartão 326: dizer que a pessoa NÃO está ("Lucrécio não está aqui") é a narração certa, não presença.
+AUSENCIA = r"(nao (?:esta|estao|aparec\w*|se ve)|lembr\w*|record\w*|pens\w* em|saudade|em outra cidade|longe daqui|ficou em|ficaram em|esta em|estao em|espera\w* em)"
 
 
 # Criatura hostil genérica (o motor não cria inimigo pela prosa: só os do roteiro lutam).
@@ -418,7 +421,7 @@ def inimigo_fantasma(narrativa: str, world: dict, linhas_motor: list[str] | None
             continue
         if re.search(r"\b" + CRIATURA + r"\b[^.!?]{0,60}\b" + ATAQUE_HOSTIL + r"\b", frase):
             problemas.append(
-                "INIMIGO: nenhum inimigo está em combate neste momento, e o motor não criou nenhum. "
+                "INIMIGO: nenhum inimigo está em combate neste momento, e nenhum entrou em cena. "
                 "Não descreva criatura atacando nem surgindo para lutar; se o jogador procurou briga, "
                 "narre que nada responde por enquanto (silêncio, ruídos, rastros)."
             )
@@ -428,9 +431,33 @@ def inimigo_fantasma(narrativa: str, world: dict, linhas_motor: list[str] | None
     if sem_alvo and not derrotados:
         for frase in re.split(r"(?<=[.!?…])\s+", texto):
             if re.search(r"\b" + CRIATURA + r"\b[^.!?]{0,60}\b" + DERROTA, frase):
-                problemas.append("INIMIGO: o motor não registrou nenhum inimigo derrotado; não diga que um já jaz morto ou derrotado.")
+                problemas.append("INIMIGO: nenhum inimigo foi derrotado até agora; não diga que um já jaz morto ou derrotado.")
                 break
     return problemas
+
+
+# Cartão 296: grupo ou criatura NOVA chegando à luta ("uma ninhada de tinta surge", "surgem mais dois coelhos").
+_NOVOS = (r"(ninhadas?|enxames?|bandos?|matilhas?|hordas?|reforcos?|filhotes|crias|"
+          r"mais (?:um|uma|dois|duas|tres|alguns|algumas|\d+) \w+|(?:nov[oa]s?|outr[oa]s?) " + CRIATURA + ")")
+_CHEGADA = r"(surgem?|irrompem?|emergem?|aparecem?|brotam?|chegam?|se juntam?)"
+REFORCO = re.compile(r"\b" + _NOVOS + r"\b[^.!?]{0,60}\b" + _CHEGADA + r"\b|\b" + _CHEGADA + r"\s+(?:\w+\s+){0,2}?" + _NOVOS + r"\b")
+
+
+def reforco_inventado(narrativa: str, world: dict) -> list[str]:
+    """Na luta, só lutam os inimigos do motor: reforço que a narração faz surgir e o motor não criou é recusado."""
+    de_pe = _inimigos_de_pe(world)
+    if not de_pe:
+        return []  # sem luta, quem cuida é inimigo_fantasma
+    nomes = {p for i in world.get("inimigos") or [] if isinstance(i, dict)
+             for p in _fold(str(i.get("nome") or "")).split() if len(p) >= 4}
+    for frase in re.split(r"(?<=[.!?…])\s+", _fold(narrativa)):
+        if re.search(NEGACAO, frase) or not REFORCO.search(frase):
+            continue
+        if any(re.search(r"\b" + re.escape(n), frase) for n in nomes):
+            continue  # é um inimigo que o motor tem
+        return [f"INIMIGO: na luta só estão {', '.join(str(i.get('nome')) for i in de_pe)}; o motor não criou "
+                "inimigo novo. Não faça surgir reforço, ninhada nem criatura nova: narre só quem está no combate."]
+    return []
 
 
 def _paragrafos(narrativa: str) -> list[str]:
@@ -547,6 +574,45 @@ def mecanica_na_prosa(narrativa: str, resolved: dict) -> list[str]:
     return problemas
 
 
+
+def _fora_de_cena(world: dict) -> list[tuple[str, str]]:
+    """(nome, onde está) de quem o estado põe fora da cena: os NPCs do painel e, cartão 326 (Lucrécio no Cais), o ator
+    com segredo que ainda não entrou no painel. Só ator com nome próprio ("Lucrécio Dízimo"); o descrito pela
+    aparência ("a rival de outra turma") não tem uma palavra que o identifique na prosa."""
+    from app.engine.identidade import ator_da_entrada, nome_conhecido
+
+    presentes = {_fold(n) for n in testemunhas(world)}
+    npcs = [n for n in world.get("npcs") or [] if isinstance(n, dict) and n.get("nome")]
+    fora = [(str(n["nome"]), str(n.get("local") or "outro lugar")) for n in npcs if _fold(n["nome"]) not in presentes]
+    no_painel = {a["id"] for n in npcs if (a := ator_da_entrada(world, n))} | {_fold(n["nome"]) for n in npcs}
+    for ator in npcs_engine.atores(world):
+        nome = nome_conhecido(ator)
+        if nome[:1].isupper() and _fold(nome) not in presentes and ator.get("id") not in no_painel \
+                and _fold(nome) not in no_painel:
+            fora.append((nome, "outro lugar"))
+    return fora
+
+
+def conferir_ausentes(texto: str, world: dict) -> list[str]:
+    """PERCEPÇÃO (quem está fora de cena falando com você) e PRESENÇA (descrito na cena, assistindo, reagindo)."""
+    problemas: list[str] = []
+    for nome, onde in _fora_de_cena(world):
+        primeiro = _fold(nome).split()[0]
+        if len(primeiro) < 3:
+            continue
+        if re.search(r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,40}\b" + FALA + r"\b", texto):
+            problemas.append(f"PERCEPÇÃO: {nome} está em {onde} e não pode falar com você agora.")
+        for frase in re.split(r"(?<=[.!?…])\s+", texto):
+            if not re.search(r"\b" + re.escape(primeiro) + r"\b", frase) or re.search(r"\b" + AUSENCIA + r"\b", frase):
+                continue
+            perto = (r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,60}\b" + PRESENCA + r"\b",
+                     r"\b" + PRESENCA + r"\b[^.!?]{0,30}\b" + re.escape(primeiro) + r"\b")
+            if any(re.search(padrao, frase) for padrao in perto):
+                problemas.append(f"PRESENÇA: {nome} não está nesta cena (está em {onde}); "
+                                 "não o descreva aqui, assistindo nem reagindo.")
+                break
+    return problemas
+
 def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict | None = None,
             missao_encerra: bool = False, certezas: dict | None = None, vida_antes: int | None = None) -> list[str]:
     """Contradições objetivas entre a prosa e o que o motor/memória confirmam."""
@@ -563,7 +629,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
         vida_agora = int(world.get("vida") or 0) + int(world.get("vidaTemp") or 0)
         if vida_agora >= int(vida_antes):
             problemas.append(
-                "VIDA: a narração diz que você foi ferido, mas o motor não tirou PV neste turno. "
+                "VIDA: a narração diz que você foi ferido, mas você não perdeu PV neste turno. "
                 "Descreva o golpe passando de raspão, bloqueado ou evitado, sem ferimento."
             )
 
@@ -572,7 +638,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
         numero = int(match.group(2))
         validos = {int(roll.get(k) or -1) for k in ("usado", "total")} | {int(d) for d in roll.get("dados") or []}
         if roll and numero not in validos:
-            problemas.append(f"MECÂNICA: a narração cita o dado {numero}, mas o motor rolou {roll.get('usado')} (total {roll.get('total')}).")
+            problemas.append(f"MECÂNICA: a narração cita o dado {numero}, mas o dado deu {roll.get('usado')} (total {roll.get('total')}).")
     if not missao_encerra and (world.get("objetivoStatus") or "ativa") != "concluida" and re.search(
         r"\b(missao|objetivo)\s+(esta\s+|foi\s+)?(concluid[ao]|cumprid[ao]|complet[ao])\b", texto
     ):
@@ -582,6 +648,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
     # Fase 2, item 23: alvo, atores, PV, mochila e decisão contra o motor e o Diário.
     problemas.extend(conferir_alvo_e_atores(narrativa, world, resolved))
     problemas.extend(conferir_vida_e_mochila(narrativa, world, resolved))
+    problemas.extend(conferir_de_pe_e_preso(narrativa, world))
     problemas.extend(conferir_decisao(narrativa, world))
 
     # INVENTÁRIO e OBJETOS.
@@ -597,33 +664,8 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
                 problemas.append(f"OBJETOS: {objeto.get('nome')} não está neste local ({objetos_engine.descrever(objeto)}).")
     problemas.extend(objeto_com_outra_pessoa(narrativa, world))
 
-    # PERCEPÇÃO/ALCANCE: NPC fora de cena falando com o protagonista.
-    presentes = {_fold(n) for n in testemunhas(world)}
-    for npc in world.get("npcs") or []:
-        if not isinstance(npc, dict) or not npc.get("nome") or _fold(npc["nome"]) in presentes:
-            continue
-        primeiro = _fold(npc["nome"]).split()[0]
-        if len(primeiro) >= 3 and re.search(r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,40}\b" + FALA + r"\b", texto):
-            problemas.append(f"PERCEPÇÃO: {npc['nome']} está em {npc.get('local') or 'outro lugar'} e não pode falar com você agora.")
-
-    # PRESENÇA: NPC fora da lista de presentes descrito como se estivesse na cena (assistindo à luta...).
-    for npc in world.get("npcs") or []:
-        if not isinstance(npc, dict) or not npc.get("nome") or _fold(npc["nome"]) in presentes:
-            continue
-        primeiro = _fold(npc["nome"]).split()[0]
-        if len(primeiro) < 3:
-            continue
-        for frase in re.split(r"(?<=[.!?…])\s+", texto):
-            if not re.search(r"\b" + re.escape(primeiro) + r"\b", frase) or re.search(r"\b" + AUSENCIA + r"\b", frase):
-                continue
-            perto = (r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,60}\b" + PRESENCA + r"\b",
-                     r"\b" + PRESENCA + r"\b[^.!?]{0,30}\b" + re.escape(primeiro) + r"\b")
-            if any(re.search(padrao, frase) for padrao in perto):
-                problemas.append(
-                    f"PRESENÇA: {npc['nome']} não está nesta cena (está em {npc.get('local') or 'outro lugar'}); "
-                    "não o descreva aqui, assistindo nem reagindo."
-                )
-                break
+    # PERCEPÇÃO/ALCANCE e PRESENÇA: quem está fora de cena não fala com você nem é descrito aqui.
+    problemas.extend(conferir_ausentes(texto, world))
 
     # INIMIGO: luta que o motor não sustenta (monstro inventado, ou "já derrotado" sem derrota).
     # Turno com luta resolvida pelo motor (golpe, ataque inimigo): a prosa pode contá-la mesmo
@@ -633,6 +675,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
                      or any(linha.startswith(("⚔️", "🛡️", "↺", "🗡️", "✨", "🎲 Iniciativa")) for linha in linhas_motor))
     if not luta_no_turno:
         problemas.extend(inimigo_fantasma(narrativa, world, linhas_motor))
+    problemas.extend(reforco_inventado(narrativa, world))
 
     # CONHECIMENTO: NPC presente citando objeto/pessoa que só conhece quem viu.
     if conhecimento:
@@ -748,7 +791,8 @@ def narrativa_de_reserva(resolved: dict, antes: dict, acao: str = "") -> str:
     if tipo in {"ataque", "tecnica"}:
         golpe = "Sua técnica" if tipo == "tecnica" else "Seu golpe"
         if resultado == "sucesso":
-            dano = dano or int(roll.get("dano") or 0)
+            # Cartão 290c: o dano que o motor mostrou, não os PV que restavam (golpe que mata: "dano 8" virava "2").
+            dano = int(roll.get("dano") or 0) or dano
             if alvo and dano:
                 frases.append(f"{golpe} acerta: {alvo} sofre {dano} de dano.")
             else:
@@ -841,7 +885,7 @@ def conferir_alvo_e_atores(narrativa: str, world: dict, resolved: dict) -> list[
                 continue
             errado = next((i for i in outros if _cita(frase, i["nome"]) and not (alvo and _cita(frase, alvo["nome"]))), None)
             if errado:
-                problemas.append(f"ALVO: o motor rolou o golpe contra {alvo['nome'] if alvo else 'outro alvo'}, não "
+                problemas.append(f"ALVO: a rolagem do golpe foi contra {alvo['nome'] if alvo else 'outro alvo'}, não "
                                  f"contra {errado['nome']}. Narre o golpe no alvo certo.")
                 break
     linhas = " ".join(str(linha) for linha in resolved.get("linhas") or [])
@@ -853,9 +897,43 @@ def conferir_alvo_e_atores(narrativa: str, world: dict, resolved: dict) -> list[
         for frase in frases:
             if _cita(frase, inimigo["nome"]) and re.search(r"\b" + _ATAQUE_DO_ATOR + r"\b", frase) \
                     and not re.search(NEGACAO, frase):
-                problemas.append(f"ATORES: {inimigo['nome']} já caiu (o motor registrou). Ele não ataca nem avança; "
+                problemas.append(f"ATORES: {inimigo['nome']} já caiu (confirmado). Ele não ataca nem avança; "
                                  "narre só quem está de pé.")
                 break
+    return problemas
+
+
+# Nota 91 (auditoria jogada de 30/12, Caçada do Crocodilo): a prosa dizia que o crocodilo "tomba imóvel" e ele seguia
+# na luta com 1 PV; dizia "você se solta, escapando do aperto" e o motor mantinha o herói Agarrado.
+_QUEDA_FINAL = (r"(?:tomba\w*|morre|morreu|sem vida|jaz|inerte|cai morto|desaba morto|"
+                r"(?:da|deu|solta|soltou) (?:o|seu) ultimo suspiro|para de respirar)")
+_SE_SOLTA = re.compile(r"\bvoce\s+(?:enfim\s+|finalmente\s+|consegue\s+)?(?:se solta|se livra|se desvencilha|se liberta|"
+                       r"escapa d[oa] (?:aperto|agarr\w*|mandibula|bocarra|presa|abraco)|arranca[- ]se)\b"
+                       r"|\bse solta\w*,? escapando\b|\bescapando do aperto\b")
+
+
+def conferir_de_pe_e_preso(narrativa: str, world: dict) -> list[str]:
+    """Inimigo de pé não tomba nem morre na prosa; herói Agarrado não se solta sem o motor soltar."""
+    from app.engine import condicoes as cond
+
+    problemas: list[str] = []
+    texto = _fold(narrativa)
+    frases = re.split(r"(?<=[.!?…])\s+", texto)
+    de_pe = _inimigos_de_pe(world)
+    for inimigo in de_pe:
+        if not inimigo.get("nome") or cond.tem(inimigo, "caido"):
+            continue  # Caído (Derrubar) pode tombar na prosa: está no chão, vivo
+        sozinho = len(de_pe) == 1
+        for frase in frases:
+            citado = _cita(frase, str(inimigo["nome"])) or (sozinho and re.search(r"\b" + CRIATURA + r"\b", frase))
+            if citado and re.search(r"\b" + _QUEDA_FINAL + r"\b", frase) and not re.search(NEGACAO, frase):
+                problemas.append(f"INIMIGO DE PÉ: {inimigo['nome']} segue na luta ({int(inimigo.get('vida') or 0)} PV). "
+                                 "Não narre que ele tomba, morre ou fica sem vida; narre que ele cambaleia e continua.")
+                break
+    if cond.tem(world, "agarrado") and int(world.get("vida") or 0) > 0:
+        if any(_SE_SOLTA.search(frase) and not re.search(NEGACAO, frase) for frase in frases):
+            problemas.append("AGARRADO: você continua Agarrado (o motor não soltou). Não narre que se solta ou escapa; "
+                             "narre o aperto que continua.")
     return problemas
 
 
@@ -865,16 +943,16 @@ def conferir_vida_e_mochila(narrativa: str, world: dict, resolved: dict) -> list
     texto = _fold(narrativa)
     vida, vida_max = int(world.get("vida") or 0), max(1, int(world.get("vidaMax") or 1))
     if vida > 0 and vida * 2 < vida_max and _ILESO.search(texto):
-        problemas.append(f"VIDA: o herói está ferido ({vida} de {vida_max} PV no motor). Não diga que está ileso.")
+        problemas.append(f"VIDA: o herói está ferido ({vida} de {vida_max} PV). Não diga que está ileso.")
     if vida >= vida_max and _QUASE_MORTO.search(texto):
-        problemas.append("VIDA: o herói está com a Vida cheia no motor. Não diga que está à beira da morte.")
+        problemas.append("VIDA: o herói está com a Vida cheia. Não diga que está à beira da morte.")
     if _BEBE_POCAO.search(texto):
         linhas = _fold(" ".join(str(linha) for linha in resolved.get("linhas") or []))
         gasta_pelo_motor = re.search(r"\b(pocao|frasco|elixir|tonico|bebe|cura)\b", linhas)
         tem = any(re.search(r"\b(pocao|frasco|elixir|tonico)\b", _fold(item.get("nome") if isinstance(item, dict) else item))
                   for item in world.get("inventario") or [])
         if not gasta_pelo_motor and not tem:
-            problemas.append("INVENTÁRIO: o herói não tem poção na mochila e o motor não gastou nenhuma. "
+            problemas.append("INVENTÁRIO: o herói não tem poção na mochila e não gastou nenhuma neste turno. "
                              "Não narre que ele bebe uma.")
     return problemas
 
@@ -916,7 +994,7 @@ def objeto_com_outra_pessoa(narrativa: str, world: dict) -> list[str]:
             if portador and portador != "protagonista" and any(npcs_engine.mesma_pessoa(portador, n) for n in grupo):
                 continue
             problemas.append(f"OBJETOS: a narração põe {objeto.get('nome')} com {grupo[0]}, mas "
-                             f"{objetos_engine.descrever(objeto)}. Só o motor muda um objeto de mãos.")
+                             f"{objetos_engine.descrever(objeto)}. A narração não muda um objeto de mãos.")
             break
     return problemas
 

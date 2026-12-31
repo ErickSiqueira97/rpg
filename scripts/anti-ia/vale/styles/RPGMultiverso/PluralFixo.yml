@@ -1,0 +1,7 @@
+extends: existence
+message: "Número variável com plural fixo '%s': '1 Runas' (A11). Use a função de plural."
+level: warning
+nonword: true
+tokens:
+  - '\{x\} (Runas|Fragmentos|Diamantes|itens|pontos|derrotas|vit[óo]rias|moedas|rodadas|turnos|her[óo]is|amigos|convites|minutos|horas|dias|jogadores|pistas|vagas|prontos)\b'
+  - '\b1 (Runas|Fragmentos|Diamantes|itens|pontos|derrotas|vit[óo]rias|rodadas|turnos|minutos|horas|dias|jogadores|vagas)\b'

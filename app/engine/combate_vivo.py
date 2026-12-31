@@ -22,6 +22,16 @@ FUGA_RE = (
     r"\b(fujo|fugir|fuja|fuga|escapo|escapar|bato em retirada|saio correndo|corro para longe|"
     r"corro dali|dou no pe|me mando)\b"
 )
+# A negação colada no verbo nega a fuga em vez de pedi-la: "não fujo", "não vou fugir", "nunca fujo", "sem fugir".
+_NEGACAO_DA_FUGA = re.compile(r"\b(nao|nunca|jamais|sem)(\s+(vou|quero|pretendo|mais))*\s*$")
+
+
+def fuga_pedida(folded: str) -> bool:
+    """O texto pede fuga de verdade (cartão 150): vale um casamento de FUGA_RE que não esteja negado.
+
+    "Não fujo! Ataco o Guardião" é um ataque claro; sem isto, a palavra negada disparava a pergunta
+    "Atacar ou fugir?" (e, vindo do árbitro, a própria fuga)."""
+    return any(not _NEGACAO_DA_FUGA.search(folded[: m.start()]) for m in re.finditer(FUGA_RE, folded))
 NEGOCIO_RE = (
     r"\b(negoci\w*|tregua|rendo|rende\w*|renda-se|acordo|proponho|proposta|poupe|poupar|"
     r"baixe a arma|abaixe a arma|baixa a arma|parlament\w*|convenc\w*|persuad\w*|intimid\w*|"
@@ -36,7 +46,7 @@ def _sem_rodada_de_luta(world: dict) -> bool:
 
 
 def quer_fugir(intent: dict, folded: str) -> bool:
-    return intent.get("intencao") in {"fugir", "fuga", "escapar"} or re.search(FUGA_RE, folded) is not None
+    return intent.get("intencao") in {"fugir", "fuga", "escapar"} or fuga_pedida(folded)
 
 
 def quer_negociar(intent: dict, folded: str) -> bool:
@@ -180,9 +190,13 @@ def _negociar(character, world, sheet, intent, action, seed, mode, profile, pref
         linhas.append(f"🤝 {nome} baixa a guarda e aceita o acordo: deixa de ser obstáculo.")
         progresso = world.get("progressoConclusao")
         if alvo.get("final") and isinstance(progresso, dict):
+            from app.story_progresso import chefe_creditado_pelo_motor
+
+            antes = dict(progresso)
             for marco in mission_markers(world):
                 if marco.get("tipo") == "inimigo":
                     progresso[marco["id"]] = True
+            chefe_creditado_pelo_motor(world, antes)  # cartão 342
         if (world.get("iniciativa") or {}).get("ativa") and not [e for e in world.get("inimigos") or []
                                                                   if e is not alvo and _segue_lutando(e)]:
             world["iniciativa"] = {**world["iniciativa"], "ativa": False}

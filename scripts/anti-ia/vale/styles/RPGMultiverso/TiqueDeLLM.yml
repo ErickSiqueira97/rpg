@@ -1,0 +1,23 @@
+extends: existence
+message: "Tique de texto gerado: '%s'. Diga a coisa concreta."
+level: warning
+ignorecase: true
+tokens:
+  - 'mergulh(e|ar|ando) (em|n[oa]s?)'
+  - 'tape[çc]aria'
+  - 'em constante evolu[çc][ãa]o'
+  - 'no cen[áa]rio atual'
+  - '[ée] importante (notar|lembrar|destacar|ressaltar)'
+  - 'vale (ressaltar|destacar|lembrar) que'
+  - 'em [úu]ltima an[áa]lise'
+  - '(verdadeir[oa]|aut[êe]ntic[oa]) (jornada|aventura|experi[êe]ncia)'
+  - 'experi[êe]ncia (imersiva|[úu]nica|inesquec[íi]vel)'
+  - 'aventura [ée]pica'
+  - '(desbloqueie|embarque|descubra) (o|a|os|as|um|uma|seu|sua) '
+  - '(eleve|elevar) (o|a|sua|seu)'
+  - 'sinergia'
+  - 'um testemunho de'
+  - '(repleto|recheado) de'
+  - 'n[ãa]o (é|são) (apenas|só|somente) [^,.]{1,40}, (é|são|mas)'
+  - 'n[ãa]o se trata apenas de'
+  - 'mais do que (um|uma) (simples|mero|mera)'

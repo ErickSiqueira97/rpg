@@ -34,6 +34,16 @@ def _dano_mod(criatura: dict) -> int:
     valor = criatura.get("danoMod")
     return 2 if valor is None or valor == "" else int(valor)
 
+def _conta_do_golpe(enemy: dict, bruto: int, antes_do_teto: int, final: int, tipo: str, cortou: bool) -> dict:
+    """A conta do golpe para a mesa de dados. Quando o teto da mesa (o Krampus) corta, a nota diz que foi o teto e
+    quanto o golpe valia antes dele: sem isso, a mesa punha o corte na conta da resistência e mostrava o total cru
+    como se fosse o golpe (reteste do Bambu, 24/12: "o Correntado bateu 10 e 17")."""
+    conta = {"mod": _dano_mod(enemy), "bruto": int(bruto), "final": int(final), "tipo": tipo}
+    if cortou:
+        conta.update(teto=True, antesDoTeto=int(antes_do_teto))
+    return conta
+
+
 def _weak_enemies(world: dict) -> list[dict]:
     return [e for e in _active_enemies(world) if int(e.get("vida") or 0) * 4 <= int(e.get("vidaMax") or e.get("vida") or 1)]
 
@@ -221,10 +231,10 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
         resistido = damage
         damage, halve_lines = _react_halve(world, sheet, damage, enemy)
+        antes_do_teto = damage
         damage, cortou = teto_do_golpe(world, damage)  # anti-one-shot da mesa que o declara (o Krampus)
-        # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
-        anotar(f"{seed}|{index}", nome=str(name), dano={"mod": _dano_mod(enemy), "bruto": raw,
-                                                        "final": damage, "tipo": dmg_type})
+        # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência e o teto, se houver).
+        anotar(f"{seed}|{index}", nome=str(name), dano=_conta_do_golpe(enemy, raw, antes_do_teto, damage, dmg_type, cortou))
         vida_antes = int(world.get("vida") or 0)
         temp_antes = int(world.get("vidaTemp") or 0)
         _apply_damage(world, damage, mode=mode, profile=profile, crit=crit, sheet=sheet)
@@ -467,7 +477,7 @@ def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple
         current = pe_atual(world)
         _sync_pe(world, sheet, current - cost)
     price = f", -{cost} PE" if cost else ""
-    what = f"+{effect['valor']} de defesa" if effect["tipo"] == "bonus_ca" else "previsto"
+    what = f"+{effect['valor']} de defesa" if effect["tipo"] == "bonus_ca" else "antevê o golpe"
     return [f"↺ Reação: {reaction['nome']} ({what}{price}): o golpe não entra."], False
 
 

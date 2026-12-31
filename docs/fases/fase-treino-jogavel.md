@@ -163,7 +163,8 @@ horizontal. Capturas em `/tmp/rpg-treino-ux/capturas/treino-<tamanho>-{abertura,
 - Os chips Nível/Dificuldade/Oponente do cartão do Treino só alimentam a Arena agora. Reorganizar o cartão (chips
   junto da Arena, ou escolha de adversário/dificuldade do Pátio) é do lote das dificuldades/adversários.
 - O motor escreve "escreva “uso minha inspiração”" na linha da Inspiração; no treino isso é a carta "Rerrolar com
-  Inspiração". Ajustar o texto pede tocar o motor compartilhado: ficou de fora.
+  Inspiração". Resolvido na exibição do treino (`textoDoTreino`, `static/duelo-tela.js`); o texto do
+  motor compartilhado não mudou.
 - Lotes futuros (não entram no P0): os outros adversários (muralha, impetuoso, controle, adaptativo) e os nomes
   definitivos; as 3 dificuldades; o cronômetro opcional; as ajudas contextuais; o relatório de desempenho.
 

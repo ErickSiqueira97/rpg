@@ -150,3 +150,17 @@ test("início fora da faixa é corrigido", () => {
   assert.equal(montar(3, 9).atual(), 2);
   assert.equal(montar(3, -2).atual(), 0);
 });
+
+test("a faixa, a bolinha e o anúncio não entregam o título sob a névoa", () => {
+  const { rpg, document } = carrossel();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const itens = ["disponivel", "bloqueada"].map((status) => ({
+    titulo: "Segredo", elemento: rpg.carta({ status, titulo: "Segredo", rank: "B" }),
+  }));
+  rpg.montar(host, { itens });
+  assert.equal(host.querySelectorAll("div.carrossel-item")[1].getAttribute("aria-label"), "2 de 2: Sob a névoa");
+  assert.equal(host.querySelectorAll("button.carrossel-bolinha")[1].getAttribute("aria-label"), "Ir para o cartão 2: Sob a névoa");
+  host.querySelector("button.carrossel-proxima").click();
+  assert.equal(host.querySelector("p[aria-live]").textContent, "Cartão 2 de 2: Sob a névoa");
+});

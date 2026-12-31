@@ -26,7 +26,9 @@
       "subtitulo": "Areia da final",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pelo Eco do Campeão Sem Rosto"
+      "pendente": "Chegar à final, na areia da arena",
+      "pendenteRevelado": "Passar pelo Eco do Campeão Sem Rosto",
+      "revelaQuando": "taipaDescoberto"
     },
     {
       "marco": "destinoDaTaca",

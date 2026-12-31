@@ -7,6 +7,8 @@ cabeçalho X-Chave-Bot — o mesmo valor do RPG_BOT_SEGREDO no servidor e do JOG
 from __future__ import annotations
 
 import asyncio
+import logging
+import time
 from urllib.parse import parse_qs, quote, urlsplit
 
 import aiohttp
@@ -14,6 +16,8 @@ import aiohttp
 from narracao import JogoErro
 
 __all__ = ["ClienteJogo", "JogoErro", "codigo_da_sala"]
+
+log = logging.getLogger("bot-narrador")
 
 # A síntese fria do Kokoro (primeira frase depois de o servidor subir) passou de 60 s em produção (22/12):
 # a voz espera bem mais que a leitura da mesa, e o narracao.py ainda tenta de novo no erro passageiro.
@@ -68,12 +72,17 @@ class ClienteJogo:
     async def narracoes_novas(self, mesa_id: str, desde: int) -> tuple[list[dict], int]:
         """As narrações da mesa depois do id dado: (mensagens, ultimoId)."""
         http = await self._http()
+        inicio = time.monotonic()
         async with http.get(f"{self.base}/api/bot/mesas/{quote(mesa_id, safe='')}/narracao",
                             params={"desde": str(desde)}) as resposta:
             if resposta.status != 200:
                 raise JogoErro(f"narracao respondeu {resposta.status} (mesa {mesa_id})")
             dados = await resposta.json()
-        return dados.get("mensagens") or [], int(dados.get("ultimoId") or desde)
+        mensagens = dados.get("mensagens") or []
+        if mensagens:  # a mesa quieta não loga: só a busca que achou narração entra na conta da latência
+            log.info("mesa %s: %d narração(ões) nova(s) buscada(s) em %.2fs", mesa_id, len(mensagens),
+                     time.monotonic() - inicio)
+        return mensagens, int(dados.get("ultimoId") or desde)
 
     async def ultimo_id(self, mesa_id: str) -> int:
         """O id da última narração já gravada — o ponto de partida para não reler a mesa desde o começo.
@@ -91,12 +100,17 @@ class ClienteJogo:
         http = await self._http()
         corpo = {"motor": self.motor, "voz": self.voz, "texto": texto,
                  "velocidade": self.velocidade, "tom": 1}
+        inicio = time.monotonic()
         try:
             async with http.post(f"{self.base}/api/bot/voz/falar", json=corpo, timeout=TEMPO_VOZ) as resposta:
                 if resposta.status != 200:
                     detalhe = await resposta.text()
                     raise JogoErro(f"voz respondeu {resposta.status}: {detalhe[:200]}", status=resposta.status,
                                    passageiro=resposta.status >= 500)
-                return await resposta.read()
+                audio = await resposta.read()
+                # O tempo desta etapa diz onde a latência mora: com a pré-síntese do servidor é o cache (ms);
+                # sem ela, é a síntese do Kokoro em CPU na hora (a etapa dominante dos ~3 s medidos em 25/12).
+                log.info("voz do jogo: %d caracteres em %.2fs", len(texto), time.monotonic() - inicio)
+                return audio
         except (aiohttp.ClientError, asyncio.TimeoutError) as erro:
             raise JogoErro(f"voz sem resposta: {type(erro).__name__} {erro}", passageiro=True) from erro

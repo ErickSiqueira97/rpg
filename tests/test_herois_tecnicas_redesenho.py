@@ -13,6 +13,8 @@ APP = (STATIC / "app.js").read_text(encoding="utf-8")
 DUELOS = (STATIC / "duelos.js").read_text(encoding="utf-8")
 UX = (STATIC / "ux.css").read_text(encoding="utf-8")
 BLOCO = UX[UX.index("Redesenho de Heróis e Técnicas (19/12)"):]
+# As regras das cartas e do detalhe das Técnicas baixam com o hub (static/tecnicas.css, fora da primeira tela).
+TEC = (STATIC / "tecnicas.css").read_text(encoding="utf-8")
 CI = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
 
@@ -51,9 +53,9 @@ def test_cartao_inteiro_no_celular():
 
 
 def test_tecnicas_sem_caixa_e_sem_corte():
-    assert "border: 0; border-left: 1px solid var(--filete); background: none; box-shadow: none; }" in BLOCO
-    assert ".gravura .tecnicas-hub .tec-filtros { flex-wrap: wrap; overflow: visible; }" in BLOCO
-    assert ".gravura .tecnicas-hub .tec-retrato { border: 0; }" in BLOCO
+    assert "border: 0; border-left: 1px solid var(--filete); background: none; box-shadow: none; }" in TEC
+    assert ".gravura .tecnicas-hub .tec-filtros { flex-wrap: wrap; overflow: visible; }" in TEC
+    assert ".gravura .tecnicas-hub .tec-retrato { border: 0; }" in TEC
 
 
 def test_script_de_tela_no_ci():

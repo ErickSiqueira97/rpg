@@ -74,8 +74,11 @@ async def test_corrida_de_duas_aberturas_grava_so_a_primeira(jogo, monkeypatch):
     primeira = await client.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"abertura": True})
     assert primeira.status_code == 200
     texto_gravado = _narracoes(app, user_id, saga_id)[0]["content"]
-    dia = store._db.execute("SELECT day FROM daily_turns WHERE user_id = ?", (user_id,)).fetchone()[0]
+    # Válvula 2 (parte 4): a abertura não gasta, então não há linha em daily_turns para ler o dia; ele vem do relógio.
+    from app.plans import day_key
+    dia = day_key(app.state.narrator.now(), app.state.settings.day_offset_hours)
     usados_antes = store.daily_turns(user_id, dia)
+    assert usados_antes == 0
 
     original = store.saga_memory
 
@@ -138,6 +141,8 @@ async def test_mesa_em_grupo_abre_cada_ato_uma_vez(tmp_path):
         criada = await client.post("/api/grupos", headers=jogadores["rizzo"][0], json={
             "historiaId": "grupo-corvo-marinho", "personagemId": jogadores["rizzo"][1], "convidados": ["sasa"]})
         gid = criada.json()["id"]
+        # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+        await client.post(f"/api/grupos/{gid}/aceitar", headers=jogadores["rizzo"][0], json={"personagemId": jogadores["rizzo"][1]})
         await client.post(f"/api/grupos/{gid}/aceitar", headers=jogadores["sasa"][0], json={"personagemId": jogadores["sasa"][1]})
         iniciada = await client.post(f"/api/grupos/{gid}/iniciar", headers=jogadores["rizzo"][0])
         assert iniciada.status_code == 200, iniciada.text

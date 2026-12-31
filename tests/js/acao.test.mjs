@@ -1,11 +1,12 @@
-// Envio da ação no jogo: "Agir" e Enter usam a mesma função, um envio por vez, o campo só
-// limpa depois do sucesso e nada sai enquanto o d20 da mesa espera o lance.
+// Envio da ação no jogo: "Agir" e Enter usam a mesma função, um envio por vez, o campo limpa no
+// envio (cartão 327; volta em falha) e nada sai enquanto o d20 da mesa espera o lance.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { criarEnvioDeAcao, PENSANDO, DADO_PENDENTE } = require("../../static/acao.js");
+const acao = require("../../static/acao.js");
+const { criarEnvioDeAcao, DADO_PENDENTE } = acao;
 
 // DOM mínimo: só o que o envio usa.
 class Elemento {
@@ -32,6 +33,7 @@ class Elemento {
   setAttribute(nome, valor) { this.atributos[nome] = String(valor); }
   removeAttribute(nome) { delete this.atributos[nome]; }
   focus() {}
+  setSelectionRange(inicio, fim) { this.selectionStart = inicio; this.selectionEnd = fim; }
   get texto() { return this.children.map((c) => c.textContent).filter(Boolean).join(" "); }
 }
 
@@ -39,6 +41,7 @@ function montar(enviarTurno, mesaPendente, extra = {}) {
   const doc = { createElement: (tag) => new Elemento(doc, tag) };
   const form = new Elemento(doc, "form");
   const campo = new Elemento(doc, "textarea");
+  campo.placeholder = "O que você faz?";
   const botao = new Elemento(doc, "button");
   const comecar = new Elemento(doc, "button");
   const aviso = new Elemento(doc, "p");
@@ -114,7 +117,7 @@ test("clique em Agir e Enter chamam a mesma função com o mesmo payload", async
   assert.deepEqual(chamadas, [{ texto: "Abro a porta." }, { texto: "Abro a porta." }]);
 });
 
-test("envio duplo é bloqueado e o botão mostra que o narrador está pensando", async () => {
+test("envio duplo é bloqueado; o aviso acima do campo não repete o status do narrador", async () => {
   let terminar;
   let chamadas = 0;
   const t = montar(() => { chamadas += 1; return new Promise((r) => { terminar = r; }); });
@@ -123,20 +126,53 @@ test("envio duplo é bloqueado e o botão mostra que o narrador está pensando",
   assert.equal(t.botao.disabled, true);
   assert.equal(t.comecar.disabled, true);
   assert.equal(t.botao.atributos["aria-busy"], "true");
-  assert.equal(t.aviso.texto, PENSANDO);
-  // "Abrir a cena"/"Agir" travados: o aviso diz que o narrador está escrevendo, com pontos animados e a estimativa.
-  assert.match(PENSANDO, /O narrador está pensando… o texto começa a aparecer em poucos segundos/);
-  assert.ok(t.aviso.children.some((c) => c.className === "escrevendo-pontos"));
+  // QA de 22/12: o status do narrador tem um lugar só (a linha de espera do lance no registro, app.js .narrando).
+  // O aviso acima do campo fica calado durante o envio — antes ele empilhava um segundo "pensando".
+  assert.equal(t.aviso.hidden, true);
+  assert.equal(t.aviso.texto, "");
+  assert.equal(acao.PENSANDO, undefined, "não há mais frase de \"pensando\" no aviso do campo");
   t.clicarAgir();
   t.apertarEnter();
   t.form.dispatch("submit");
   await tick();
   assert.equal(chamadas, 1);
-  assert.equal(t.campo.value, "Ataco o lobo.", "o campo não limpa antes da resposta");
+  assert.equal(t.aviso.hidden, true, "o clique repetido também não acende um segundo status");
+  // Cartão 327 (D11): a jogada sai do campo na hora e o placeholder diz que ela entrou.
+  assert.equal(t.campo.value, "", "o campo limpa no envio, sem esperar a narração");
+  assert.equal(t.campo.placeholder, "Jogada enviada.");
   terminar({ ok: true });
   await tick();
   assert.equal(t.botao.disabled, false);
   assert.equal(t.campo.value, "");
+  assert.equal(t.campo.placeholder, "O que você faz?", "o placeholder volta depois do turno");
+});
+
+test("cartão 327: falha devolve a jogada ao campo, mas não apaga o que o jogador escreveu durante o turno", async () => {
+  let terminar;
+  const t = montar(() => new Promise((r) => { terminar = r; }));
+  t.campo.value = "Empurro a porta.";
+  t.clicarAgir();
+  assert.equal(t.campo.value, "");
+  t.campo.value = "Chamo o guarda.";
+  terminar({ ok: false, mensagem: "Sem conexão." });
+  await tick();
+  assert.equal(t.campo.value, "Chamo o guarda.");
+});
+
+test("cartão 327: molde de ideia sem completar (termina em dois-pontos) não vira jogada", async () => {
+  const chamadas = [];
+  const t = montar(async (payload) => { chamadas.push(payload); return { ok: true }; });
+  t.campo.value = "Tento de outro jeito: ";
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(chamadas, [], "nada vai ao servidor: nenhuma perícia rolada, nenhum turno gasto");
+  assert.equal(t.aviso.dataset.tipo, "erro");
+  assert.match(t.aviso.texto, /Complete a jogada/);
+  assert.equal(t.campo.value, "Tento de outro jeito: ", "o molde fica no campo para completar");
+  t.campo.value = "Tento de outro jeito: mostro o selo do capitão.";
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(chamadas, [{ texto: "Tento de outro jeito: mostro o selo do capitão." }]);
 });
 
 test("falha mantém o texto e mostra erro com Tentar de novo, que reenvia", async () => {
@@ -184,7 +220,7 @@ test("com o d20 pendente, o aviso acima do campo diz \"Role o dado para continua
   const t = montar(() => new Promise((r) => { terminar = r; }));
   t.campo.value = "Salto sobre a fenda.";
   t.clicarAgir();
-  assert.equal(t.aviso.texto, PENSANDO);
+  assert.equal(t.aviso.hidden, true);
   t.envio.dadoPendente(true);
   assert.equal(t.avisoDado.hidden, false);
   assert.equal(t.avisoDado.textContent, "Role o dado para continuar.");
@@ -193,7 +229,7 @@ test("com o d20 pendente, o aviso acima do campo diz \"Role o dado para continua
   assert.equal(t.botao.disabled, true);
   t.envio.dadoPendente(false);
   assert.equal(t.avisoDado.hidden, true);
-  assert.equal(t.aviso.texto, PENSANDO, "depois do lance, volta a dizer que o narrador está pensando");
+  assert.equal(t.aviso.hidden, true, "depois do lance, o aviso do campo segue calado (o status está no registro)");
   terminar({ ok: true });
   await tick();
   assert.equal(t.aviso.hidden, true);
@@ -234,4 +270,89 @@ test("envio direto (sugestão) trava via aoTravar, preserva o rascunho e reenvia
     { texto: "Observo o lugar com atenção." },
   ], "Tentar de novo reenvia a sugestão, não o texto do campo");
   assert.equal(t.campo.value, "meu rascunho", "sucesso do envio direto não apaga rascunho diferente");
+});
+
+const { barraDeTecnicas } = await import("../../static/tela-jogo.js");
+function combate(pe = 3, alvo = "o lobo") {
+  const enviados = [];
+  const t = montar(async ({ texto }) => { enviados.push(texto); return { ok: true }; });
+  const barra = new Elemento(t.campo.ownerDocument, "div");
+  const anterior = globalThis.document;
+  globalThis.document = t.campo.ownerDocument;
+  try {
+    const nos = [
+      { nome: "Rajada", utilizavel: true, custoPe: 2, icone: "rajada.webp" },
+      { nome: "Passiva", utilizavel: true, modo: "passiva" },
+      { nome: "Reação", utilizavel: true, modo: "reacao" },
+      { nome: "Travada", utilizavel: false },
+      { nome: "Cura", modo: "cura", utilizavel: true, custoPe: 0 },
+    ];
+    barraDeTecnicas(barra, { dados: { nos }, arteDaCarta: (no) => Object.assign(document.createElement(no.icone ? "img" : "svg"), { src: no.icone }) },
+      { pe, alvo, campo: t.campo, envio: t.envio });
+    t.form.querySelector = () => barra.children.find((b) => b.atributos["aria-pressed"] === "true");
+  } finally {
+    globalThis.document = anterior;
+  }
+  return { ...t, enviados, botoes: barra.children };
+}
+
+test("348: selecionar marca sem disparar e preserva a ordem das ativas da Árvore", () => {
+  const { botoes, campo, enviados } = combate();
+  assert.equal(botoes.length, 2);
+  assert.equal(botoes[0].children[0].src, "rajada.webp");
+  botoes[0].dispatch("click");
+  assert.equal(botoes[0].atributos["aria-pressed"], "true");
+  assert.equal(campo.value, "Uso Rajada contra o lobo.");
+  botoes[1].dispatch("click");
+  assert.equal(botoes[0].atributos["aria-pressed"], "false");
+  assert.equal(campo.value, "Uso Cura.");
+  botoes[1].dispatch("click");
+  assert.equal(campo.value, "");
+  assert.deepEqual(enviados, []);
+});
+
+test("348: Agir envia a técnica selecionada uma única vez", async () => {
+  const t = combate();
+  t.botoes[0].dispatch("click");
+  t.apertarEnter();
+  assert.deepEqual(t.enviados, []);
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(t.enviados, ["Uso Rajada contra o lobo."]);
+});
+
+for (const pe of [3, 0]) test("348: texto livre sem seleção com " + pe + " PE", async () => {
+  const t = combate(pe);
+  t.campo.value = "Corro até o portão.";
+  if (!pe) {
+    assert.equal(t.botoes[0].disabled, true);
+    assert.equal(t.botoes[1].disabled, false);
+    t.botoes[0].dispatch("click");
+  }
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(t.enviados, ["Corro até o portão."]);
+});
+
+test("348: fora de combate só há ícones e Agir usa a técnica sem inventar alvo", async () => {
+  const t = combate(3, "");
+  assert.equal(t.botoes[1].children[0].tagName, "svg");
+  assert.equal(t.botoes[0].children.length, 1);
+  assert.match(t.botoes[0].atributos["aria-label"], /Rajada · 2 PE/);
+  t.botoes[0].dispatch("click");
+  assert.deepEqual(t.enviados, []);
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(t.enviados, ["Uso Rajada."]);
+});
+
+test("360: a seleção fica em uma linha, com o cursor após o ponto", () => {
+  const { botoes, campo, enviados } = combate(3, "o\n  lobo");
+  botoes[0].dispatch("click");
+  assert.equal(campo.value, "Uso Rajada contra o lobo.");
+  assert.equal(campo.selectionStart, campo.value.length);
+  assert.equal(campo.selectionEnd, campo.value.length);
+  botoes[0].dispatch("click");
+  assert.equal(campo.selectionEnd, 0);
+  assert.deepEqual(enviados, []);
 });

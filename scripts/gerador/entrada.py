@@ -9,6 +9,7 @@ problema vira uma linha de erro; lista vazia = entrada pronta para gerar.
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 import yaml
@@ -140,6 +141,8 @@ def _ator(ator: dict, i: int, chaves: set[str], erros: list[str]) -> None:
     marco = ator.get("marcoAoIdentificar")
     if marco is not None and marco not in chaves:
         erros.append(f"{onde}: marcoAoIdentificar '{marco}' não é marco da missão")
+    if "acompanha" in ator and not isinstance(ator["acompanha"], bool):
+        erros.append(f"{onde}: acompanha é true ou false (o NPC que segue o herói de cena em cena)")
     for j, p in enumerate(ator.get("pistas") or []):
         if p.get("metodo") not in METODOS_PISTA or not isinstance(p.get("cd"), int) or not p.get("texto") or not p.get("id"):
             erros.append(f"{onde}.pistas[{j}]: precisa de id, metodo ({', '.join(METODOS_PISTA)}), cd inteira e texto")
@@ -147,6 +150,20 @@ def _ator(ator: dict, i: int, chaves: set[str], erros: list[str]) -> None:
             erros.append(f"{onde}.pistas[{j}]: cd {p['cd']} fora de 8 a 20")
     if "superacao" in ator:
         _superacao(ator, onde, chaves, erros)
+
+
+def _ator_na_abertura(e: dict, ator: dict, i: int, erros: list[str]) -> None:
+    """Cartão 345 (Gerlo na Longa Geada): a abertura põe o NPC ao lado do herói, mas o motor só o conta presente
+    nos ``locais`` dele. Fora deles, o narrador o recebe "fora de cena" na abertura e o NPC some e reaparece. Quem a
+    abertura nomeia precisa ter a casa de entrada nos ``locais`` ou ``acompanha: true``."""
+    primeiro = (re.findall(r"\w+", str(ator.get("nomePublico") or "")) or [""])[0]
+    if not primeiro[:1].isupper() or not re.search(rf"\b{re.escape(primeiro)}\b", str(e.get("abertura") or "")):
+        return
+    entrada = _dobrar(str((e.get("mapa_entrada") or {}).get("titulo") or ""))
+    if ator.get("acompanha") is True or any(_dobrar(str(lugar)) in entrada for lugar in ator.get("locais") or [] if lugar):
+        return
+    erros.append(f"npcs[{i}]: a abertura põe {primeiro} em cena, mas '{entrada or 'a entrada'}' não está nos locais "
+                 "dele: ponha o lugar em locais ou acompanha: true")
 
 
 def _superacao(ator: dict, onde: str, chaves: set[str], erros: list[str]) -> None:
@@ -272,6 +289,37 @@ def _nevoa(e: dict, marcos: list[dict], erros: list[str]) -> None:
         if lugar and lugar in {str(partida).casefold().strip(), str(regiao).casefold().strip()}:
             erros.append(f"marco {m.get('id')}: o lugar '{m['lugar']}' é a partida ou a região inteira; dê um lugar próprio, "
                          "senão a névoa do mapa não tem o que revelar")
+    # Cartão 358: o crédito local_alcancado é a chegada ao ponto. Se o nome do ponto não tem palavra só dele (cabe
+    # no da partida, como "Poço seco" em "Poço seco da praça"), o botão do mapa não leva até lá e o marco trava.
+    from app.mapas import chaves_do_mapa
+
+    mapa = {"lugar": regiao, "entrada": {"titulo": partida, "subtitulo": (e.get("mapa_entrada") or {}).get("subtitulo")},
+            "objetivos": [{"marco": m.get("id"), "subtitulo": m.get("lugar")} for m in marcos if m.get("id")]}
+    chaves = chaves_do_mapa(mapa)
+    for m in marcos:
+        if m.get("credito") == "local_alcancado" and m.get("lugar") and not chaves.get(f"obj-{m.get('id')}"):
+            erros.append(f"marco {m.get('id')}: o lugar '{m['lugar']}' não tem palavra só dele no mapa (repete a partida "
+                         "ou outro ponto); com crédito local_alcancado, o botão do mapa não leva até lá")
+
+
+def _dobrar(texto: str) -> str:
+    return " ".join(unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower().split())
+
+
+def _palavras_de(texto: object) -> set[str]:
+    sem = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode().lower()
+    return {p for p in re.findall(r"[a-z]+", sem) if len(p) >= 4}
+
+
+def _chefe_sem_nome_antes_da_cena(e: dict, combates: list[dict], besta: dict, erros: list[str]) -> None:
+    """Anti-spoiler (cartão 159, checklist da Sol): o objetivo do marco de combate não diz o nome da besta antes da
+    cena, se o texto público (título, lugar, objetivo) não o disse. O nome vai no pendente_revelado, com revela_quando
+    no marco da descoberta."""
+    oculto = _palavras_de(besta.get("nome")) - _palavras_de(" ".join(str(e.get(c) or "") for c in ("titulo", "lugar", "objetivo")))
+    for m in combates:
+        if m.get("besta") == besta.get("id") and _palavras_de(m.get("pendente")) & oculto:
+            erros.append(f"marco {m.get('id')}: o pendente nomeia a besta antes da cena (use pendente_revelado e "
+                         "revela_quando)")
 
 
 def _besta(e: dict, marcos: list[dict], erros: list[str]) -> None:
@@ -285,6 +333,7 @@ def _besta(e: dict, marcos: list[dict], erros: list[str]) -> None:
         return
     if len(combates) != 1 or combates[0].get("besta") != besta.get("id"):
         erros.append("besta: precisa de exatamente um marco de combate apontando para ela (besta: <id>)")
+    _chefe_sem_nome_antes_da_cena(e, combates, besta, erros)
     if not ID_MOTOR.match(str(besta.get("id") or "")):
         erros.append("besta.id: snake_case do motor")
     for campo in ("nome", "lore", "pergunta", "pista"):
@@ -510,6 +559,7 @@ def validar(e: dict, raiz_entrada: Path, bestiario: dict | None = None, consumiv
     chaves = {m.get("id") for m in marcos}
     for i, ator in enumerate(e.get("npcs") or []):
         _ator(ator, i, chaves, erros)
+        _ator_na_abertura(e, ator, i, erros)
     if not e.get("npcs"):
         erros.append("npcs: pelo menos um NPC com segredo")
     _nevoa(e, marcos, erros)

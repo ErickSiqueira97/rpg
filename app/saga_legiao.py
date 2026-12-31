@@ -53,13 +53,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: Os que não contam",
     place="Linha do Setor Oitenta, no front do Metrônomo",
     objective=(
-        "Na linha do Setor Oitenta, onde a República diz que ninguém morre, uma Aranha da Legião rompe o front, e o "
-        "piloto que comanda a linha fala com as máquinas inimigas. Descubra o que o capitão ouve e decida o destino dos nomes da linha."
+        "Na Linha do Setor Oitenta, os cartazes juram que a guerra não mata ninguém, mas quem desce das Aranhas é gente. Uma Aranha da Legião rompe a trincheira. Fique perto do Capitão Nico Ceifa quando ele falar com ela."
     ),
     beats=(
         "A Linha do Setor Oitenta é uma trincheira de engrenagens paradas na borda do Metrônomo. As Aranhas de Guerra da República, máquinas de oito pernas, esperam em fila. Os cartazes da capital dizem: 'A guerra que não mata ninguém'.",
         "Os pilotos que descem das Aranhas não são cérebros de corda: são gente, de uniforme sem número, do Setor Oitenta. Chamam a si mesmos de Sem-Hora.",
-        "O Capitão Nico Ceifa, que comanda a linha, encosta a cabeça nas máquinas inimigas abatidas e responde baixinho, como quem conversa (NPC com segredo).",
+        "O Capitão Nico Ceifa, que comanda a linha, encosta a cabeça nas máquinas inimigas abatidas e responde baixinho, como quem conversa. Depois enfia a mão no bolso do peito e só a tira quando alguém chama.",
         "Uma Aranha da Legião, de bronze velho e pernas de foice, rompe a trincheira. Pode ser enfrentada, travada nas pernas com cabo de aço, ou deixada passar quando Nico a chama pelo nome de alguém.",
         "Depois da luta, o protagonista acha uma lata com plaquetas de pilotos mortos que nenhum registro conta. Decide o destino dos nomes da linha: registrar os nomes dos mortos um por um, obedecer a ordem de não contar ninguém, ou levar as plaquetas para a capital ver.",
     ),
@@ -133,13 +132,12 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: A voz no tubo",
     place="Posto do Tubo de Voz, na capital do Metrônomo",
     objective=(
-        "No Posto do Tubo de Voz, a oficial que fala com os pilotos guarda uma coisa debaixo da mesa, e um Caçador de "
-        "Bronze da Legião entrou na capital pela primeira vez. Descubra o que a tenente esconde e decida o destino da lista da tenente."
+        "No Posto do Tubo de Voz, a Tenente Vera Liga chama cada piloto pelo nome e guarda uma pasta trancada debaixo da mesa. Um Caçador de Bronze sobe pelos tubos até ela. Feche as válvulas, ou escute a voz que ele repete."
     ),
     beats=(
         "O Posto do Tubo de Voz é uma sala redonda na capital do Metrônomo, cheia de tubos de latão que descem até o front. Por eles, a Tenente Vera Liga dá ordens a pilotos que nunca viu.",
         "Na capital, ninguém fala da guerra: as ruas têm música, relógios novos e cartazes da guerra que não mata ninguém.",
-        "Vera Liga responde a cada piloto pelo nome, coisa que nenhum outro oficial faz, e guarda uma pasta trancada debaixo da mesa (NPC com segredo).",
+        "Vera Liga responde a cada piloto pelo nome, coisa que nenhum outro oficial faz, e guarda uma pasta trancada debaixo da mesa. Quando alguém se aproxima, ela empurra a pasta com o pé para mais fundo.",
         "Um Caçador de Bronze, máquina leve da Legião feita para entrar onde as Aranhas não cabem, sobe pelos tubos até o posto. Pode ser enfrentado, preso nos tubos fechando as válvulas, ou ouvido, porque ele repete uma voz de piloto morto.",
         "O protagonista decide o destino da lista da tenente: publicar a lista na capital, guardar a lista escondida até a hora certa, ou entregar a lista ao Coronel.",
     ),
@@ -223,13 +221,12 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: A fundição",
     place="Fundição Primeira, nas engrenagens do fundo do Metrônomo",
     objective=(
-        "A República diz que a Legião constrói uma arma na Fundição Primeira, e manda você entrar sem companhia. "
-        "Descubra quem encomendou a arma e decida o destino do engenheiro preso."
+        "A República jura que a Legião constrói uma arma na Fundição Primeira e manda você entrar sem companhia, sem ser visto. Lentes giram em cada corredor. Numa oficina trancada, alguém acorrentado pede ajuda baixinho."
     ),
     beats=(
         "A Fundição Primeira fica no fundo do Metrônomo, entre engrenagens do tamanho de casas. Dela saíram as primeiras máquinas da Legião. Agora, dizem, a Legião constrói lá dentro uma arma que pode acabar com a guerra.",
-        "O protagonista entra sozinho, por um duto de fumaça, com ordens de não ser visto. Os corredores são vigiados por lentes que giram.",
-        "Numa oficina trancada, um engenheiro magro, de óculos remendados, trabalha acorrentado à bancada e pede ajuda baixinho (NPC com segredo).",
+        "Você entra sem companhia, por um duto de fumaça, com ordens de não ser visto. Os corredores são vigiados por lentes que giram.",
+        "Numa oficina trancada, um engenheiro magro, de óculos remendados, trabalha acorrentado à bancada e pede ajuda baixinho. Quando se curva, cobre o peito com o braço, como quem protege o forro do jaleco.",
         "O Vigia de Lentes, uma máquina alta de olhos de vidro que vê no escuro, guarda o corredor principal. Pode ser enfrentado, enganado pela fumaça dos fornos, ou desviado por um caminho que o engenheiro conhece.",
         "O protagonista decide o destino do engenheiro preso: tirar o engenheiro da fundição agora, deixar o engenheiro lá dentro para sabotar a arma, ou entregar o engenheiro ao Coronel.",
     ),
@@ -314,13 +311,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: O Pastor de Bronze",
     place="Câmara das Vozes, no coração da Legião, no Metrônomo",
     objective=(
-        "No coração da Legião, a Câmara das Vozes guarda o Pastor de Bronze, a máquina que comanda as outras. Descubra "
-        "por que a Legião não para de lutar e decida o destino do Pastor de Bronze."
+        "No coração da Legião, centenas de caixas de vidro murmuram nas paredes da Câmara das Vozes, e o Pastor de Bronze guarda a mais brilhante no peito. Diga um nome em voz alta. A caixa mais antiga sempre responde."
     ),
     beats=(
         "A Câmara das Vozes é uma cúpula de bronze no meio das ruínas da Legião, no Metrônomo. Nas paredes, centenas de caixas de vidro com uma luz fraca dentro de cada uma. De todas sai um murmúrio, como gente falando baixo.",
         "No meio da cúpula, o Pastor de Bronze, uma máquina de pé, alta, com uma única caixa de vidro no peito, mais brilhante que as outras.",
-        "Uma das caixas de vidro, a mais antiga, fala mais alto que as outras e responde quando alguém pergunta alguma coisa (NPC com segredo).",
+        "Uma das caixas de vidro, a mais antiga, fala mais alto que as outras e responde quando alguém pergunta alguma coisa. A luz dela fica mais forte quando um piloto Sem-Hora chega perto.",
         "O Pastor de Bronze ergue os braços e as máquinas da câmara acordam. Pode ser enfrentado, desligado pela caixa do peito, ou ouvido, se alguém disser os nomes das caixas em voz alta.",
         "O protagonista decide o destino do Pastor de Bronze: libertar as vozes das caixas, desligar o Pastor de vez, ou fazer uma trégua com a Legião.",
     ),
@@ -411,13 +407,12 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: O Andarilho de Ferro",
     place="Hangar do Andarilho, na Fundição Primeira, no Metrônomo",
     objective=(
-        "O Andarilho de Ferro acordou no hangar da Fundição Primeira, com o canhão da hora parada carregado. Descubra "
-        "qual é o alvo do canhão e decida o destino do canhão do Andarilho."
+        "No hangar da Fundição Primeira, o Andarilho de Ferro carrega no ombro o canhão da hora parada, e uma sargento impecável esconde a folha do alvo. Tome a folha dela. O gigante já anda para a saída."
     ),
     beats=(
         "O Hangar do Andarilho é a maior sala da Fundição Primeira. No meio, o Andarilho de Ferro: um gigante de duas pernas, do tamanho de uma torre, com um canhão no ombro que brilha de um jeito que dói nos olhos.",
         "O canhão dispara a hora parada: o que ela acerta para no tempo para sempre, como uma fotografia. O Andarilho já está andando para a saída.",
-        "Uma sargento da República, de uniforme impecável, cuida dos cálculos do disparo numa mesa de mapas e não deixa ninguém ver a folha do alvo (NPC com segredo).",
+        "Uma sargento da República, de uniforme impecável, cuida dos cálculos do disparo numa mesa de mapas e não deixa ninguém ver a folha do alvo. Quando a olham, ela dobra a folha em quatro e a prende debaixo do mapa, com a mão espalmada.",
         "O Andarilho de Ferro pisa no hangar e mira. Pode ser enfrentado, parado nas juntas dos joelhos, ou desarmado por dentro, se alguém subir até a cabine.",
         "O protagonista decide o destino do canhão do Andarilho: destruir o canhão, virar o canhão contra a própria fundição, ou tomar o Andarilho para os Sem-Hora.",
     ),
@@ -504,13 +499,12 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: A hora parada",
     place="Gabinete do Coronel, na Torre do Compasso, no Metrônomo",
     objective=(
-        "No Gabinete do Coronel, no alto da Torre do Compasso, Brás Compasso espera vestido na armadura de corda que "
-        "nunca usou na guerra. Enfrente ou convença o Coronel e decida o destino da República do Compasso."
+        "No alto da Torre do Compasso, de onde se vê a capital cheia de música, o Coronel Brás Compasso espera dentro da armadura de corda que nunca usou na guerra. Ele carregou sozinho a conta dos mortos. Leve os nomes até ele."
     ),
     beats=(
         "O Gabinete do Coronel fica no alto da Torre do Compasso, de onde se vê a capital inteira do Metrônomo, cheia de música e relógios novos. Na parede, o cartaz original: 'A guerra que não mata ninguém'.",
-        "O Coronel Brás Compasso explica, sem gritar: a capital não aguentaria saber dos mortos; ele carregou a conta sozinho por nove anos; o Andarilho ia acabar com tudo de uma vez, e ninguém teria de saber.",
-        "Quem veio junto espera o que o protagonista vai fazer. Se Nico e Vera estiverem ali, os dois se veem pela primeira vez, depois de nove anos falando pelo tubo.",
+        "O Coronel Brás Compasso explica, sem gritar: a capital não aguentaria saber dos mortos; ele carregou a conta sozinho por nove anos; o Andarilho acabaria com tudo de uma vez, e ninguém teria de saber.",
+        "Quem veio junto espera o que você vai fazer. Se Nico e Vera estiverem ali, os dois se veem pela primeira vez, depois de nove anos falando pelo tubo.",
         "O Coronel veste a armadura de corda e para o tempo à volta dele aos pedaços, com o que sobrou da hora parada. Pode ser enfrentado, convencido com a lista e os nomes, ou desarmado quando a corda da armadura, que ninguém testou, acabar.",
         "O protagonista decide o destino da República do Compasso: levar o Coronel a julgamento diante da capital, devolver a hora aos Sem-Hora e abrir os registros, ou deixar a República cair e a Legião decidir.",
     ),

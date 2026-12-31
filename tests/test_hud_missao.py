@@ -52,13 +52,13 @@ def test_voltar_e_opcoes_de_turnos_nao_abandonam():
 
 def test_topo_de_fora_e_cabecalho_antigo_saem_da_missao():
     css = _ler("hud-missao.css")
-    modo = "body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden])))"
+    modo = "body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#torre:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden])))"
     assert modo + " > .barra-superior > :not(#status, .aparencia) { display: none !important; }" in css
     assert modo + " > footer { display: none !important; }" in css  # Licença SRD fora da missão (#427)
     assert "body:has(> #hud-missao):has(#jogo:not([hidden])) #jogo > .topo { display: none !important; }" in css
     assert "body:has(> #hud-missao) #grupo-mesa[data-em-jogo] > .topo { display: none !important; }" in css
     # PV/XP no HUD, PE junto da ação: some do bloco da cena no solo e no espelho dele na mesa (#403).
-    assert ":is(#cena-estado, #grupo-estado) > .hud-medidor { display: none; }" in css
+    assert ":is(#cena-estado, #grupo-cena-estado) > .hud-medidor { display: none; }" in css
     # O botão de som do ⋯ antigo da mesa (#403) segue alcançável pelo ⋯ do HUD.
     assert 'alternar: clicar("#grupo-som-alternar")' in _ler("grupo.js")
 
@@ -73,7 +73,8 @@ def test_medidas_e_cores_do_desenho():
     assert ".hud-linha-xp .hud-cheio { background: #cfa94a; }" in css
     assert ".hud-linha-pv[data-critico] .hud-num { color: #e07a7f; }" in css
     assert "animation: hud-pulso 700ms ease-in-out 2;" in css  # dois pulsos e para
-    assert '.hud-delta[data-tipo="cura"] { color: #a9d79a; }' in css
+    assert '.hud-delta[data-tipo="cura"] { color: var(--fixo-verde-claro); }' in css
+    assert "--fixo-verde-claro: #a9d79a;" in _ler("styles.css")  # o token guarda a cor do desenho
     assert "max-height: 85dvh" in css and "max-height: 75dvh" in css
     # Nada de violeta (Missão 12): nem os tokens, nem a cor solta.
     regras = re.sub(r"/\*[\s\S]*?\*/", "", css)  # o comentário "Nada de violeta" não é cor

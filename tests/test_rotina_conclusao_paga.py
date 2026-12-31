@@ -36,7 +36,6 @@ RIDS = {
 # A ação que cumpre o passo narrativo de cada molde, como o jogador escreveria no lugar certo.
 PASSO_NARRATIVO = {
     "praga": ["Investigo os rastros e os sinais da praga no chão."],
-    "escolta": ["Pego a rota curta, pelo atalho do trecho estreito.", "Leio o terreno da rota com atenção."],
     "achado": ["Investigo o chão e as marcas largadas em volta.", "Sigo o guardião de longe, sem ser visto."],
     "recado": ["Investigo os papéis do lugar atrás de notícias do destinatário."],
     "caca": ["Investigo os rastros da criatura no chão."],
@@ -129,8 +128,11 @@ def _botao(mundo: dict, marco: str) -> str:
     return no["acao"]["texto"]
 
 
-@pytest.mark.parametrize("molde", list(RIDS))
-async def test_rotina_jogada_ate_o_fim_conclui_e_paga(jogo, molde, dados_no_maximo):  # noqa: F811
+@pytest.mark.parametrize(("molde", "rota"), [
+    *((m, None) for m in RIDS if m != "escolta"),
+    ("escolta", "curta"), ("escolta", "longa"),
+])
+async def test_rotina_jogada_ate_o_fim_conclui_e_paga(jogo, molde, rota, dados_no_maximo):  # noqa: F811
     client, app, narrador, monkeypatch = jogo
     rid = RIDS[molde]
     script = R.ROTINAS[rid]
@@ -157,10 +159,21 @@ async def test_rotina_jogada_ate_o_fim_conclui_e_paga(jogo, molde, dados_no_maxi
     # 1. O botão do 1º objetivo leva o herói ao lugar dele (não fica no Balcão da Guilda).
     mundo = await turno({"texto": _botao(mundo, narrativo)})
     assert ponto_do_local(rid, mundo["local"])["id"] == "obj-" + narrativo, mundo["local"]
-    for acao in PASSO_NARRATIVO[molde]:
-        if mundo["progressoConclusao"][narrativo]:
-            break
-        mundo = await turno({"texto": acao})
+    if rota:
+        # Chegar não decide a rota. Só o botão escolhido credita o marco, sem investigar depois.
+        assert not mundo["progressoConclusao"][narrativo]
+        opcao = next(o for o in mundo["escolhaAberta"]["opcoes"] if o["id"] == rota)
+        mundo = await turno({"texto": opcao["texto"]})
+        assert [e["id"] for e in narrador.mundo["escolhasFeitas"] if e["tipo"] == "consequente"] == [rota]
+        assert narrador.mundo["progressoConclusao"][narrativo] is True
+        assert mundo.get("runasDaEscolha", 0) == (5 if rota == "curta" else 0)
+        assert not mundo.get("escolhaAberta")
+        assert not mundo["progressoConclusao"][inimigo] and not mundo["progressoConclusao"][final]
+    else:
+        for acao in PASSO_NARRATIVO[molde]:
+            if mundo["progressoConclusao"][narrativo]:
+                break
+            mundo = await turno({"texto": acao})
     # O passo narrativo fecha pela ação certa no lugar certo: cumprido, não "pulado" pelo chefe.
     assert mundo["progressoConclusao"][narrativo] is True, (mundo["local"], mundo["progressoConclusao"])
 
@@ -180,6 +193,9 @@ async def test_rotina_jogada_ate_o_fim_conclui_e_paga(jogo, molde, dados_no_maxi
         mundo = await turno({"texto": f"Ataco {chefe['nome']} com a espada."})
     assert mundo["progressoConclusao"][inimigo], mundo["progressoConclusao"]
 
+    if rota:
+        assert not mundo["progressoConclusao"][final]
+
     # 3. O botão do fim leva ao lugar da decisão e apresenta as saídas; a escolha da tela conclui e paga.
     mundo = await turno({"texto": _botao(mundo, final)})
     assert ponto_do_local(rid, mundo["local"])["id"] == "obj-" + final, mundo["local"]
@@ -187,6 +203,14 @@ async def test_rotina_jogada_ate_o_fim_conclui_e_paga(jogo, molde, dados_no_maxi
     opcoes = mundo["decisaoFinal"]["opcoes"]
     mundo = await turno({"texto": opcoes[0]["texto"]})
     assert mundo["objetivoStatus"] == "concluida", mundo["progressoConclusao"]
+    if rota:
+        ordem = narrador.mundo["marcosOrdem"]
+        assert len(ordem) == 3 and all(m["estado"] == "cumprido" for m in ordem)
+        assert ordem[0]["id"] == narrativo and ordem[0]["como"] == "escolha feita"
+        assert {m["id"] for m in ordem} == {narrativo, inimigo, final}
+        diario = mundo["marcosConclusao"]
+        assert len(diario) == 3 and all(mundo["progressoConclusao"][m["id"]] for m in diario)
+        assert store.wallet_balance("personagem", pid, "runas", 2_000_000_000) - runas_antes == (30 if rota == "curta" else 25)
     assert mundo.get("xpPago") is True and mundo["xpGanho"] > 0
     assert store.wallet_balance("personagem", pid, "runas", 2_000_000_000) > runas_antes
 

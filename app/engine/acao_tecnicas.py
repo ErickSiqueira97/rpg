@@ -183,6 +183,27 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
     return [fora] if fora else None
 
 
+def _alvo_da_cura_na_mesa(world: dict, t, action: str) -> list[str] | None:
+    """Cartão 150 (Bambu, 24/12): na mesa, a cura vai para o aliado nomeado na ação, não para quem lança.
+
+    Guarda o aliado em ``t.aliado`` ({} = quem lança, "em mim"). Sem ninguém nomeado, devolve a pergunta: nada é pago.
+    Aliado em outra frente: a cura não chega lá, e também nada é pago."""
+    from app.engine import intencao
+
+    t.aliado = {}
+    aliados = [a for a in world.get("aliadosDaMesa") or [] if isinstance(a, dict) and a.get("id")]
+    if not world.get("heroiChave") or not aliados or not (t.healing or t.efeito.get("auxilio") == "cura"):
+        return None
+    nome = str((t.tecnica or {}).get("nome") or "a cura")
+    alvo = intencao.alvo_da_cura(_fold(action), aliados, nome)
+    if alvo is None:
+        return intencao.pergunta_alvo_da_cura(nome, aliados)
+    t.aliado = next((a for a in aliados if str(a["id"]) == alvo), {})
+    if t.aliado and not t.aliado.get("perto", True):
+        return [f"{t.aliado.get('nome')} está em outra frente: {nome} não chega lá. Nada foi gasto."]
+    return None
+
+
 def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     """Círculo, custo em PE e tetos do turno; gasta o PE e o uso. Devolve o motivo do bloqueio, ou ""."""
     from app.techniques import circulo_cobrado, custo_da_tecnica, custo_pe
@@ -311,12 +332,20 @@ def _tecnica_cura(character, world, sheet, intent, t, linhas, seed, mode, profil
     if magias_m4.cura_maxima(world):
         rolados = 6 * dados_cura  # Fio de Esperança (Lote M4): a cura sai no máximo
     bruto = healed = max(1, rolados + t.mod + t.marco_cura)
-    if sheet.get("racaId") in {"espirito_amaldicoado", "morto_andante"}:
+    aliado = getattr(t, "aliado", None) or {}
+    if sheet.get("racaId") in {"espirito_amaldicoado", "morto_andante"} and not aliado:
         healed = max(1, healed // 2)
     # Fase 1d (mesa de dados): a cura mostra um valor só, o do motor (dados + modificador), não só a soma dos dados.
     anotar(seed + "|tecnica", dano={"mod": t.mod + t.marco_cura, "bruto": bruto, "final": healed, "tipo": "cura"})
-    world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
-    linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
+    if aliado:
+        # Cartão 150: a cura vai para o aliado nomeado; a rodada da mesa entrega (app/grupo_comum.entregar_auxilios).
+        world["auxilios"] = [*(world.get("auxilios") or []),
+                             {"tipo": "cura", "valor": healed, "fonte": str((t.tecnica or {}).get("nome") or t.rotulo),
+                              "de": str(world.get("heroiChave")), "alvo": str(aliado.get("id"))}]
+        linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): cura {healed} PV em {aliado.get('nome')}.")
+    else:
+        world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
+        linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
     roll = {"dados": t.dice, "modo": t.modo, "usado": t.used, "total": t.used + t.atk_bonus, "cd": t.dc, "resultado": "sucesso", "margem": 0,
             "custoPe": t.cost, "tipo": "tecnica", "rotulo": t.rotulo, "efeito": "cura"}
@@ -515,6 +544,9 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     sem_alvo = _alvo_da_tecnica(world, intent, t, action)
     if sem_alvo is not None:
         return {"linhas": sem_alvo, "rolagem": None, "mundo": world, "sheet": sheet}
+    pergunta = _alvo_da_cura_na_mesa(world, t, action)
+    if pergunta is not None:  # cartão 150: sem alvo nomeado, pergunta antes de pagar
+        return {"linhas": pergunta, "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True, "repetida": True}
     motivo = pergaminhos.pagar(world, sheet, t) if t.pergaminho else _pagar_tecnica(world, sheet, intent, t, mode)
     if motivo:
         return _sem_rolagem(motivo, world, sheet)

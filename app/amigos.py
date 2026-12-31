@@ -268,13 +268,15 @@ class AmigosService:
         ids = self._ids_amigos(user.id)
         nomes = self._nomes(ids)
         status = self._status(ids)
+        # Cartão 349: o amigo sentado numa sala PÚBLICA aparece "em sala"; a privada nunca aparece.
+        salas = self.grupos.salas_dos_amigos(user.id, ids) if self.grupos is not None else {}
         amigos = []
         for uid in ids:
             if uid not in nomes:
                 continue
             st = status.get(uid, "offline")
             amigos.append({"usuario": nomes[uid], "heroi": self.heroi_principal(uid), "status": st,
-                           "statusRotulo": STATUS_ROTULO[st], "online": st != "offline"})
+                           "statusRotulo": STATUS_ROTULO[st], "online": st != "offline", "sala": salas.get(uid)})
         amigos.sort(key=lambda a: (STATUS_ORDEM[a["status"]], a["usuario"].casefold()))
         recebidos = self._rows(
             """SELECT p.id, p.created_at, u.username FROM amizade_pedidos p JOIN users u ON u.id = p.de_user_id

@@ -22,6 +22,8 @@ async def test_bug15_npc_visto_fica_onde_foi_visto(mesa2, monkeypatch):  # noqa:
     criada = (await client.post("/api/grupos", headers=p["rizzo"]["h"], json={
         "historiaId": "grupo-corvo-marinho", "personagemId": p["rizzo"]["c"], "convidados": ["sasa"]})).json()
     gid = criada["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
     await client.post(f"/api/grupos/{gid}/aceitar", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})
     await client.post(f"/api/grupos/{gid}/iniciar", headers=p["rizzo"]["h"])
     d = await base._rodada(client, p, gid, "Olho em volta", "Olho em volta")

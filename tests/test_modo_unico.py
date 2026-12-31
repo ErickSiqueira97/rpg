@@ -52,7 +52,11 @@ def test_20_natural_levanta_mesmo_com_inimigo_de_pe(d20):  # noqa: F811
     assert mundo["vida"] == 1 and "caido" not in mundo["condicoes"]
 
 
-@pytest.mark.parametrize("modo", [{"pvp": True}, {"heroiChave": "u1", "rodadaGrupo": 3}, {"rodadaGrupo": 3}])
+COLEGA_DE_PE = [{"id": "u2", "nome": "Bia", "perto": True, "dePe": True}]  # quem luta pelo caído (cartão 313)
+
+
+@pytest.mark.parametrize("modo", [{"pvp": True}, {"heroiChave": "u1", "rodadaGrupo": 3, "aliadosDaMesa": COLEGA_DE_PE},
+                                  {"rodadaGrupo": 3, "aliadosDaMesa": COLEGA_DE_PE}])
 def test_duelo_e_grupo_nao_golpeiam_o_caido(modo):
     from app.engine.resolve import aviso_caido
 

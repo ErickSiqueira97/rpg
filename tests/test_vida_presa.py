@@ -126,11 +126,12 @@ def test_aviso_do_caido_fica_acima_do_campo_de_acao():
     from pathlib import Path
 
     static = Path(__file__).resolve().parent.parent / "static"
-    html = (static / "index.html").read_text(encoding="utf-8")
-    assert html.index('id="aviso-caido"') < html.index('<label for="texto" class="visually-hidden">Sua ação</label>')
-    assert 'id="aviso-caido-abandonar"' in html
-    js = (static / "app.js").read_text(encoding="utf-8")
-    assert "mundo.avisoCaido" in js
+    # Cartão 375: a marcação da missão nasce do componente único (static/missao-tela.js).
+    tela = (static / "missao-tela.js").read_text(encoding="utf-8")
+    assert tela.index('id: id("aviso-caido")') < tela.index('el("label", { htmlFor: id("texto"), className: "visually-hidden", textContent: "Sua ação" })')
+    assert 'id: id("aviso-caido-abandonar")' in tela
+    # O texto é o do motor (mundo.avisoCaido), desenhado pelo componente nos dois modos.
+    assert 'avisoCaido: !encerrada && mundo && mundo.avisoCaido ? String(mundo.avisoCaido) : "",' in tela
 
 
 # ------------------------------------------------------------------ item 1: vida cheia em toda saída
@@ -241,8 +242,11 @@ def test_abandonar_visivel_a_0_pv_e_pede_confirmacao():
     bloco = js[js.index('document.querySelector("#abandonar").addEventListener'):]
     assert bloco.index("rpgConfirmar") < bloco.index("/abandonar")
     assert "sem recompensa" in bloco and "vida cheia" in bloco
-    # O atalho do aviso de caído aciona o mesmo botão (mesma confirmação).
-    assert 'document.querySelector("#aviso-caido-abandonar").addEventListener("click", () => {\n  document.querySelector("#abandonar").click();' in js
+    # O atalho do aviso de caído aciona o mesmo botão (mesma confirmação): o componente chama eventos.abandonar e o
+    # solo liga ao #abandonar (cartão 375).
+    assert 'abandonar: () => document.querySelector("#abandonar").click(),' in js
+    tela = (Path(__file__).resolve().parent.parent / "static" / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'raiz.querySelector(".aviso-caido button").addEventListener("click", () => ev("abandonar"));' in tela
 
 
 @pytest.mark.asyncio
@@ -268,9 +272,12 @@ def test_tres_falhas_na_missao_viram_derrota_e_a_tela_oferece_recomecar():
     apply_death_roll(world, 5, "missao", "normal")
     assert world["derrota"] is True and world["objetivoStatus"] == "falhou"
     static = Path(__file__).resolve().parent.parent / "static"
-    assert 'id="fim-recomecar"' in (static / "index.html").read_text(encoding="utf-8")
+    assert 'id: id("fim-recomecar")' in (static / "missao-tela.js").read_text(encoding="utf-8")
+    # Cartão 375: o fim sai do componente (fimDaMissao): derrota recomeça; herói morto ou missão concluída, não.
+    tela = (static / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'recomecar: !(mundo && mundo.morto) && status !== "concluida",' in tela
+    assert 'parte(raiz, "mt-fim-acoes").querySelector("button").hidden = !f.recomecar;' in tela
     js = (static / "app.js").read_text(encoding="utf-8")
-    assert 'document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";' in js
     assert "criarMissao(fichaAtual.id, String(mundoAtual.roteiroId" in js
 
 

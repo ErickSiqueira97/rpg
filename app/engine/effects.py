@@ -273,14 +273,18 @@ def descrever_efeito(efeito: dict) -> str:
     return descrever(efeito) if descrever else efeito["tipo"]
 
 
-def efeitos_equipados(world: dict | None) -> list[tuple[str, dict]]:
-    """(nome do item, efeito) de tudo que está equipado. Item no inventário não conta."""
+def efeitos_equipados(world: dict | None, golpe: bool = False) -> list[tuple[str, dict]]:
+    """(nome do item, efeito) de tudo que está equipado. Item no inventário não conta.
+
+    golpe=True (cartão 298): das duas armas equipadas, só vale a que ataca na zona atual (combat.equipped_weapon)."""
+    from app.engine.combat import equipped_weapon
     from app.engine.equipment import SLOT_NAMES, equipped_item
 
     lista = []
+    arma_do_golpe = equipped_weapon(world, str((world or {}).get("zona") or "corpo")) if golpe else None
     for slot in SLOT_NAMES:
         item = equipped_item(world or {}, slot)
-        if not item:
+        if not item or (golpe and slot in {"arma", "distancia"} and item is not arma_do_golpe):
             continue
         nome = item["nome"]
         for artigo in ("um par de ", "uma ", "um "):
@@ -305,7 +309,7 @@ def tem_efeito(world: dict | None, tipo: str) -> bool:
 def bonus_dano(world: dict | None, distancia: bool) -> tuple[int, list[str]]:
     """Dano fixo dos itens no golpe com arma (teto +3 no total)."""
     total, notas = 0, []
-    for nome, efeito in efeitos_equipados(world):
+    for nome, efeito in efeitos_equipados(world, golpe=True):
         if efeito["tipo"] == "bonus_dano" and (distancia or not efeito.get("distancia")):
             total += int(efeito["bonus"])
             notas.append(f"{nome} +{efeito['bonus']}")
@@ -375,7 +379,7 @@ def bonus_ca(world: dict | None) -> tuple[int, list[str]]:
 def bonus_teste(world: dict | None, *, kind: str, ability: str, skill: str = "") -> tuple[int, bool, bool, list[str]]:
     """Soma dos efeitos de equipamento num teste (perícia, salvaguarda)."""
     flat, vantagem, desvantagem, notas = 0, False, False, []
-    for nome, efeito in efeitos_equipados(world):
+    for nome, efeito in efeitos_equipados(world, golpe=kind == "ataque"):
         tipo = efeito["tipo"]
         if tipo == "salvaguarda" and kind == "salvaguarda" and efeito["atributo"] in {"todas", ability}:
             flat += efeito["bonus"]
@@ -397,7 +401,7 @@ def bonus_teste(world: dict | None, *, kind: str, ability: str, skill: str = "")
 
 def dano_extra_itens(world: dict | None) -> list[tuple[int, str]]:
     """(lados do dado, rótulo) de cada dano extra equipado."""
-    return [(int(efeito["dado"]), f"{nome} 1d{efeito['dado']}") for nome, efeito in efeitos_equipados(world)
+    return [(int(efeito["dado"]), f"{nome} 1d{efeito['dado']}") for nome, efeito in efeitos_equipados(world, golpe=True)
             if efeito["tipo"] == "dano_extra" and not set(efeito) & {"contra", "tipoDano", "qtd"}]
 
 

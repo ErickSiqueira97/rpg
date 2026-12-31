@@ -1,0 +1,7 @@
+extends: existence
+message: "Plural de template '%s' (A11). Escreva o plural de verdade."
+level: error
+nonword: true
+tokens:
+  - '[A-Za-zÀ-ÿ]+\((s|es|ões|is|ns)\)'
+  - '\bo\(a\)|\bum\(a\)|\b[A-Za-zÀ-ÿ]+o\(a\)'

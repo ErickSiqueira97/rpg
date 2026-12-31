@@ -84,6 +84,8 @@ async def _campanha(client, p, app, monkeypatch, d20: int):
     criada = (await client.post("/api/grupos", headers=p["rizzo"]["h"], json={
         "historiaId": "grupo-corvo-marinho", "personagemId": p["rizzo"]["c"], "convidados": ["sasa"]})).json()
     gid = criada["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
     await client.post(f"/api/grupos/{gid}/aceitar", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})
     await client.post(f"/api/grupos/{gid}/iniciar", headers=p["rizzo"]["h"])
     # O chefe com 1 PV: o que se testa é a conclusão, não a luta (heróis de teste caem fácil).
@@ -144,12 +146,22 @@ async def test_bug01_campanha_conclui_e_paga_uma_vez(mesa2, monkeypatch):
 @pytest.mark.asyncio
 async def test_bug01_mesa_ve_o_que_falta_em_vez_de_repetir_a_entrega(mesa2, monkeypatch):
     client, p, app = mesa2
+    from app.engine import acao_testes
+
     gid, d = await _campanha(client, p, app, monkeypatch, d20=2)
+    rolados: list[int] = []
+    monkeypatch.setattr(acao_testes, "_roll_d20_for", lambda sheet, rng, a, b: (rolados.append(2), ([2], 2, "normal"))[1])
     d = await _rodada(client, p, gid, ACOES[0][0], "Vigio a entrada da cabine")
     assert d["meuMundo"]["progressoConclusao"]["diarioEncontrado"] is False
+    na_primeira = len(rolados)
     d = await _rodada(client, p, gid, ACOES[0][0], "Vigio a entrada da cabine")
-    sistema = [m["texto"] for m in d["mensagens"] if m["papel"] == "sistema"]
-    assert any(t.startswith("Rizzo: ↺") and "Mude algo" in t for t in sistema), sistema
+    # Cartão 355: a mesma ação do mesmo herói na rodada seguinte é uma ação nova e rola dado novo (antes saía o
+    # "↺ ... Vale o resultado anterior", sem dado). O marco segue em aberto com a nova falha.
+    assert na_primeira >= 1 and len(rolados) == 2 * na_primeira
+    rizzo = (await client.get(f"/api/grupos/{gid}", headers=p["rizzo"]["h"])).json()["meuMundo"]
+    assert rizzo["ultimaRolagem"]["dados"] == [2] and not rizzo["ultimaRolagem"].get("repetida")
+    assert rizzo["progressoConclusao"]["diarioEncontrado"] is False
+    assert not any("↺" in m["texto"] for m in d["mensagens"])
     d = await _rodada(client, p, gid, ACOES[3][0], "Concordo: a carga vai para a guarda de Véspera")
     sistema = [m["texto"] for m in d["mensagens"] if m["papel"] == "sistema"]
     assert d["estado"] == "ativo" and any("Falta:" in t and "Diário de bordo" in t for t in sistema), sistema[-3:]

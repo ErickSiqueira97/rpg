@@ -6,6 +6,8 @@ import json
 import uuid
 
 from app.grupo_comum import (
+    CAMPO_ANFITRIAO_PASSOU,
+    CAMPO_ANFITRIAO_TROCA,
     CAMPO_PAUSA,
     CONVITE_NEUTRO,
     CONVITE_SEGUNDOS,
@@ -29,6 +31,7 @@ class ConvitesDaMesa:
         if campanha is None:
             raise GrupoErro(404, "historia", "Aventura desconhecida, ou ela não abre mesa.")
         self._personagem(user.id, character_id, historia_id, abrindo=True)
+        self._barrar_comeco_no_teto(user.id)
         lugares = self._lugares(campanha)
         nomes = []
         for nome in convidados or []:
@@ -51,10 +54,15 @@ class ConvitesDaMesa:
         with self.store._lock, self.db:
             self._exigir_mesa_unica(user.id)
             # O link da sala já nasce com ela (24 h): o anfitrião entra no saguão com ele à mão, sem clique extra.
-            self.db.execute("INSERT INTO grupos (id, host_user_id, script_id, state, created_at, updated_at, codigo, codigo_expira) "
-                            "VALUES (?,?,?,?,?,?,?,?)", (gid, user.id, campanha.id, "lobby", now, now, novo_token(), now + LINK_SEGUNDOS))
-            self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, character_id, state, invited_at) VALUES (?,?,?,?,?,?)",
-                            (gid, user.id, 0, str(character_id), "aceito", now))
+            # Cartão 147 (parte 2): o token do anfitrião é o primeiro dos links pessoais (app/grupo_links.py).
+            token, expira = novo_token(), now + LINK_SEGUNDOS
+            self.db.execute("INSERT INTO grupos (id, host_user_id, script_id, state, created_at, updated_at, codigo, codigo_expira, dados_json) "
+                            "VALUES (?,?,?,?,?,?,?,?,?)", (gid, user.id, campanha.id, "lobby", now, now, token, expira,
+                                                         json.dumps({"links": {user.id: {"t": token, "e": expira}}})))
+            # Cartão 147 (decisão 1 do Erick, 24/12): quem abre a sala nasce convidado dela, com o herói escolhido
+            # guardado no convite, e entra pelo mesmo aceitar() dos outros. O convite já nasce visto: ele está no saguão.
+            self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, character_id, state, invited_at, visto_at) "
+                            "VALUES (?,?,?,?,?,?,?)", (gid, user.id, 0, str(character_id), "convidado", now, now))
             for i, alvo in enumerate(alvos, start=1):
                 self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, state, invited_at) VALUES (?,?,?,?,?)",
                                 (gid, alvo.id, i, "convidado", now))
@@ -63,10 +71,12 @@ class ConvitesDaMesa:
     def _exigir_mesa_unica(self, user_id: str, grupo_id: str = "") -> None:
         """O jogador só participa de uma mesa ativa por vez (regra do Erick, 20/12): membro "aceito" em mesa "lobby" ou
         "ativo", e a pausada segue "ativo". Convite pendente não conta, nem a própria mesa em que ele está entrando
-        (`grupo_id`). Todo caminho que senta alguém passa por aqui, na mesma transação que grava o "aceito"."""
+        (`grupo_id`). Todo caminho que senta alguém passa por aqui, na mesma transação que grava o "aceito".
+        A sala que a pessoa abriu conta desde a criação, como antes, mesmo com o próprio convite ainda aberto (cartão 147)."""
         ativas = self._rows(
             """SELECT g.* FROM grupos g JOIN grupo_membros m ON m.grupo_id = g.id
-               WHERE m.user_id = ? AND m.state = 'aceito' AND g.state IN ('lobby', 'ativo') AND g.id != ?
+               WHERE m.user_id = ? AND g.state IN ('lobby', 'ativo') AND g.id != ?
+                 AND (m.state = 'aceito' OR (m.state = 'convidado' AND g.state = 'lobby' AND g.host_user_id = m.user_id))
                ORDER BY g.updated_at DESC""", (user_id, grupo_id))
         if len(ativas) < MAX_MESAS_ABERTAS:
             return
@@ -150,6 +160,8 @@ class ConvitesDaMesa:
     def adiar(self, user, grupo_id: str) -> dict:
         """"Agora não (5 min)": conta como recusa e ninguém consegue convidar a pessoa por 5 min."""
         grupo = self._grupo(grupo_id)
+        if grupo["host_user_id"] == user.id:  # cartão 147: o próprio convite não pausa ninguém; recusá-lo é fechar a sala
+            raise GrupoErro(409, "anfitriao", "O convite da sua sala não tem “Agora não”: para desistir, feche a sala.")
         membro = self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] != "lobby" or membro["state"] != "convidado":
             raise GrupoErro(409, "estado", "Esse convite não está mais aberto.")
@@ -166,7 +178,7 @@ class ConvitesDaMesa:
         now = self.now()
         rows = self._rows(
             """SELECT g.*, m.invited_at AS convidado_em FROM grupo_membros m JOIN grupos g ON g.id = m.grupo_id
-               WHERE m.user_id = ? AND m.state = 'convidado' AND m.visto_at = 0
+               WHERE m.user_id = ? AND m.state = 'convidado' AND m.visto_at = 0 AND g.host_user_id != m.user_id
                  AND g.state = 'lobby' AND m.invited_at >= ? ORDER BY m.invited_at DESC LIMIT 5""",
             (user.id, now - CONVITE_SEGUNDOS))
         fichas = [f for f in self.store.list_characters(user.id) if not self.store.character_dormant(user.id, f.id, now)]
@@ -206,6 +218,7 @@ class ConvitesDaMesa:
         now = self.now()
         with self.store._lock, self.db:
             self.db.execute("DELETE FROM grupo_membros WHERE grupo_id = ? AND user_id = ?", (grupo_id, alvo_id))
+            self._lembrar_saidos_sem_lock(grupo_id, livres[0])  # cartão 147: quem saiu não volta pelo link
             self.db.execute("DELETE FROM grupo_membros WHERE grupo_id = ? AND seat = ? AND state IN ('recusado', 'saiu')",
                             (grupo_id, livres[0]))
             self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, state, invited_at, visto_at) VALUES (?,?,?,?,?,?)",
@@ -221,7 +234,8 @@ class ConvitesDaMesa:
             raise GrupoErro(409, "estado", f"A {self._que(grupo)} já começou.")
         if membro["state"] != "convidado":
             raise GrupoErro(409, "estado", "Você já está nesta mesa.")
-        self._personagem(user.id, character_id, grupo["script_id"])
+        # O anfitrião aceitando o próprio convite passa pela régua de quem abre a mesa, a mesma do criar().
+        self._personagem(user.id, character_id, grupo["script_id"], abrindo=grupo["host_user_id"] == user.id)
         with self.store._lock, self.db:
             self._exigir_mesa_unica(user.id, grupo_id)
             self.db.execute("UPDATE grupo_membros SET state = 'aceito', character_id = ? WHERE grupo_id = ? AND user_id = ?",
@@ -258,7 +272,13 @@ class ConvitesDaMesa:
                         encerrou = True
                     else:
                         if grupo["host_user_id"] == user.id:  # o anfitrião saiu: o próximo assento assume
-                            self.db.execute("UPDATE grupos SET host_user_id = ? WHERE id = ?", (restantes[0]["user_id"], grupo_id))
+                            # e fica sabendo no saguão, não só pela crônica de dentro (Bambu, cartão 11, 24/12).
+                            dados = json.loads(self.db.execute("SELECT dados_json FROM grupos WHERE id = ?",
+                                                               (grupo_id,)).fetchone()["dados_json"] or "{}")
+                            dados[CAMPO_ANFITRIAO_PASSOU] = {"para": restantes[0]["user_id"], "de": self._nome_na_mesa(grupo_id, user.id)}
+                            dados[CAMPO_ANFITRIAO_TROCA] = {**dados[CAMPO_ANFITRIAO_PASSOU], "rodada": int(grupo["round"])}
+                            self.db.execute("UPDATE grupos SET host_user_id = ?, dados_json = ? WHERE id = ?",
+                                            (restantes[0]["user_id"], json.dumps(dados, ensure_ascii=False), grupo_id))
                             novo_host = self._usuario(restantes[0]["user_id"])
                             if novo_host:
                                 self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{self._nome_na_mesa(grupo_id, novo_host.id)} agora é o anfitrião.", now)
@@ -279,8 +299,13 @@ class ConvitesDaMesa:
 
     async def depois_de_sair(self, grupo_id: str) -> None:
         """Quem saiu era o único que faltava: a rodada segue com quem ficou (a mesa não trava)."""
+        await self.seguir_rodada_pendente(grupo_id)
+
+    async def seguir_rodada_pendente(self, grupo_id: str) -> None:
+        """Todos os que estão de pé já marcaram pronto e a rodada não foi narrada (quem faltava saiu, a mesa foi
+        retomada da pausa com a ação guardada, cartão 353): narra agora. Pausada ou narrando, espera."""
         grupo = self._grupo(grupo_id)
-        if grupo["state"] != "ativo" or grupo_id in self._ocupado:
+        if grupo["state"] != "ativo" or grupo_id in self._ocupado or self._dados(grupo).get(CAMPO_PAUSA):
             return
         rodada = int(grupo["round"])
         if self._todos_prontos(grupo_id, rodada):
@@ -311,6 +336,26 @@ class ConvitesDaMesa:
             self.db.execute("UPDATE grupos SET dados_json = ?, host_user_id = ?, updated_at = ? WHERE id = ?",
                             (json.dumps(dados, ensure_ascii=False), user.id, now, grupo_id))
             self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{self._nome_na_mesa(grupo_id, user.id)} segue sozinho na {self._que(grupo)}.", now)
+        return self.ver(user, grupo_id)
+
+    def encerrar_para_todos(self, user, grupo_id: str) -> dict:
+        """A anfitriã encerra a campanha em jogo para todos (Bambu, cartões 140/11, 24/12): "sair" no meio passa a
+        mesa ao próximo assento, e sem este caminho quem ficava seguia preso a ela. No saguão quem fecha é o "Fechar
+        a sala" (`sair`). Na noite ranqueada, quem encerra leva o mesmo abandono de quem sai; os outros, nada."""
+        grupo = self._grupo(grupo_id)
+        membro = self._membro_ou_fechou(grupo, user.id)
+        if grupo["host_user_id"] != user.id:
+            raise GrupoErro(403, "anfitriao", f"Só o anfitrião encerra a {self._que(grupo)} para todos.")
+        if grupo["state"] != "ativo":
+            raise GrupoErro(409, "estado", "Esta mesa não está em jogo.")
+        now = self.now()
+        with self.store._lock, self.db:
+            if self.liga is not None and membro["state"] == "aceito":
+                self.liga.abandono_sem_lock(self._dados(grupo), grupo_id=grupo_id, script_id=grupo["script_id"],
+                                            user_id=user.id, now=now)
+            self._encerrar_sem_lock(grupo_id, grupo["round"], "encerrada",
+                                    f"{self._nome_na_mesa(grupo_id, user.id)} encerrou a {self._que(grupo)} para todos.", now)
+        self._devolver_prontos(grupo_id, int(grupo["round"]))
         return self.ver(user, grupo_id)
 
     def _encerrar_sem_lock(self, grupo_id: str, rodada: int, resultado: str, texto: str, now: int) -> None:

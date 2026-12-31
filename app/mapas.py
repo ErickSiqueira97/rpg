@@ -277,11 +277,37 @@ def pendente_visivel(obj: dict, progresso: dict | None = None, mundo: dict | Non
     mesa do Krampus) ou um marco já cumprido em progresso. Até lá vale o "pendente" neutro: um lugar ou um
     gancho, nunca a solução."""
     revelado = str(obj.get("pendenteRevelado") or "")
-    if revelado:
-        condicao = str(obj.get("revelaQuando") or "")
-        if condicao and ((mundo or {}).get(condicao) or (progresso or {}).get(condicao)):
-            return revelado + _contador(obj, mundo)
+    if revelado and _revelado(obj, progresso, mundo):
+        return revelado + _contador(obj, mundo)
     return str(obj.get("pendente") or "")
+
+
+def _revelado(obj: dict, progresso: dict | None, mundo: dict | None) -> bool:
+    """A condição "revelaQuando" de um objetivo guardado já se cumpriu (flag do mundo ou marco em progresso)."""
+    condicao = str(obj.get("revelaQuando") or "")
+    return bool(condicao and ((mundo or {}).get(condicao) or (progresso or {}).get(condicao)))
+
+
+def _objetivo_do_mapa(roteiro_id: str, chave: str) -> dict | None:
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    return next((o for o in (dados or {}).get("objetivos") or [] if o.get("marco") == chave and o.get("pendente")), None)
+
+
+def marco_antes_de_jogar(roteiro_id: str, chave: str, rotulo: str) -> str:
+    """O marco no cartão, antes de jogar: o objetivo neutro do mapa (o "pendente", sem revelação), porque o rótulo é
+    o RESULTADO e pode entregar o que a missão só revela jogando. Missão sem mapa: o rótulo, como sempre foi."""
+    obj = _objetivo_do_mapa(roteiro_id, chave)
+    return pendente_visivel(obj) if obj else rotulo
+
+
+def falta_guardada(roteiro_id: str, chave: str, progresso: dict | None = None, mundo: dict | None = None) -> str:
+    """O "falta: …" de um objetivo guardado enquanto ele não se revela (campo "faltaPendente" do mapa). Vazio quando
+    não há guarda, o marco já foi cumprido ou a revelação já aconteceu: aí vale o falta do motor (app/story_progresso.falta_do_marco), que
+    diz o nome do inimigo final ("superar o Krampus") e entregaria o chefe desde a primeira rodada."""
+    obj = _objetivo_do_mapa(roteiro_id, chave)
+    if not obj or not obj.get("faltaPendente") or (progresso or {}).get(chave) or _revelado(obj, progresso, mundo):
+        return ""
+    return str(obj["faltaPendente"])
 
 
 def objetivo_guardado(roteiro_id: str, chave: str, progresso: dict | None = None, mundo: dict | None = None) -> bool:
@@ -338,7 +364,7 @@ def objetivo_do_marco(roteiro_id: str, chave: str, rotulo: str, progresso: dict 
     for obj in (dados or {}).get("objetivos") or []:
         if obj.get("marco") == chave and obj.get("pendente"):
             return pendente_visivel(obj, progresso, mundo)
-    return OBJETIVOS_SEM_MAPA.get((roteiro_id, chave)) or f"A cumprir: {rotulo or chave}"
+    return OBJETIVOS_SEM_MAPA.get((roteiro_id, chave)) or "Por descobrir."
 
 
 def _filtrar_segredos(mapa: dict) -> dict:
@@ -491,7 +517,9 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | dict
         elif estado == "atual":
             objetivos = [{"id": m, "titulo": r, "estado": "concluido" if feito.get(m) else "em_andamento"} for m, r in _marcos(ato["roteiroId"])]
         elif estado == "disponivel":
-            objetivos = [{"id": m, "titulo": r, "estado": "pendente"} for m, r in _marcos(ato["roteiroId"])]
+            # O nó do ato também alimenta o local da prévia. Só a primeira tarefa é conhecida.
+            objetivos = [{"id": m, "titulo": objetivo_do_marco(ato["roteiroId"], m, r) if i == 0 else "Por descobrir.",
+                          "estado": "pendente"} for i, (m, r) in enumerate(_marcos(ato["roteiroId"]))]
         else:
             objetivos = []  # o que se faz num ato fechado ainda não é do jogador
         id_ato = f"ato-{pos['numero']}"
@@ -655,7 +683,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
             estado = "disponivel"
         # Antes de cumprir, um texto neutro ("Investigar o farol"): o rótulo do marco já conta o
         # resultado ("Causa do farol descoberta") e só aparece depois de cumprido.
-        titulo = rotulos.get(obj["marco"], obj["marco"]) if feito else (pendente_visivel(obj, progresso, world) or rotulos.get(obj["marco"], obj["marco"]))
+        titulo = rotulos.get(obj["marco"], obj["marco"]) if feito else (pendente_visivel(obj, progresso, world) or "Por descobrir.")
         objetivos = [{"id": obj["marco"], "titulo": titulo, "estado": estado if estado != "disponivel" else "pendente"}]
         nos.append(_no("obj-" + obj["marco"], "objetivo", titulo, obj["subtitulo"], obj["x"], obj["y"], estado, "objetivo", objetivos,
                        {"tipo": "detalhe", "id": "obj-" + obj["marco"]},
@@ -712,9 +740,18 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
             "fundo": fundo_versionado(fundo), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
             "nevoa": veu, "leyenda": _legenda_da_missao(bool(world), veu is not None)}
     objetivos_feitos = sum(1 for n in nos if n["tipo"] == "objetivo" and n["estado"] == "concluido")
-    total = sum(1 for n in nos if n["tipo"] == "objetivo")
-    mapa["resumo"] = f"{objetivos_feitos} de {total} objetivos concluídos" + (f"; você está em {_nome_do_ponto(alvo)}" if world else "")
+    # Missão 31, D1 (Erick, 23/12): sem total de objetivos — o tamanho do arco é segredo; só os feitos.
+    mapa["resumo"] = f"{objetivos_feitos} {'objetivo concluído' if objetivos_feitos == 1 else 'objetivos concluídos'}" + (f"; você está em {_nome_do_ponto(alvo)}" if world else "")
     return _filtrar_segredos(mapa)
+
+
+def marcos_sob_nevoa(roteiro_id: str, world: dict | None = None, mapa: dict | None = None) -> set[str]:
+    """Os marcos cujo ponto o mapa da missão ainda cobre com a névoa (sem world: a prévia). As listas de objetivos
+    (a prévia de Aventuras e o Diário) escondem o mesmo que o mapa: nem o passo, nem o lugar, nem o como (cartão
+    279: o Farol listava o Guardião e as opções da caixa com o ponto deles sob a névoa). Sem mapa, nada."""
+    mapa = mapa if mapa is not None else mapa_da_missao(roteiro_id, world)
+    return {str(n["id"])[4:] for n in (mapa or {}).get("nos") or []
+            if n.get("tipo") == "objetivo" and n.get("icone") == nevoa.ICONE and str(n.get("id", "")).startswith("obj-")}
 
 
 # --------------------------------------------------------------------------- cena atual e movimento
@@ -737,8 +774,11 @@ def _nome_do_ponto(no: dict) -> str:
 def pontos_da_missao(roteiro_id: str) -> list[dict]:
     """Os lugares da missão, na ordem do mapa: [{id, nome, nomes, apelidos}]. Vazio sem mapa."""
     dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
-    if not dados:
-        return []
+    return pontos_do_mapa(dados) if dados else []
+
+
+def pontos_do_mapa(dados: dict) -> list[dict]:
+    """Os pontos de um mapa de missão no formato de data/mapas (o portão do importador lê o mapa antes de gravar)."""
     entrada = {**dados["entrada"], "id": "entrada"}
     brutos = [entrada, *({**o, "id": "obj-" + o["marco"]} for o in dados["objetivos"])]
     return [{"id": b["id"], "nome": _nome_do_ponto(b), "nomes": _nomes_do_no(b),
@@ -802,11 +842,21 @@ def _palavras(texto: object) -> list[str]:
     return [w for w in re.findall(r"\w+", _fold(texto)) if len(w) >= 4 and w not in _PALAVRAS_VAZIAS]
 
 
+def _lugar(ponto: dict) -> tuple[str, ...]:
+    """O lugar de um ponto: os nomes dele. Dois pontos com os mesmos nomes são o mesmo lugar."""
+    return tuple(_fold(n) for n in ponto.get("nomes") or [])
+
+
 def _chaves_dos_pontos(roteiro_id: str) -> dict[str, set[str]]:
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    return chaves_do_mapa(dados) if dados else {}
+
+
+def chaves_do_mapa(dados: dict) -> dict[str, set[str]]:
     """Palavras que identificam cada ponto: as dos nomes que só aquele ponto tem (fora a região), mais os
-    apelidos do mapa (campo opcional "apelidos" em data/mapas). "farol" está em dois pontos: não decide."""
-    pontos = pontos_da_missao(roteiro_id)
-    dados = _dados(f"missao-{roteiro_id}") or {}
+    apelidos do mapa (campo opcional "apelidos" em data/mapas). "farol" está em dois pontos: não decide.
+    Ponto sem chave não é destino de botão nem de frase: só a narração o alcança."""
+    pontos = pontos_do_mapa(dados)
     regiao = set(_palavras(dados.get("lugar")))
     # Fora também a palavra que casa com a região pelo prefixo (a mesma regra de destino_declarado): "Capela de cinza"
     # não pode atender por "Ruínas de Cinzário", nem "Casa azul do alto da ladeira" por "Ladeiras da Aquarela".
@@ -816,8 +866,11 @@ def _chaves_dos_pontos(roteiro_id: str) -> dict[str, set[str]]:
         return w in regiao or (len(w) >= 5 and w[:5] in prefixos)
 
     por_ponto = {p["id"]: {w for nome in p["nomes"] for w in _palavras(nome) if not _da_regiao(w)} for p in pontos}
+    # Cartão 358 (Caverna dos Cogumelos): dois marcos no mesmo lugar ganham dois pontos com o mesmo nome ("Primeira
+    # câmara da gruta"). É um lugar só: a palavra conta uma vez por lugar, senão nenhum ponto tinha chave e o botão
+    # do mapa não movia o herói na missão inteira.
     contagem: dict[str, int] = {}
-    for palavras in por_ponto.values():
+    for palavras in {_lugar(p): por_ponto[p["id"]] for p in pontos}.values():
         for w in palavras:
             contagem[w] = contagem.get(w, 0) + 1
     chaves = {pid: {w for w in palavras if contagem[w] == 1} for pid, palavras in por_ponto.items()}
@@ -841,8 +894,8 @@ def destino_declarado(world: dict, texto: str) -> dict | None:
     palavras = _palavras(folded)
     achados = [pid for pid, chaves in _chaves_dos_pontos(roteiro_id).items()
                if any(p == c or (len(c) >= 5 and p[:5] == c[:5]) for c in chaves for p in palavras)]
-    if len(achados) == 1:
-        return pontos[achados[0]]
+    if achados and len({_lugar(pontos[pid]) for pid in achados}) == 1:
+        return pontos[achados[0]]  # um lugar só (pode ter dois pontos: dois marcos no mesmo lugar, cartão 358)
     if achados:
         return None  # dois lugares citados: a narração decide
     # Sem lugar citado: ir até um NPC que está num ponto conhecido ("volto até Maíra").

@@ -54,6 +54,20 @@ test("ponto coberto: losango numerado, sem nome na carta; o próximo objetivo ma
   assert.match(alvo.querySelector(".mp-painel").textContent, /Terra incógnita 1.*A névoa abre conforme você explora/);
 });
 
+// Cartão 167 (141-A8): a névoa se explica na própria tela, sem precisar achar e tocar um losango coberto. Com véu, a
+// dica do painel diz o que é a névoa; sem véu (tudo explorado, saga), a dica volta a ser só a do toque.
+test("com véu, a dica do painel explica a névoa; sem véu, fica só a dica do toque", () => {
+  const { alvo, mapa, ponto } = montar(dados({ raio: 120 }, DOIS));
+  const dica = () => alvo.querySelector(".mp-painel .mp-dica");
+  assert.match(dica().textContent, /ainda não explorou fica sob a névoa e se abre conforme você avança/);
+  assert.match(dica().textContent, /Toque num ponto do mapa/);
+  ponto("obj-b").dispatch("click");
+  ponto("obj-b").dispatch("click"); // tocar de novo desmarca: a dica volta com a explicação
+  assert.match(dica().textContent, /sob a névoa/);
+  mapa.atualizar(alvo, dados(null, [no("obj-b", "objetivo", "Galeria", "pendente", 650, { visitado: true })]));
+  assert.equal(dica().textContent, "Toque num ponto do mapa para ver onde fica e o que falta fazer.");
+});
+
 test("ao revelar, o redesenho tira a névoa; sem o campo nevoa (saga) não há véu", () => {
   const { alvo, mapa, ponto } = montar(dados({ raio: 120 }, DOIS));
   mapa.atualizar(alvo, dados(null, [no("obj-b", "objetivo", "Galeria", "pendente", 650, { visitado: true }), no("obj-c", "objetivo", "Topo", "pendente", 900, { visitado: true })]));

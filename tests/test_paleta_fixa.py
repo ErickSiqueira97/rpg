@@ -9,7 +9,7 @@ from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 # Hex que ainda sobram (cores usadas uma vez só). Baixe ao trocar alguma por token; nunca suba.
-TETO_HEX = {"gravura.css": 52, "ux.css": 18}
+TETO_HEX = {"gravura.css": 49, "ux.css": 15}
 NEUTROS = {"#000", "#fff", "#000000", "#ffffff"}
 
 
@@ -39,7 +39,8 @@ def test_hex_soltos_so_diminuem():
 
 def test_todo_token_fixo_usado_existe_e_toda_a_paleta_e_usada():
     paleta = _paleta()
-    assert len(paleta) >= 40 and len(set(paleta.values())) == len(paleta)
+    # 37 desde 24/12: --fixo-violeta, --fixo-anil e --fixo-anil-escuro saíram com zero uso (migração dos roxos).
+    assert len(paleta) >= 37 and len(set(paleta.values())) == len(paleta)
     usados = set()
     for nome in ("gravura.css", "ux.css"):
         usados |= set(re.findall(r"var\(--(fixo-[a-z-]+)\)", (STATIC / nome).read_text(encoding="utf-8")))

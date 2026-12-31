@@ -32,8 +32,9 @@ export const APARENCIAS = {
   padrao: {
     nome: "Pedra Rúnica",
     gratis: true,
-    face: "#2b2436",
-    faceBorda: "#4b3f5c",
+    // Sem roxo (24/12): os mesmos tons do tampo, --fixo-couro e --fixo-sepia de styles.css.
+    face: "#2e2014",
+    faceBorda: "#5a3f27",
     numero: "#e9c97b",
     contorno: "rgba(0,0,0,.55)",
     rugosidade: 0.55,
@@ -130,6 +131,12 @@ export const TEXTURAS_DOS_DADOS = {
 // Reflexo do estúdio (Poly Haven studio_small_03, CC0), convertido de .hdr 1k para JPG: só na
 // qualidade alta, baixado quando a mesa abre e guardado em cache pelo navegador.
 export const AMBIENTE_ALTA = "/static/mesa/recursos/ambiente/estudio-1k.jpg?v=1";
+
+// Cartão 105 (desenho da Missão 19): quanto dura o lance, sem contar o resultado à vista, em segundos [piso, teto].
+// Longa ("normal") 2,8–3,6 s; Rápida 0,9–1,4 s. O extra do tema (o rastro do Arcano) entra só no teto.
+export function duracaoDoLance(ritmo, extra = 0) {
+  return ritmo === "rapido" ? [0.9, 1.4 + extra] : [2.8, 3.6 + extra];
+}
 
 // Velocidade de reprodução da trajetória já simulada. Não altera o resultado.
 export const ANIMACOES = {

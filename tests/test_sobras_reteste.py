@@ -8,6 +8,8 @@ RAIZ = Path(__file__).resolve().parents[1]
 STATIC = RAIZ / "static"
 UX = (STATIC / "ux.css").read_text(encoding="utf-8")
 BLOCO = UX[UX.index("Reteste de 10/12 · 04"):]
+# As regras das cartas, da mão e do detalhe das Técnicas baixam com o hub (static/tecnicas.css, fora da primeira tela).
+TEC_CSS = (STATIC / "tecnicas.css").read_text(encoding="utf-8")
 APP = (STATIC / "app.js").read_text(encoding="utf-8")
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
 AVENTURAS = (STATIC / "aventuras.js").read_text(encoding="utf-8")
@@ -60,4 +62,4 @@ def test_nome_do_heroi_abre_a_tela_do_heroi():
 
 def test_tecnicas_sem_seta_solta_e_mao_numa_linha():
     assert 'volta.append(html("span", "tec-voltar-nome", heroi.nome));' in (STATIC / "tecnicas.js").read_text(encoding="utf-8")
-    assert "grid-auto-flow: column" in BLOCO and "scroll-snap-type: x mandatory" in BLOCO
+    assert "grid-auto-flow: column" in TEC_CSS and "scroll-snap-type: x mandatory" in TEC_CSS

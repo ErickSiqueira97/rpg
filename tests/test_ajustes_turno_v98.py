@@ -2,6 +2,7 @@
 de combate e texto das técnicas (docs/historico/RELATORIO-AJUSTES.md, "Ajustes de turno da versão 98")."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -106,7 +107,8 @@ def test_texto_de_reserva_conta_acerto_dano_e_queda():
     queda = {"rolagem": {"tipo": "tecnica", "resultado": "sucesso", "dano": 9},
              "mundo": {"vida": 9, "inimigos": [{"nome": "Guardião", "vida": 0, "vidaMax": 8}]}}
     texto = narrativa_de_reserva(queda, antes)
-    assert "Sua técnica acerta: Guardião sofre 8 de dano." in texto and "Guardião cai." in texto
+    # Cartão 290c: o dano é o resolvido (9, o da linha do motor), mesmo com o Guardião só tendo 8 PV.
+    assert "Sua técnica acerta: Guardião sofre 9 de dano." in texto and "Guardião cai." in texto
     assert "Você perde 3 PV." in texto
     erro = {"rolagem": {"tipo": "ataque", "resultado": "falha"}, "mundo": antes}
     assert narrativa_de_reserva(erro, antes).startswith("Seu golpe erra; Guardião segue de pé.")
@@ -190,7 +192,10 @@ def test_cliente_manda_id_do_envio_e_mostra_o_turno_fechado():
     assert "idTurno: idDoEnvio(payload.texto)" in js
     assert 'event === "fechado"' in js
     assert "if (resultado.ok) envioSemConfirmacao = null;" in js
-    assert "/static/app.js?v=121" in (raiz / "index.html").read_text(encoding="utf-8")
+    html = (raiz / "index.html").read_text(encoding="utf-8")
+    assert re.search(r"/static/app\.js\?v=\d+", html), (
+        "index.html precisa carregar /static/app.js com pin de versão numérico (?v=N)"
+    )
 
 
 # ------------------------------------------------------------------ 3) ação repetida fora de combate
@@ -271,7 +276,7 @@ async def test_repetir_responde_curto_sem_ia_e_sem_gastar_turno_e_texto_livre_se
 
 
 def test_tela_mostra_as_sugestoes_da_repeticao_como_botoes():
-    js = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+    js = (Path(__file__).resolve().parent.parent / "static" / "missao-tela.js").read_text(encoding="utf-8")  # cartão 375
     assert "mundo.opcoesRepeticao.forEach" in js
 
 

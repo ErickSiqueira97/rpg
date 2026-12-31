@@ -1,0 +1,24 @@
+extends: existence
+message: "Inglês na tela do jogador: '%s'. Use o termo pt-BR da casa."
+level: warning
+ignorecase: false
+tokens:
+  - 'Changelog'
+  - '\b[Ff]eedback\b'
+  - '\b[Ll]ogin\b'
+  - '\b[Ll]ogout\b'
+  - '\b[Ll]oading\b'
+  - '\b[Ss]tatus\b'
+  - '\b[Ss]kills?\b'
+  - '\b[Bb]uffs?\b'
+  - '\b[Dd]ebuffs?\b'
+  - '\b[Ll]oot\b'
+  - '\b[Dd]rop(s|ar)?\b'
+  - '\b[Ss]etup\b'
+  - '\b[Dd]ashboard\b'
+  - '\b[Ee]mail\b'
+  - '\b[Ss]treak\b'
+  - '\bVIP\b'
+  - '\b[Pp]lano teste\b'
+  - '\b[Bb]ugs?\b'
+  - '\b[Dd]ungeons?\b'

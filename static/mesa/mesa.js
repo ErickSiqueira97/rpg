@@ -8,7 +8,7 @@
 // three.js e a física só são baixados quando a mesa 3D é aberta pela primeira vez.
 
 import { expandirPedido, valorDeJogo } from "./geometria.js";
-import { ANIMACOES, escolher } from "./temas.js";
+import { ANIMACOES, escolher, duracaoDoLance } from "./temas.js";
 
 const MAX_VISIVEIS = 12;
 
@@ -173,8 +173,8 @@ class Mesa2D {
       return no;
     });
     const parado = reduzirMovimento();
-    // Normal: o número gira por 0,7 s, legível; Rápido: um relance.
-    const duracao = parado ? 0 : this.ritmo === "rapido" ? 350 : 700;
+    // Cartão 105: o número gira o piso do ritmo (Longa 2,8 s; Rápida 0,9 s), dentro da faixa do desenho.
+    const duracao = parado ? 0 : duracaoDoLance(this.ritmo)[0] * 1000;
     const inicio = performance.now();
     return new Promise((resolve) => {
       const passo = () => {
@@ -196,6 +196,14 @@ class Mesa2D {
     });
   }
   pular() { this.pulou = true; }
+  // Onda 2 (tela cheia): o centro do dado em destaque (ou do primeiro), em fração do contêiner.
+  posicaoDoDestaque() {
+    const el = this.raiz.querySelector(".mesa-2d-dado.destaque") || this.raiz.querySelector(".mesa-2d-dado");
+    if (!el || !el.getBoundingClientRect) return null;
+    const r = el.getBoundingClientRect(), c = this.container.getBoundingClientRect();
+    if (!c.width || !c.height) return null;
+    return { x: (r.left + r.width / 2 - c.left) / c.width, y: (r.top + r.height / 2 - c.top) / c.height };
+  }
   limpar() { this.raiz.innerHTML = ""; }
   definirVisual({ animacao } = {}) { if (animacao) this.animacao = animacao; }
   definirRitmo(r) { this.ritmo = r; }
@@ -249,7 +257,7 @@ export async function abrirMesa(container, opcoes = {}) {
         let visiveis;
         let ms;
         if (modo === "3d") {
-          const sim = simular(visiveisNaMesa, { semente });
+          const sim = simular(visiveisNaMesa, { semente, aspecto: container.clientWidth / Math.max(1, container.clientHeight) });
           if (!sim.confere) throw new Error("conferência visual falhou");
           mesa.zerarMedidas();
           ({ ms } = await mesa.reproduzir(visiveisNaMesa, sim, { momento }));
@@ -265,6 +273,8 @@ export async function abrirMesa(container, opcoes = {}) {
       }
     },
     pular: () => mesa.pular(),
+    // Onda 2: onde o dado em destaque está ({ x, y } em fração da mesa) ou null; só leitura.
+    posicao: () => (typeof mesa.posicaoDoDestaque === "function" ? mesa.posicaoDoDestaque() : null),
     // Tira os dados parados da bandeja (ex.: a iniciativa antes do d20 do ataque).
     limpar: () => mesa.limpar(),
     definirVisual: (v) => mesa.definirVisual(v),

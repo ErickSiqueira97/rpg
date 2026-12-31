@@ -51,7 +51,8 @@ def test_ponto_nao_visitado_nasce_sob_a_nevoa_sem_nome_nem_detalhe():
     assert mapa["nevoa"]["raio"] > 0
     for escondido in ("Galeria da lanterna", "Topo do farol", "Passar pelo Guardião", "Decidir o destino da caixa"):
         assert escondido not in json.dumps(mapa, ensure_ascii=False), escondido
-    assert mapa["resumo"].startswith("0 de 3 objetivos")  # o total não muda: a névoa cobre o lugar, não a conta
+    # Missão 31, D1 (Erick, 23/12): sem total de objetivos antes do fim — nem a névoa nem o resumo contam o arco.
+    assert mapa["resumo"].startswith("0 objetivos concluídos") and "de 3" not in mapa["resumo"]
 
 
 def test_mesma_linguagem_do_mapa_da_saga():
@@ -69,7 +70,8 @@ def test_chegar_revela_e_continua_revelado_ao_remontar_o_mapa():
     assert "obj-guardiaoDerrotado" in _cobertos(FAROL, world)
     assert mover_por_texto(world, "Subo para a galeria da lanterna")
     no = _nos(FAROL, world)["obj-guardiaoDerrotado"]
-    assert no["titulo"] == "Passar pelo Guardião" and no["subtitulo"] == "Galeria da lanterna" and no["visitado"]
+    # Chegar revela o lugar; o título do Guardião espera a causa descoberta (cartão 131): até lá, o gancho.
+    assert no["titulo"] == "Passar pela figura da lanterna azul" and no["subtitulo"] == "Galeria da lanterna" and no["visitado"]
     # O herói vai embora, o mundo é gravado e lido de novo: o ponto segue revelado, e o outro segue coberto.
     mover_por_texto(world, "Volto ao cais")
     salvo = json.loads(json.dumps(world))

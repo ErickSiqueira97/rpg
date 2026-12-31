@@ -63,6 +63,8 @@ async def _comecar(client, p, nomes=("ana", "bia"), historia="grupo-provas-dos-n
     anfitriao, *convidados = nomes
     gid = (await client.post("/api/grupos", headers=p[anfitriao]["h"], json={
         "historiaId": historia, "personagemId": p[anfitriao]["c"], "convidados": list(convidados)})).json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p[anfitriao]["h"], json={"personagemId": p[anfitriao]["c"]})
     for nome in convidados:
         await client.post(f"/api/grupos/{gid}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
     r = await client.post(f"/api/grupos/{gid}/iniciar", headers=p[anfitriao]["h"])
@@ -128,9 +130,9 @@ async def test_diario_da_campanha_leva_npcs_e_pistas_para_a_noite_seguinte(mesa)
 
 
 @pytest.mark.asyncio
-async def test_recompensa_mostra_o_motivo_do_xp_menor_e_os_diamantes_da_noite(mesa):
+async def test_recompensa_mostra_o_motivo_do_xp_menor_e_a_noite_nao_paga_diamante(mesa):
     # "+150 contra +600": é regra (herói acima do teto do rank ganha 25%), e agora a linha diz o motivo.
-    # "+5 Diamantes sem fonte": vêm da conclusão da noite e ficam gravados como campanha em grupo, não como missão.
+    # Cartão 128: a noite não paga Diamante (só compra); as Runas seguem gravadas como campanha em grupo.
     client, p, _clock, app = mesa
     f = _ficha(app, p, "bia")
     f.sheet = {**f.sheet, "nivel": 3, "xp": 900}
@@ -141,22 +143,32 @@ async def test_recompensa_mostra_o_motivo_do_xp_menor_e_os_diamantes_da_noite(me
     bia = next(t for t in linhas if t.startswith("Recompensa de Bia:"))
     ana = next(t for t in linhas if t.startswith("Recompensa de Ana:"))
     assert "abaixo do seu nível (rank E vai até o nível 2)" in bia and "abaixo do seu nível" not in ana
-    assert "+5 Diamantes (conclusão da noite)" in bia
-    origem = _db(app).execute("SELECT source_type, reason FROM wallet_transactions WHERE owner_id = ? AND currency = 'diamantes'",
-                              (p["bia"]["uid"],)).fetchall()
+    assert "Diamante" not in bia and "Diamante" not in ana
+    diamantes = _db(app).execute("SELECT COUNT(*) FROM wallet_transactions WHERE owner_id = ? AND currency = 'diamantes'",
+                                 (p["bia"]["uid"],)).fetchone()[0]
+    assert diamantes == 0
+    origem = _db(app).execute("SELECT source_type, reason FROM wallet_transactions WHERE owner_id = ? AND currency = 'runas'"
+                              " AND source_type = 'grupo'", (p["bia"]["c"],)).fetchall()
     assert [tuple(r) for r in origem] == [("grupo", "Conclusão da noite de campanha em grupo")]
 
 
 @pytest.mark.asyncio
-async def test_quem_saiu_da_sala_volta_pelo_link_ja_sentado(mesa):
+async def test_quem_saiu_da_sala_nao_volta_pelo_link_mas_volta_pelo_convite(mesa):
     client, p, _clock, _app = mesa
     sala = (await client.post("/api/grupos", headers=p["ana"]["h"], json={
         "historiaId": "grupo-provas-dos-novatos", "personagemId": p["ana"]["c"], "convidados": []})).json()
-    gid, link = sala["id"], sala["link"]
+    gid = sala["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados; o link é de quem está pronto
+    # (parte 2), então vem na resposta do aceite.
+    link = (await client.post(f"/api/grupos/{gid}/aceitar", headers=p["ana"]["h"], json={"personagemId": p["ana"]["c"]})).json()["link"]
     entrou = (await client.post("/api/salas/entrar", headers=p["bia"]["h"], json={"token": link})).json()
     assert entrou["meuEstado"] == "aceito"
     await client.post(f"/api/grupos/{gid}/sair", headers=p["bia"]["h"])
-    voltou = (await client.post("/api/salas/entrar", headers=p["bia"]["h"], json={"token": link})).json()
+    # Parte 2 (decisão 5): quem saiu não volta pelo link; o anfitrião chama de novo pelo nome e ela senta.
+    barrado = await client.post("/api/salas/entrar", headers=p["bia"]["h"], json={"token": link})
+    assert barrado.status_code == 404 and barrado.json()["codigo"] == "link"
+    assert (await client.post(f"/api/grupos/{gid}/convidar", headers=p["ana"]["h"], json={"usuario": "bia"})).status_code == 200
+    voltou = (await client.post(f"/api/grupos/{gid}/aceitar", headers=p["bia"]["h"], json={"personagemId": p["bia"]["c"]})).json()
     assert voltou["meuEstado"] == "aceito"
     assert [j["estado"] for j in voltou["jogadores"]] == ["aceito", "aceito"]
 

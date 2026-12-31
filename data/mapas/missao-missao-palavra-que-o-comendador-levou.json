@@ -26,7 +26,9 @@
       "subtitulo": "Cofre do Solar",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pelo Guardião de Bronze do Solar"
+      "pendente": "Abrir caminho até o cofre do Solar",
+      "pendenteRevelado": "Passar pelo Guardião de Bronze do Solar",
+      "revelaQuando": "caramujoDescoberto"
     },
     {
       "marco": "destinoDoSolar",

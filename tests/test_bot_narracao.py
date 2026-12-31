@@ -118,16 +118,23 @@ async def test_calar_no_meio_da_sintese_nao_toca_depois(tmp_path):
         jogo = JogoPeloApp(client)
         narracao = Narracao(jogo, tmp_path / "audio", esperar=_sem_espera)
         narracao.mesa_id, narracao.narrando = "mesa-bot", True
-        falar = jogo.falar
+        falar, pedidas_depois_do_calar = jogo.falar, []
 
         async def falar_e_calar(texto):
+            if not narracao.narrando:
+                pedidas_depois_do_calar.append(texto)
             audio = await falar(texto)
             narracao.narrando = False  # o !calar chegou enquanto a voz sintetizava
             return audio
 
         jogo.falar = falar_e_calar
         assert await narracao.uma_passada() == 0
-        assert _tocado(narracao) == [] and jogo.falas == [NARRADO[0]]
+        # As frases sintetizam em paralelo (até 2): a segunda pode já ter sido pedida antes do !calar, mas
+        # nenhuma é pedida depois dele, nada entra na fila e nenhum MP3 fica na pasta.
+        assert _tocado(narracao) == [] and pedidas_depois_do_calar == []
+        assert jogo.falas and set(jogo.falas) <= set(NARRADO) and jogo.falas[0] == NARRADO[0]
+        assert not list((tmp_path / "audio").glob("*.mp3"))
+        assert narracao.ultimo_id == 0  # a mensagem interrompida não conta como narrada
     app.state.store.close()
 
 

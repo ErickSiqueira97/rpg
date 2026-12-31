@@ -1,4 +1,4 @@
-"""Aparência em abas (Visual, Dados e som, Voz) e a escolha do estilo dos Rankings (roxo e dourado ou clássico).
+"""Aparência em abas (Visual, Dados e som, Voz) e a escolha do estilo dos Rankings (ouro e café ou clássico).
 Só tela: nada muda no servidor. A medida real (altura do painel por aba, painel centrado no celular, sem rolagem
 de lado, o toque troca o estilo) é scripts/ux/checar-rankings.mjs."""
 
@@ -31,10 +31,10 @@ def test_tres_abas_cada_uma_com_sua_parte():
 
 def test_estilo_dos_rankings_salvo_e_aplicado_antes_de_pintar():
     assert re.findall(r'<option value="(\w+)" data-curto="([^"]+)"', PAINEL.split('id="rk-paleta"')[1].split("</select>")[0]) == [
-        ("liga", "Roxo e dourado"), ("classica", "Clássico")]
+        ("liga", "Ouro e café"), ("classica", "Clássico")]
     assert 'var CHAVE_PALETA = "rpg-paleta-rankings";' in TEMA
     assert 'raiz.setAttribute("data-rk-paleta", valor);' in TEMA
-    # Toda regra da paleta roxa depende de o estilo não ser o clássico.
+    # Toda regra da paleta da liga depende de o estilo não ser o clássico.
     bloco = RK[RK.index("/* ---------- Identidade única"):RK.index(".rk { display: grid;")]
     bloco = re.sub(r"/\*.*?\*/", "", bloco, flags=re.S).replace("@media (max-width: 40rem) {", "")
     seletores = [s.strip() for s in re.findall(r"([^{}]+)\{[^{}]*\}", bloco)]

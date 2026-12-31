@@ -92,7 +92,7 @@ for (const [w,h] of [[360,640],[412,892],[768,1024]]) {
   await p.click('.jogo-folha-botao[data-folha-aba="tab-missao"]'); await p.waitForTimeout(400);
   await p.screenshot({ path: `${out}/folha-missao-${w}x${h}.png` });
   await p.click('#coluna-painel .folha-fechar'); await p.waitForTimeout(400);
-  await p.click('#jogo-abrir-mapa'); await p.waitForTimeout(700);
+  await p.evaluate(() => document.querySelector("#missao-mapa-tela").click()); await p.waitForTimeout(700);
   await p.click('dialog.mp-tela-cheia .mp-no[data-id="obj-causaDescoberta"]', { force: true }); await p.waitForTimeout(400);
   ok(await p.$('dialog.mp-tela-cheia button[data-acao="seguir"]'), `${w}x${h}: tela cheia: 'Seguir para cá' no próximo objetivo`);
   const fechar = await p.evaluate(() => document.querySelector(".mp-tela-fechar").getBoundingClientRect().bottom);

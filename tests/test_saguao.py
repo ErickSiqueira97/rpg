@@ -45,6 +45,9 @@ async def _abrir(client, p, convidados=()):
     r = await client.post("/api/grupos", headers=p["rizzo"]["h"],
                           json={"historiaId": HISTORIA, "personagemId": p["rizzo"]["c"], "convidados": list(convidados)})
     assert r.status_code == 200, r.text
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    r = await client.post(f"/api/grupos/{r.json()['id']}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
+    assert r.status_code == 200, r.text
     return r.json()
 
 
@@ -148,7 +151,9 @@ async def test_criar_ja_devolve_o_link_da_sala(sala):
     assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["link"] == token
     # O link já funciona para entrar.
     r = await _entrar(client, p, "teemo", token)
-    assert r.status_code == 200 and r.json()["sala"] == "mesa" and r.json()["id"] == d["id"] and r.json()["link"] == ""
+    assert r.status_code == 200 and r.json()["sala"] == "mesa" and r.json()["id"] == d["id"]
+    # Cartão 147 (parte 2): quem entra e senta pronto ganha o próprio link, diferente do do anfitrião.
+    assert r.json()["meuEstado"] == "aceito" and r.json()["link"] and r.json()["link"] != token
     # Com convidados também nasce com link, e cada sala tem o seu (mesa única: fecha a primeira antes).
     await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/sair")
     d2 = await _abrir(client, p, ["sasa"])
@@ -202,9 +207,10 @@ async def test_link_da_sala_entra_e_vence(sala):
     client, p, clock, _app = sala
     d = await _abrir(client, p)
     gid, token = d["id"], d["link"]
-    # Só o anfitrião vê o link.
+    # Cartão 147 (parte 2): cada pronto vê o próprio link, não o do anfitrião.
     await _entrar(client, p, "sasa", token)
-    assert (await client.get(f"/api/grupos/{gid}", headers=p["sasa"]["h"])).json()["link"] == ""
+    link_sasa = (await client.get(f"/api/grupos/{gid}", headers=p["sasa"]["h"])).json()["link"]
+    assert link_sasa and link_sasa != token
     await _post(client, p, "sasa", f"/api/grupos/{gid}/sair")
     # Precisa estar logado.
     client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
@@ -269,9 +275,11 @@ async def test_passar_anfitriao_mantem_o_link(sala):
     d = await _abrir(client, p, ["sasa"])
     await _post(client, p, "sasa", f"/api/grupos/{d['id']}/aceitar", {"personagemId": p["sasa"]["c"]})
     await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/anfitriao", {"usuario": "sasa"})
-    # O novo anfitrião vê o mesmo link; o antigo não vê mais.
-    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["sasa"]["h"])).json()["link"] == d["link"]
-    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["link"] == ""
+    # Cartão 147 (parte 2): passar o papel não apaga os links. Cada pronto segue com o seu: o antigo anfitrião com o
+    # dele (que ainda leva à sala), o novo com o próprio.
+    link_sasa = (await client.get(f"/api/grupos/{d['id']}", headers=p["sasa"]["h"])).json()["link"]
+    assert link_sasa and link_sasa != d["link"]
+    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["link"] == d["link"]
     assert (await _entrar(client, p, "teemo", d["link"])).status_code == 200
 
 
@@ -358,15 +366,17 @@ def test_tela_tem_aba_amigos_saguao_e_aviso_de_campanha():
     assert "Você ainda não tem amigos. Adicione alguém pelo nome ou jogue junto pelo link de uma sala." in html
     assert 'id="campanha-rolando"' in html and "Sua mesa em grupo está rolando" in html
     assert 'id="saguao-assentos"' in html and 'id="saguao-chat-texto" maxlength="300"' in html
-    assert '"Começar " + que(d)' in grupo and 'id="grupo-fim-amigos"' in html
+    # Cartão 375: o "Jogaram com você" do fim é presença do componente único (mt-fim-amigos), preenchido pelo grupo.js.
+    assert '"Começar " + que(d)' in grupo and 'className: "grupo-fim-amigos mt-fim-amigos"' in Path("static/missao-tela.js").read_text(encoding="utf-8")
+    assert '$("#grupo-partida .mt-fim-amigos")' in grupo
     # Só texto: nada de innerHTML (link no chat não vira clicável) e nenhuma notificação push.
     for js in (amigos, grupo):
         assert "innerHTML" not in js and "Notification" not in js and "serviceWorker" not in js
     assert "/api/amigos/avisos" in amigos and "/api/salas/entrar" in amigos and "?sala=" in grupo
     assert "/iniciar" in grupo  # começa pela rota que já existia
-    # Barra de baixo do celular com uma coluna por aba.
+    # Barra de baixo do celular com uma coluna por aba (a 7ª é a Torre Infinita).
     abas = html.split('class="lobby-abas"')[1].split("</div>")[0].count('role="tab"')
-    assert abas == 6 and f"#lobby .lobby-abas {{ display: grid; grid-template-columns: repeat({abas}, minmax(0, 1fr))" in css
+    assert abas == 7 and f"#lobby .lobby-abas {{ display: grid; grid-template-columns: repeat({abas}, minmax(0, 1fr))" in css
 
 
 def test_abrir_sala_mostra_erro_junto_do_botao_e_leva_para_a_sala_aberta():

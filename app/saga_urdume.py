@@ -55,13 +55,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: A fileira que desfiou",
     place="Anel de dentro da muralha de Urdume",
     objective=(
-        "Uma fileira da muralha de dentro de Urdume se desfez durante a noite, e a Guarda culpa os Desfiados. "
-        "Descubra quem puxou o fio e decida o destino do aprendiz que o puxou."
+        "Na noite passada, uma fileira do anel de dentro de Urdume se desfez como tricô puxado, e a Guarda culpa os Desfiados. Examine o buraco: a linha foi puxada por dentro, e no barro ficou uma mão pequena."
     ),
     beats=(
-        "O protagonista chega a Urdume, cidade cercada por três anéis de muralha tecida no meio da Planície Cardada. Na noite anterior, uma fileira do anel de dentro se desfez como tricô puxado, e a Guarda da Muralha fala em ataque dos Desfiados.",
+        "Você chega a Urdume, cidade cercada por três anéis de muralha tecida no meio da Planície Cardada. Na noite anterior, uma fileira do anel de dentro se desfez como tricô puxado, e a Guarda da Muralha fala em ataque dos Desfiados.",
         "Dália Cardoso, guarda da muralha, mostra o buraco: a linha não foi cortada nem roída, foi puxada por dentro. As Tecelãs do Fuso chegam para remendar e pedem silêncio.",
-        "Na beira do buraco há fiapos de uma linha mais escura do que as outras, e uma marca de mão pequena no barro. Um aprendiz de tecelão parece saber demais sobre a fileira (NPC com segredo).",
+        "Na beira do buraco há fiapos de uma linha mais escura do que as outras, e uma marca de mão pequena no barro. Um aprendiz de tecelão parece saber demais sobre a fileira e mantém uma das mãos sempre no bolso.",
         "Do lado de fora, na planície, vultos de linha solta param diante do buraco e olham para a cidade sem entrar.",
         "O protagonista decide o destino do aprendiz que puxou o fio: entregá-lo à Tecelã-Mor, contar à irmã dele ou guardar o segredo.",
     ),
@@ -135,12 +134,11 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: A Planície Cardada",
     place="Planície Cardada, fora da muralha de Urdume",
     objective=(
-        "Saia com a patrulha da Guarda pela Planície Cardada, descubra o que os Desfiados procuram e decida o destino "
-        "do fio de nome achado num deles."
+        "A patrulha da Guarda sai ao amanhecer pela Planície Cardada, onde todos os rastros dos Desfiados andam para a cidade. Saia com ela. Um dos vultos carrega um brinquedo de Urdume, gasto de tanto ser apertado."
     ),
     beats=(
         "A patrulha da Guarda sai pelo portão de fora ao amanhecer. A Planície Cardada é um campo de lã cinza que range sob os pés, e os rastros dos Desfiados andam sempre em direção à cidade.",
-        "O sargento da patrulha manda atirar em qualquer vulto, mas ele mesmo desvia o olhar de um deles. Ele parece saber mais do que diz (NPC com segredo).",
+        "O sargento da patrulha manda atirar em qualquer vulto, mas ele mesmo desvia o olhar de um deles. Antes de dar a ordem, toca o bolso da farda, onde leva um papel dobrado.",
         "Os Desfiados não atacam quem fica parado: eles tocam, e o que tocam se desmancha um pouco. Um deles carrega um brinquedo de Urdume, gasto de tanto ser apertado.",
         "No meio da planície, o Novelo Errante, um bolo de Desfiados enrolados do tamanho de uma carroça, rola atrás da patrulha. Pode ser enfrentado, desenrolado com cuidado ou despistado.",
         "Dentro do Novelo, o protagonista acha um fio com um nome bordado: o nome de alguém de Urdume. Ele decide o destino do fio de nome: levar à Tecelã-Mor, entregar a Dália, guardar ou devolver aos Desfiados.",
@@ -228,12 +226,11 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: Teodoro, que lembra",
     place="Portão de Fora de Urdume",
     objective=(
-        "Um Desfiado parou no Portão de Fora e diz o próprio nome. Descubra quem apaga os nomes do Livro dos Anos e decida "
-        "o destino de Teodoro Linho."
+        "Ao anoitecer, um Desfiado para no Portão de Fora e diz, com voz de linha esticada, que se chama Teodoro Linho e mora na Rua da Cardadeira, número nove. A Guarda quer queimá-lo. Bata na porta da casa nove."
     ),
     beats=(
         "Ao anoitecer, um Desfiado para diante do Portão de Fora e fala, com voz de linha esticada: diz que se chama Teodoro Linho e que mora na Rua da Cardadeira, número nove.",
-        "A Guarda quer queimá-lo; os moradores da rua dizem que a casa nove está vazia há anos. Uma escrivã do Livro dos Anos corre para o portão com o livro debaixo do braço (NPC com segredo).",
+        "A Guarda quer queimá-lo; os moradores da rua dizem que a casa nove está vazia há anos. Uma escrivã do Livro dos Anos corre para o portão com o livro debaixo do braço e o aperta contra o corpo quando alguém diz o nome Teodoro.",
         "A casa nove existe, com a mesa posta para um homem que não volta. Na parede, o retrato de Teodoro, com a mesma maneira de inclinar a cabeça que o vulto tem.",
         "A Sentinela de Fio-Duro, um boneco de muralha que as Tecelãs acordam para afastar os Desfiados, avança contra o portão e contra quem estiver ao lado de Teodoro. Pode ser enfrentada, desligada pelas Tecelãs ou enganada.",
         "O protagonista decide o destino de Teodoro: deixá-lo entrar em Urdume, mandá-lo de volta à planície ou entregá-lo à Guarda.",
@@ -324,11 +321,11 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: A Adega do Novelo",
     place="Adega do Novelo, sob a Casa do Fuso de Urdume",
     objective=(
-        "Desça à Adega do Novelo, sob a Casa do Fuso, descubra de que as muralhas são feitas e decida o destino do Livro dos Anos."
+        "Sob a Casa do Fuso, a Adega do Novelo guarda carretéis de linha morna, cada um com um nome. Desça com a fiandeira de olhos costurados. Ela anda no escuro melhor que qualquer um na luz."
     ),
     beats=(
         "A Adega do Novelo fica sob a Casa do Fuso, atrás de uma porta que só abre por dentro. Lá embaixo, carretéis do tamanho de barris guardam linha morna, cada um com uma etiqueta de nome.",
-        "Uma fiandeira velha, de olhos costurados, cuida dos carretéis e sabe o caminho no escuro. Ela parece saber de onde vêm as cartas da mesa da Tecelã-Mor (NPC com segredo).",
+        "Uma fiandeira velha, de olhos costurados, cuida dos carretéis e sabe o caminho no escuro. Ela parece saber de onde vêm as cartas da mesa da Tecelã-Mor e, quando passa por elas, vira o rosto, como se ainda pudesse lê-las.",
         "O Livro dos Anos está aberto sobre a mesa: cada morador, o ano que deu e o ano que pagou a mais. Ao lado, cartas com datas que ainda não chegaram, assinadas apenas com 'A.', ensinam a amarrar os três anéis num nó só.",
         "A Guardiã do Livro, um fuso enorme que gira sozinho e enrola quem chega perto, protege o livro. Pode ser enfrentada, parada com a palavra das tecelãs ou contornada pelos corredores de carretéis.",
         "O protagonista decide o destino do Livro dos Anos: revelar à cidade, entregar à Guarda, guardar consigo ou queimar o livro.",
@@ -422,12 +419,11 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: A noite da Laçada",
     place="Anel do meio da muralha de Urdume",
     objective=(
-        "Na noite da Laçada Maior, a Tecelã-Mor começa a amarrar os três anéis. Descubra quem fechou os portões e "
-        "decida o destino da Laçada."
+        "Na noite da Laçada Maior, os três anéis de Urdume se puxam como laços de sapato, e os portões estão trancados por fora. Suba ao anel do meio, onde fica o laço principal. Lá em cima, as Tecelãs já começaram a cantar."
     ),
     beats=(
         "A lua mais longa do ano sobe sobre a Planície Cardada. As Tecelãs do Fuso cantam no alto da muralha, e os três anéis começam a se puxar uns para os outros, como laços de um sapato.",
-        "Os portões estão trancados por fora e a Guarda não deixa ninguém sair. O Capitão Rufino Ameia diz que é para proteger a cidade (NPC com segredo).",
+        "Os portões estão trancados por fora e a Guarda não deixa ninguém sair. O Capitão Rufino Ameia diz que é para proteger a cidade e, enquanto fala, ajeita por baixo da farda um cinto que ninguém vê.",
         "Bento Cardoso tenta, no meio da confusão, puxar de volta os anos da irmã antes que o nó feche. Se conseguir, Dália envelhece de volta para a idade certa; se errar, a fileira inteira dela vira Desfiada.",
         "No anel do meio, o Tear de Guerra, uma máquina de tecer com braços de lança que as Tecelãs usam para puxar a muralha, guarda o laço principal. Pode ser enfrentado, emperrado ou desmontado por quem entende de tear.",
         "O protagonista decide o destino da Laçada: cortar o laço, adiar a Laçada com um acordo com as Tecelãs ou deixar que ela se complete.",
@@ -516,12 +512,11 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: O nó sem masmorra",
     place="Praça do Fuso, no centro de Urdume",
     objective=(
-        "No centro de Urdume, onde os três anéis se encontram, chegue à Tecelã-Mor antes que o nó feche e decida o "
-        "destino das muralhas."
+        "No centro de Urdume, os três anéis formam um nó do tamanho de uma igreja, e por dentro dele se veem, de relance, outros mundos. A Tecelã-Mor está enrolada no meio. Puxe o fio certo."
     ),
     beats=(
         "Os três anéis de muralha estão puxados até a Praça do Fuso, no centro da cidade, e formam um nó do tamanho de uma igreja. Por dentro dele se vê, de relance, outros mundos: uma torre de vidro, um relógio, um céu pintado.",
-        "Tudo o que o protagonista fez volta aqui: quem ele acolheu, o que fez com o Livro dos Anos e com a Laçada. Os aliados e os rivais chegam à praça pelas mesmas ruas.",
+        "Tudo o que você fez volta aqui: quem você acolheu, o que fez com o Livro dos Anos e com a Laçada. Os aliados e os rivais chegam à praça pelas mesmas ruas.",
         "Urraca Fiandeira está enrolada no nó, Enovelada, e fala com a voz das cartas. Ela pode ser enfrentada, convencida de que o nó não protege ninguém ou desamarrada dele, e fica mais perigosa a cada fileira que se desfez em violência.",
         "O nó só aceita uma decisão. A vitória cobra um preço de qualquer jeito: sem muralhas, Urdume fica aberta à planície; com elas, os Desfiados continuam do lado de fora.",
         "Ao encerrar o ato, narre a cena final: entre os fios do nó, uma carta nova, dobrada como as outras e assinada 'A.': 'A segunda também falhou. A terceira já tem coroa.'",

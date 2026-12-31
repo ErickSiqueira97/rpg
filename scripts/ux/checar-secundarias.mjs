@@ -143,10 +143,11 @@ for (const [w, h] of TAMANHOS) {
     const eq = await p.evaluate(() => {
       const linha = document.querySelector(".loja-filtros-runas > .loja-linha");
       const r = linha && linha.getBoundingClientRect();
-      return { mais: !!document.querySelector(".loja-mais-filtros > summary"), alto: r ? Math.round(r.height) : 0,
+      return { mais: !!document.querySelector(".loja-mais-filtros > summary"), classe: !!document.querySelector(".loja-minha-classe input")?.checkVisibility(), alto: r ? Math.round(r.height) : 0,
         tipos: new Set([...document.querySelectorAll(".loja-runas .inv-filtros > .inv-filtro")].map((el) => Math.round(el.getBoundingClientRect().top))).size };
     });
-    ok(eq.mais && eq.tipos <= 1 && eq.alto <= (celular ? 110 : 60), `${tam} loja Equipamentos: busca e "Mais filtros" numa linha (${eq.alto}px), tipos numa faixa`);
+    // Cartão 200: sem filtro escondido ("Mais filtros" saiu; "minha classe" à vista) e, no computador, os tipos em até 2 linhas.
+    ok(!eq.mais && eq.classe && eq.tipos <= (celular ? 1 : 2) && eq.alto <= (celular ? 110 : 60), `${tam} loja Equipamentos: busca e ordem numa linha (${eq.alto}px), "minha classe" à vista, tipos em ${eq.tipos} faixa(s)`);
     // Sair da Loja como quem joga: tocar noutra aba da barra fecha a tela da Loja (regra do #444).
     await p.evaluate(() => document.querySelector("#tela-tab-herois").click());
     await esperar(p, () => document.querySelector("#loja-dialog")?.open !== true);

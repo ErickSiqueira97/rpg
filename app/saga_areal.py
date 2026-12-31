@@ -57,13 +57,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: O feudo envenenado",
     place="Palácio de Vidraça, no Areal das Horas",
     objective=(
-        "A Casa Alvarenga chega para governar o Areal das Horas, e algo na casa está errado. Descubra quem trai os "
-        "Alvarenga por dentro e decida o destino do traidor."
+        "A Casa Alvarenga mal assumiu o Areal das Horas, e no palácio de Vidraça uma porta do jardim amanheceu destrancada por dentro. Quem a abriu janta à mesa do duque. Olhe bem para cada prato."
     ),
     beats=(
-        "O protagonista chega a Vidraça, cidade de vidro no Areal das Horas, como escolta da Casa Alvarenga, que acaba de receber o feudo do Conselho dos Ponteiros. A areia do deserto corre morro acima, em direção a uma torre de vidro do tamanho de uma montanha.",
+        "Você chega a Vidraça, cidade de vidro no Areal das Horas, como escolta da Casa Alvarenga, que acaba de receber o feudo do Conselho dos Ponteiros. A areia do deserto corre morro acima, em direção a uma torre de vidro do tamanho de uma montanha.",
         "O duque Teobaldo Alvarenga agradece o presente e desconfia dele. O herdeiro, Ciro, tem dezesseis anos e faz perguntas demais; a tutora, Ilda Gaveta, ensina o menino a ler o vento.",
-        "No palácio, as ampulhetas da casa marcam horas erradas, e uma porta do jardim ficou destrancada por dentro. O Mestre Ampulheiro da Casa parece esconder alguma coisa (NPC com segredo).",
+        "No palácio, as ampulhetas da casa marcam horas erradas, e uma porta do jardim ficou destrancada por dentro. O Mestre Ampulheiro da Casa confere as ampulhetas mais vezes do que precisa e, quando acha que ninguém olha, aperta um caco de vidro pendurado no pescoço.",
         "Pela cidade correm boatos de que a Casa Bragante, rival dos Alvarenga, comprou metade dos guardas, e de que o Conselho sabe.",
         "O protagonista decide o destino do traidor: expor ao duque, poupá-lo em troca de saber o plano da Casa Bragante, ou deixá-lo ir salvar a filha.",
     ),
@@ -136,11 +135,11 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: A noite das areias",
     place="Muralhas de Vidraça, no Areal das Horas",
     objective=(
-        "A Casa Bragante ataca Vidraça de noite. Descubra quem guia os atacantes pelo deserto e decida o destino do herdeiro."
+        "A Casa Bragante entra de noite em Vidraça pelas portas que deviam estar fechadas, e o duque manda você tirar o filho dele dali. Um guia do deserto conhece o único caminho seguro, e tem pressa demais."
     ),
     beats=(
-        "Na noite marcada, a Casa Bragante entra em Vidraça pelas portas que deviam estar fechadas. O vidro da cidade estoura em chuva, e o duque Teobaldo manda o protagonista tirar o filho dali.",
-        "Ciro e a tutora Ilda correm pelas muralhas; a cidade arde em luz de vidro derretido. Um guia do deserto oferece o único caminho seguro pela areia lenta (NPC com segredo).",
+        "Na noite marcada, a Casa Bragante entra em Vidraça pelas portas que deviam estar fechadas. O vidro da cidade estoura em chuva, e o duque Teobaldo manda você tirar o filho dali.",
+        "Ciro e a tutora Ilda correm pelas muralhas; a cidade arde em luz de vidro derretido. Um guia do deserto oferece o único caminho seguro pela areia lenta. Cobra adiantado e guarda as moedas sem contar, numa bolsa do cinto que ele mantém virada para dentro.",
         "Do alto da muralha se vê o duque cair no pátio. Ciro quer voltar; Ilda o segura pelo braço e não chora.",
         "No portão da areia, o Capitão-Lâmina de Bragante, um duelista de armadura espelhada que reflete a luz de quem o encara, barra a fuga. Pode ser enfrentado, cegado pelo próprio reflexo ou contornado pela areia ligeira.",
         "O protagonista decide o destino do herdeiro: fugir com ele para o deserto, entregá-lo ao Conselho dos Ponteiros em troca de proteção, ou escondê-lo na cidade.",
@@ -221,12 +220,11 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: Os Errantes do Vidro",
     place="Acampamento dos Errantes do Vidro, nas dunas do Areal",
     objective=(
-        "No fundo do deserto, os Errantes do Vidro esperam um menino que manda no vento. Descubra quem escreveu a "
-        "profecia e decida o destino da profecia."
+        "No fundo do deserto, os Errantes do Vidro recebem Ciro com medo e com festa: a profecia deles fala de um menino que manda no vento. Ela chegou na hora certa demais. Pergunte à velha que a guarda onde a ouviu."
     ),
     beats=(
         "Os Errantes do Vidro vivem entre dunas que andam, soprando vidro de areia de tempo em fornos de pedra. Eles recebem Ciro e Ilda com medo e com festa.",
-        "A profecia dos Errantes fala de 'um menino que manda no vento' e chegou na hora certa demais. A velha que guarda a profecia evita contar onde a ouviu (NPC com segredo).",
+        "A profecia dos Errantes fala de 'um menino que manda no vento' e chegou na hora certa demais. A velha que guarda a profecia evita contar onde a ouviu e, quando alguém insiste, aperta contra o peito um vidro soprado em forma de lágrima.",
         "Uma carta chega a Ciro pelo vento, dobrada como as do Gume e de Urdume, assinada 'A.'. Quando ele a lê, uma palavra fica escrita na língua dele. Ele manda o fogo apagar, e o fogo apaga. Ele esquece o nome do pai.",
         "Na beira do acampamento, o Escaravelho das Horas, um besouro do tamanho de uma casa que come areia lenta e deixa areia ligeira, ataca os fornos. Pode ser enfrentado, guiado para longe ou acalmado com vidro soprado.",
         "O protagonista decide o destino da profecia: deixar o povo crer em Ciro, desmentir a profecia em público, ou usar a profecia com regras para o menino não mandar em ninguém sem pedir.",
@@ -315,12 +313,11 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: O Sem-Rosto",
     place="Mina de Vidro Fundo, no Areal das Horas",
     objective=(
-        "Ciro virou o Sem-Rosto, líder mascarado da rebelião do Areal, e a cada ordem esquece alguém. Descubra quem está "
-        "por baixo da máscara e decida o destino da Voz de Mando."
+        "Ciro virou o Sem-Rosto, o mascarado que a rebelião do Areal obedece sem discutir, e a cada ordem ele esquece alguém. Desça com ele à Mina de Vidro Fundo. Repare quantos nomes ele ainda acerta."
     ),
     beats=(
         "A rebelião do Areal toma as minas de vidro da Casa Bragante uma a uma. Quem a lidera é o Sem-Rosto, um mascarado que dá ordens e é obedecido sem discussão.",
-        "Na Mina de Vidro Fundo, o Sem-Rosto fala com o protagonista e não lembra do nome dele, ou lembra errado. A máscara fala às vezes com outra voz (NPC com segredo).",
+        "Na Mina de Vidro Fundo, o Sem-Rosto fala com você e não lembra do seu nome, ou lembra errado. A máscara fala às vezes com outra voz, e ele a ajeita no queixo como quem veste uma coisa emprestada.",
         "Os rebeldes contam que o Sem-Rosto manda até no vento, e que depois de cada vitória ele pergunta quem são as pessoas à volta dele.",
         "No fundo da mina, o Comandante de Vidro, general da Casa Bragante com o corpo coberto de vidro de tempo, defende a última galeria. Pode ser enfrentado, quebrado com som ou convencido a render a mina.",
         "O protagonista decide o destino da Voz de Mando: arrancar a palavra da língua de Ciro, deixá-la com ele, ou ensinar o menino a usá-la com limite.",
@@ -410,12 +407,11 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: O Conselho dos Ponteiros",
     place="Paço dos Ponteiros, na beira do Areal",
     objective=(
-        "O Conselho dos Ponteiros convoca as casas para julgar o Sem-Rosto. Descubra o plano final de Ciro e decida o "
-        "destino do plano final."
+        "No Paço dos Ponteiros, Leocádia Bragante quer a cabeça do Sem-Rosto, e o julgamento começa sem o réu. Ilda Gaveta chega sozinha e pede para falar com você longe do Conselho."
     ),
     beats=(
         "O Paço dos Ponteiros é um palácio de relógios parados, na beira do Areal, onde o Conselho decide quanto vale o tempo dos mundos. As casas Bragante e Alvarenga são chamadas para julgar o Sem-Rosto.",
-        "Leocádia Bragante, matriarca da casa rival, exige a cabeça do mascarado. Ilda Gaveta chega sozinha ao Paço, sem Ciro, e sabe mais do que diz (NPC com segredo).",
+        "Leocádia Bragante, matriarca da casa rival, exige a cabeça do mascarado. Ilda Gaveta chega sozinha ao Paço, sem Ciro, e sabe mais do que diz. Ela guarda uma folha dobrada dentro da manga e não a solta nem para cumprimentar o Conselho.",
         "Pelo Paço corre um boato: o Sem-Rosto vai mandar o Areal inteiro odiá-lo. Nos relógios parados do Conselho, um deles anda para trás.",
         "Na sala do julgamento, o Guarda-Mor dos Ponteiros, um gigante de ponteiros de relógio que pune quem atrasa o Conselho, protege a porta. Pode ser enfrentado, parado com a hora certa ou convencido a abrir.",
         "O protagonista decide o destino do plano final de Ciro: impedir o sacrifício, ajudar o menino a cumprir o plano, ou contar o plano ao povo do Areal.",
@@ -504,12 +500,11 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: A Grande Ampulheta",
     place="A Grande Ampulheta, no centro do Areal",
     objective=(
-        "Ciro subiu à Grande Ampulheta para se enterrar nela. Chegue ao menino antes que a areia vire e decida o destino "
-        "da Grande Ampulheta."
+        "Ciro subiu à Grande Ampulheta para se enterrar nela, e a areia do Areal inteiro corre pelo gargalo para outros mundos. Suba a escada de vidro atrás dele. Lá em cima, o menino ainda lembra um último nome."
     ),
     beats=(
         "A Grande Ampulheta é uma torre de vidro do tamanho de uma montanha. A areia do Areal inteiro sobe por dentro dela e escorre, pelo gargalo, para fendas que dão em outros mundos.",
-        "Tudo o que o protagonista fez volta aqui: o que fez com a profecia, com a Voz e com o plano. Os aliados e os rivais sobem a escada de vidro atrás dele.",
+        "Tudo o que você fez volta aqui: o que fez com a profecia, com a Voz e com o plano. Os aliados e os rivais sobem a escada de vidro atrás de você.",
         "No gargalo, Ciro, o Herdeiro Mandante, fala com a Voz e com a voz das cartas ao mesmo tempo. Ele pode ser enfrentado, convencido pelo último nome que ainda lembra ou contido, e fica mais perigoso a cada ordem que já deu.",
         "A Ampulheta só aceita uma decisão. A vitória cobra um preço de qualquer jeito: quebrada, solta o tempo do Areal sobre os vizinhos; virada, faz o Areal recomeçar e esquecer; selada, fica com alguém dentro.",
         "Ao encerrar o ato, narre a cena final: no fundo da Ampulheta, um grão de areia que não cai, e dentro dele, escrito pequeno, 'A quarta tinha herdeiro. A quinta não precisa de ninguém: só de tempo.'",

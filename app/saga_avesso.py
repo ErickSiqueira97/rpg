@@ -58,13 +58,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: O primeiro Arauto",
     place="Salão da Guilda do Arremate, em Véspera",
     objective=(
-        "Uma coisa sobe do Avesso e para diante da Guilda do Arremate, e a Balança de Aferição treme sozinha. Descubra "
-        "quem na Guilda já esperava por isso e decida o destino da página de Anacronte."
+        "Um vulto de linha preta subiu do chão do porto de Véspera e parou diante da Guilda do Arremate. Não ataca: espera. No balcão, a Balança de Aferição treme sozinha. Alguém na Guilda sabia que ele vinha. Ache essa pessoa e escolha com quem divide a página que Anacronte deixou com você."
     ),
     beats=(
-        "O protagonista volta a Véspera com a página em branco que Anacronte deixou: 'A Costura foi feita por três. Eu só cheguei tarde. Vá ao Avesso.' Na mesma noite, um vulto de linha preta sobe do chão do porto e para diante da Guilda do Arremate.",
+        "Você volta a Véspera com a página em branco que Anacronte deixou: 'A Costura foi feita por três. Eu só cheguei tarde. Vá ao Avesso.' Na mesma noite, um vulto de linha preta sobe do chão do porto e para diante da Guilda do Arremate.",
         "O primeiro Arauto do Avesso não ataca: espera. A Balança de Aferição treme sozinha no balcão, e Quitéria Alinhavo manda todo mundo sair.",
-        "Tácito Rubrica, o arquivista desta linha do tempo, vem ver o Arauto e não sabe que tem o rosto de Anacronte. Um escrivão da Guilda anota a chegada do Arauto num livro que já tinha a data escrita (NPC com segredo).",
+        "Tácito Rubrica, o arquivista desta linha do tempo, vem ver o Arauto e não sabe que tem o rosto de Anacronte. Um escrivão da Guilda anota a chegada do Arauto num livro em que a data já estava escrita, e fecha o livro depressa quando alguém se aproxima.",
         "O Arauto aponta para o chão: para baixo, pelo avesso, há um caminho.",
         "O protagonista decide o destino da página de Anacronte: entregar à Guilda do Arremate, guardar consigo ou mostrar a Tácito Rubrica.",
     ),
@@ -140,14 +139,13 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: A corte das Entrelinhas",
     place="Corte das Entrelinhas, no Avesso",
     objective=(
-        "No Avesso, Dom Entrelinha guarda o primeiro fragmento do Fuso Sem-Fim numa corte em que ninguém diz uma mentira "
-        "inteira. Descubra o que ele fez na noite da Costura e decida o destino do primeiro fragmento do Fuso."
+        "Debaixo do chão de Véspera fica o Avesso, um reino de pontes partidas e céu esgarçado. Na Corte das Entrelinhas, onde a entrada se paga com um segredo, Dom Entrelinha guarda o primeiro fragmento do Fuso Sem-Fim, e nenhuma frase dele é mentira inteira nem verdade inteira. Faça-o contar o que fez na noite da Costura antes de pôr a mão no fragmento."
     ),
     beats=(
         "O caminho do Arauto desce pelo avesso do chão de Véspera e abre no Avesso: um reino em ruína, de pontes de linha partida e céu de tecido esgarçado. A primeira cidade é a Corte das Entrelinhas, onde as paredes são cartas dobradas.",
-        "Dom Entrelinha recebe o protagonista com cortesia e lembra de tudo o que ele fez no Nó. Um copista da corte, que passa a limpo as cartas do emissário, treme quando ouve a palavra 'Costura' (NPC com segredo).",
+        "Dom Entrelinha recebe você com cortesia e lembra de tudo o que foi feito no Nó. Um copista da corte, que passa a limpo as cartas do emissário, treme quando ouve a palavra 'Costura' e derruba a pena.",
         "Na corte, cada segredo vale uma moeda, e as pessoas pagam a entrada contando uma coisa que nunca disseram a ninguém.",
-        "Na sala do fragmento, o Arauto das Entrelinhas, uma figura de cartas dobradas que fala com a voz de quem o protagonista mais confia, guarda o primeiro pedaço do Fuso. Pode ser enfrentado, desmentido ou contornado com um segredo verdadeiro.",
+        "Na sala do fragmento, o Arauto das Entrelinhas, uma figura de cartas dobradas que fala com a voz de quem o herói mais confia, guarda o primeiro pedaço do Fuso. Pode ser enfrentado, desmentido ou contornado com um segredo verdadeiro.",
         "O protagonista decide o destino do primeiro fragmento do Fuso: levar consigo, deixar com Dom Entrelinha em troca da verdade, ou quebrá-lo.",
     ),
     span="cerca de 14 turnos",
@@ -230,12 +228,11 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: A cidade em esquadro",
     place="Cidade em Esquadro, no Avesso",
     objective=(
-        "A Dama Esquadria guarda o segundo fragmento do Fuso numa cidade em que tudo é reto. Descubra o que ela quer "
-        "recortar e decida o destino do segundo fragmento do Fuso."
+        "Na Cidade em Esquadro, ruas, gente e até nuvens têm ângulo reto, e quem anda torto é corrigido por réguas de luz. A Dama Esquadria guarda ali o segundo fragmento do Fuso e uma maquete do Véu em que Véspera aparece cortada ao meio. Entenda o que mais ela quer recortar. O fragmento serve de moeda com ela, se você aceitar negociar."
     ),
     beats=(
         "A Cidade em Esquadro é toda de ângulos retos: ruas, gente, árvores e até nuvens. Quem anda torto é corrigido por réguas de luz.",
-        "A Dama Esquadria mostra a maquete do Véu que ela quer: cada mundo num quadrado, sem fronteira torta. Uma aprendiz de arquiteta guarda o projeto inteiro de cor (NPC com segredo).",
+        "A Dama Esquadria mostra a maquete do Véu que ela quer: cada mundo num quadrado, sem fronteira torta. Uma aprendiz de arquiteta guarda o projeto inteiro de cor e fica pálida quando alguém aponta a metade cinza de Véspera.",
         "Na maquete, Véspera está recortada em dois quadrados, e uma metade foi pintada de cinza.",
         "Diante da maquete, o Arauto do Esquadro, um gigante de réguas e compassos que corta o que não for reto, guarda o segundo pedaço do Fuso. Pode ser enfrentado, desalinhado ou convencido de que o torto também se sustenta.",
         "O protagonista decide o destino do segundo fragmento do Fuso: levar consigo, deixar com a Dama Esquadria em troca da maquete, ou quebrá-lo.",
@@ -320,13 +317,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: O banquete sem fim",
     place="Salão do Banquete sem Fim, no Avesso",
     objective=(
-        "O Senhor Fastio guarda o terceiro fragmento do Fuso num banquete que nunca acaba. Descubra por que ele tem cada "
-        "vez mais fome e decida o destino do terceiro fragmento do Fuso."
+        "No Salão do Banquete sem Fim, os convidados comem sem parar e emagrecem a cada prato. O Senhor Fastio, anfitrião e dono do terceiro fragmento do Fuso, tem cada vez mais fome. Sente-se à mesa e entenda o que o devora por dentro. O fragmento que ele guarda não precisa sair dali inteiro."
     ),
     beats=(
         "O Salão do Banquete sem Fim é uma mesa que atravessa o Avesso inteiro. Os convidados comem sem parar, e quanto mais comem, mais magros ficam.",
-        "O Senhor Fastio, sempre com fome, convida o protagonista para sentar. Um convidado antigo, que está sendo comido aos poucos pela própria fome, conhece o segredo do anfitrião (NPC com segredo).",
-        "Na mesa servem pedaços de mundos: um doce de Urdume, um pão do Gume, vidro do Areal. Tudo o que o protagonista salvou ou perdeu nas outras sagas está no cardápio.",
+        "O Senhor Fastio, sempre com fome, convida você para sentar. Um convidado antigo, que a própria fome vai comendo aos poucos, conhece o segredo do anfitrião e só fala dele em troca de um prato.",
+        "Na mesa servem pedaços de mundos: um doce de Urdume, um pão do Gume, vidro do Areal. Tudo o que você salvou ou perdeu nas outras sagas está no cardápio.",
         "Na cabeceira, o Arauto da Fome, uma boca do tamanho de uma porta com dentes de agulha, guarda o terceiro pedaço do Fuso. Pode ser enfrentado, saciado ou enganado com um prato vazio.",
         "O protagonista decide o destino do terceiro fragmento do Fuso: levar consigo, deixar com o Senhor Fastio para ele comer devagar, ou quebrá-lo.",
     ),
@@ -411,12 +407,11 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: O plano do Arremate",
     place="Cofre dos Fundadores, sob a Guilda do Arremate",
     objective=(
-        "De volta a Véspera, a Guilda do Arremate se mexe sozinha à noite. Descubra o plano do Conselho do Arremate e "
-        "decida o destino do plano do Arremate."
+        "De volta a Véspera, a Guilda do Arremate está fechada, mas há luz no porão e passos à noite. Debaixo do salão existe um cofre que não aparece em planta nenhuma. Desça até ele e leia o plano dos fundadores. Depois disso, a Guilda vai querer saber de que lado você está."
     ),
     beats=(
-        "O protagonista volta do Avesso e acha a Guilda do Arremate fechada, com luz no porão. Debaixo do salão há um cofre que não aparece em nenhuma planta: o Cofre dos Fundadores.",
-        "Quitéria Alinhavo espera na escada do cofre, com um livro de capa de couro no colo. Ela sabe o que os fundadores queriam (NPC com segredo).",
+        "A volta do Avesso termina numa Guilda do Arremate fechada, com luz no porão. Debaixo do salão há um cofre que não aparece em nenhuma planta: o Cofre dos Fundadores.",
+        "Quitéria Alinhavo espera na escada do cofre, com um livro de capa de couro no colo. Ela sabe o que os fundadores queriam e aperta o livro contra o peito quando alguém pede para ver.",
         "No cofre, retratos dos fundadores da Guilda e um bastidor do tamanho da sala, com um ponto só faltando: o arremate. Um nó desenhado em cada contrato da Guilda era uma linha do plano.",
         "Na porta do bastidor, a Balança de Aferição Desperta, a balança do balcão crescida e armada, pesa quem chega e ataca quem pesa 'demais'. Pode ser enfrentada, enganada com um peso falso ou convencida a pesar de novo.",
         "O protagonista decide o destino do plano do Arremate: impedir o Conselho, apoiar o arremate do Véu, ou negociar um meio-termo com a Guilda.",
@@ -507,12 +502,11 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: A Costura",
     place="O Nó Primordial, no fundo do Poço do Avesso",
     objective=(
-        "Com o Fuso Sem-Fim de volta ao Nó Primordial, a própria Costura acorda para impedir qualquer mão. Chegue ao Fuso "
-        "e decida o destino do Véu."
+        "O Fuso Sem-Fim voltou ao Nó Primordial, no fundo do Poço do Avesso, e a Costura acordou para impedir qualquer mão de mexer nele. Desça as escadas onde a Saga da Cicatriz terminou e chegue ao Fuso. O Véu só aceita uma decisão, e quem a toma é você."
     ),
     beats=(
-        "O protagonista desce de novo ao fundo do Poço do Avesso, onde a Saga da Cicatriz terminou. O Nó Primordial está lá, maior, e o Fuso Sem-Fim, inteiro ou em pedaços, gira sozinho no meio dele.",
-        "Tudo o que o protagonista fez, em todas as sagas, volta aqui: Urdume, o Gume, o Areal, as eras de Véspera e os três emissários. Quem ele salvou e quem ele perdeu desce as mesmas escadas.",
+        "A descida leva de novo ao fundo do Poço do Avesso, onde a Saga da Cicatriz terminou. O Nó Primordial está lá, maior, e o Fuso Sem-Fim, inteiro ou em pedaços, gira sozinho no meio dele.",
+        "Tudo o que você fez, em todas as sagas, volta aqui: Urdume, o Gume, o Areal, as eras de Véspera e os três emissários. Quem foi salvo e quem foi perdido desce as mesmas escadas.",
         "A Costura Viva acorda: uma figura de linha com os três rostos dos que a fizeram, Entrelinha, Esquadria e Fastio, falando ao mesmo tempo. Ela pode ser enfrentada, convencida a se deixar mexer ou contida, e fica mais forte a cada fragmento e a cada Arauto que caiu em violência.",
         "O Véu só aceita uma decisão. A vitória cobra um preço de qualquer jeito: descosturar mistura os mundos; arrematar separa todos para sempre; recoser com folga exige um guardião do Fuso.",
         "Ao encerrar o ato, narre a cena final: a página em branco de Anacronte se enche sozinha com o nome do protagonista e com uma única frase, na letra dele mesmo: 'Desta vez, ninguém chegou tarde.'",

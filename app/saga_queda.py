@@ -54,13 +54,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: Os gaviões chegam antes",
     place="Alto da Cisterna, em Véspera",
     objective=(
-        "Gaviões de Ruína, aves que só pousam onde algo vai cair, cobriram os telhados do Alto da Cisterna, e uma "
-        "menina desconhecida desenha círculos no chão. Descubra de onde veio a menina e decida o destino de Neném Cardo."
+        "Gaviões de Ruína, que só pousam onde algo vai cair, cobrem os telhados do Alto da Cisterna, e embaixo dos maiores bandos uma menina descalça desenha círculos de giz. Alcance a menina antes da Guarda."
     ),
     beats=(
         "O Alto da Cisterna é o bairro mais velho de Véspera, em volta da grande cisterna de pedra. Nesta manhã, centenas de gaviões cinzentos pousaram nos telhados e não fazem barulho nenhum.",
         "Os velhos do bairro dizem que os Gaviões de Ruína só pousam onde alguma coisa vai cair. A Guarda da Cidade manda todo mundo ficar em casa.",
-        "Uma menina desconhecida, de pés descalços e sotaque do Vale, desenha círculos de giz no chão da praça, exatamente embaixo dos maiores bandos (NPC com segredo).",
+        "Uma menina desconhecida, de pés descalços e sotaque do Vale, desenha círculos de giz no chão da praça, exatamente embaixo dos maiores bandos. Ela não olha para cima nenhuma vez e, entre um círculo e outro, aperta alguma coisa no bolso.",
         "Quando alguém tenta apagar os círculos, o maior dos Gaviões de Ruína desce da torre da cisterna. Pode ser enfrentado, espantado com o sino da cisterna, ou deixado em paz se ninguém tocar nos círculos.",
         "O protagonista decide o destino de Neném Cardo: entregar a menina à Guarda da Cidade, abrigar a menina com ele, ou deixá-la ir embora para onde ela quer.",
     ),
@@ -139,14 +138,13 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: Os corpos emprestados",
     place="Rua dos Ofícios, em Véspera",
     objective=(
-        "Soldados mortos de uma guerra esquecida andam pela Rua dos Ofícios, movidos por alguém de longe, e a mestra "
-        "Anunciata Prumo reconhece os uniformes. Descubra de onde a mestra conhece os corpos e decida o destino dos corpos emprestados."
+        "Soldados mortos há trinta anos andam em fila pela Rua dos Ofícios, revirando as oficinas. A mestra Anunciata Prumo chega de manto fechado e chama dois deles pelo nome. Ache o que eles procuram; a mestra parece já saber."
     ),
     beats=(
         "A Rua dos Ofícios é uma rua comprida de oficinas, com as portas abertas para a calçada. Nesta noite, homens de uniforme velho, cinzentos e sem olhar, andam por ela em fila, todos no mesmo passo.",
         "São os Corpos Emprestados: soldados de Véspera mortos há trinta anos, que alguém move de longe. Eles não atacam ninguém; procuram alguma coisa nas oficinas.",
-        "Anunciata Prumo, mestra respeitada de Véspera, vem até a rua de manto fechado e chama dois dos soldados pelo nome (NPC com segredo).",
-        "Na frente da oficina do sineiro, o maior dos Corpos Emprestados, um sargento com o uniforme rasgado, para e se vira para o protagonista. Pode ser enfrentado, cortado do fio que o move, ou dispensado com a ordem certa, dada na voz da guerra.",
+        "Anunciata Prumo, mestra respeitada de Véspera, vem até a rua de manto fechado e chama dois dos soldados pelo nome. Ela segura o manto fechado no peito com as duas mãos, mesmo quando o vento para.",
+        "Na frente da oficina do sineiro, o maior dos Corpos Emprestados, um sargento com o uniforme rasgado, para e se vira para você. Pode ser enfrentado, cortado do fio que o move, ou dispensado com a ordem certa, dada na voz da guerra.",
         "O protagonista decide o destino dos corpos emprestados: enterrar os corpos de novo com nome e data, queimar os corpos para ninguém mais os mover, ou seguir o fio até quem os move.",
     ),
     span="cerca de 12 a 14 turnos",
@@ -229,13 +227,12 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: O dia da queda",
     place="Bairro do Arco, em Véspera",
     objective=(
-        "O peso do Poço caiu sobre o Bairro do Arco, e um caçador de elmo fechado tira gente dos escombros sem dizer "
-        "quem é. Descubra quem é o caçador sem rosto e decida o destino dos soterrados do Arco."
+        "Ao meio-dia, o Bairro do Arco afundou como se algo muito pesado tivesse sentado em cima, e metade do bairro virou escombro. Um caçador de elmo fechado tira gente das pedras e foge da Guarda. Cave junto com ele."
     ),
     beats=(
         "O Bairro do Arco era o centro de Véspera, com o grande arco de pedra no meio da praça. Ao meio-dia, sem barulho, o chão afundou como se alguma coisa muito pesada tivesse sentado em cima. Metade do bairro virou escombro.",
         "Entre as pedras, gente presa grita; e os Ecos de Escombro, mortos da queda que ainda tentam sair de casa, andam pelo que eram as ruas.",
-        "Um caçador de elmo fechado, de bronze escuro, tira gente dos escombros com uma força que não é de gente comum, e evita a Guarda (NPC com segredo).",
+        "Um caçador de elmo fechado, de bronze escuro, tira gente dos escombros com uma força que não é de gente comum, e evita a Guarda. Quando para de cavar, leva a mão ao pescoço, por baixo da gola, e confere alguma coisa presa ali.",
         "Debaixo do arco caído, o maior dos Ecos de Escombro, um pedreiro que ainda carrega a própria parede, barra o caminho dos soterrados. Pode ser enfrentado, chamado pelo nome até lembrar, ou levado para fora da casa que já não existe.",
         "O protagonista decide o destino dos soterrados do Arco: salvar os soterrados primeiro, perseguir Abel enquanto o peso ainda cai, ou evacuar a cidade inteira antes da próxima queda.",
     ),
@@ -323,13 +320,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: O caçador sem rosto",
     place="Muralha Velha de Véspera",
     objective=(
-        "Ivo Lajedo espera na Muralha Velha para levar Anunciata até Abel, e só o elmo dele sabe o que ele é. "
-        "Descubra de onde veio o bronze do elmo e decida o destino de Ivo Lajedo."
+        "Na Muralha Velha, Ivo Lajedo espera de elmo fechado para levar a mestra Prumo até Abel, e jura que ninguém mais precisa se machucar. Uma armeira velha conserta esse elmo há anos. Suba à torre dela enquanto Ivo espera."
     ),
     beats=(
         "A Muralha Velha de Véspera é o que sobrou do muro da cidade antiga, alto, de pedra rachada, com uma passarela em cima. Daqui se vê o Arco caído e, longe, o Vale.",
         "Ivo Lajedo espera na passarela de elmo fechado. Diz que veio buscar a mestra Prumo para Abel, e que ninguém mais precisa se machucar.",
-        "Uma armeira velha do Vale, que mora numa torre da muralha, conserta o elmo de Ivo há anos e sabe de onde veio o bronze (NPC com segredo).",
+        "Uma armeira velha do Vale, que mora numa torre da muralha, conserta o elmo de Ivo há anos e sabe de onde veio o bronze. Na bancada dela, uma peça de sino fica coberta por um pano que ela não deixa ninguém levantar.",
         "Ivo luta com a força do peso do Poço, que Abel empresta a ele pelo elmo. Pode ser enfrentado, convencido pela verdade sobre a mãe dele, ou desarmado tirando o elmo, que é de onde vem a força.",
         "O protagonista decide o destino de Ivo Lajedo: contar a Ivo quem é a mãe dele, prender o caçador na muralha, ou deixá-lo ir até Abel.",
     ),
@@ -413,13 +409,12 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: O órfão do Vale",
     place="Cratera do Largo, no meio de Véspera",
     objective=(
-        "Abel Desterro espera no fundo da cratera que o peso abriu no meio de Véspera, cercado pelos corpos que move. "
-        "Descubra quem é o corpo que fica sempre ao lado de Abel e decida o destino de Abel Desterro."
+        "No fundo da Cratera do Largo, Abel Desterro espera cercado pelos corpos que move e diz que Véspera nunca pediu desculpa. Desça até ele. Um corpo mais novo fica sempre um passo atrás, falando no ouvido dele."
     ),
     beats=(
         "A Cratera do Largo é o buraco que o peso abriu no meio de Véspera, onde antes havia o mercado. As bordas ainda desmoronam devagar. No fundo, Abel Desterro está sentado numa pedra, com um colar de bronze derretido no pescoço.",
         "Abel fala com calma: Véspera queimou a aldeia dele e esqueceu. Ele vai fazer a cidade sentir uma vez o que o Vale sentiu, e depois para. Diz que ninguém em Véspera nunca pediu desculpa.",
-        "Ao lado de Abel, sempre um passo atrás, fica um corpo emprestado mais novo que os outros, de roupa de criança grande, que fala baixinho no ouvido dele (NPC com segredo).",
+        "Ao lado de Abel, sempre um passo atrás, fica um corpo emprestado mais novo que os outros, de roupa de criança grande, que fala baixinho no ouvido dele. Quando Abel se exalta, o corpo pousa a mão no ombro dele, e Abel se acalma.",
         "Abel se levanta e o chão da cratera pesa: a força do Poço puxa tudo para baixo. Pode ser enfrentado, convencido se alguém de Véspera admitir o que a cidade fez, ou cansado até soltar o peso.",
         "O protagonista decide o destino de Abel Desterro: oferecer a Abel um lugar em Véspera reconstruída, prender Abel e entregá-lo à cidade, ou deixar Abel descer sozinho ao fundo do Poço.",
     ),
@@ -507,13 +502,12 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: O peso que cai",
     place="Boca do Poço, embaixo de Véspera",
     objective=(
-        "Abel soltou o peso, ou o perdeu, e agora o próprio peso do Poço sobe sozinho pela boca, embaixo de Véspera. "
-        "Enfrente o Peso que Cai e decida o destino do peso do Poço."
+        "Abel soltou o peso, ou o perdeu, e agora o Peso que Cai sobe sozinho pela boca do Poço, embaixo de Véspera. Tudo em volta pesa: as pedras, as roupas, os ossos. Segure-o no lugar com quem desceu junto."
     ),
     beats=(
         "A Boca do Poço fica embaixo de Véspera, numa galeria de pedra que poucos conhecem. Lá embaixo, uma forma escura do tamanho de uma casa sobe devagar, e tudo em volta pesa: as pedras, as roupas, os ossos.",
         "É o Peso que Cai: o peso de tudo o que já caiu no Poço, puxado para cima por Abel e agora solto, sem ninguém para segurá-lo.",
-        "Quem veio junto até a boca espera o que o protagonista vai fazer. Abel, se estiver ali, diz que nunca soube como devolver.",
+        "Quem veio junto até a boca espera o que você vai fazer. Abel, se estiver ali, diz que nunca soube como devolver.",
         "O Peso que Cai sobe pela boca e puxa tudo para baixo. Pode ser enfrentado, empurrado de volta com a força de todos juntos, ou segurado no lugar enquanto se decide o que fazer com ele.",
         "O protagonista decide o destino do peso do Poço: devolver o peso ao fundo do Poço, dividir o peso entre os mundos, ou prender o peso no alto, sobre Véspera, para a cidade nunca esquecer.",
     ),

@@ -15,6 +15,8 @@ from __future__ import annotations
 import json
 import uuid
 
+from app.memory_store import CONHECIMENTO_ECHO
+
 ECHO_MIGRATIONS = {
     # Fase A — escolhas estruturadas e relógio do personagem.
     "echo_a_v1": """
@@ -137,6 +139,27 @@ ECHO_MIGRATIONS = {
         CREATE INDEX IF NOT EXISTS idx_echo_cons_personagem ON echo_consequences(character_id, campanha, estado);
         CREATE INDEX IF NOT EXISTS idx_echo_cons_escopo ON echo_consequences(escopo, estado);
     """,
+    "echo_grupo_v1": """
+        CREATE TABLE IF NOT EXISTS echo_grupo_knowledge (
+            id TEXT PRIMARY KEY,
+            grupo_id TEXT NOT NULL,
+            character_id TEXT NOT NULL REFERENCES characters(id),
+            campanha TEXT NOT NULL,
+            npc TEXT NOT NULL,
+            tipo TEXT NOT NULL,
+            conteudo TEXT NOT NULL,
+            evento_id TEXT,
+            origem TEXT NOT NULL DEFAULT '',
+            turno INTEGER NOT NULL DEFAULT 0,
+            dedup TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            escolha TEXT,
+            confiabilidade INTEGER NOT NULL DEFAULT 100,
+            meio TEXT NOT NULL DEFAULT '',
+            UNIQUE (grupo_id, character_id, dedup)
+        );
+        CREATE INDEX IF NOT EXISTS idx_echo_grupo_npc ON echo_grupo_knowledge(character_id, campanha, npc);
+    """,
 }
 
 DIMENSOES = ("confianca", "respeito", "medo", "afinidade", "rivalidade", "gratidao", "ressentimento", "divida", "lealdade")
@@ -150,7 +173,7 @@ class EchoStoreMixin:
     """Métodos do ECHO no Store. Usa ``self._db`` e ``self._lock``."""
 
     # ------------------------------------------------------------------ gravação (dentro da transação do turno)
-    def _echo_write(self, db, saga_id: str, echo: dict, now: int) -> dict:
+    def _echo_write(self, db, saga_id: str, echo: dict, now: int, *, grupo_id: str = "") -> dict:
         criados = {"escolhas": 0, "relacoes": 0, "transmissoes": 0, "entregues": 0, "consequencias": 0}
         escopo = echo.get("escopo") or {}
         user_id, character_id, campanha = escopo.get("user_id"), escopo.get("character_id"), escopo.get("campanha")
@@ -172,8 +195,9 @@ class EchoStoreMixin:
             )
             criados["escolhas"] += cursor.rowcount
         if echo.get("conhecimentos"):
-            # Memória individual dos NPCs: a mesma tabela da Memory Engine (npc_knowledge), com escopo ECHO.
-            criados["conhecimentos"] = self._memory_write(db, saga_id, {"conhecimentos": echo["conhecimentos"]}, now)["conhecimentos"]
+            criados["conhecimentos"] = self._memory_write(
+                db, saga_id, {"conhecimentos": echo["conhecimentos"]}, now, grupo_id=grupo_id,
+            )["conhecimentos"]
         campanha_turno = campanha
         for mudanca in echo.get("relacoes") or []:
             campanha = mudanca.get("campanha") or campanha_turno  # facções do mundo lembram em escopo pessoal
@@ -267,6 +291,22 @@ class EchoStoreMixin:
             rows = self._db.execute(sql, params).fetchall()
         return [self._escolha(r) for r in rows]
 
+    def echo_choices_by_dedup(self, character_id: str, dedup: str) -> list[dict]:
+        """As escolhas que uma consequência cita em ``origem_escolha`` (cartão 291: o fio da consequência tardia).
+        O ``dedup`` é único por missão, não por personagem: o mesmo ato no mesmo turno de duas missões dá duas."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT * FROM echo_choices WHERE character_id = ? AND dedup = ? ORDER BY created_at, rowid LIMIT 4",
+                (character_id, dedup),
+            ).fetchall()
+        return [self._escolha(r) for r in rows]
+
+    def saga_title(self, user_id: str, saga_id: str) -> str:
+        """O título da missão (vazio se ela não existe mais ou é de outro jogador)."""
+        with self._lock:
+            row = self._db.execute("SELECT title FROM sagas WHERE id = ? AND user_id = ?", (saga_id, user_id)).fetchone()
+        return str(row["title"]) if row else ""
+
     def echo_relation(self, character_id: str, campanha: str, alvo: str) -> dict:
         with self._lock:
             row = self._db.execute(
@@ -332,8 +372,8 @@ class EchoStoreMixin:
             return []
         with self._lock:
             rows = self._db.execute(
-                """SELECT * FROM npc_knowledge WHERE character_id = ? AND npc = ? COLLATE NOCASE AND campanha IN (%s)
-                   ORDER BY created_at, rowid""" % ",".join("?" * len(campanhas)),
+                f"""SELECT * FROM {CONHECIMENTO_ECHO} WHERE character_id = ? AND npc = ? COLLATE NOCASE AND campanha IN (%s)
+                   ORDER BY created_at, ordem""" % ",".join("?" * len(campanhas)),
                 [character_id, holder, *campanhas],
             ).fetchall()
         return [{"npc": r["npc"], "tipo": r["tipo"], "conteudo": r["conteudo"], "origem": r["origem"], "escolha": r["escolha"],

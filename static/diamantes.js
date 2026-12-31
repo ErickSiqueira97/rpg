@@ -86,13 +86,6 @@
     return saida;
   }
 
-  // Estorno maior que o saldo vira dívida (docs/pagamentos.md, passo 4): até quitar, nada se compra.
-  function travarPorDivida(b, v) {
-    if (!((v.conta || {}).dividaDiamantes > 0)) return;
-    b.disabled = true;
-    b.setAttribute("aria-describedby", "dia-divida");
-  }
-
   // Ofertas especiais no topo: o Pro (30 dias, sem renovação automática) e o Pacote Inicial (uma vez).
   function destaques(host, est) {
     const v = est.vitrine;
@@ -110,26 +103,26 @@
       const turnosPro = Number((v.regras || {}).turnosIaDiaPro) || 0;
       if (turnos > 0 && turnosPro > 0 && turnosPro <= turnos) card.append(h("p", "dia-letra", "O limite de " + turnosPro + " turnos com narrador por dia vale também no Pro."));
       if (conta.proAte) card.append(h("p", "dia-ativo", "Seu Pro vale até " + dataCurta(conta.proAte) + ". Renovar soma mais " + pro.proDias + " dias."));
-      card.append(h("p", "dia-letra", "Pix ou cartão à vista, sem renovação automática: nada é cobrado sem você pedir."));
+      // Cartão 200 (R10): o "Pix ou cartão à vista" fica uma vez só, no pé da aba (aviso do servidor).
+      card.append(h("p", "dia-letra", "Sem renovação automática: nada é cobrado sem você pedir."));
       const b = botao(conta.proAte ? "Comprar mais " + pro.proDias + " dias de Pro" : "Comprar " + pro.proDias + " dias de Pro", "botao-contorno", () => escolher(host, est, pro));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
-      travarPorDivida(b, v);
       card.append(b);
       caixa.append(card);
     }
     const inicial = v.pacotes.find((p) => p.tipo === "inicial");
     if (inicial && !conta.inicialComprado) {
       const card = h("section", "dia-destaque dia-inicial");
-      card.append(h("p", "dia-selo", "Uma vez por conta"), h("p", "dia-titulo", inicial.nome + " · " + reais(inicial.precoCents)));
+      // Cartão 204: o destaque do Inicial é a etiqueta de canto; o botão é o mesmo contorno do Pro e dos pacotes.
+      card.append(h("span", "dia-etiqueta", "Inicial"), h("p", "dia-selo", "Uma vez por conta"), h("p", "dia-titulo", inicial.nome + " · " + reais(inicial.precoCents)));
       const lista = h("ul", "dia-beneficios");
       [inicial.diamantes + " Diamantes", "Dados do Farol de Véspera (exclusivo: não se vendem por Diamantes)"]
         .forEach((b) => lista.append(h("li", null, b)));
       card.append(lista);
-      const b = botao("Comprar o " + inicial.nome, "botao-selo", () => escolher(host, est, inicial));
+      const b = botao("Comprar o " + inicial.nome, "botao-contorno", () => escolher(host, est, inicial));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
-      travarPorDivida(b, v);
       card.append(b);
       caixa.append(card);
     }
@@ -145,14 +138,14 @@
       h("p", null, "Cada compra mantém a mesa acesa: o Mestre que narra suas aventuras e os servidores no ar."));
     caixa.append(destino);
     if (!v.ativo) {
-      const fechado = h("p", "dia-fechado", "A compra de Diamantes ainda não abriu. Por enquanto, eles vêm só jogando.");
+      const fechado = h("p", "dia-fechado", "A compra de Diamantes ainda não abriu.");
       fechado.id = "dia-fechado";
       caixa.append(fechado);
     }
     const divida = (v.conta || {}).dividaDiamantes || 0;
     if (divida > 0) {
       const aviso = h("p", "dia-erro", "Uma compra sua foi estornada e a conta ficou devendo " + divida.toLocaleString("pt-BR")
-        + " Diamantes. Até quitar, não dá para comprar pacotes nem gastar Diamantes. Os Diamantes que você ganhar jogando abatem a dívida sozinhos.");
+        + " Diamantes. Os Diamantes de cada pacote pagam primeiro a dívida. O que sobrar entra no saldo. Até quitar a dívida, você não pode gastar Diamantes.");
       aviso.id = "dia-divida";
       aviso.setAttribute("role", "status");
       caixa.append(aviso);
@@ -172,10 +165,11 @@
       icone.height = 256;
       icone.decoding = "async";
       li.append(icone, h("p", "dia-nome", p.nome), h("p", "dia-qtd", p.diamantes.toLocaleString("pt-BR") + " Diamantes"));
+      // Cartão 204 (decisão do Erick, 27/12): a vantagem real do preço, contada pelo servidor, sem promessa extra.
+      if (p.centsPor100) li.append(h("p", "dia-vantagem", reais(p.centsPor100) + " a cada 100" + (p.economiaPct > 0 ? "\n" + p.economiaPct + "% abaixo do Punhado" : "")));
       const b = botao(reais(p.precoCents), "botao-contorno dia-preco", () => escolher(host, est, p));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
-      travarPorDivida(b, v);
       b.setAttribute("aria-label", "Comprar " + p.nome + ", " + p.diamantes + " Diamantes, por " + reais(p.precoCents));
       li.append(b);
       grade.append(li);

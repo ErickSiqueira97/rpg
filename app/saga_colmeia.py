@@ -50,14 +50,13 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: As ferramentas que somem",
     place="Oficina do Escapo, no Fundo das Engrenagens",
     objective=(
-        "Ferramentas somem da oficina de Ambrósio Escapo toda noite, e o relojoeiro não pode dizer o que viu. "
-        "Descubra quem leva as peças e decida o que fazer com quem as entrega."
+        "Limas, pinças e molas somem toda noite da oficina de Ambrósio Escapo, de porta trancada, e o relojoeiro mudo não pode contar o que viu. O aprendiz jura que é rato. Passe a noite ali e escute as calhas."
     ),
     beats=(
-        "O protagonista chega à oficina de Ambrósio Escapo, um relojoeiro mudo do Fundo das Engrenagens, a cidade de baixo do Metrônomo. Ambrósio escreve num quadro: limas, pinças e molas somem toda noite, e a porta continua trancada.",
+        "Você chega à oficina de Ambrósio Escapo, um relojoeiro mudo do Fundo das Engrenagens, a cidade de baixo do Metrônomo. Ambrósio escreve num quadro: limas, pinças e molas somem toda noite, e a porta continua trancada.",
         "Na oficina há marcas pequenas de mordida no metal, como se alguém tivesse provado as ferramentas antes de levar. O aprendiz Tobias diz que deve ser rato. Ambrósio apaga o quadro quando Tobias chega.",
         "À noite, um zumbido de bronze passa pelas calhas. Insetos do tamanho de um polegar carregam uma mola pelo telhado. Eles param diante de um relógio quebrado e, em minutos, o consertam.",
-        "Quem leva as peças até os insetos fica a cargo do motor (NPC com segredo). Seguir o zumbido leva a uma grade no chão do beco, que desce para o fundo da cidade.",
+        "Tobias, o aprendiz, varre a bancada antes que alguém chegue perto dela e fica sempre entre a visita e o canto de baixo. Seguir o zumbido leva a uma grade no chão do beco, que desce para o fundo da cidade.",
         "O protagonista decide o destino do aprendiz: expor Tobias a Ambrósio, protegê-lo e guardar o segredo, ou entregá-lo à Casa das Horas.",
     ),
     span="cerca de 8 a 10 turnos",
@@ -119,11 +118,11 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: O Fundo das Engrenagens",
     place="Fundo das Engrenagens, sob a cidade do Metrônomo",
     objective=(
-        "Desça pela grade do beco até onde o enxame vive, descubra onde fica o ninho e decida o destino do mapa do ninho."
+        "Sob a grade do beco, o Fundo desce em degraus de engrenagens paradas, e os Limadores querem o ninho do enxame limado até virar pó. Os insetos só atacam quem corre. Desça devagar até a câmara dos sinos."
     ),
     beats=(
         "Sob a grade, o Fundo das Engrenagens desce em degraus de engrenagens paradas. Cada uma marca uma hora que a cidade de baixo perdeu. Os Limadores, caçadores de insetos de bronze, montaram um posto na descida.",
-        "Brígida Lima, chefe dos Limadores, quer o ninho achado e limado até virar pó. Uma batedora dos Limadores parece saber mais do que diz (NPC com segredo).",
+        "Brígida Lima, chefe dos Limadores, quer o ninho achado e limado até virar pó. Uma batedora dos Limadores parece saber mais do que diz e, quando os insetos passam perto, olha primeiro para as mãos de quem está ao lado.",
         "No caminho, os insetos não atacam quem anda devagar: só quem corre ou bate. Um corredor inteiro foi consertado por eles e funciona melhor do que a cidade de cima.",
         "Diante da câmara dos sinos, o Zangão Afinador, um inseto do tamanho de um cão que aprendeu a afinar sinos, guarda a passagem e usa o som como arma. Pode ser enfrentado, acalmado com um sino afinado ou contornado.",
         "Além do Zangão, o protagonista encontra o mapa do ninho, riscado em latão pelos próprios insetos. Ele decide o destino do mapa: entregar à Casa das Horas, aos Limadores, guardar ou destruir.",
@@ -208,12 +207,11 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: O enxame aprende",
     place="Rua das Fundições, no Fundo das Engrenagens",
     objective=(
-        "O enxame passou a atacar as fundições, e cada ataque parece usar um ofício novo. Descubra quem alimenta os "
-        "insetos e decida o destino da fundição."
+        "Na Rua das Fundições, o enxame já não conserta: derrete portões e repete os golpes de quem o enfrentou. Ache quem continua dando metal aos insetos. O forno da fundição maior nunca apaga."
     ),
     beats=(
         "Na Rua das Fundições, os insetos de bronze já não consertam: derretem portões, soldam fechaduras e copiam os golpes de quem os enfrentou antes.",
-        "Os fundidores culpam os Limadores; os Limadores culpam a Casa das Horas. Um mestre fundidor parece saber demais sobre o que os insetos querem (NPC com segredo).",
+        "Os fundidores culpam os Limadores; os Limadores culpam a Casa das Horas. Um mestre fundidor parece saber demais sobre o que os insetos querem e, quando alguém fala da Casa das Horas, apalpa o bolso do avental onde guarda papéis.",
         "Os moradores contam que o enxame só ficou violento depois que alguém começou a lutar com ele. As marcas nas paredes repetem cortes, queimaduras e pancadas que eles levaram.",
         "Na fundição maior, o Soldado de Mil Ofícios, um amontoado de insetos que luta com tudo o que o enxame aprendeu, guarda o forno. Pode ser enfrentado, enganado com um ofício que ele não conhece ou acalmado.",
         "O protagonista decide o destino da fundição: fechar o forno que alimenta o enxame, entregar o fundidor aos Limadores ou deixar que ele siga, em troca de saber para onde o metal vai.",
@@ -301,11 +299,11 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: O Favo de Bronze",
     place="O Favo de Bronze, dentro da colônia",
     objective=(
-        "Entre no Favo de Bronze, descubra quem canta a melodia que guia o enxame e decida o destino do encontro com a herdeira."
+        "No Favo de Bronze, do tamanho de uma catedral, o enxame se move no ritmo de uma caixinha de música. Atravesse o Favo atrás de quem cantarola. Os moradores que o enxame consertou não querem sair."
     ),
     beats=(
         "O Favo de Bronze é uma colmeia de engrenagens do tamanho de uma catedral. Os insetos fazem ali tudo o que aprenderam: relógios, ferramentas, brinquedos e armas.",
-        "Uma melodia de caixinha de música atravessa o Favo inteiro, e o enxame se move no ritmo dela. Uma figura de capa que cantarola anda entre os insetos sem ser tocada (NPC com segredo).",
+        "Uma melodia de caixinha de música atravessa o Favo inteiro, e o enxame se move no ritmo dela. Uma figura de capa que cantarola anda entre os insetos sem ser tocada e, de vez em quando, gira entre os dedos uma chave pequena, como quem dá corda.",
         "Há gente no Favo: moradores do Fundo que o enxame 'consertou', com mãos e joelhos de bronze. Eles não são prisioneiros e não querem sair.",
         "Na entrada do coração do Favo, o Guarda do Favo, um muro de insetos com a forma de um homem, barra a passagem. Pode ser enfrentado, convencido pela herdeira ou contornado pelos corredores dos consertados.",
         "Diante da herdeira, o protagonista decide o destino do encontro: ouvir o que ela quer, fazer uma promessa, prendê-la ou atacá-la.",
@@ -391,11 +389,11 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: A Ordem de Parar",
     place="Casa das Horas, na cidade de cima do Metrônomo",
     objective=(
-        "A Casa das Horas prepara uma ordem que ninguém lê em voz alta. Descubra o que a Ordem de Parar faz e decida o destino da Ordem."
+        "Na Casa das Horas, os mostradores do Fundo são desmontados um a um, e o Intendente agradece sua ajuda contra o enxame. Ponha a mão na ordem que ninguém lê em voz alta. O Fundo inteiro cabe numa linha dela."
     ),
     beats=(
         "A Casa das Horas é uma torre de mostradores, cada um marcando as horas de um bairro. Os mostradores do Fundo das Engrenagens estão sendo desmontados um a um.",
-        "O Intendente Aurélio Corda recebe o protagonista com cortesia e agradece pela ajuda contra o enxame. Um escrivão da Casa evita olhar para os papéis da mesa (NPC com segredo).",
+        "O Intendente Aurélio Corda recebe você com cortesia e agradece pela ajuda contra o enxame. Um escrivão da Casa evita olhar para os papéis da mesa e, quando o Intendente fala da cidade de baixo, aperta contra o peito a pasta que carrega.",
         "A Ordem de Parar existe: um decreto que para o Mecanismo-Mãe e, com ele, todo o tempo da cidade de baixo, com gente dentro. Brígida Lima chega à Casa e descobre ao mesmo tempo.",
         "Na sala dos sinos, o Carrilhão de Guerra, os sinos da Casa montados numa máquina de bater, guarda a alavanca da Ordem. Pode ser enfrentado, desafinado ou desligado por quem souber a sequência.",
         "O protagonista decide o destino da Ordem de Parar: sabotar a máquina, adiar a ordem com um acordo ou deixar que ela seja cumprida.",
@@ -479,11 +477,11 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: O Selo do Compasso",
     place="O Selo do Compasso, sob a cidade do Metrônomo",
     objective=(
-        "Desça ao Selo do Compasso, chegue ao Mecanismo-Mãe antes que ele pare ou dispare e decida o destino do Mecanismo-Mãe."
+        "Sob a cidade, o Mecanismo-Mãe bate pela rachadura do Selo do Compasso, e Pêndula já está diante dele. Desça antes que ele pare ou dispare. A cidade de baixo vive das horas que ele deixa sobrar."
     ),
     beats=(
         "O Selo do Compasso é um disco de bronze rachado do tamanho de uma praça, sob a cidade. Pela rachadura, o Mecanismo-Mãe bate devagar, e cada batida faz o Metrônomo inteiro tremer.",
-        "Tudo o que o protagonista fez volta aqui: o que o enxame aprendeu, quem ele poupou e a quem fez promessas. Os aliados e os rivais chegam ao Selo pelas mesmas escadas.",
+        "Tudo o que você fez volta aqui: o que o enxame aprendeu, quem você poupou e a quem fez promessas. Os aliados e os rivais chegam ao Selo pelas mesmas escadas.",
         "Pêndula está diante do Mecanismo-Mãe, desperta por ele, e fala com a voz de todos os insetos ao mesmo tempo. Ela pode ser enfrentada, convencida ou contida, e fica tão perigosa quanto o enxame aprendeu a ser.",
         "O Mecanismo-Mãe só aceita uma mão por vez. A vitória cobra um preço de qualquer jeito: sem ele, a cidade de baixo perde o pouco tempo que tem; com ele nas mãos erradas, perde tudo.",
         "O protagonista decide o destino do Mecanismo-Mãe: destruí-lo, entregá-lo a Pêndula para o enxame virar um povo, ou entregá-lo à Casa das Horas.",

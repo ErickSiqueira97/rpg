@@ -7,7 +7,7 @@ respondem 404 — é como se o bot não existisse.
 
 - ``GET /api/bot/mesas/{mesa}/narracao?desde=<id>``: as narrações novas da mesa (só a prosa do
   narrador, na ordem), para o bot acompanhar a partida sem ocupar um assento. ``mesa`` é o id interno ou o
-  código da sala — o token do link do saguão (``/?sala=<código>``), que é o que o anfitrião enxerga — válido,
+  código da sala — o token do link do saguão (``/?sala=<código>``), que cada jogador pronto enxerga — válido,
   com a mesa em lobby ou em jogo (``GrupoService.resolver_mesa``). A resposta traz o id interno em ``mesa``:
   o bot passa a acompanhar por ele, e a partida não emudece quando o link vence (24 h). Código que não é de
   mesa nenhuma, vencido ou de sala fechada: o mesmo 404 neutro de mesa inexistente.

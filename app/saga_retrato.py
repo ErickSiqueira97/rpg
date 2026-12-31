@@ -52,13 +52,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: A moedora sem nome",
     place="A Borra, sob Vitrália, na Aquarela",
     objective=(
-        "Uma moedora de pigmento acordou sem lembrar o próprio nome. Descubra de onde veio o pigmento que ela usou "
-        "e decida o destino do pigmento adulterado."
+        "Na Borra, uma moedora de pigmento acordou sem saber o próprio nome, com as mãos tingidas de um azul que não sai. Esse azul é vendido barato em algum canto da praça. Ache quem vende e resolva o que fazer com o estoque antes que mais alguém esqueça quem é."
     ),
     beats=(
         "Na Borra, o bairro de baixo de Vitrália, os moinhos de pigmento estão parados pela greve. Uma moedora acordou sem lembrar o próprio nome, com as mãos manchadas de um azul que não sai.",
         "Sépia Vernis, que lidera a greve, pede ajuda: é a terceira pessoa esta semana. Lá em cima, nas ilhas de vidro, ninguém lembra de onde a tinta vem.",
-        "Dona Guache vende pigmento barato numa barraca da praça dos moinhos. Quem compra dela fica mais forte por um dia e esquece alguma coisa. O que ela esconde fica a cargo do motor (NPC com segredo).",
+        "Dona Guache vende pigmento barato numa barraca da praça dos moinhos. Quem compra dela fica mais forte por um dia e esquece alguma coisa. As mãos dela têm o mesmo azul, e ela muda de assunto quando perguntam quem traz a mercadoria.",
         "Os potes vazios da barraca têm um selo de moldura que só o Ateliê do Ouvinte usa. Entre as ilhas e a Borra, o elevador de tinta sobe e desce sem parar.",
         "O protagonista decide o destino do pigmento adulterado: entregar à greve, denunciar à Galeria Alta, destruir o estoque ou guardar uma amostra.",
     ),
@@ -127,11 +126,11 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: O elevador de tinta",
     place="O elevador de tinta, entre a Borra e Vitrália",
     objective=(
-        "Suba da Borra até Vitrália pelo elevador de tinta, descubra quem ajuda a greve lá dentro e decida o destino do grevista disfarçado."
+        "Só chega a Vitrália quem tem passe, e o elevador de tinta é revistado do chão ao teto. Alguém da greve vai na mesma gaiola, disfarçado. Ache essa pessoa antes dos guardas: se ela chega lá em cima, e de que jeito, fica por sua conta."
     ),
     beats=(
         "O elevador de tinta é uma gaiola de vidro que sobe por um tubo de pigmento. Só sobe quem tem passe da Galeria Alta, e os guardas revistam tudo.",
-        "Na gaiola, um guarda do elevador olha demais para as mãos dos passageiros. Quem ele é fica a cargo do motor (NPC com segredo).",
+        "Na gaiola, um guarda do elevador olha demais para as mãos dos passageiros e não tira as luvas nem para conferir os passes.",
         "Na metade da subida, potes de tinta de poder são oferecidos aos passageiros como boas-vindas: uma dose dá força para a subida e leva uma lembrança.",
         "No portão de Vitrália, o Guardião de Vitral, uma estátua de vidro colorido que reconhece quem é de cima, barra a passagem. Pode ser enfrentado, enganado com um passe ou contornado pela casa de máquinas.",
         "O protagonista decide o destino do grevista disfarçado: ajudá-lo a passar, entregá-lo à Galeria Alta ou usá-lo como guia.",
@@ -205,11 +204,11 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: As paredes ouvem",
     place="Vitrália, a cidade de vidro",
     objective=(
-        "Em Vitrália, quem fala demais é visitado à noite. Descubra o que são os ouvidos pintados nas paredes e decida o destino dos ouvidos pintados."
+        "Em Vitrália, quem fala demais recebe visita à noite. Entre as flores pintadas nas paredes há ouvidos pequenos e bonitos, e ninguém comenta. Entenda para que eles servem antes de dizer qualquer plano em voz alta. Depois, o que acontece com eles é escolha sua."
     ),
     beats=(
         "Vitrália brilha como um vitral ao sol. Todos ali parecem felizes e ninguém lembra de nada triste. Nas paredes, entre as flores pintadas, há ouvidos pintados, pequenos e bonitos.",
-        "Íris Vernis, a pintora preferida do Ateliê do Ouvinte, recebe o protagonista no ateliê dela. O que ela sabe sobre os ouvidos fica a cargo do motor (NPC com segredo).",
+        "Íris Vernis, a pintora preferida do Ateliê do Ouvinte, abre a porta do próprio ateliê para você. Fala dos ouvidos como quem fala de flores e não entende por que alguém teria medo deles.",
         "Quem fala de planos perto de um ouvido pintado recebe uma visita no dia seguinte. Cobrir os ouvidos com tinta cala aquela parede; os moradores fingem não ver.",
         "Nos canais de tinta, o Borrão Faminto, uma mancha viva feita das lembranças que a cidade apagou, ataca quem ainda lembra demais. Pode ser enfrentado, saciado com uma lembrança ou despistado.",
         "O protagonista decide o destino dos ouvidos pintados: cobri-los, contar a Íris para que servem ou usá-los para mandar um plano falso ao Ouvinte.",
@@ -288,11 +287,11 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: A greve",
     place="A Borra e a ponte de vidro",
     objective=(
-        "A greve da Borra chegou ao limite e a ponte de vidro é o alvo. Descubra o plano da greve e decida o destino da ponte de vidro."
+        "A greve da Borra virou barricada, e todos os olhos lá embaixo estão na ponte de vidro, por onde a tinta sobe e a comida desce. Saiba o que a greve prepara para ela. Gente de cima e de baixo atravessa a ponte o dia inteiro sem desconfiar de nada."
     ),
     beats=(
         "A ponte de vidro liga a Borra a Vitrália por cima dos moinhos. Por ela passa a tinta para cima e a comida para baixo. Na Borra, a greve virou barricada.",
-        "Sépia Vernis recebe o protagonista na barricada. O que ela planeja para a ponte fica a cargo do motor (NPC com segredo).",
+        "Sépia Vernis recebe você atrás da barricada, entre barris empilhados. Quando alguém fala da ponte, ela olha para o relógio do outro lado.",
         "Na ponte, gente de cima e de baixo atravessa sem saber do plano: carregadores, crianças da Borra, pintores de Vitrália.",
         "Não há chefe para derrotar: a vitória vem por negociação, sabotagem do plano ou fuga com quem estiver na ponte. Nada obriga a lutar.",
         "O protagonista decide o destino da ponte de vidro: salvá-la, deixar que caia ou negociar uma trégua entre as duas cidades sobre ela.",
@@ -373,13 +372,13 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: O ateliê do Ouvinte",
     place="O Ateliê do Ouvinte, no alto de Vitrália",
     objective=(
-        "Entre no Ateliê do Ouvinte, descubra quem é o deus que escuta tudo e decida o destino de Tancredo."
+        "No Ateliê do Ouvinte, cada retrato pendurado é uma lembrança que alguém de Vitrália perdeu. A cidade chama de deus quem escuta tudo. Vá até o fim da galeria e olhe o rosto dele. Se Vitrália vai saber quem ele é, isso depende do que você contar."
     ),
     beats=(
-        "O Ateliê do Ouvinte é uma galeria sem fim de retratos pendurados. Cada retrato é uma lembrança que alguém de Vitrália esqueceu. Alguns mostram o rosto do protagonista.",
-        "Tancredo Gesso, o restaurador do Ateliê, recebe o protagonista com chá e paciência. O que ele esconde fica a cargo do motor (NPC com segredo).",
+        "O Ateliê do Ouvinte é uma galeria sem fim de retratos pendurados. Cada retrato é uma lembrança que alguém de Vitrália esqueceu. Alguns mostram o seu rosto.",
+        "Tancredo Gesso, o restaurador do Ateliê, serve chá e tem paciência para qualquer pergunta. Às vezes responde a uma frase dita baixinho do outro lado da sala.",
         "Nas paredes do Ateliê, os ouvidos pintados são maiores e vivos. Uma moldura de bolso, presa a uma corrente, oferece a quem a usa a cara de qualquer retrato da galeria.",
-        "No fundo da galeria, o Retrato Vivo, o protagonista pintado com tudo o que ele esqueceu, sai da moldura para impedir que ele siga. Pode ser enfrentado, convencido (ele é o protagonista, afinal) ou trancado de volta.",
+        "No fundo da galeria, o Retrato Vivo sai da moldura e fecha a passagem: é você, pintado com tudo o que você já esqueceu. Pode ser enfrentado, convencido (ele sabe o que você sabe) ou trancado de volta.",
         "O protagonista decide o destino de Tancredo: expor o homem por trás do Ouvinte à cidade ou poupá-lo em segredo, em troca das lembranças.",
     ),
     span="cerca de 12 turnos",
@@ -458,12 +457,12 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: A moldura do céu",
     place="A Moldura do Céu, o anel de vidro que segura Vitrália",
     objective=(
-        "Suba à Moldura do Céu, onde ficam os potes de tinta de poder, enfrente ou convença o Ouvinte e decida o destino dos potes de tinta."
+        "No alto da Moldura do Céu, o anel de vidro que segura Vitrália no ar, os potes de tinta de poder brilham como janelas acesas. O Ouvinte espera lá em cima e pode cair pela força ou pela conversa. Quebrar, dividir ou guardar a tinta: toda saída cobra um preço da cidade."
     ),
     beats=(
         "A Moldura do Céu é um anel de vidro que segura as ilhas de Vitrália. No alto dela, os potes de tinta de poder brilham como janelas acesas.",
-        "Tudo o que o protagonista fez volta aqui: o que ele esqueceu, o que disse perto das paredes, quem ele salvou e quem ele expôs. As irmãs Vernis chegam ou não, conforme as escolhas.",
-        "O Ouvinte, agora vestido com todas as lembranças da cidade, fala com a voz de quem o protagonista esqueceu. Pode ser enfrentado, convencido a devolver as lembranças ou contido.",
+        "A saga inteira cobra a conta na Moldura: as lembranças que você perdeu, os planos ditos perto das paredes, quem você salvou e quem expôs. As irmãs Vernis chegam ou não, conforme o que você escolheu.",
+        "O Ouvinte, agora vestido com todas as lembranças da cidade, fala com a voz de alguém de quem você já não se lembra. Pode ser enfrentado, convencido a devolver as lembranças ou contido.",
         "Cada escolha tem preço: quebrar os potes devolve as lembranças e faz Vitrália descer; dividir a tinta dá poder a todos e faz todos esquecerem; manter a ordem deixa a Borra embaixo.",
         "O protagonista decide o destino dos potes de tinta: quebrá-los, dividir a tinta com a Borra ou manter a ordem do Ouvinte.",
     ),

@@ -63,14 +63,16 @@ STARTER = MissionScript(
     title="O sinal do farol",
     place="Porto de Véspera",
     objective=(
-        "Descobrir por que o farol apagado de Véspera voltou a acender "
-        "e decidir o destino da caixa lacrada de Maíra."
+        # Cartão 131 (Sol): o objetivo sai na prévia e no HUD antes da abertura; só ganchos, nunca quem a cena apresenta.
+        "O farol de Véspera, apagado há anos, voltou a acender com uma luz azul, e "
+        "algo guardado veio parar nas suas mãos. Suba a torre, descubra quem reacendeu "
+        "a luz e o que isso tem a ver com o que você carrega."
     ),
     beats=(
         "Noite de névoa. O protagonista desperta entre os destroços de um naufrágio, na praia colada ao cais de Véspera, e a primeira coisa que vê é o farol aceso ao longe, com uma luz azul. Todo mundo ali sabe que aquele farol devia estar apagado.",
         "Maíra desce do cais e ajuda o protagonista a se levantar. Ela traz uma caixa de madeira lacrada, marcada por um símbolo, e a entrega ao protagonista assim que ele se põe de pé: não sabe o que há dentro, só que devia chegar às mãos de quem a costa devolvesse. Dois guardas observam de longe e não interferem, a menos que o protagonista os provoque.",
-        "O mesmo símbolo está riscado num poste do cais e aponta o caminho do farol. Na névoa, entre o cais e a escada da torre, ronda uma figura de lanterna azul que Véspera chama de Guardião do Farol. A investigação começa aqui e anda por pistas do motor: o poste, a caixa, os degraus do farol, a própria figura.",
-        "O passado do farol (quem cuidava dele, por que se apagou, quem o acendeu de novo) aparece pelas pistas sobre o Guardião, um pedaço de cada vez. Não o conte antes de o motor liberar a pista.",
+        "O mesmo símbolo está riscado num poste do cais e aponta o caminho do farol. Na névoa, entre o cais e a escada da torre, ronda uma figura de lanterna azul. Chame-a só assim (uma presença, a figura da lanterna) até a causa do farol ser descoberta ou ela barrar a passagem no alto: não diga o título nem o nome dela antes. A investigação começa aqui e anda por pistas do motor: o poste, a caixa, os degraus do farol, a própria figura.",
+        "O passado do farol (quem cuidava dele, por que se apagou, quem o acendeu de novo) aparece pelas pistas sobre a figura da lanterna azul, um pedaço de cada vez. Não o conte antes de o motor liberar a pista.",
         "No alto, a luz azul pulsa e o Guardião do Farol de Véspera bloqueia a passagem. Ele guarda a torre, não é um monstro: pode ser enfrentado ou convencido. Com quem já descobriu quem ele é, a conversa é outra: ele responde pelo nome, reconhece o símbolo da caixa e diz por que acendeu a luz. A névoa permite rondá-lo sem ser visto e chegar com vantagem; um ruído o põe em alerta. Escondido ou não, o protagonista só passa depois de resolver a questão cara a cara.",
         "Com o Guardião superado (lutando ou não), o destino da caixa cabe em poucos gestos: entregá-la a quem a espera, escondê-la, abri-la ou usá-la para confrontar quem reacendeu o farol. Abrir a caixa é uma escolha válida e tem consequências na história. Seja qual for a escolha, o fim dá nome ao símbolo: é o selo da Guilda do Arremate, que fica na cidade, recruta quem sobrevive à costa e vai querer saber que a luz voltou. Mostre isso por um gesto, um objeto ou uma fala, sem explicar a Guilda.",
     ),
@@ -89,7 +91,7 @@ STARTER = MissionScript(
         ("escolhaFinal", {
             "opcoes": ("Entregar a caixa a quem a espera", "Esconder a caixa", "Abrir a caixa",
                        "Usar a caixa para confrontar quem reacendeu o farol"),
-            "como": "decida o que fazer com a caixa de Maíra",
+            "como": "A caixa de Maíra está nas suas mãos: entregue a quem a espera, esconda, abra ou use contra quem reacendeu o farol",
         }),
     ),
     # O poste e a caixa trazem a mesma marca: examinar uma das duas mostra a outra. Poste e degraus bastam para
@@ -99,10 +101,10 @@ STARTER = MissionScript(
          "entrega": "O símbolo do poste é o mesmo da caixa de Maíra, e o corte na madeira é recente.",
          "alimenta": "causaDescoberta", "metodos": ["investigar"], "pistas": ["selo"], "equivalentes": [],
          "dica": "Vale examinar de perto o símbolo riscado no poste do cais."},
-        {"id": "caixa", "rotulo": "A caixa de Maíra, vista de perto", "onde": "cais", "ator": "guardiao",
+        {"id": "caixa", "rotulo": "A caixa lacrada, vista de perto", "onde": "cais", "ator": "guardiao",
          "entrega": "A marca da caixa é um selo, e a figura da lanterna azul a reconhece.",
          "alimenta": "causaDescoberta", "metodos": ["observar"], "pistas": ["olhar"], "equivalentes": ["selo"],
-         "dica": "Vale observar a marca de Maíra na madeira, e quem mais olha para ela."},
+         "dica": "Vale observar a marca na madeira da caixa, e quem mais olha para ela."},
         {"id": "degraus", "rotulo": "Os degraus do farol", "onde": "escadaria", "ator": "guardiao",
          "termos": ["pegadas", "degrau", "escada"],
          "entrega": "Um só par de pegadas sobe e desce a escada do farol, sem errar o degrau quebrado.",
@@ -128,6 +130,8 @@ STARTER = MissionScript(
             "descricao": "vigia o farol sozinho, ronda da torre ao cais com uma lanterna azul, confere barulhos e barra quem sobe",
             "nomePublico": "Guardião do Farol de Véspera",
             "referencia": "Guardião",
+            # Cartão 131: o nome da cena até a revelação (app/engine/npcs.nome_em_cena); o título só depois.
+            "gancho": "a figura da lanterna azul",
             # Mantém a palavra "Guardião": é pelo nome que o motor sabe que o jogador fala com ele.
             "nomeReal": "Elói Varela, faroleiro e Guardião",
             "identidade": "é Elói Varela, o antigo faroleiro de Véspera, tido como desaparecido desde a noite em que o farol se apagou",
@@ -153,7 +157,7 @@ STARTER = MissionScript(
                  "texto": "No porto se conta que o homem que cuidava da luz sumiu na noite em que o farol se apagou. Ninguém "
                           "achou o corpo, e ninguém procurou muito."},
                 {"id": "lampada", "metodo": "seguir", "cd": 13, "peso": 2,
-                 "texto": "Seguindo o Guardião sem ser visto, você o vê limpar a lâmpada azul com cuidado de dono. Ao lado "
+                 "texto": "Seguindo a figura da lanterna azul sem ser visto, você a vê limpar a lâmpada azul com cuidado de dono. Ao lado "
                           "dela, um lacre partido traz o mesmo símbolo da caixa."},
             ],
             # Classe 4 (docs/fases/fase-superacao-generalizada.md): descobrir que ele é Elói Varela muda a conversa.
@@ -238,7 +242,7 @@ SAL = MissionScript(
             "identidade": "é o Contrabandista de Sal, que roubou o livro-caixa da Guilda",
             "segredo": "o livro-caixa está embrulhado em oleado debaixo dos sacos de sal",
             "termos": ["contrabandista"],
-            "locais": ["armazem"],
+            "locais": ["armazem", "bancas do sal grosso"],
             "inimigoId": "suspeito_sal",
             "rotaFuga": "pela porta dos fundos que dá para o canal",
             "destinoFuga": ["canal", "barcaca"],

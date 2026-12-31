@@ -47,6 +47,9 @@ class Jogo:
                                                        "convidados": [convidado]})
         assert r.status_code == 200, r.text
         gid = r.json()["id"]
+        # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+        r = await self.post(anfitriao, f"/api/grupos/{gid}/aceitar", {"personagemId": self.p[anfitriao]["c"]})
+        assert r.status_code == 200, r.text
         r = await self.post(convidado, f"/api/grupos/{gid}/aceitar", {"personagemId": self.p[convidado]["c"]})
         assert r.status_code == 200, r.text
         return gid
@@ -174,11 +177,15 @@ async def test_desconexao_breve_nao_tira_ninguem_da_mesa(jogo):
 
 def test_tela_da_sala_fechada_esconde_a_lista_e_avisa_por_audiencia():
     js = (STATIC / "grupo.js").read_text(encoding="utf-8")
-    assert '$("#grupo-jogadores").hidden = d.estado === "lobby" || d.estado === "cancelado";' in js
-    assert '$("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";' in js
+    # Cartão 375: a partida é o componente único. Sala fechada: a presença não lista ninguém "Na mesa" e o fim aparece.
+    tela = (STATIC / "missao-tela.js").read_text(encoding="utf-8")
+    # #773: na partida solo (motor de mesas) a lista também some.
+    assert 'jogadores: d.estado === "cancelado" || d.solo ? [] : (d.jogadores || []).map(' in tela
+    assert '$("#grupo-partida").hidden = d.estado === "lobby";' in js
+    assert "const encerrada = missaoEncerrada(mundo) || Boolean(fim);" in tela and "fim: fim ? { texto: fim } : null" in js
     aviso = js[js.index("function avisoSalaFechada(d)"):js.index("function fimAmigos(d)")]
     assert '"O anfitrião encerrou a mesa."' in aviso and '"Você fechou a sala."' in aviso
     assert '"A sala fechou por ficar 30 minutos parada."' in aviso and '"Esta sala fechou."' in aviso
-    assert 'if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = avisoSalaFechada(d);' in js
+    assert 'if (d.estado === "cancelado") return avisoSalaFechada(d);' in js
     assert "o anfitrião fechou ou ficou 30 minutos parada" not in js  # o texto único antigo saiu
-    assert "/static/grupo.js?v=34" in (STATIC / "index.html").read_text(encoding="utf-8")
+    assert "/static/grupo.js?v=40" in (STATIC / "index.html").read_text(encoding="utf-8")

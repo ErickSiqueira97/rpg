@@ -55,13 +55,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: A brasa roubada",
     place="Casa dos Herdeiros, nas montanhas do Gume",
     objective=(
-        "A Brasa que Não Esfria sumiu da Forja-Mãe, e Lúcio Bigorna é acusado do roubo. Descubra quem viu o ladrão "
-        "naquela noite e decida o destino da acusação contra Lúcio."
+        "Nenhum forno do Gume acendeu sozinho esta manhã: a Brasa que Não Esfria sumiu, e havia pó de rebite na bigorna de Lúcio Bigorna. Escute os herdeiros um por um. Alguém viu o ladrão e ficou calado."
     ),
     beats=(
         "A Casa dos Herdeiros é uma forja-escola nas montanhas do Gume, onde os filhos dos antigos Mestres-Forjadores aprendem o ofício. Nesta manhã, nenhum forno do reino acendeu sozinho: a Brasa que Não Esfria sumiu da Forja-Mãe.",
         "Dona Ferrenha Estanho reúne os herdeiros no pátio. Na bigorna de Lúcio Bigorna acharam pó de rebite da Forja-Mãe, e Lúcio jura que não foi ele. Cássio Rebite, o herdeiro mais brilhante da Casa, pede calma e um julgamento justo.",
-        "Íris Têmpera, herdeira que lida com o gelo, evita olhar para os amigos e sabe mais do que diz (NPC com segredo).",
+        "Íris Têmpera, herdeira que lida com o gelo, evita olhar para os amigos e sabe mais do que diz. Mantém a mão fechada dentro do bolso do avental o tempo todo.",
         "Sem a Brasa, os Lobos de Limalha, matilhas de pó de ferro que se juntam com o frio, descem da montanha e cercam a Casa. Pode ser enfrentada, espantada com fogo de forja ou guiada para longe pela trilha das minas.",
         "O protagonista decide o destino da acusação contra Lúcio: defendê-lo diante da Casa, entregá-lo para ser julgado, ou fugir com ele atrás da Brasa.",
     ),
@@ -134,13 +133,12 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: O forno apagado",
     place="Forno Velho de Valcinzel, no Gume",
     objective=(
-        "O rastro da Brasa leva ao Forno Velho de Valcinzel, apagado há vinte anos, e a boca do forno sopra neve. "
-        "Descubra quem apagou o forno e decida o destino da boca do forno."
+        "O rastro da Brasa termina no Forno Velho de Valcinzel, apagado há vinte anos, que sopra neve pela boca. Um forneiro varre a frente dele todo dia e jura que ele se apagou sozinho. Os corvos dos telhados sabem que não."
     ),
     beats=(
         "Valcinzel é uma aldeia de ferreiros abandonada no fundo de um vale do Gume. No meio dela fica o Forno Velho, do tamanho de uma capela, apagado há vinte anos. Da boca do forno sai um vento frio que não devia existir.",
         "Corvos de Estanho pousam nos telhados e olham tudo. Contam tudo o que veem a alguém do outro lado do forno, menos uma coisa.",
-        "Um forneiro velho que nunca saiu de Valcinzel varre a frente do forno todo dia e jura que ele se apagou sozinho (NPC com segredo).",
+        "Um forneiro velho que nunca saiu de Valcinzel varre a frente do forno todo dia e jura que ele se apagou sozinho. Não larga a vassoura nem quando se senta.",
         "O maior dos Corvos de Estanho, de bico de rebite, guarda a boca do forno e chama a revoada. Pode ser enfrentado, enganado com um recado falso para a Regente, ou desligado pela chave de corda que tem nas costas.",
         "O protagonista decide o destino da boca do forno: atravessar e deixá-la aberta para voltar, lacrá-la atrás do grupo, ou deixar um vigia da Casa do lado de cá.",
     ),
@@ -231,13 +229,12 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: O Vale Parado",
     place="Vale Parado, do outro lado do Forno Velho, no Gume",
     objective=(
-        "Do outro lado do forno, o Vale Parado vive um inverno que não acaba, e as pessoas viraram estátuas de geada. "
-        "Descubra quem levou a Brasa para o Vale e decida o destino das estátuas de geada."
+        "Do outro lado do forno, o Vale Parado vive um inverno sem fim, com gente parada no meio de um gesto. Aqueça uma estátua até ela lembrar quem era. Na estalagem, um herdeiro da Casa está à vontade demais."
     ),
     beats=(
         "Do outro lado do Forno Velho fica o Vale Parado: uma aldeia de ferreiros igual a Valcinzel, só que coberta de neve cinza, com sinos e pedaços de calendário presos no gelo. O tempo não anda: a fumaça das chaminés fica parada no ar.",
         "Pela rua, gente parada no meio de um gesto: um ferreiro de martelo erguido, uma menina correndo. São as Estátuas de Geada, gente que o inverno parou. Algumas ainda piscam.",
-        "Na estalagem do vale está hospedado um herdeiro da Casa, muito à vontade, que diz ter vindo procurar a Brasa antes de todos (NPC com segredo).",
+        "Na estalagem do vale está hospedado um herdeiro da Casa, muito à vontade, que diz ter vindo procurar a Brasa antes de todos. Ele cumprimenta com a mão esquerda e mantém a direita fechada.",
         "Na praça, a maior das Estátuas de Geada, um antigo ferreiro que a Regente fez acordar, guarda o caminho do Paço Branco. Pode ser enfrentada, aquecida com fogo de forja até lembrar quem era, ou contornada pelas chaminés.",
         "O protagonista decide o destino das estátuas de geada: aquecê-las uma a uma agora, levá-las pela boca do forno até a Forja-Mãe, ou deixá-las paradas até a Brasa voltar.",
     ),
@@ -324,13 +321,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: O herdeiro que trai",
     place="Ponte de Gelo do Vale Parado, no Gume",
     objective=(
-        "Cássio Rebite fugiu para o Paço Branco pela Ponte de Gelo, e Dona Ferrenha chegou ao Vale sem avisar ninguém. "
-        "Descubra o que a mestra esconde da Regente e decida o destino de Cássio."
+        "Cássio Rebite espera no meio da Ponte de Gelo, com uma espada que ele mesmo forjou, e diz que só a Regente o viu de verdade. Dona Ferrenha chegou ao Vale sem avisar ninguém. Atravesse a ponte com ela às suas costas."
     ),
     beats=(
         "A Ponte de Gelo atravessa o rio parado do Vale até o Paço Branco, onde mora a Regente. O rio está congelado no meio de uma cheia, com as ondas em pé.",
         "Cássio Rebite espera no meio da ponte com uma espada curta que ele mesmo forjou. Diz que ninguém na Casa nunca o viu de verdade, e que a Regente viu.",
-        "Dona Ferrenha Estanho chega ao Vale sem a Casa saber, de bordão na mão, e fala do Paço Branco como quem já esteve lá (NPC com segredo).",
+        "Dona Ferrenha Estanho chega ao Vale sem a Casa saber, de bordão na mão, e fala do Paço Branco como quem já esteve lá. Ela não tira as luvas de couro e segura o bordão com as palmas para dentro.",
         "Na ponte, Cássio luta com a fúria de quem não tem para onde voltar. Pode ser enfrentado, convencido pelo que perdeu ou desarmado pela própria espada, que tem uma falha que só um herdeiro vê.",
         "O protagonista decide o destino de Cássio: trazê-lo de volta à Casa, entregá-lo à justiça dos herdeiros, ou deixá-lo ficar com a Regente.",
     ),
@@ -418,13 +414,12 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: O Paço Branco",
     place="Paço Branco do Vale Parado, no Gume",
     objective=(
-        "No Paço Branco, a Regente oferece devolver a Brasa se a irmã vier sozinha buscá-la. Descubra onde a Brasa "
-        "está de verdade e decida o destino da oferta da Regente."
+        "A Regente manda dizer, por um corvo, que devolve a Brasa se Ferrenha vier buscá-la sozinha. No Paço Branco, uma camareira de mãos azuis leva chá ao salão do trono várias vezes por dia, sem xícara. Para quem é esse chá?"
     ),
     beats=(
         "O Paço Branco é um palácio de neve moldada, com colunas que ainda têm a forma das chaminés que eram. Lá dentro faz mais frio do que fora.",
         "A Regente Albina Frieza manda dizer, por um corvo de estanho, que devolve a Brasa se Ferrenha vier buscá-la sozinha, sem herdeiros, até o salão do trono.",
-        "Uma camareira do Paço, de mãos azuis de frio, leva chá quente para o salão do trono várias vezes por dia e nunca leva xícara (NPC com segredo).",
+        "Uma camareira do Paço, de mãos azuis de frio, leva chá quente para o salão do trono várias vezes por dia e nunca leva xícara. Anda com um lenço chamuscado enrolado no pulso e o esconde na manga quando alguém olha.",
         "Na porta do salão, a Guarda de Neve Fundida, uma armadura feita da neve cinza que cai do Vale, barra a passagem. Pode ser enfrentada, derretida com fogo de forja, ou convencida pela camareira a abrir.",
         "O protagonista decide o destino da oferta da Regente: levar Ferrenha sozinha como ela pede, recusar e entrar todos juntos, ou enganar a Regente com uma brasa falsa.",
     ),
@@ -511,13 +506,12 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: O inverno parado",
     place="Salão do Trono do Paço Branco, no Gume",
     objective=(
-        "No salão do trono, a Regente Albina Frieza tem a Brasa que Não Esfria queimando no peito. Enfrente ou convença "
-        "a Regente e decida o destino da Brasa que Não Esfria."
+        "No salão do trono, o único lugar quente do Vale Parado, a Regente Albina Frieza tem a Brasa acesa no peito. Aproxime-se do trono. Sem a Brasa, ela morre de frio; com ela, o Gume esfria."
     ),
     beats=(
         "O salão do trono é o único lugar quente do Vale Parado. No trono de neve, a Regente Albina Frieza tem o peito aceso por dentro, como uma lanterna: ela engoliu a Brasa para não morrer de frio.",
-        "Albina conta a versão dela: há vinte anos quis a Brasa porque o Gume ia esfriar sem um segundo fogo, e a irmã a trancou do outro lado em vez de ouvir. A neve cinza que cai lá fora, ela diz, vem de um inverno muito maior que está vindo do norte.",
-        "Se Ferrenha estiver presente, as duas irmãs se olham pela primeira vez em vinte anos. Lúcio, Íris e Cássio esperam o que o protagonista vai fazer.",
+        "Albina conta a versão dela: há vinte anos quis a Brasa porque o Gume esfriaria sem um segundo fogo, e a irmã a trancou do outro lado em vez de ouvir. A neve cinza que cai lá fora, ela diz, vem de um inverno muito maior que está vindo do norte.",
+        "Se Ferrenha estiver presente, as duas irmãs se olham pela primeira vez em vinte anos. Lúcio, Íris e Cássio esperam o que você vai fazer.",
         "A Regente se levanta do trono com a Brasa brilhando no peito e o salão congela em volta. Pode ser enfrentada, convencida pela irmã a soltar a Brasa, ou mantida aquecida com fogo de forja enquanto se conversa.",
         "O protagonista decide o destino da Brasa que Não Esfria: arrancá-la e devolvê-la à Forja-Mãe, dividi-la entre as duas irmãs, ou deixá-la com Albina e reacender o Forno Velho para ligar os dois vales.",
     ),

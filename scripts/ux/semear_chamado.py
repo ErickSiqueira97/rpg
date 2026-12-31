@@ -22,7 +22,7 @@ c = httpx.Client(base_url=sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.
 FICHA = {"nome": "Jin", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
          "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
 nome = sys.argv[2] if len(sys.argv) > 2 else "ux_chamado"
-r = c.post("/api/cadastro", json={"usuario": nome, "senha": "segredo123"})
+r = c.post("/api/cadastro", json={"usuario": nome, "senha": "segredo123", "termo": True})
 if r.status_code != 200:
     r = c.post("/api/entrar", json={"usuario": nome, "senha": "segredo123"})
 tok = r.json()["token"]
@@ -45,6 +45,8 @@ mundo["iniciativa"] = {"ativa": True, "vez": "heroi", "rodada": 2, "ordem": [
     {"chave": "heroi", "nome": "Jin", "heroi": True, "d20": 18, "mod": 2, "valor": 20},
     {"chave": "bandido", "nome": "Bandido da Estrada", "heroi": False, "d20": 5, "mod": 0, "valor": 5}]}
 mundo["vida"] = 2
+if os.environ.get("SEMEAR_POCAO"):  # scripts/ux/checar-poco-aviso.mjs: uma poção para cumprir "Use uma poção"
+    mundo["inventario"] = [*(mundo.get("inventario") or []), "Poção de Cura"]
 mundo["chamado"] = chamado.publico(mundo, heroi.sheet, True)
 store.save_world(user.id, saga["id"], mundo)
 store.close()

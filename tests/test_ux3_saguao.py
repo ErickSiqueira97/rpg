@@ -139,7 +139,10 @@ def test_tecnicas_sem_runas_tem_um_aviso_so_com_link_para_loja():
     assert '"tec-aviso-runas"' in js
     assert "aulasAbertas.every((a) => saldoRunas < a.preco)" in js
     assert "window.abrirLoja()" in js
-    assert "Faltam \" + rotuloRunas((menor - saldoRunas)) + \" para a aula mais barata" in js  # A11: plural de verdade
+    # A11 + cartão 200 (R1): plural e concordância de verdade ("Falta 1 Runa", "Faltam 2 Runas"); o caso de 1 Runa
+    # tem teste de comportamento em tests/js/tecnicas-folha.test.mjs.
+    assert "maiuscula(faltamRunas(menor - saldoRunas)) + \" para a aula mais barata" in js
+    assert '(Number(n) === 1 ? "falta " : "faltam ") + rotuloRunas(n)' in js
 
 
 def test_aventuras_sem_dificuldade_e_com_a_regra_da_queda():

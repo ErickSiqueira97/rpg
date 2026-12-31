@@ -48,7 +48,7 @@ A arte é igual no tema claro e no escuro. No escuro muda só a superfície em v
 | `papel` | `#eee2c6` | fundo da ilustração, realce mais claro |
 | `ouro` | `#a8822a` | latão, fivelas, raridade rara |
 | `carmim` | `#8c1c22` | tecido nobre, sangue, raridade épica |
-| `violeta` | `#5e2d8c` | magia, raridade mítica |
+| `violeta` | `#5e2d8c` | magia (a raridade mítica saiu do violeta em 24/12: ver a tabela da raridade) |
 | `sombra` | `#1b140d` | oclusão (cantos onde duas formas se encostam) |
 
 ### Três tons por material
@@ -126,7 +126,7 @@ Sempre três pistas juntas: **cor, forma e texto**. Nunca só a cor.
 | Raro | latão | aro com 8 cravos | "Raro" |
 | Épico | carmim | aro com 8 cravos e uma gema | "Épico" |
 | Lendário | latão | aro duplo com 12 pontas | "Lendário" |
-| Mítico | violeta | aro duplo com 12 pontas e uma gema | "Mítico" |
+| Mítico | bronze velho (24/12; antes violeta) | aro duplo com 12 pontas e uma gema | "Mítico" |
 
 ## 9. Acessibilidade
 

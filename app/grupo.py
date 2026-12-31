@@ -67,22 +67,25 @@ from app.grupo_comum import (  # noqa: F401  (importações antigas continuam va
     migrar_assentos,
 )
 from app.grupo_convites import ConvitesDaMesa
+from app.grupo_links import LinksDaMesa
 from app.grupo_mesa import TelaDaMesa
 from app.grupo_narracao import NarracaoDaMesa
 from app.grupo_rodada import RodadaDaMesa
+from app.grupo_salas import SalasDaMesa
 from app.grupo_rotas import _rotas_aviso_convite, instalar_rota_ranqueado, instalar_rotas  # noqa: F401
 from app.grupo_votos import VotacaoDaMesa
 from app.mesa_missoes import e_missao, recusa
 from app.plans import day_key
 
 
-class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, TelaDaMesa):
+class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, LinksDaMesa, SalasDaMesa, TelaDaMesa):
     def __init__(self, store, narrator, settings, now):
         self.store, self.narrator, self.settings, self.now = store, narrator, settings, now
         self.db = store._db
         self._ocupado: set[str] = set()
         self.amigos = None  # AmigosService (app/amigos.py) liga isto: bloqueio no convite e "Adicionar amigo"
         self.liga = None  # LigaService (app/liga.py) liga isto: modo ranqueado, Fragmentos no fim de cada noite
+        self.vozes = None  # Vozes (app/voz_servidor.py) liga isto: pré-síntese da narração para o bot do Discord
         with store._lock:
             self.db.executescript(SCHEMA)
             colunas = {r[1] for r in self.db.execute("PRAGMA table_info(grupos)").fetchall()}
@@ -170,24 +173,26 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
             from app.plans import dormant_message
 
             raise GrupoErro(403, "personagem_adormecido", dormant_message())
+        from app.eventos import missao_de_evento_no_ar
+
         campanha = historia_por_id(historia_id) if historia_id else None
+        no_ar = campanha is not None and missao_de_evento_no_ar(self.settings, self.now(), campanha.id)
         adm = campanha is not None and self._dono_adm(user_id)
         if campanha is not None and e_missao(campanha):
             # Missão em mesa: o porteiro do solo, por assento (rank, atos anteriores da saga, rotina do dia).
             barrada = recusa(ficha, campanha.id, abrindo=abrindo, dia=day_key(self.now(), self.settings.day_offset_hours),
-                             adm=adm)
+                             adm=adm, evento_no_ar=no_ar)
             if barrada is not None:
                 raise GrupoErro(409, *barrada)
         elif campanha is not None:
             # Guilda: régua única por membro (sem rank, o portão); a conta ADM dona do herói joga livre.
             # Mesa de evento NO AR: abre para todos os ranks enquanto o evento está no ar (decisão do
             # Erick, 22/12/2026) — vale para o anfitrião e para o convidado, que passam os dois por aqui.
-            from app.eventos import missao_de_evento_no_ar
             from app.guilda import acesso
 
             ac = acesso(ficha.sheet or {}, campanha.rank_minimo, attributes=ficha.attributes, alvo="campanha",
                         roteiro_id=campanha.id, adm=adm,
-                        evento_no_ar=missao_de_evento_no_ar(self.settings, self.now(), campanha.id))
+                        evento_no_ar=no_ar)
             if not ac["liberada"]:
                 raise GrupoErro(409, "rank_insuficiente", ac["motivo"])
         return ficha
@@ -199,6 +204,7 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
     def _expirar(self, grupo_id: str) -> None:
         limite = self.now() - CONVITE_SEGUNDOS
         with self.store._lock, self.db:
-            self.db.execute("UPDATE grupo_membros SET state = 'recusado' WHERE grupo_id = ? AND state = 'convidado' AND invited_at < ?",
-                            (grupo_id, limite))
+            # O próprio convite de quem abriu a sala não vence: a sala fecha antes, por inatividade (cartão 147).
+            self.db.execute("UPDATE grupo_membros SET state = 'recusado' WHERE grupo_id = ? AND state = 'convidado' AND invited_at < ? "
+                            "AND user_id != (SELECT host_user_id FROM grupos WHERE id = ?)", (grupo_id, limite, grupo_id))
 

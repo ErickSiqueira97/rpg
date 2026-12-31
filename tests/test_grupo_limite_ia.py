@@ -172,7 +172,8 @@ async def test_rodada_que_falhou_nao_conta(tmp_path):
 
 def test_tela_mostra_o_aviso_e_nao_lista_quem_esta_no_limite():
     raiz = Path(__file__).resolve().parent.parent / "static"
-    js = (raiz / "grupo.js").read_text(encoding="utf-8")
-    assert 'id="grupo-limite-ia"' in (raiz / "index.html").read_text(encoding="utf-8")
-    assert '$("#grupo-limite-ia").hidden = !limite;' in js
-    assert "!j.limiteIa" in js
+    # Cartão 375: o aviso e o "Faltam" são da presença do componente único (static/missao-tela.js, presencaDaSala).
+    js = (raiz / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'd.estado === "ativo" && d.limiteIa ? d.limiteIa.mensagem + " A mesa segue sem a sua ação nas próximas rodadas." : ""' in js
+    assert "const falta = (j) => !j.pronto && !j.limiteIa" in js
+    assert "texto.disabled = Boolean(d.minhaAcao.pronto) || Boolean(d.limiteIa);" in (raiz / "grupo.js").read_text(encoding="utf-8")

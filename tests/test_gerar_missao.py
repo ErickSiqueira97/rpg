@@ -178,6 +178,8 @@ def test_dry_run_nao_escreve(repo):
     (lambda e: e["recompensa"].update(xp=300), "recompensa.xp"),
     (lambda e: e["marcos"][3].update(credito="local_alcancado"), "marco de combate credita por inimigo_superado"),
     (lambda e: e["marcos"][0].update(credito="o narrador conta"), "credito precisa ser um de"),
+    # Cartão 159 (anti-spoiler): o objetivo do marco de combate não diz o nome da besta antes da cena.
+    (lambda e: e["marcos"][3].update(pendente="Enfrentar o " + e["besta"]["nome"]), "nomeia a besta antes da cena"),
     (lambda e: e.update(title="x"), "use o nome em português"),
     (lambda e: e["marcos"][1].update(lugar="Poço seco da praça"), "é a partida ou a região inteira"),
     (lambda e: e["marcos"][1].update(lugar=e.get("mapa_lugar") or e["lugar"]), "é a partida ou a região inteira"),
@@ -195,6 +197,15 @@ def test_entrada_que_nao_fecha_e_recusada(repo, mexer, trecho):
     mexer(e)
     erros = E.validar(e, pacote, {"criaturas": {}})
     assert any(trecho in x for x in erros), erros
+
+
+def test_nome_da_besta_vale_no_texto_revelado_depois_da_descoberta(repo):
+    """Cartão 159: o nome da besta entra no pendente_revelado, que só sai com o marco da descoberta."""
+    raiz, pacote, e = repo
+    combate = e["marcos"][3]
+    combate.update(pendente="Achar o que guarda o fim do caminho", pendente_revelado="Enfrentar o " + e["besta"]["nome"],
+                   revela_quando=e["marcos"][2]["id"])
+    assert not [x for x in E.validar(e, pacote, {"criaturas": {}}) if "nomeia a besta" in x or "revela_quando" in x]
 
 
 def test_banner_com_o_selo_da_carta_e_recusado_pela_proporcao(repo, tmp_path):

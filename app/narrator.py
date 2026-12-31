@@ -22,20 +22,21 @@ from app.llm import (
     mensagem_ocupado,
     player_failure_text,
 )
-from app import diario_guilda, reputacao, retorno
+from app import diario_guilda, reputacao, retorno, rever
 from app.moderation import fade_to_black
 from app.genero import ajustar as ajustar_genero
 from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, mensagens_unicas, narracao_escolhida
 from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
-from app.limite_ia import limite_unico, mensagem_limite
+from app.limite_ia import devolucao_da_derrota, limite_unico, mensagem_limite
 from app.llm_provedores import ROTA_SIMPLES
 from app.plans import day_key, effective_plan, llm_route, next_reset_at
 from app.roteamento import rota_do_turno
 from app.wallet import pagar_recompensa
 from app.progressao import contar_turno
 from app import echo as eco
+from app import echo_fio
 from app import memory as memoria
 from app import turno_etapas as etapas
 from app.engine import apresentacao
@@ -92,12 +93,12 @@ zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr)
 Em combate, fugir da luta usa intencao fugir e negociar, render ou convencer o inimigo usa intencao negociar; os dois são testes: escolha a dificuldade pela cena (inimigo cercando, ponte estreita, inimigo ferido ou desesperado)."""
 
 PROTECTED_WORLD = (
-    "diarioGuilda", "reputacaoHeroi", "conviteGuilda",
+    "diarioGuilda", "ecosTardios", "reputacaoHeroi", "conviteGuilda",
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "ultimaSemTeste", "julgamentoDisponivel",
-    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "recompensa", "itensGanhos", "turnosNaMissao", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
+    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "recompensa", "fichaNoFim", "xpParcelas", "itensGanhos", "turnosNaMissao", "turnosDevolvidosDerrota", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
     "prova", "provaRankAplicado", "viagem", "decisaoAntecipada", "ambicaoVer", "ambicaoFerro", "miraPaciente",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "aliados", "chamado", "feridoNaLuta", "bencao", "marcaAlvo", "halo", "coragem", "companheiro", "casacaTinta",
@@ -409,7 +410,8 @@ class Narrator:
         try:
             # No teto, a ação repetida (sem IA) ainda responde, sem gastar nada.
             cobrar = cobrar and not self._repetida_no_teto(user, saga_id, key, memory, player_text, limit, day)
-            consumed, barrado = self._cobrar_turno(user, day, plan, limit, now, cobrar, barrado=None)
+            consumed, barrado = self._pagar_turno(user, day, plan, limit, now, cobrar, abertura=abertura,
+                                                  mensagens_gravadas=message_count)
             if barrado is not None:
                 relogio.registrar(saga_id, "limite_ia")
                 yield barrado
@@ -492,6 +494,7 @@ class Narrator:
             contar_turno(world, abertura=abertura, conta=not repetida and not encerrar and bool(player_text))
             linhas_queda, premio_guardiao = self._atualizar_ficha(user, character, memory, locked_world, world,
                                                                   saga_id, now)
+            rever.gravar_retrato(world, character.sheet)  # cartão 281: o Rever lê a ficha do fim, não a de hoje
             if linhas_queda:
                 narrative = "\n".join([narrative, "", *linhas_queda])
                 yield GameEvent("troca", {"texto": narrative})
@@ -508,6 +511,9 @@ class Narrator:
             if id_turno and not abertura:
                 # Reenviar o mesmo envio devolve este turno em vez de jogar outro (ver play()).
                 world["ultimoIdTurno"] = id_turno
+            # Válvula 3 do orçamento: a derrota devolve metade dos turnos da missão. A marca vai no mundo gravado
+            # junto com o turno (uma vez só); o crédito cai no contador do dia depois que o turno foi salvo.
+            devolver_na_derrota = devolucao_da_derrota(world, limit)
             try:
                 self.store.save_turn(
                     user_id=user.id,
@@ -526,6 +532,7 @@ class Narrator:
                     now=now,
                     memoria=registro,
                     abertura=abertura,
+                    character=character,
                 )
             except AberturaJaGravada:
                 # Outra requisição (refresh, reconexão, outra aba) já gravou a abertura desta cena:
@@ -534,6 +541,7 @@ class Narrator:
                 return
             saved = True
             consumed = self._devolver_se_reserva(user, day, consumed, narracao_de_reserva and not repetida)
+            turnos_devolvidos = self.store.refund_turns(user.id, day, devolver_na_derrota)
             fresh_user_turns = self._depois_de_gravar(user, character, saga_id, world, day)
             diario_guilda.sincronizar(self.store, character_id=character.id, saga_id=saga_id, world=world,
                                       turno=message_count)
@@ -551,6 +559,7 @@ class Narrator:
                 "tempos": tempos,
                 "narracaoReserva": narracao_de_reserva and not repetida,
                 "cota": self._cota_do_turno(user, day, plan, limit, fresh_user_turns),
+                **({"turnosDevolvidos": turnos_devolvidos} if turnos_devolvidos else {}),
             })
         finally:
             if consumed and not saved:
@@ -608,9 +617,9 @@ class Narrator:
             # Fase 2, item 27: o amigo convidado concluiu a primeira missão: cosmético para os dois, uma vez.
             linhas_queda = [*linhas_queda, *retorno.ao_concluir_missao(self.store, user.id, now)]
         reputacao.lembrar_npcs(sheet, world)
-        character.sheet = sheet
+        # A ficha grava no save_turn, junto do mundo (cartão 346): o XP pago e a marca `xpPago` entram juntos.
         # Só a ficha: a mochila volta pela diferença quando a missão termina.
-        self.store.update_character_sheet(character)
+        character.sheet = sheet
         return linhas_queda, premio_guardiao
 
     def _depois_de_gravar(self, user, character, saga_id: str, world: dict, day: str) -> int:
@@ -631,24 +640,30 @@ class Narrator:
         )
         registro["conhecimentos"] += memoria.transmissoes(self.store, saga_id, world, patch, turno)
         registro["diagnosticos"] = diagnosticos
+        if not abertura:
+            self._echo_do_turno(registro, user, character, saga_id, memory, world, resolved, beat=beat,
+                                player_text=player_text, narracao_valida=narracao_valida, turno=turno)
         # Fase 2, item 22: a tela já recebe o Diário com o que o motor confirmou neste turno; a gravação na tabela
         # vem depois que o turno for salvo (_depois_de_gravar), para um turno recusado não deixar entrada.
         world["diarioGuilda"] = diario_guilda.publico(diario_guilda.previa(
             self.store, character_id=character.id, saga_id=saga_id, world=world, turno=turno))
-        if abertura:
-            return registro
-        # ECHO: escolhas, percepção, relações, rumores e consequências deste turno.
+        return registro
+
+    def _echo_do_turno(self, registro: dict, user, character, saga_id: str, memory: dict, world: dict, resolved: dict,
+                       *, beat: str, player_text: str | None, narracao_valida: bool, turno: int) -> None:
+        """ECHO: escolhas, percepção, relações, rumores e consequências deste turno."""
         registro["echo"] = eco.processar_turno(
             self.store, user_id=user.id, character=character, saga_id=saga_id, antes=memory["mundo"],
             depois=world, resolved=resolved, player_text=player_text or "",
             beat=beat if narracao_valida else "", narracao_valida=narracao_valida, turno=turno,
         )
+        # Cartão 291: a consequência que chegou agora diz qual escolha antiga a causou (vai ao Diário e ao fechamento).
+        echo_fio.anotar(self.store, world, user_id=user.id, character_id=character.id, saga_id=saga_id,
+                        consequencias=registro["echo"].get("consequencias") or [])
         saga_campanha = (world.get("campanha") or {}).get("id") if isinstance(world.get("campanha"), dict) else None
         if registro["echo"].get("reputacao") and saga_campanha:
-            # Facção da saga soube de algo: a reputação da campanha muda já, com origem no rumor.
+            # Facção da saga soube de algo: a reputação da campanha muda já, com origem no rumor (grava no save_turn).
             character.sheet = ajustar_reputacao(character.sheet or {}, saga_campanha, registro["echo"]["reputacao"])
-            self.store.update_character_sheet(character)
-        return registro
 
     async def _resolver_acao(self, character, memory: dict, *, saga_id: str, key: str, turno: int, script_text: str,
                              action: str, texto_acao: str, abertura: bool, encerrar: bool, now: int, route: str,
@@ -688,7 +703,7 @@ class Narrator:
         from app import escolhas
 
         mundo_resolvido = decisao.resolved.get("mundo") or memory["mundo"]
-        linhas_escolha = escolhas.registrar(mundo_resolvido, texto_acao, abertura=abertura)
+        linhas_escolha = escolhas.registrar(mundo_resolvido, texto_acao, abertura=abertura, resolvido=decisao.resolved)
         if linhas_escolha:
             decisao.resolved["linhas"] = [*(decisao.resolved.get("linhas") or []), *linhas_escolha]
             mundo_resolvido["ultimaLinhas"] = list(decisao.resolved["linhas"])
@@ -777,6 +792,23 @@ class Narrator:
             return False, self._quota(plan, used, limit, now)
         return True, None
 
+    def _pagar_turno(self, user, day: str, plan: str, limit, now: int, cobrar: bool, *, abertura: bool,
+                     mensagens_gravadas: int) -> tuple[bool, GameEvent | None]:
+        """Orçamento de turnos. Válvula 1 (25/12): no teto, a saga já aberta continua (o turno conta, mas não barra);
+        só a abertura de saga nova barra (a criação no teto já é recusada em POST /api/sagas). Válvula 2 (25/12): a
+        abertura é setup e não gasta turno; no teto, segue recusada. Devolve (se gastou, o aviso que barra o turno)."""
+        if abertura:
+            return False, self._abertura_no_teto(user, day, plan, limit, now)
+        teto_do_turno = None if _saga_ja_aberta(abertura, mensagens_gravadas) else limit
+        return self._cobrar_turno(user, day, plan, teto_do_turno, now, cobrar, barrado=None)
+
+    def _abertura_no_teto(self, user, day: str, plan: str, limit, now: int) -> GameEvent | None:
+        """Válvula 2: a abertura não cobra, mas no teto (usados >= limite) sai o mesmo aviso cota que a cobrança daria."""
+        if limit is None:
+            return None
+        used = self.store.daily_turns(user.id, day)
+        return self._quota(plan, used, limit, now) if used >= limit else None
+
     def _devolver_turno_se_repetida(self, user, day: str, *, consumed: bool, repetida: bool) -> bool:
         """Ação repetida não gasta turno do dia. Devolve se o turno continua gasto."""
         if repetida and consumed:
@@ -825,18 +857,22 @@ class Narrator:
             from app.engine.prova import pontos as pontos_da_prova
             from app.guilda import aplicar_prova
             from app.guilda import estado as guilda_estado
+            from app.guilda import prova_feita
             from app.guilda import rotulo_rank as guilda_rotulo
 
+            # Cartão 334: a repetição (outra Prova aberta antes de a primeira acabar) não ganha cerimônia nem convite.
+            repeticao = prova_feita(character.sheet)
             character.sheet, linhas_rank = aplicar_prova(
                 character.sheet or {}, character.attributes, self.store.aventuras_do_personagem(user.id, character.id),
                 pontos=pontos_da_prova(locked_world), cronica=str(locked_world["prova"].get("cronica") or ""), agora=now)
-            self.store.update_character_sheet(character)
+            # O rank grava no save_turn, junto da marca `provaRankAplicado` (cartão 346: uma escrita só).
             locked_world["provaRankAplicado"] = True
             # Fase 2, item 26: a Prova termina com o convite da Guilda (o rank já gravado) na tela de recompensas.
             rank = guilda_estado(character.sheet)["rank"]
-            locked_world["conviteGuilda"] = {"rank": rank, "texto": (
-                f"A Guilda do Arremate te recebe como {guilda_rotulo(rank)}. Os contratos do seu rank já estão no "
-                "balcão: escolha o primeiro e volte com uma história.")}
+            if not repeticao:
+                locked_world["conviteGuilda"] = {"rank": rank, "texto": (
+                    f"A Guilda do Arremate te recebe como {guilda_rotulo(rank)}. Os contratos do seu rank já estão no "
+                    "balcão: escolha o primeiro e volte com uma história.")}
             if linhas_rank:
                 resolved["linhas"] = [*(resolved.get("linhas") or []), *linhas_rank]
                 locked_world["ultimaLinhas"] = list(resolved["linhas"])
@@ -1069,6 +1105,12 @@ class Narrator:
             },
             402,
         )
+
+
+def _saga_ja_aberta(abertura: bool, mensagens_gravadas: int) -> bool:
+    """Válvula 1: a saga está em andamento quando o turno não é a abertura e ela já tem mensagens gravadas (a abertura
+    foi narrada). Missão encerrada nem chega aqui (missao_encerrada); saga sem a abertura narrada ainda vai começar."""
+    return not abertura and mensagens_gravadas > 0
 
 
 def _anotar_uso(uso: UsoIA, piece) -> None:

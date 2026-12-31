@@ -258,7 +258,7 @@ async def test_pular_animacao_fica_no_perfil_e_nao_mexe_na_tinta(tmp_path):
         saved = await client.post("/api/eu/preferencias", headers=headers, json={"pularAnimacao": True})
         assert saved.status_code == 200
         # Quem tinha "Pular animação" (opção antiga) entra no ritmo Rápido.
-        assert saved.json() == {"tinta": "violeta", "pularAnimacao": True, "ritmoMesa": "rapido", "volumeMesa": 60, "somMudo": False,
+        assert saved.json() == {"tinta": "violeta", "pularAnimacao": True, "ritmoMesa": "rapido", "ritmoMesaEscolhido": True, "volumeMesa": 60, "somMudo": False,
                                 "voz": {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0,
                                         "fonte": "kokoro", "vozServidor": "santa_narrador", "vozFalas": "auto", "dramatizar": True}}
         login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
@@ -273,11 +273,14 @@ async def test_ritmo_da_mesa_fica_no_perfil(tmp_path):
     app, client = await _cliente(tmp_path)
     async with client:
         headers = await _entrar(client)
-        assert (await client.get("/api/eu", headers=headers)).json()["preferencias"]["ritmoMesa"] == "normal"
+        prefs = (await client.get("/api/eu", headers=headers)).json()["preferencias"]
+        # Cartão 105: sem escolha guardada, o app usa a Longa na 1ª rolagem da sessão e a Rápida depois.
+        assert prefs["ritmoMesa"] == "normal" and prefs["ritmoMesaEscolhido"] is False
         saved = await client.post("/api/eu/preferencias", headers=headers, json={"ritmoMesa": "rapido"})
         assert saved.status_code == 200 and saved.json()["ritmoMesa"] == "rapido"
         login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
         assert login.json()["jogador"]["preferencias"]["ritmoMesa"] == "rapido"
+        assert login.json()["jogador"]["preferencias"]["ritmoMesaEscolhido"] is True
         # A escolha nova vale mais que o "Pular animação" antigo.
         await client.post("/api/eu/preferencias", headers=headers, json={"pularAnimacao": True})
         volta = await client.post("/api/eu/preferencias", headers=headers, json={"ritmoMesa": "normal"})

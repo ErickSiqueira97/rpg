@@ -26,7 +26,9 @@
       "subtitulo": "Campo de flores de brasa",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pelo Jardineiro de Brasa"
+      "pendente": "Atravessar o campo de flores de brasa",
+      "pendenteRevelado": "Passar pelo Jardineiro de Brasa",
+      "revelaQuando": "inspetoraDescoberta"
     },
     {
       "marco": "destinoDaSeiva",

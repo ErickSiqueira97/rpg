@@ -76,6 +76,8 @@ async def _comecar(client, p, historia, nomes):
     criada = (await client.post("/api/grupos", headers=p[anfitriao]["h"], json={
         "historiaId": historia, "personagemId": p[anfitriao]["c"], "convidados": list(convidados)})).json()
     assert "id" in criada, criada
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{criada['id']}/aceitar", headers=p[anfitriao]["h"], json={"personagemId": p[anfitriao]["c"]})
     for nome in convidados:
         await client.post(f"/api/grupos/{criada['id']}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
     m = (await client.post(f"/api/grupos/{criada['id']}/iniciar", headers=p[anfitriao]["h"])).json()
@@ -150,6 +152,16 @@ async def test_campanha_inteira_com_6_herois_ate_o_item(mesa6, hid):
     for indice, ato in enumerate(c.atos):
         w, dados, numero = _mundo(app, gid)
         assert numero == indice
+        jogador = p[NOMES[0]]
+        params = {"personagemId": jogador["c"]}
+        painel = (await client.get("/api/aventuras", headers=jogador["h"], params=params)).json()
+        previa = next(h for h in painel["campanhas"] if h["id"] == hid)
+        assert not previa["listaAtos"][indice]["banner"].get("fechado")
+        assert all(a["banner"]["fechado"] for a in previa["listaAtos"][indice + 1:])
+        rota = f"/api/aventuras/{hid}/mapas"
+        assert len((await client.get(rota, headers=jogador["h"], params=params)).json()["mapas"]) == indice + 1
+        assert len((await client.get(rota, headers=jogador["h"])).json()["mapas"]) == 1
+        assert (await client.get(rota, headers=p[NOMES[1]]["h"], params=params)).status_code == 404
         if ato.final_invocador:
             depois = await _rodada(client, p, gid, NOMES)
             w, dados, _n = _mundo(app, gid)
@@ -164,3 +176,16 @@ async def test_campanha_inteira_com_6_herois_ate_o_item(mesa6, hid):
     for nome in NOMES:
         ficha = app.state.store.get_character(p[nome]["uid"], p[nome]["c"])
         assert ITEMS[c.recompensa_item]["nome"] in (ficha.satchel or {}).get("inventario", [])
+
+
+def test_previa_das_noites_respeita_o_progresso():
+    for h in historias_publicas():
+        campanha = HISTORIAS[h["id"]]
+        assert h["nomesAtos"] == [a["titulo"] for a in h["listaAtos"]]
+        for i, noite in enumerate(h["listaAtos"][1:], 1):
+            assert noite["titulo"] == f"Noite {i + 1}"
+            assert noite["resumo"] == "Por descobrir."
+            assert noite["banner"]["fechado"] and not noite["banner"]["motivos"]
+        abertas = next(c for c in historias_publicas({h["id"]: len(campanha.atos) - 1}) if c["id"] == h["id"])
+        assert abertas["nomesAtos"] == [a["titulo"] for a in abertas["listaAtos"]]
+        assert all(not a["banner"].get("fechado") for a in abertas["listaAtos"])

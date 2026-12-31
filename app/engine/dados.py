@@ -42,6 +42,10 @@ ORIGENS = {
     "derrubar": ("Resistência do inimigo", "inimigo"),
     "viagem": ("Dia de viagem", "jogador"),
     "fuga": ("Teste de Furtividade", "jogador"),
+    # Ação especial do inimigo (app/engine/acao_especial.py): quem rola o d20 é o herói, numa resistência; não é
+    # um ataque contra a Defesa. Antes caía em "inimigos" e a mesa mostrava "Ataque de Crocodilo: d20 = 5" seguido de
+    # dano, como se um ataque que errou tirasse vida (auditoria jogada de 30/12, Bote que Prende).
+    "especial": ("Sua resistência", "jogador"),
 }
 
 # Rolagens que nascem dentro de outra (reação do herói no turno do inimigo, eco aliado,
@@ -135,6 +139,25 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
     return ORIGENS.get(origem, ("Rolagem", "jogador"))
 
 
+def _rotulo_da_especial(efeito: bool, nome: str, nota: dict) -> tuple[str, str]:
+    """Ação especial do inimigo: o d20 é a resistência do herói; o outro dado, o dano da ação."""
+    acao = str(nota.get("especial") or "") or (f"a ação de {nome}" if nome else "a ação especial")
+    if efeito:
+        return f"Dano de {acao}", "inimigo"
+    atributo = NOMES_ATRIBUTO.get(str(nota.get("atributo") or ""), "")
+    return (f"Sua resistência de {atributo} contra {acao}" if atributo else f"Sua resistência contra {acao}"), "jogador"
+
+
+def _motivo_do_corte(dano: dict, bruto: int) -> str:
+    """Por que o total do dado não é o dano: a resistência, o teto do golpe da mesa (o Krampus) ou os dois."""
+    if not dano.get("teto"):
+        return "resistência/vulnerabilidade"
+    antes = int(dano.get("antesDoTeto") or bruto)
+    if antes < bruto:
+        return "resistência e teto do golpe"
+    return "vulnerabilidade e teto do golpe" if antes > bruto else "teto do golpe"
+
+
 def _conta_do_dano(dados: list[dict], dano: dict) -> str:
     """"1d6+3 = 6 contundente (dado: 3)", com a resistência quando ela muda o total. Antes era "D6 3 + modificador
     3 = 6", que no celular se lia "D63" (playtest de 15/12)."""
@@ -149,7 +172,7 @@ def _conta_do_dano(dados: list[dict], dano: dict) -> str:
     tipo = str(dano.get("tipo") or "").strip()
     texto += f" = {bruto}"
     if final != bruto:
-        texto += f" → {final} (resistência/vulnerabilidade)"
+        texto += f" → {final} ({_motivo_do_corte(dano, bruto)})"
     texto += f" {tipo}" if tipo else ""
     valores = [str(d["valor"]) for d in dados]
     return texto + f" ({'dado' if len(valores) == 1 else 'dados'}: {' e '.join(valores)})"
@@ -176,7 +199,8 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         origem = _origem(semente, base)
         nota = notas.get(semente, {})
         fase = "d20" if lados == 20 else "efeito"
-        rotulo, quem = _rotular(origem, fase, str(nota.get("nome") or ""), rolagem)
+        rotulo, quem = (_rotulo_da_especial(fase == "efeito", str(nota.get("nome") or ""), nota) if origem == "especial"
+                        else _rotular(origem, fase, str(nota.get("nome") or ""), rolagem))
         rotulo = _rotulo_do_golpe(rotulo, semente, base, origem, fase, rolagem)
         chave = f"{semente}|{fase if origem in COM_FASES else ''}"
         if atual is None or atual["chave"] != chave:
@@ -223,7 +247,9 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
             # Os mesmos números em campos, para a mesa escrever "d6 + 2 → 5 de dano".
             g["danoConta"] = {"mod": int(dano.get("mod") or 0), "bruto": int(dano.get("bruto") or 0),
                               "final": int(dano.get("final") or 0), "tipo": str(dano.get("tipo") or ""),
-                              **({"fonte": str(dano["fonte"])} if dano.get("fonte") else {})}
+                              **({"fonte": str(dano["fonte"])} if dano.get("fonte") else {}),
+                              # o teto da mesa (o Krampus) cortou o golpe: a mesa diz que foi o teto
+                              **({"teto": True, "antesDoTeto": int(dano.get("antesDoTeto") or 0)} if dano.get("teto") else {})}
     pedido = {"grupos": grupos, "resumo": resumo_mecanico(rolagem)}
     if iniciativa and any(g["quem"] == "iniciativa" for g in grupos):
         pedido["iniciativa"] = {
@@ -307,7 +333,7 @@ def _resumo_com_modificadores(rolagem: dict | None) -> dict | None:
         restante -= int(rolagem["especializacao"])
     # "Outros bônus" por origem (plano de 15/12): as notas do motor que trazem número ("aura +2", "exaustão −4").
     for rotulo, valor in _notas_com_numero(rolagem.get("notas")):
-        partes.append({"rotulo": rotulo, "valor": valor})
+        partes.append({"rotulo": rotulo_com_porque(rotulo), "valor": valor})
         restante -= valor
     tem_teto = any(str(n).startswith("teto ") for n in (rolagem.get("notas") or []))
     if restante or not partes:
@@ -324,6 +350,18 @@ def _rotulo_do_atributo(atributo: str, pericia: str) -> str:
     nome = NOMES_ATRIBUTO[atributo]
     da_pericia = SKILL_NAMES.get(pericia, "")
     return f"{da_pericia} ({nome})" if da_pericia and da_pericia != nome else nome
+
+
+# Cartão 166: o que muda de um golpe para o outro diz o porquê (a variação +4/+5/+6 do Bambu na Escolta).
+_POR_QUE_VARIA = {
+    "forjado": "Forjado na Luta (+1 por erro seguido, até +3; zera no acerto)",
+    "corrente": "Corrente de Golpes (+1 por acerto seguido, até +3; zera no erro)",
+}
+
+
+def rotulo_com_porque(rotulo: str) -> str:
+    """O nome inteiro e a regra de uma parcela que varia no meio da luta; as outras ficam como vêm."""
+    return _POR_QUE_VARIA.get(rotulo.lower(), rotulo)
 
 
 _NOTA_COM_NUMERO = re.compile(r"^(?P<rotulo>[^:]+?) (?P<sinal>[+−-])(?P<valor>\d+)$")

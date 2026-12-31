@@ -55,7 +55,16 @@ PALETAS = (
 BANNERS_FIXOS: dict[str, dict] = {
     # A saga principal: o farol de Véspera diante do rasgo no fundo do mundo.
     "cicatriz-do-multiverso": {"cena": "abismo", "motivos": ["farol", "rasgo", "olho"], "paleta": "vespera"},
+    # A mesa do Krampus antes de jogar: a vila na noite, os sinos e as candeias, sem a figura dele.
+    "grupo-krampus": {"cena": "cidade", "motivos": ["sino", "lua", "chama"], "paleta": "cinza"},
+    # A Longa Geada antes de jogar (cartão 159): a vila das velas na noite mais longa, sem o cervo da geada.
+    "longa-geada-de-vau-das-candeias": {"cena": "cidade", "motivos": ["chama", "lua"], "paleta": "cinza"},
 }
+# Pintura que mostra o chefe inteiro, o que a missão só revela jogando (a do Krampus: o rosto dele enche a capa; a da
+# Longa Geada: o cervo luminoso no lago, achado da Sol no cartão 159). Ela segue registrada em IMAGENS (o arquivo e a
+# licença ficam), mas o banner não a manda antes da revelação: o cartão, a lista de noites e o evento mostram a gravura
+# de BANNERS_FIXOS. Depois da revelação (quem já concluiu a missão), banner(..., revelado=True) devolve a pintura.
+PINTURAS_GUARDADAS: frozenset[str] = frozenset({"grupo-krampus", "longa-geada-de-vau-das-candeias"})
 
 # Ilustrações pintadas (docs/arte/banners.md): id da história -> arquivo em static/art/banners/.
 # O navegador desenha o banner gerado por baixo; a pintura cobre e, se não carregar, a gravura aparece.
@@ -72,6 +81,8 @@ _PREVISTAS: dict[str, str] = {
     **{f"cidade-sem-retrato:{n}": f"cidade-sem-retrato-{n}.webp" for n in range(1, 7)},
     # Fase C4: as 5 sagas novas, capa e atos (scripts/arte/banners_d4.py).
     **{s: f"{s}.webp" for s in _SAGAS_C4},
+    # A capa usa o Arquivo e o relógio do primeiro ato, em vez do barco semelhante ao Corvo-Marinho.
+    "seis-eras-de-vespera": "seis-eras-de-vespera-1.webp",
     **{f"{s}:{n}": f"{s}-{n}.webp" for s in _SAGAS_C4 for n in range(1, 7)},
     # Referências F4: As Fendas do Chamado, capa e atos (pinturas pendentes, assunto separado).
     "fendas-do-chamado": "fendas-do-chamado.webp",
@@ -237,11 +248,15 @@ def _tem(fold: str, palavras) -> bool:
     return any(f" {p} " in fold for p in palavras)
 
 
-def banner(chave: str, *textos: str, fechado: bool = False) -> dict:
-    """Descrição do banner: cenário, motivos (até 3), paleta e semente (variação estável por história)."""
+def banner(chave: str, *textos: str, fechado: bool = False, revelado: bool = False) -> dict:
+    """Descrição do banner: cenário, motivos (até 3), paleta e semente (variação estável por história).
+
+    ``revelado``: o jogador já viveu a revelação da história (concluiu a missão); só então a pintura guardada
+    (PINTURAS_GUARDADAS) volta ao banner. Sem isso, nem a URL dela sai para o navegador."""
     semente = int(hashlib.sha1(chave.encode()).hexdigest()[:8], 16)
     if fechado:
         return {"cena": "nevoa", "motivos": [], "paleta": "nevoa", "semente": semente, "fechado": True}
+    guardada = chave_da_imagem(chave) in PINTURAS_GUARDADAS and not revelado
     if chave in BANNERS_FIXOS:
         desc = {**BANNERS_FIXOS[chave], "semente": semente}
     else:
@@ -250,7 +265,7 @@ def banner(chave: str, *textos: str, fechado: bool = False) -> dict:
         cena = next((cid for cid, palavras in CENAS if _tem(fold, palavras)), "campo")
         paleta = next((pid for pid, palavras in PALETAS if _tem(fold, palavras)), "vespera")
         desc = {"cena": cena, "motivos": motivos or ["chave"], "paleta": paleta, "semente": semente}
-    imagem = IMAGENS.get(chave_da_imagem(chave))
+    imagem = None if guardada else IMAGENS.get(chave_da_imagem(chave))
     if imagem:
         desc["imagem"] = PASTA_IMAGENS + imagem
         desc["versao"] = versao_da_imagem(imagem)

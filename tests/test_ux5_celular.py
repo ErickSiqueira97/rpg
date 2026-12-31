@@ -41,7 +41,8 @@ def test_modais_em_tela_cheia_e_confirmacoes_de_baixo_no_celular():
     cheia = re.search(r"dialog\.perfil:not\(\.confirmar\):not\(\.loja\)\[open\] \{([^}]*)\}", css).group(1)
     assert "inset: 0" in cheia and "width: 100vw" in cheia and "100dvh" in cheia and "max-width: none" in cheia
     folha = re.search(r"dialog\.confirmar\[open\] \{([^}]*)\}", css).group(1)
-    assert "inset: auto 0 0 0" in folha and "width: 100vw" in folha and "border-radius: 0.9rem 0.9rem 0 0" in folha
+    assert "inset: auto 0 0 0" in folha and "width: 100vw" in folha and "border-radius: var(--raio) var(--raio) 0 0" in folha
+    assert "--folha-raio: var(--raio, 8px)" in css
     assert "@keyframes ux-folha-sobe" in css
     # Os dois só valem no celular.
     assert css.index("@media (max-width: 40rem)") < css.index("dialog.perfil:not(.confirmar)")
@@ -58,8 +59,9 @@ def test_alvos_de_toque_no_celular():
 
 
 def test_botao_de_som_da_mesa_vence_o_min_width_zero_do_log():
-    # gravura.css zera o min-width de tudo em "#jogo #log *" (2 ids); o botão de som precisa de 2 ids.
-    assert "#jogo #log *" in _ler("gravura.css")
+    # gravura.css zera o min-width de tudo em "#jogo #log *" (2 ids; desde o cartão 375 na forma :is, mesmo peso); o
+    # botão de som precisa de 2 ids.
+    assert ":is(#jogo, #grupo-partida) :is(#log, #grupo-log) *" in _ler("gravura.css")
     css = _ux5()
     assert ":is(#jogo, #grupo-mesa, #duelo) :is(#log, #grupo-log, #duelo-log) .mesa-jogo .mesa-jogo-som" in css
 

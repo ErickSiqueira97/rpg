@@ -37,7 +37,7 @@ async def test_apis_mandam_o_banner(tmp_path):
         token = (await client.post("/api/cadastro", json={"usuario": "bia", "senha": "segredo"})).json()["token"]
         aventuras = (await client.get("/api/aventuras", headers={"Authorization": f"Bearer {token}"})).json()
         contencao = next(h for h in aventuras["campanhas"] if h["id"] == "grupo-grande-contencao")
-        assert contencao["banner"] and len(contencao["listaAtos"]) == 3 and contencao["listaAtos"][1]["banner"]["motivos"]
+        assert contencao["banner"] and len(contencao["listaAtos"]) == 3 and contencao["listaAtos"][1]["banner"]["fechado"]
     app.state.store.close()
 
 
@@ -116,3 +116,9 @@ def test_pendencia_de_pintura_so_vale_enquanto_falta_a_pintura():
         saga = SAGAS[saga_id]
         chaves = [saga.id] + [f"{saga.id}:{ato.numero}" for ato in saga.atos]
         assert not all(chave in IMAGENS for chave in chaves), f"{saga_id} já está pintada: tire de PINTURAS_PENDENTES"
+
+
+def test_capa_das_eras_mostra_o_arquivo_em_vez_do_barco():
+    eras = banner("seis-eras-de-vespera")
+    assert eras["imagem"].endswith("/seis-eras-de-vespera-1.webp")
+    assert eras["imagem"] != banner("grupo-corvo-marinho")["imagem"]

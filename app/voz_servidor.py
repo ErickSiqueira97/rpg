@@ -13,6 +13,12 @@ voz do aparelho. O turno nunca espera por aqui.
 
 Os modelos ficam em ``RPG_VOZES_DIR`` (padrão: a pasta ``vozes`` ao lado do banco, no volume). Kokoro e Piper
 rodam numa thread, no máximo ``RPG_VOZ_SIMULTANEAS`` ao mesmo tempo, para não travar o servidor.
+
+Pré-síntese do bot do Discord (25/12): quando a narração da mesa é gravada, o servidor agenda a síntese dos
+primeiros pedaços na voz do bot (``Vozes.presintetizar``, chamada de app/grupo_narracao.py) — quando o bot
+pede a frase, ela já está no cache e volta em milissegundos, em vez de pagar a síntese do Kokoro em CPU na
+hora de tocar. Pedidos iguais ao mesmo tempo dividem a mesma síntese (``_em_andamento``): quem chega com a
+síntese em andamento espera por ela, não dispara outra.
 """
 
 from __future__ import annotations
@@ -31,26 +37,31 @@ import wave
 from collections import OrderedDict
 from pathlib import Path
 
+from app.texto_interface import texto_visivel
+
 log = logging.getLogger(__name__)
 
 KOKORO_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 KOKORO_ARQUIVOS = ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin")
 PIPER_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/"
 
+# Achado jogando em 30/12: a tela mostrava o nome do motor ("Kokoro", "Piper", "Microsoft Edge"), que não diz nada ao
+# jogador, e duas vozes "Santa (narrador)" e "Santa". Os nomes abaixo são os da tela: as vozes que cada fonte tem, e a
+# mistura do narrador (70% Santa, 30% Onyx) como "Santa grave". O id continua o mesmo, e as fichas salvas seguem valendo.
 MOTORES: dict[str, dict] = {
     "edge": {
-        "nome": "Microsoft Edge (na nuvem)",
+        "nome": "Vozes do jogo (Francisca, Antônio, Thalita)",
         "modulo": "edge_tts",
         "vozes": {"pt-BR-FranciscaNeural": "Francisca", "pt-BR-AntonioNeural": "Antônio",
                   "pt-BR-ThalitaMultilingualNeural": "Thalita"},
     },
     "kokoro": {
-        "nome": "Kokoro (no servidor)",
+        "nome": "Vozes do jogo (Santa, Dora, Alex)",
         "modulo": "kokoro_onnx",
-        "vozes": {"santa_narrador": "Santa (narrador)", "pm_santa": "Santa", "pf_dora": "Dora", "pm_alex": "Alex"},
+        "vozes": {"santa_narrador": "Santa grave", "pm_santa": "Santa", "pf_dora": "Dora", "pm_alex": "Alex"},
     },
     "piper": {
-        "nome": "Piper (no servidor)",
+        "nome": "Vozes do jogo (Faber, Cadu, Jeff)",
         "modulo": "piper",
         "vozes": {"pt_BR-faber-medium": "Faber", "pt_BR-cadu-medium": "Cadu", "pt_BR-jeff-medium": "Jeff"},
     },
@@ -76,7 +87,8 @@ def instalado(motor: str) -> bool:
 
 def limpar_texto(texto: str) -> str:
     texto = re.sub(r"[\x00-\x1f\x7f]", " ", str(texto or ""))
-    return re.sub(r"\s+", " ", texto).strip()
+    texto = re.sub("[•·⟶]", " ", texto)
+    return re.sub(r"\s+", " ", texto_visivel(texto)).strip()
 
 
 def taxa_edge(velocidade: float) -> str:
@@ -146,10 +158,16 @@ class Vozes:
         self.clock = clock
         self._cpu = asyncio.Semaphore(max(1, simultaneas))
         self._cache: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
+        # Síntese em andamento por chave do cache: pedidos iguais ao mesmo tempo esperam a mesma tarefa.
+        self._em_andamento: dict[str, asyncio.Task] = {}
+        # Tarefas de pré-síntese vivas (a referência segura a tarefa até ela acabar).
+        self._presinteses: set[asyncio.Task] = set()
         self._uso: dict[tuple[str, str], int] = {}
         self._baixando: set[str] = set()
         self._falhou: dict[str, str] = {}
         self._trava = threading.Lock()
+        # Cartão 274: o aquecimento do boot e um pedido chegando junto carregam o modelo uma vez só.
+        self._trava_modelo = threading.Lock()
         self._kokoro = None
         self._piper: dict[str, object] = {}
 
@@ -211,9 +229,14 @@ class Vozes:
 
     def _kokoro_sintetizar(self, texto: str, voz: str, velocidade: float, tom: float = 1.0) -> tuple[bytes, str]:
         if self._kokoro is None:
-            from kokoro_onnx import Kokoro
+            with self._trava_modelo:
+                if self._kokoro is None:
+                    inicio = time.monotonic()
+                    from kokoro_onnx import Kokoro
 
-            self._kokoro = Kokoro(str(self.pasta / "kokoro" / KOKORO_ARQUIVOS[0]), str(self.pasta / "kokoro" / KOKORO_ARQUIVOS[1]))
+                    self._kokoro = Kokoro(str(self.pasta / "kokoro" / KOKORO_ARQUIVOS[0]),
+                                          str(self.pasta / "kokoro" / KOKORO_ARQUIVOS[1]))
+                    log.info("voz kokoro: modelo carregado em %.2fs", time.monotonic() - inicio)
         estilo = voz
         if voz in KOKORO_MISTURAS:
             estilo = sum(self._kokoro.get_voice_style(nome) * peso for nome, peso in KOKORO_MISTURAS[voz])
@@ -243,6 +266,11 @@ class Vozes:
         self._uso = {k: v for k, v in self._uso.items() if k[1] == dia}
         self._uso[chave] = usado + caracteres
 
+    @staticmethod
+    def _chave_cache(motor: str, voz: str, velocidade: float, tom: float, texto: str) -> str:
+        """A chave do cache: motor, voz, velocidade e tom já normalizados, e o texto já limpo."""
+        return hashlib.sha256(f"{motor}|{voz}|{velocidade:.2f}|{tom:.2f}|{texto}".encode()).hexdigest()
+
     async def falar(self, usuario: str, motor: str, voz: str, texto: str, velocidade: float = 1.0,
                     tom: float = 1.0) -> tuple[bytes, str]:
         if motor not in MOTORES:
@@ -254,14 +282,42 @@ class Vozes:
             raise VozErro(400, "voz_texto", f"Mande uma frase de 1 a {TEXTO_MAX} caracteres.")
         velocidade = min(1.3, max(0.8, float(velocidade)))
         tom = min(1.5, max(0.5, float(tom)))
-        chave = hashlib.sha256(f"{motor}|{voz}|{velocidade:.2f}|{tom:.2f}|{texto}".encode()).hexdigest()
+        chave = self._chave_cache(motor, voz, velocidade, tom, texto)
         if chave in self._cache:
             self._cache.move_to_end(chave)
+            log.info("voz %s/%s: cache (%d caracteres)", motor, voz, len(texto))
             return self._cache[chave]
+        tarefa = self._em_andamento.get(chave)
+        if tarefa is not None:
+            # A mesma frase já está sintetizando (a pré-síntese da gravação, ou um pedido gêmeo):
+            # espera essa síntese em vez de pagar outra — o shield protege a tarefa de um cancelamento só deste pedido.
+            inicio = time.monotonic()
+            resultado = await asyncio.shield(tarefa)
+            log.info("voz %s/%s: veio da síntese em andamento, %.2fs de espera (%d caracteres)",
+                     motor, voz, time.monotonic() - inicio, len(texto))
+            return resultado
+        return await asyncio.shield(self._agendar(chave, usuario, motor, voz, texto, velocidade, tom))
+
+    def _agendar(self, chave: str, usuario: str, motor: str, voz: str, texto: str, velocidade: float, tom: float,
+                 depois: asyncio.Task | None = None) -> asyncio.Task:
+        """Cria a síntese e já a registra em ``_em_andamento``: um pedido igual espera esta tarefa."""
+        tarefa = asyncio.get_running_loop().create_task(
+            self._produzir(chave, usuario, motor, voz, texto, velocidade, tom, depois))
+        self._em_andamento[chave] = tarefa
+        tarefa.add_done_callback(lambda _tarefa, c=chave: self._em_andamento.pop(c, None))
+        return tarefa
+
+    async def _produzir(self, chave: str, usuario: str, motor: str, voz: str, texto: str, velocidade: float,
+                        tom: float, depois: asyncio.Task | None = None) -> tuple[bytes, str]:
+        """A síntese de verdade (a cota é cobrada aqui, uma vez por áudio produzido) e a guarda no cache.
+        Com ``depois``, só começa quando essa tarefa acabar (bem ou mal): a fila da pré-síntese."""
+        if depois is not None:
+            await asyncio.wait([depois])
         if not instalado(motor):
             raise VozErro(503, "voz_indisponivel", f"{MOTORES[motor]['nome']} não está instalado no servidor.")
         self.garantir_modelo(motor, voz)
         self._gastar(usuario, len(texto))
+        inicio = time.monotonic()
         try:
             if motor == "edge":
                 resultado = await asyncio.wait_for(self._edge(texto, voz, velocidade, tom), timeout=25)
@@ -277,12 +333,80 @@ class Vozes:
         self._cache[chave] = resultado
         while len(self._cache) > CACHE_MAX:
             self._cache.popitem(last=False)
+        log.info("voz %s/%s: síntese em %.2fs (%d caracteres)", motor, voz, time.monotonic() - inicio, len(texto))
         return resultado
+
+    def presintetizar(self, usuario: str, motor: str, voz: str, frases: list[str], velocidade: float = 1.0,
+                      tom: float = 1.0, limite: int = 2) -> int:
+        """Agenda em segundo plano a síntese dos primeiros pedaços de uma narração recém-gravada, para o
+        pedido de quem vai ouvir (o bot do Discord) cair no cache em vez de pagar a síntese na hora de tocar.
+        Devolve quantos pedaços agendou. É um atalho best-effort: sem loop rodando, com o pedaço já no cache
+        ou com a síntese falhando, nada acontece — quem pede sintetiza na hora, como sempre foi."""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return 0
+        velocidade = min(1.3, max(0.8, float(velocidade)))
+        tom = min(1.5, max(0.5, float(tom)))
+        # Cartão 274: em sequência, não juntos. Juntos, os pedaços disputavam a CPU e o 1º (o que o jogador
+        # espera) ficava pronto mais tarde. Cada pedaço já entra em ``_em_andamento`` agora, então o pedido
+        # do bot pelo 2º espera esta fila em vez de abrir uma síntese paralela.
+        tarefas: list[asyncio.Task] = []
+        anterior: asyncio.Task | None = None
+        for frase in frases[:limite]:
+            texto = limpar_texto(frase)
+            if not texto or len(texto) > TEXTO_MAX:
+                continue
+            chave = self._chave_cache(motor, voz, velocidade, tom, texto)
+            if chave in self._cache:
+                continue
+            if chave in self._em_andamento:  # o bot já pediu este pedaço: o próximo espera essa síntese
+                anterior = self._em_andamento[chave]
+                continue
+            anterior = self._agendar(chave, usuario, motor, voz, texto, velocidade, tom, depois=anterior)
+            tarefas.append(anterior)
+        if tarefas:
+            vigia = loop.create_task(self._vigiar_presintese(tarefas))
+            self._presinteses.add(vigia)
+            vigia.add_done_callback(self._presinteses.discard)
+            log.info("voz %s/%s: pré-síntese de %d pedaço(s) agendada", motor, voz, len(tarefas))
+        return len(tarefas)
+
+    @staticmethod
+    async def _vigiar_presintese(tarefas: list[asyncio.Task]) -> None:
+        """Recolhe o resultado da pré-síntese. Nunca levanta: quem espera o pedaço recebe o erro dele."""
+        for tarefa in tarefas:
+            try:
+                await asyncio.shield(tarefa)
+            except VozErro as erro:
+                log.info("pré-síntese não saiu (%s): %s", erro.codigo, erro.mensagem)
+            except Exception as erro:  # noqa: BLE001 - a pré-síntese é um atalho; o erro vai para o log
+                log.warning("pré-síntese falhou: %s", erro)
+
+    async def aquecer(self, motor: str, voz: str) -> float | None:
+        """Cartão 274: carrega o modelo e faz uma síntese descartável, para a 1ª narração depois do deploy
+        não pagar import + carga. Sem cota, sem cache e sem download: só aquece motor local já baixado.
+        Devolve os segundos gastos, ou None quando não há o que aquecer ou a síntese falhou."""
+        if motor not in ("kokoro", "piper") or voz not in MOTORES[motor]["vozes"]:
+            return None
+        if not instalado(motor) or not self.pronto(motor, voz):
+            return None
+        funcao = self._kokoro_sintetizar if motor == "kokoro" else self._piper_sintetizar
+        inicio = time.monotonic()
+        try:
+            async with self._cpu:
+                await asyncio.to_thread(funcao, "Olá.", voz, 1.0)
+        except Exception as erro:  # noqa: BLE001 - aquecer é opcional: o 1º pedido carrega, como antes
+            log.warning("voz %s/%s: aquecimento falhou: %s", motor, voz, erro)
+            return None
+        segundos = time.monotonic() - inicio
+        log.info("voz %s/%s: aquecida no boot em %.2fs", motor, voz, segundos)
+        return segundos
 
     def publico(self) -> list[dict]:
         motores = []
         for motor_id, motor in MOTORES.items():
-            vozes = [{"id": vid, "nome": nome, "pronta": motor_id == "edge" or self.pronto(motor_id, vid)}
+            vozes = [{"id": vid, "nome": texto_visivel(nome) or "Voz", "pronta": motor_id == "edge" or self.pronto(motor_id, vid)}
                      for vid, nome in motor["vozes"].items()]
-            motores.append({"id": motor_id, "nome": motor["nome"], "instalado": instalado(motor_id), "vozes": vozes})
+            motores.append({"id": motor_id, "nome": texto_visivel(motor["nome"]) or "Vozes do jogo", "instalado": instalado(motor_id), "vozes": vozes})
         return motores

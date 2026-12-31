@@ -28,11 +28,12 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     O texto do jogador precisa dizer isso. Investigar, abrir uma caixa ou usar um
     dado de bônus nunca viram ataque.
     """
+    from app.engine import intencao
+
     checked = dict(intent)
     if (checked.get("tipo") == "ataque" or checked.get("intencao") == "atacar") and not re.search(ATTACK_WORDS, folded):
-        checked["tipo"] = "pericia" if checked.get("pericia") else ("atributo" if checked.get("atributo") else "nenhum")
-        checked["intencao"] = "teste" if checked["tipo"] != "nenhum" else "nenhum"
-        checked["corrigido"] = "ataque_sem_pedido"
+        # Cartão 213: vale a ação declarada (observar, conversar, mover), não o atributo que a IA deu ao golpe.
+        checked = intencao.sem_ataque(checked, folded)
     # Citar pelo nome uma técnica preparada no deck é pedir a técnica (F3).
     from app.techniques import TECNICAS, citaveis
 
@@ -45,15 +46,17 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     if cita_deck and re.search(TECNICA_JA_ATIVA, folded):
         checked.update({"tipo": "nenhum", "intencao": "nenhum", "corrigido": "tecnica_ja_ativa"})
         return checked
-    if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo", "salvaguarda"}:
+    # Plano do Bambu, A3: "uso uma técnica contra o Rato" (o botão de técnica da luta, sem nome) também é pedir a
+    # técnica. Sem isto, o árbitro dizia ataque, o ataque sem verbo de ataque virava "nenhum" logo acima e a vez
+    # passava sem PE nem efeito (ou virava um teste comum, se o árbitro dissesse perícia).
+    pede_tecnica = cita_deck or re.search(PEDIDO_DE_TECNICA, folded) is not None
+    if pede_tecnica and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo", "salvaguarda"}:
         checked.update({"tipo": "tecnica", "intencao": "tecnica"})
     if (checked.get("tipo") == "tecnica" or checked.get("intencao") == "tecnica") and not cita_deck and not re.search(TECHNIQUE_WORDS, folded):
         checked["tipo"] = "pericia" if checked.get("pericia") else "nenhum"
         checked["intencao"] = "teste" if checked["tipo"] != "nenhum" else "nenhum"
         checked["corrigido"] = "tecnica_sem_pedido"
     # Pergunta honesta não é Enganação; examinar e interrogar não são técnica nem ataque (app/engine/intencao.py).
-    from app.engine import intencao
-
     checked = intencao.corrigir(checked, folded, cita_deck)
     if checked.get("zona") and not re.search(MOVE_WORDS, folded):
         checked["zona"] = ""
@@ -65,6 +68,15 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     return checked
 
 
+# Pedido de técnica sem nome: verbo de uso com "técnica", "magia" ou "feitiço" de objeto ("uso uma técnica contra o
+# Rato", "lanço uma magia de Aura"). É o texto do botão de técnica da luta (app/engine/combate_vivo.opcoes_de_combate).
+# "Observo a técnica do Rato" e "falo da técnica dela" não pedem nada.
+PEDIDO_DE_TECNICA = (
+    r"\b(uso|usar|lanco|lancar|conjuro|conjurar|solto|soltar|aplico|aplicar|canalizo|canalizar)\s+"
+    r"(uma\s+|a\s+|minha\s+|outra\s+)?(tecnica|magia|feitico)\b"
+)
+
+
 # Técnica já ativa citada de passagem: manter não é conjurar.
 TECNICA_JA_ATIVA = (
     r"\b(mantenho|mantendo|manter|continuo com|continuo|sigo com|seguir com|deixo)\b[^.]{0,40}\bativ[ao]s?\b"
@@ -72,11 +84,7 @@ TECNICA_JA_ATIVA = (
 )
 
 
-# Ação furtiva dita pelo jogador ("tentando não ser notado", "me escondo"). "Rastros escondidos" não conta.
-STEALTH_WORDS = (
-    r"\b(me escond\w*|escondo-me|esconder-me|escondendo-me|furtiv\w*|sorrateir\w*|"
-    r"sem (ser|que me) (vist|notad|percebid|ouvid)\w*|nao ser (vist|notad|percebid|ouvid)\w*|sem fazer barulho)\b"
-)
+from app.engine.intencao import STEALTH_WORDS  # noqa: E402 (o resto do motor importa daqui)
 
 
 def _owned_abilities(sheet: dict) -> list[dict]:
@@ -837,6 +845,10 @@ _AVANCA = re.compile(r"\b(sigo|siga|seguir|continuo|continuar|avanco|avancar|pro
                      r"espero|aguardo|descanso|durmo)\b")
 
 
+# Cartão 355: na mesa, de que herói e rodada é a última ação (app/engine/resolve.resolve_action a marca).
+ESCOPO_DA_ULTIMA = "ultimaAcaoEscopo"
+
+
 def acao_repetida(world: dict, action: str) -> bool:
     """Repetição fora de combate que não muda nada (v99): o mesmo texto, ou quase, de uma ação que
     **falhou** ou que **não pediu teste**. Sucesso de teste repetido segue normal (procurar de novo,
@@ -849,6 +861,10 @@ def acao_repetida(world: dict, action: str) -> bool:
 
     if quer_agir(world, _fold(action), False):
         return False  # na cena de fuga, tentar o trecho de novo é outro teste
+    from app.engine.testes import escopo_da_tentativa
+
+    if world.get("heroiChave") and world.get(ESCOPO_DA_ULTIMA) != escopo_da_tentativa(world):
+        return False  # cartão 355: na mesa, a ação da rodada seguinte é nova (rola de novo), mesmo com o mesmo texto
     last = str(world.get("ultimaAcao") or "")
     if not last or not mesma_acao(last, action):
         return False

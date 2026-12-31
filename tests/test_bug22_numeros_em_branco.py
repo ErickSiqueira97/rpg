@@ -42,3 +42,15 @@ def test_bug22_tecnica_de_ataque_mostra_dado_mais_modificador(monkeypatch):
     assert re.search(r"dano \d+d6 [+-] \d+ = \d+ ", linha), res["linhas"]
     contas = [g["danoConta"] for g in (res.get("mesa") or {}).get("grupos") or [] if (g.get("danoConta") or {}).get("fonte")]
     assert contas and contas[0]["fonte"].startswith("Impacto Concentrado") and contas[0]["mod"] != 0
+
+
+def test_cartao290_mesa_barra_sem_numero_sai():
+    """Mesa do Quati (28/12): o narrador deixa a moldura do número ("com / de vida") e a mesa não reescreve."""
+    bruto = ("<narrativa>\nO golpe acerta Bambu, deixando-o com / de vida. Quati tem vida / e está equipado. "
+             "A vida reduzida para /. A poeira assenta na arena.\n</narrativa>\n<estado>{}</estado>")
+    assert parse_narration(bruto).narrative == "A poeira assenta na arena."
+
+
+def test_cartao290_barra_com_numero_e_e_ou_ficam():
+    texto = "Bambu fica com 8/12 de vida. Escolha lutar e/ou fugir. A porta range."
+    assert sem_lacunas(texto) == texto

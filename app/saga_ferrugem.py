@@ -55,13 +55,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: A Companhia do Fio Rubro",
     place="Acampamento da Companhia do Fio Rubro, no Gume",
     objective=(
-        "Entre para a Companhia do Fio Rubro na véspera de uma batalha, descubra quem passa os planos ao inimigo e "
-        "decida o destino do porta-estandarte."
+        "Na véspera da batalha, a Companhia do Fio Rubro descobre que o inimigo conhece o plano, e você acaba de entrar para ela. Moedas com um 'A.' riscado correm pelo acampamento. Vigie a tenda do mapa esta noite."
     ),
     beats=(
-        "O protagonista chega ao acampamento da Companhia do Fio Rubro, no Gume, reino de vales de ferro. A capitã Isolda Rubra recruta qualquer um que saiba segurar uma arma e pagar a própria bebida.",
+        "Você chega ao acampamento da Companhia do Fio Rubro, no Gume, reino de vales de ferro. A capitã Isolda Rubra recruta qualquer um que saiba segurar uma arma e pagar a própria bebida.",
         "Na véspera da batalha pela Casa Morgado, Isolda descobre que o inimigo conhece o plano. O sargento Cosme Arnela desconfia de todo mundo, menos da capitã.",
-        "No acampamento, um porta-estandarte jovem e simpático passa as noites perto da tenda do mapa (NPC com segredo).",
+        "No acampamento, um porta-estandarte jovem e simpático passa as noites perto da tenda do mapa e não deixa ninguém dobrar o estandarte além dele.",
         "Pelo acampamento correm moedas estrangeiras com um 'A.' riscado na borda. Ninguém sabe quem paga com elas.",
         "O protagonista decide o destino do porta-estandarte: expor a Isolda, poupar e usá-lo para mandar um plano falso, ou entregá-lo ao duque Gaspar Morgado.",
     ),
@@ -134,12 +133,11 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: O cerco de Pedralva",
     place="Castelo de Pedralva, no Gume",
     objective=(
-        "A Companhia cerca o castelo de Pedralva, da Casa Varanda. Descubra quem abre o portão por dentro e decida o "
-        "destino da cidade de Pedralva."
+        "A Companhia cerca Pedralva, e um mensageiro do castelo oferece abrir o portão por um preço. Lá dentro há só ferreiros, velhos e crianças. Antes de pagar, saiba quem ganha com a queda do próprio castelo."
     ),
     beats=(
         "O castelo de Pedralva fica no alto de um vale de ferro, com uma cidade agarrada à muralha. A Companhia cerca o vale por ordem do duque Gaspar Morgado, que paga em ouro e assiste de longe.",
-        "Um mensageiro sai do castelo com a bandeira branca e oferece abrir o portão por um preço. O intendente de Pedralva parece querer a queda do próprio castelo (NPC com segredo).",
+        "Um mensageiro sai do castelo com a bandeira branca e oferece abrir o portão por um preço. O intendente de Pedralva parece querer a queda do próprio castelo e, quando alguém fala do velho rei, bate o pé no chão como quem confere alguma coisa dentro da bota.",
         "Dentro dos muros, a cidade não tem soldados: só ferreiros, velhos e crianças. Isolda quer o castelo; Cosme pergunta o que fazer com a gente.",
         "No portão, o Cavaleiro de Lingote, uma armadura vazia cheia de ferro derretido que a Casa Varanda acorda para defender os muros, barra a entrada. Pode ser enfrentado, esfriado ou contornado pelo caminho do intendente.",
         "O protagonista decide o destino da cidade de Pedralva: deixar a Companhia saquear, poupar a cidade e tomar só o castelo, ou entregar tudo ao duque Gaspar.",
@@ -221,12 +219,11 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: A coroa que enferruja",
     place="Cratera do Rei, no coração do Gume",
     objective=(
-        "Uma coroa caiu do céu numa cratera, e as duas casas e a Companhia correm atrás dela. Descubra o que a coroa faz "
-        "com quem a usa e decida o destino da Coroa de Ferrugem."
+        "Uma coroa de ferro vermelho caiu numa cratera no coração do Gume, e as duas casas e a Companhia correm atrás dela. Quem a toca manda no ferro do vale e fica com manchas que não saem. Chegue primeiro ao fundo."
     ),
     beats=(
         "No coração do Gume, uma cratera fumega onde caiu uma coroa de ferro vermelho. Em volta dela, a terra virou ferrugem, e as árvores têm cascas de metal.",
-        "As duas casas mandam gente; a Companhia chega primeiro. Um ferreiro velho mora na beira da cratera e diz que já viu essa coroa antes (NPC com segredo).",
+        "As duas casas mandam gente; a Companhia chega primeiro. Um ferreiro velho mora na beira da cratera e diz que já viu essa coroa antes. Ele trabalha só com a mão direita; o braço esquerdo fica enrolado em pano até o cotovelo.",
         "Quem toca a coroa sente o ferro do vale inteiro obedecer: portões abrem, espadas tremem. Mas a mão que a tocou fica com manchas de ferrugem que não saem.",
         "No fundo da cratera, o Vulto de Ferrugem, o que sobrou do último rei que usou a coroa, se levanta para guardá-la. Pode ser enfrentado, acalmado com o nome dele ou enganado.",
         "O protagonista decide o destino da Coroa de Ferrugem: entregar a Isolda, ao duque Gaspar, à rainha-viúva Leonor, ou escondê-la.",
@@ -318,13 +315,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: O Inverno sem Data",
     place="Passo da Geada, no norte do Gume",
     objective=(
-        "Do norte desce uma neve cinza que traz pedaços de outro tempo. Descubra de onde vem o Inverno sem Data e decida "
-        "o destino da trégua com o Povo do Norte."
+        "No Passo da Geada cai uma neve cinza que traz calendários de datas que ainda não chegaram, e o Povo do Norte desce fugindo dela. As casas do Gume os querem de volta nas montanhas. Leia a neve com a vidente deles."
     ),
     beats=(
         "No Passo da Geada, ao norte do Gume, cai uma neve cinza e morna. Nela vêm pedaços de calendários, sinos pequenos e brinquedos de um lugar que ninguém conhece. O ferro trinca onde ela pousa.",
-        "O Povo do Norte desceu das montanhas fugindo da neve. Brunilde, a vidente deles, lê os flocos como quem lê cartas (NPC com segredo).",
-        "Os calendários da neve têm datas que ainda não chegaram, e um deles tem o nome de uma cidade que o protagonista conhece. As casas do Gume querem os nortistas de volta para as montanhas.",
+        "O Povo do Norte desceu das montanhas fugindo da neve. Brunilde, a vidente deles, lê os flocos como quem lê cartas e guarda um deles fechado na mão, sem deixar derreter.",
+        "Os calendários da neve têm datas que ainda não chegaram, e um deles tem o nome de uma cidade que você conhece. As casas do Gume querem os nortistas de volta para as montanhas.",
         "Na boca do passo, o Cavaleiro de Geada Futura, um guerreiro de armadura trincada que veio junto com a neve e não sabe em que ano está, ataca quem chega perto. Pode ser enfrentado, convencido do ano certo ou contornado.",
         "O protagonista decide o destino da trégua com o Povo do Norte: fazer trégua e abrigar os nortistas, mandá-los de volta às montanhas, ou levar o aviso da neve às casas e à Companhia.",
     ),
@@ -421,12 +417,11 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: O banquete das casas",
     place="Salão das Bigornas, na capital do Gume",
     objective=(
-        "As casas e a Companhia sentam à mesma mesa para dividir o reino. Descubra o pacto da capitã e decida o destino "
-        "do pacto de Isolda."
+        "No Salão das Bigornas, as duas casas e a Companhia dividem o reino com vinho bom demais e guardas armados demais. Isolda brinda e promete que ninguém vai ficar para trás. Cosme não bebe; sente-se ao lado dele."
     ),
     beats=(
         "No Salão das Bigornas, na capital do Gume, as duas casas e a Companhia do Fio Rubro sentam à mesma mesa para dividir o reino antes que a neve chegue. O vinho é bom demais e os guardas estão armados demais.",
-        "Isolda faz um brinde à Companhia e promete que 'ninguém vai ficar para trás'. Cosme Arnela não bebe e não tira os olhos dela (NPC com segredo).",
+        "Isolda faz um brinde à Companhia e promete que 'ninguém vai ficar para trás'. Cosme Arnela não bebe e não tira os olhos dela. Passa a noite com a mão no cabo da adaga, sem sacar.",
         "No meio do banquete, um copo envenenado derruba um conviva. Cada casa acusa a outra, e as portas se fecham sozinhas: o ferro do salão obedece a alguém.",
         "O Carrasco da Ferrugem, um executor de armadura vermelha que obedece à coroa, entra no salão para cumprir uma sentença que ninguém deu em voz alta. Pode ser enfrentado, desarmado ou desviado para outra porta.",
         "O protagonista decide o destino do pacto de Isolda: denunciar o pacto às casas, guardar o segredo e falar com ela a sós, ou ajudar a capitã a cumpri-lo.",
@@ -515,12 +510,11 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: O eclipse rubro",
     place="Forja do Trono, sob a capital do Gume",
     objective=(
-        "Na noite do eclipse rubro, a Companhia é levada à Forja do Trono para ser fundida na coroa. Chegue a Isolda "
-        "antes do fim do eclipse e decida o destino da Coroa de Ferrugem."
+        "Na noite do eclipse rubro, o ferro das armaduras puxa a Companhia inteira para a Forja do Trono. Marche junto até Isolda, que espera lá embaixo com a coroa na cabeça. Quando a lua clarear, já vai ser tarde."
     ),
     beats=(
         "Na noite do eclipse rubro, a lua fica da cor de ferrugem. A Companhia do Fio Rubro marcha para a Forja do Trono, sob a capital, sem saber por quê; o ferro das armaduras os puxa como ímã.",
-        "Tudo o que o protagonista fez volta aqui: a quem deu a coroa, o que fez com o Norte e com o pacto. Os aliados e os rivais chegam à forja pelas mesmas escadas.",
+        "Tudo o que você fez volta aqui: a quem deu a coroa, o que fez com o Norte e com o pacto. Os aliados e os rivais chegam à forja pelas mesmas escadas.",
         "Isolda está no meio da forja com a coroa na cabeça, Enferrujada até o peito, e fala com a voz das cartas. Ela pode ser enfrentada, convencida a tirar a coroa ou contida, e fica mais perigosa a cada soldado que já virou ferro.",
         "A forja só aceita uma decisão. A vitória cobra um preço de qualquer jeito: sem a coroa, o Gume fica sem rei no meio do Inverno; com ela, alguém vai enferrujar.",
         "Ao encerrar o ato, narre a cena final: no fundo do cadinho, uma moeda nova com um 'A.' riscado na borda e, do outro lado, uma frase: 'A terceira tinha coroa. A quarta terá um herdeiro.'",

@@ -49,7 +49,7 @@ regra do desenho) — divergência nomeada; se o texto do Astra numerar diferent
 | HUD-15 | PE junto da ação, nunca no topo | checador |
 | HUD-16 | Faixa de diálogo: retrato 36 px (celular) / 44 px (desktop), nome e ocupação | checador |
 | HUD-17 | Menu ⋯: Aventura (Ficha, Inventário, Árvore, Diário, Histórico) e Sistema (Preferências, Ajuda, Voltar à Guilda); Abandonar separado, vermelho suave, com confirmação | checador |
-| HUD-18 | Seção Mesa (Participantes, Iniciativa completa, Info da mesa) só na mesa em grupo | checador |
+| HUD-18 | Seção Mesa (Participantes, Iniciativa completa) só na mesa em grupo; a Info da mesa saiu no cartão 146 | checador |
 | HUD-19 | Menu em painel inferior no celular (≤ 85% em 360×640, ≤ 75% em 412×892) e lateral no desktop | checador |
 | HUD-20 | Aviso discreto uma vez só ao atingir o último turno | checador + teste JS |
 | HUD-21 | Sem turno: painel "Seus turnos acabaram" com [Ver opções de turnos] (Guilda, sem abandonar) e [Voltar à aventura] | checador |

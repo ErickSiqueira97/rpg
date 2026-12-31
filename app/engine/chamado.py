@@ -26,13 +26,13 @@ from app.engine.tipos import como_dict
 
 OBJETIVOS = {
     "vencer": "Vença um inimigo",
-    "vencer_ileso": "Vença um inimigo sem perder PV na luta",
+    "vencer_ileso": "Derrube um inimigo sem perder PV na luta",
     "percepcao": "Passe num teste de Percepção ou Investigação",
-    "tecnica": "Use uma técnica",
+    "tecnica": "Execute uma técnica",
     "concluir": "Conclua uma missão",
     "pocao": "Use uma poção",
-    "social": "Passe num teste social (Persuasão, Enganação, Intimidação ou Atuação)",
-    "fugir": "Fuja de uma luta com sucesso",
+    "social": "Tenha sucesso em Persuasão, Enganação, Intimidação ou Atuação",
+    "fugir": "Escape de uma luta",
 }
 # O Chamado de antes (a lista fixa de 3, a 25 XP): vale para o dia em curso de fichas antigas.
 OBJETIVOS_ANTIGOS = (("vencer", "Vença um inimigo"), ("teste", "Passe num teste de perícia"), ("tecnica", "Use uma técnica"))

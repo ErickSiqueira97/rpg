@@ -49,3 +49,9 @@ class CampanhaGrupo:
     selo_mesa: dict = field(default_factory=dict, hash=False, compare=False)
     # O texto do fim quando todos caem (vazio: "Todos os heróis caíram").
     derrota: str = ""
+    # O que o cartão mostra em "Chefe final" (vazio: o nome do inimigo final). Campanha cujo chefe é a revelação
+    # da noite (o Krampus) põe aqui um texto neutro: o nome só aparece jogando.
+    chefe_publico: str = ""
+    # O cartão lista os marcos como os objetivos neutros do mapa (o "pendente", antes de jogar) em vez dos rótulos de
+    # resultado, que podem entregar a revelação ("A couraça de elos do Krampus rompida").
+    marcos_pelo_mapa: bool = False

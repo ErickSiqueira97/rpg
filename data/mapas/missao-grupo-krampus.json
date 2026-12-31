@@ -46,7 +46,10 @@
       "subtitulo": "O Círculo de Correntes",
       "x": 757,
       "y": 142,
-      "pendente": "Enfrentar o Krampus no Círculo de Correntes"
+      "pendente": "Descobrir o que espera no centro do Círculo de Correntes",
+      "pendenteRevelado": "Enfrentar o Krampus no Círculo de Correntes",
+      "revelaQuando": "correnteRevelada",
+      "faltaPendente": "chegar ao centro do Círculo e encarar o que espera lá"
     },
     {
       "marco": "destinoDoKrampus",

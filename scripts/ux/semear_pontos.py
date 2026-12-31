@@ -14,6 +14,7 @@ import httpx
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from app.db import Store  # noqa: E402
 from app.engine.npcs import atores  # noqa: E402
+from app.escolhas import registrar  # noqa: E402
 from app.pontos import estados  # noqa: E402
 
 banco = os.environ.get("DATABASE_PATH", "")
@@ -23,7 +24,7 @@ c = httpx.Client(base_url=sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.
 SHEET = {"nome": "Taro", "origem": "Porto de Véspera", "arquetipo": "Errante", "conceito": "procura o livro",
          "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
 nome = sys.argv[2] if len(sys.argv) > 2 else "ux_pontos"
-r = c.post("/api/cadastro", json={"usuario": nome, "senha": "segredo123"})
+r = c.post("/api/cadastro", json={"usuario": nome, "senha": "segredo123", "termo": True})
 if r.status_code != 200:
     r = c.post("/api/entrar", json={"usuario": nome, "senha": "segredo123"})
 tok = r.json()["token"]
@@ -37,6 +38,8 @@ store.update_character_sheet(heroi)  # o Sal pede rank E: o herói da semente j�
 saga = c.post("/api/sagas", headers=h, json={"personagemId": f.get("id"), "roteiroId": "livro-do-sal"}).json()
 c.post(f"/api/sagas/{saga['id']}/turnos", headers=h, json={"abertura": True})
 mundo = store.saga_memory(user.id, saga["id"])["mundo"]
+# Com a escolha de Tico aberta, as duas respostas ocupam a faixa de sugestões.
+registrar(mundo, "Prometo a Tico que não conto nada à mestra Odete.")
 textos = []
 for ator in atores(mundo):
     for pista in ator.get("pistas") or []:
@@ -52,4 +55,4 @@ mundo["pontos"] = estados(mundo)
 mundo["turnosSemProgresso"] = 3
 store.save_world(user.id, saga["id"], mundo)
 store.close()
-print(json.dumps({"token": tok, "saga": saga["id"], "ficha": f.get("id")}))
+print(json.dumps({"token": tok, "saga": saga["id"], "ficha": f.get("id"), "totalPistas": len(mundo["pistas"])}))

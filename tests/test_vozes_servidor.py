@@ -142,7 +142,7 @@ async def test_rotas(tmp_path, monkeypatch):
         headers = await _entrar(client)
         motores = (await client.get("/api/voz/motores", headers=headers)).json()["motores"]
         assert [m["id"] for m in motores] == ["edge", "kokoro", "piper"]
-        assert motores[1]["vozes"][0] == {"id": "santa_narrador", "nome": "Santa (narrador)", "pronta": False}
+        assert motores[1]["vozes"][0] == {"id": "santa_narrador", "nome": "Santa grave", "pronta": False}
         audio = await client.post("/api/voz/falar", headers=headers, json=corpo)
         assert audio.status_code == 200 and audio.headers["content-type"] == "audio/mpeg"
         assert audio.content == "ID3Olá.".encode()
@@ -160,7 +160,7 @@ def test_csp_deixa_tocar_o_audio_da_voz():
 
 
 def test_santa_narrador_mistura_santa_e_onyx(tmp_path):
-    """A "Santa (narrador)" pede ao Kokoro a média dos estilos (70% Santa, 30% Onyx)."""
+    """A "Santa grave" (id santa_narrador) pede ao Kokoro a média dos estilos (70% Santa, 30% Onyx)."""
     import numpy as np
 
     v = Vozes(tmp_path)
@@ -178,3 +178,23 @@ def test_santa_narrador_mistura_santa_e_onyx(tmp_path):
     assert np.allclose(v._kokoro.estilo, 1.3) and tipo in ("audio/mpeg", "audio/wav") and audio
     v._kokoro_sintetizar("Oi.", "pm_santa", 1.0)
     assert v._kokoro.estilo == "pm_santa"
+
+
+
+def test_tela_das_vozes_sem_nome_de_motor_nem_santa_repetida():
+    """Achado jogando em 30/12: "Kokoro", "Piper" e "Microsoft Edge" na tela, e "Santa (narrador)" ao lado de "Santa"."""
+    from pathlib import Path
+
+    from app.voz_servidor import MOTORES
+
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(encoding="utf-8")
+    inicio = html.index('<select id="voz-fonte">')
+    fontes = html[inicio:html.index("</select>", inicio)]
+    textos = [m["nome"] for m in MOTORES.values()] + [fontes]
+    for motor in ("Kokoro", "Piper", "Microsoft", "Edge"):
+        assert all(motor not in t for t in textos), motor
+    for motor_id, motor in MOTORES.items():
+        assert f'<option value="{motor_id}">{motor["nome"]}</option>' in fontes, motor_id
+        nomes = list(motor["vozes"].values())
+        assert len(nomes) == len(set(nomes)), motor_id
+    assert MOTORES["kokoro"]["vozes"]["santa_narrador"] != MOTORES["kokoro"]["vozes"]["pm_santa"]

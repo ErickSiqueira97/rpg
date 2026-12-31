@@ -68,7 +68,7 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
     return caixa;
   }
   if (!deck.length) {
-    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Técnicas do herói, antes de entrar na partida." }), ...(dons ? [dons] : []));
+    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Árvore do herói, antes de entrar na partida." }), ...(dons ? [dons] : []));
     return caixa;
   }
   const lista = el("ul", { className: "tj-tecnicas-lista" });
@@ -104,6 +104,33 @@ export function chaveDoDeck(personagemId, partida) {
 
 // Árvore (Lote A1, PR4): com a flag ligada, o painel Técnicas da partida é a MESMA teia do hub, em modo uso — nó
 // aceso → Usar (o mesmo texto que o "Usar" da lista escreve no campo); apagado, só leitura. A lista-deck não aparece.
+// A técnica é um rascunho. Só o formulário de Agir envia a jogada.
+export function barraDeTecnicas(barra, teia, { pe, alvo, campo, envio }) {
+  const botoes = [];
+  for (const no of teia.dados.nos) {
+    if (!no.utilizavel || ["passiva", "passivo", "reacao"].includes(no.modo)) continue;
+    const custo = custoEmPe(no);
+    const falta = custo > Number(pe || 0);
+    const titulo = no.nome + " · " + custo + " PE" + (falta ? " (PE insuficiente)" : "");
+    const b = el("button", { type: "button", className: "golpe-tecnica", title: titulo, disabled: falta });
+    b.setAttribute("aria-label", titulo);
+    if (custo) b.dataset.custaPe = "1";
+    // Mesmo contorno de pedra e gemas da Árvore, inclusive o selo quando falta a pintura.
+    b.append(teia.arteDaCarta(no));
+    const texto = textoDaTecnica(no, alvo).replace(/\s+/g, " ").trim();
+    b.setAttribute("aria-pressed", String(!falta && campo.value === texto));
+    b.addEventListener("click", () => {
+      if (falta || envio.ocupado()) return;
+      const selecionar = campo.value !== texto;
+      envio.preencher(selecionar ? texto : "");
+      campo.setSelectionRange(campo.value.length, campo.value.length);
+      for (const outro of botoes) outro.setAttribute("aria-pressed", String(selecionar && outro === b));
+    });
+    botoes.push(b);
+  }
+  barra.replaceChildren(...botoes);
+}
+
 const teias = new WeakMap();
 let arvoreModulo = null;
 async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar }) {
@@ -111,9 +138,9 @@ async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever,
   const atual = teias.get(host);
   if (atual && atual.chave === chave && !recarregar && host.querySelector(".arvore")) {
     atual.teia.atualizarUso({ pe, alvo, bloqueado });
-    return;
+    return atual.teia;
   }
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=6");
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=12");
   const m = await arvoreModulo;
   // Usar escreve a jogada no campo: a Árvore em tela cheia (static/app.js) fecha antes, para o campo ficar à vista.
   const usar = (texto) => {
@@ -123,9 +150,10 @@ async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever,
   const teia = await m.montar(host, { personagemId, modo: "usar", pe, alvo, escrever: usar, bloqueado,
     avisar: (texto) => window.say && window.say(texto) });
   teias.set(host, { chave, teia });
+  return teia;
 }
 
-export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar }) {
+export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar, barra, campo, envio }) {
   if (!host) return;
   if (!personagemId) {
     host.replaceChildren(el("p", { className: "muted", textContent: "Seu herói ainda não está na partida." }));
@@ -133,7 +161,8 @@ export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, 
   }
   if (window.rpgArvoreLigada) {
     try {
-      await desenharArvore(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar });
+      const teia = await desenharArvore(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar });
+      if (barra && !bloqueado && barra.isConnected) barraDeTecnicas(barra, teia, { pe, alvo, campo, envio });
     } catch (erro) {
       host.replaceChildren(el("p", { className: "muted", textContent: "A Árvore não abriu agora. " + (erro.message || "") }));
     }
@@ -183,7 +212,7 @@ export function montarPainel(tela, { prefixo, rotuloMissao, diario, ancora }) {
     mesa.append(painel);
   }
   painel.dataset.telaJogo = "";
-  const abas = [["missao", rotuloMissao], ["mochila", "Mochila"], ["tecnicas", "Técnicas"], ...(diario ? [["diario", "Diário"]] : [])];
+  const abas = [["missao", rotuloMissao], ["mochila", "Mochila"], ["tecnicas", "Árvore"], ...(diario ? [["diario", "Diário"]] : [])];
   const tablist = el("div", { role: "tablist" });
   tablist.setAttribute("role", "tablist");
   tablist.setAttribute("aria-label", "Seu herói na partida");
@@ -223,6 +252,34 @@ export function montarPainel(tela, { prefixo, rotuloMissao, diario, ancora }) {
   return painel;
 }
 
+// A Mochila da partida (mesa, duelo): só Usar e Ler. Bug 4 (15/12): a mesa sincroniza a cada poucos segundos;
+// redesenhar igual fechava o detalhe do item aberto, então ela só é redesenhada quando o que mostra mudou.
+export function desenharMochila(corpo, inventario, mochila) {
+  if (!corpo) return;
+  // Bug 4 (15/12): a mesa sincroniza a cada poucos segundos. Redesenhar a mochila igual fechava o detalhe do item
+  // que a pessoa tinha aberto; agora ela só é redesenhada quando o que ela mostra mudou.
+  const assinatura = JSON.stringify([inventario || null, mochila && mochila.titulo, mochila && mochila.aviso, !!(mochila && mochila.usar)]);
+  if (corpo) corpo.lerPergaminho = mochila && mochila.ler;
+  if (corpo && corpo.dataset.assinatura !== assinatura) {
+    corpo.dataset.assinatura = assinatura;
+    const acoes = {};
+    if (mochila && mochila.usar) acoes.usar = mochila.usar;
+    // O alvo muda sem redesenhar a mochila: o "Ler" chama sempre a versão mais nova.
+    if (mochila && mochila.ler) acoes.ler = (linha) => corpo.lerPergaminho(linha);
+    if (inventario && window.rpgInventario) {
+      // Um corpo que já é a seção da Mochila (a da tela de missão) recebe o desenho direto; os outros, uma seção nova.
+      if (!corpo.classList.contains("inventario")) corpo.replaceChildren(el("section", { className: "inventario" }));
+      // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
+      // Na partida a troca de equipamento fica fechada (bug 16): o detalhe do item diz por quê, em vez de esconder o botão.
+      window.rpgInventario.renderizar(corpo.classList.contains("inventario") ? corpo : corpo.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
+        avisoTroca: "Na partida, só Usar: o equipamento se troca antes de começar (na tela do herói).",
+        acoes });
+    } else {
+      corpo.replaceChildren(el("p", { className: "muted", textContent: "A mochila aparece quando a partida começa." }));
+    }
+  }
+}
+
 // Redesenha o conteúdo do painel com o estado da partida.
 export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, extraMissao, inventario, mochila, tecnicas, diario }) {
   const missao = tela.querySelector("#" + prefixo + "-painel-missao .tj-missao");
@@ -231,36 +288,16 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
   if (botaoMapa) {
     botaoMapa.onclick = () => (mapa && abrirMapa ? abrirMapa() : window.rpgFolhaJogo.abrir(prefixo + "-tab-missao", tela));
   }
-  const corpoMochila = tela.querySelector("#" + prefixo + "-painel-mochila");
-  // Bug 4 (15/12): a mesa sincroniza a cada poucos segundos. Redesenhar a mochila igual fechava o detalhe do item
-  // que a pessoa tinha aberto; agora ela só é redesenhada quando o que ela mostra mudou.
-  const assinatura = JSON.stringify([inventario || null, mochila && mochila.titulo, mochila && mochila.aviso, !!(mochila && mochila.usar)]);
-  if (corpoMochila) corpoMochila.lerPergaminho = mochila && mochila.ler;
-  if (corpoMochila && corpoMochila.dataset.assinatura !== assinatura) {
-    corpoMochila.dataset.assinatura = assinatura;
-    const acoes = {};
-    if (mochila && mochila.usar) acoes.usar = mochila.usar;
-    // O alvo muda sem redesenhar a mochila: o "Ler" chama sempre a versão mais nova.
-    if (mochila && mochila.ler) acoes.ler = (linha) => corpoMochila.lerPergaminho(linha);
-    if (inventario && window.rpgInventario) {
-      corpoMochila.replaceChildren(el("section", { className: "inventario" }));
-      // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
-      // Na partida a troca de equipamento fica fechada (bug 16): o detalhe do item diz por quê, em vez de esconder o botão.
-      window.rpgInventario.renderizar(corpoMochila.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
-        avisoTroca: "Na partida, só Usar: o equipamento se troca antes de começar (na tela do herói).",
-        acoes });
-    } else {
-      corpoMochila.replaceChildren(el("p", { className: "muted", textContent: "A mochila aparece quando a partida começa." }));
-    }
-  }
+  desenharMochila(tela.querySelector("#" + prefixo + "-painel-mochila"), inventario, mochila);
   const corpoTecnicas = tela.querySelector("#" + prefixo + "-painel-tecnicas");
   if (corpoTecnicas && tecnicas) desenharTecnicas(corpoTecnicas, tecnicas);
   const corpoDiario = tela.querySelector("#" + prefixo + "-painel-diario");
   if (corpoDiario && diario) {
-    const lista = (itens, vazio) => (itens.length ? el("ul", {}, itens.map((t) => el("li", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
+    // Cartão 141: o Diário é folha de livro (a mesma da missão solo), cada entrada um parágrafo, sem lista.
+    const lista = (itens, vazio) => (itens.length ? el("div", { className: "diario-folha" }, itens.map((t) => el("p", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
     // Missão e grupo: pessoas e pistas. Duelo (bug 18): crônica e regras, nas mesmas seções.
     const secoes = diario.secoes || [
-      { titulo: "Pessoas", itens: diario.pessoas || [], vazio: "Ninguém conhecido ainda." },
+      { titulo: "Pessoas", itens: diario.pessoas || [], vazio: "Ninguém conhecido ainda. Quem a mesa encontrar na história aparece aqui: explorem e conversem com quem estiver na cena." },
       { titulo: "Pistas achadas", itens: diario.pistas || [], vazio: "Nenhuma pista ainda. Observar, perguntar e investigar revelam pistas." },
     ];
     corpoDiario.replaceChildren(...secoes.flatMap((s) => [el("h3", { textContent: s.titulo }), lista(s.itens || [], s.vazio || "")]));

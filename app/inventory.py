@@ -214,6 +214,18 @@ CAIDO_SEM_ITENS = ("Você está caído e não consegue beber a poção sozinho. 
                    "com 3 sucessos fica estável e, sem luta, se levanta com 1 PV. Aí a poção funciona.")
 
 
+def _cura_que_nao_pega(world: dict, mecanica: dict) -> str:
+    """Cartão 335: poção que só cura, em quem não recebe cura (Amaldiçoado), não é gasta. Devolve o motivo, ou ""."""
+    from app.engine import condicoes as cond
+
+    bloqueio = cond.cura_bloqueada(world)
+    so_cura = mecanica.get("cura") and not any(mecanica.get(c) for c in (
+        "colateral", "efeitos", "condicao", "tiraCondicoes", "vidaTemp", "curaTotal"))
+    if not bloqueio or not so_cura:
+        return ""
+    return f"A cura não pega: você está {cond.nome(bloqueio).lower()}. A poção fica na mochila."
+
+
 def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
     """Usa um consumível da mochila durante a missão: efeito do motor e uma unidade a menos."""
     if _repetida(world, chave):
@@ -243,6 +255,9 @@ def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
         return {"ok": False, "linhas": ["A vida já está cheia: a poção ficaria desperdiçada."]}
     if mecanica.get("colateral") == "furia" and world.get("elixir"):
         return {"ok": False, "linhas": ["Já há um elixir ativo."]}
+    bloqueio = _cura_que_nao_pega(world, mecanica)
+    if bloqueio:
+        return {"ok": False, "linhas": [bloqueio]}
     linhas = consumable_effect(world, cura, mecanica.get("colateral") or "", seed)
     if mecanica.get("efeitos"):
         from app.engine.effects import aplicar_temporarios

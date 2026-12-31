@@ -1,0 +1,6 @@
+extends: existence
+message: "Travessão '—' em texto curto de tela: o sinal mais citado de texto gerado. Prefira dois-pontos, vírgula ou ponto."
+level: suggestion
+nonword: true
+tokens:
+  - '—'

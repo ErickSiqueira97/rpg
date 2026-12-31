@@ -15,6 +15,7 @@ from collections.abc import AsyncIterator
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from app import termo_conduta
+from app.texto_interface import texto_visivel
 from app.config import Settings
 from app.db import Store
 from app.limite_ia import limite_unico
@@ -54,6 +55,7 @@ from app.engine.sheet import (
     pericias_da_raca,
     proficiency_bonus,
     recompute_pe,
+    reserva_curta,
 )
 from app.engine.math import ATTR_NAMES, SKILL_NAMES, SKILLS, XP_BY_LEVEL, modifier
 from app.story import clean_line, validate_attributes
@@ -153,7 +155,9 @@ def _public_prefs(prefs: dict) -> dict:
     volume = prefs.get("volumeMesa")
     if isinstance(volume, bool) or not isinstance(volume, int) or not 0 <= volume <= 100:
         volume = VOLUME_MESA_PADRAO
+    # Cartão 105: quem nunca escolheu o ritmo vê a Longa na 1ª rolagem da sessão e a Rápida nas outras (decisão do Erick).
     return {"tinta": tinta if tinta in TINTAS else "sepia", "pularAnimacao": pular, "ritmoMesa": ritmo,
+            "ritmoMesaEscolhido": prefs.get("ritmoMesa") in RITMOS_MESA or pular,
             "volumeMesa": volume, "somMudo": prefs.get("somMudo") is True,
             "voz": validar_voz(prefs.get("voz")) or dict(VOZ_PADRAO)}
 
@@ -206,6 +210,18 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
 
 
 IDADE_MINIMA, IDADE_MAXIMA = 1, 999
+
+
+def _via_e_traco(sheet: dict, body: dict, attributes: dict) -> dict:
+    """Via e traço do corpo da criação (o Nulo tira a Via). A Via chega depois da conta do PE: com ela, a classe
+    sem reserva ganha a reserva curta (decisão do Erick, 23/12/2026), então o PE é refeito."""
+    if body.get("via"):
+        sheet["viaId"] = str(body.get("via"))
+    if body.get("traco"):
+        sheet["traco"] = str(body.get("traco"))[:40]
+    if sheet.get("traco") == "nulo":
+        sheet["viaId"] = ""
+    return recompute_pe(sheet, attributes) if reserva_curta(sheet) else sheet
 
 
 def _idade_da_ficha(valor) -> int | None:
@@ -272,6 +288,11 @@ def _kit_da_criacao(body: dict, sheet: dict) -> tuple[str, dict]:
     return kit_id, trocas
 
 
+def _paragrafos(texto: str) -> str:
+    """O texto com uma quebra por parágrafo; espaços repetidos e linhas vazias saem."""
+    return "\n".join(linha for linha in (" ".join(bruta.split()) for bruta in texto.splitlines()) if linha)
+
+
 def _build_sheet(
     body: dict,
     origin: str,
@@ -317,14 +338,9 @@ def _build_sheet(
     sheet.update(_pericia_da_raca_escolhida(body))
     if body.get("variante"):
         sheet["varianteRaca"] = str(body.get("variante"))[:40]
-    if body.get("via"):
-        sheet["viaId"] = str(body.get("via"))
     if body.get("subclasse"):
         sheet["subclasse"] = str(body.get("subclasse"))[:60]
-    if body.get("traco"):
-        sheet["traco"] = str(body.get("traco"))[:40]
-    if sheet.get("traco") == "nulo":
-        sheet["viaId"] = ""
+    sheet = _via_e_traco(sheet, body, attributes)
     if origin_row:
         sheet["origemId"] = origin_row["id"]
     idade = _idade_da_ficha(body.get("idade"))
@@ -346,9 +362,10 @@ def _build_sheet(
         if value is not None:
             if not isinstance(value, str):
                 raise ValueError(f"{label} precisa ser texto.")
-            value = " ".join(value.split())
-            if value:
-                sheet[key] = clean_line(value, maximum, label)
+            texto = clean_line(value, maximum, label) if value.strip() else ""
+            if texto:
+                # O Passado guarda os parágrafos do jogador: a ficha mostra a história em partes (static/lore.js).
+                sheet[key] = _paragrafos(value) if key == "passado" else texto
     for key, label, maximum_items in (
         ("motivacoes", "Motivações", 5),
         ("objetivosPersonagem", "Objetivos pessoais", 5),
@@ -642,7 +659,7 @@ def _character_detail(
         )
     return {
         "identidade": {
-            "nome": name,
+            "nome": (texto_visivel(name) or "Herói") if name else "",
             "raca": race_name + (f" ({variant})" if variant else ""),
             "origem": origin_name or "Não definida",
             "origemEstado": "definido" if origin_name else "nao_definido",
@@ -779,7 +796,7 @@ def _public_character(character, store: Store | None = None) -> dict:
     vida_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
     return {
         "id": character.id,
-        "nome": character.name,
+        "nome": texto_visivel(character.name) or "Herói",
         "origem": character.origin,
         "arquetipo": classe_no_genero(character.archetype, sheet),  # "Devota" (reteste do Bambu, 22/12)
         "conceito": character.concept,

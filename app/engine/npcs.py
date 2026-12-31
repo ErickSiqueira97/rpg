@@ -221,6 +221,19 @@ def _nome(ator: dict) -> str:
     return identidade_conhecida(ator) if ator.get("revelado") else str(ator.get("nomePublico") or "alguém")
 
 
+def nome_em_cena(world: dict, ator: dict) -> str:
+    """O nome que a cena e a tela usam (cartão 131, Sol): o ``gancho`` do ator ("a figura da lanterna azul") até a
+    revelação — o marco que o identifica, a identidade descoberta ou o encontro com ele em luta —; depois, o público."""
+    from app.objetivo_revelado import _chefe_em_cena
+
+    publico = str(ator.get("nomePublico") or "alguém")
+    gancho = str(ator.get("gancho") or "")
+    if not gancho or ator.get("revelado") or (world.get("progressoConclusao") or {}).get(ator.get("marcoAoIdentificar")):
+        return publico
+    inimigo = _inimigo(world, ator)
+    return publico if inimigo and _chefe_em_cena(inimigo) else gancho
+
+
 def identidade_conhecida(ator: dict) -> str:
     """O nome real com a descrição. Ator sem ``nomeReal`` (Brum, Ostrel, o sineiro) atende pelo nome público."""
     return str(ator.get("nomeReal") or ator.get("nomePublico") or "alguém")
@@ -239,9 +252,19 @@ def ator_do_inimigo(world: dict, enemy: dict | None) -> dict | None:
     return next((a for a in atores(world) if a.get("inimigoId") and a.get("inimigoId") == enemy.get("id")), None)
 
 
+def acompanha(ator: dict | None) -> bool:
+    """Cartão 345: o guia que a missão declara (``acompanha``) segue o herói de cena em cena, desde a abertura. Só um
+    evento do motor o tira dali (a fuga). Antes, Gerlo ficava "fora de cena" na vila e na orla e surgia do nada no campo
+    de neve, porque a presença era só a lista fixa de ``locais``."""
+    return ator is not None and ator.get("acompanha") is True and not ator.get("fugiu")
+
+
 def em_cena(ator: dict, world: dict, folded_action: str = "") -> bool:
     """O NPC está onde o protagonista está. Quem fugiu só volta quando o jogador chega ao novo local."""
     if ator.get("emCena"):
+        return True
+    if acompanha(ator):
+        ator["emCena"] = True
         return True
     local = _fold(world.get("local") or "")
     chaves = [_fold(item) for item in ator.get("locais") or [] if item]
@@ -785,6 +808,12 @@ def _fecharia_identidade(ator: dict, pista: dict) -> bool:
     return peso >= int(ator.get("pistasParaIdentificar") or 99)
 
 
+def _parcial_fecharia(ator: dict, pista_id: object) -> bool:
+    """A pista que um teste falhado por pouco liberaria completa a identidade (e grava o marco ligado a ela)."""
+    pista = next((p for p in ator.get("pistas") or [] if p.get("id") == pista_id and not p.get("revelada")), None)
+    return pista is not None and not ator.get("revelado") and _fecharia_identidade(ator, pista)
+
+
 def _liberar_pista(world: dict, ator: dict, pista_id: str, linhas: list[str]) -> bool:
     pista = next((p for p in ator.get("pistas") or [] if p.get("id") == pista_id and not p.get("revelada")), None)
     if pista is None:
@@ -1160,7 +1189,12 @@ def _metodo_investigar(world: dict, alvo: dict, contexto: dict, g: str, vendo: b
     """Investigar, observar, olhar os arredores ou conversar: libera pistas e pode chamar a atenção."""
     metodo = contexto.get("metodo")
     pista_id = contexto.get("pista")
-    if pista_id and g in {"sucesso", "critico", "parcial"}:
+    if pista_id and g == "parcial" and _parcial_fecharia(alvo, pista_id):
+        # Cartão 163 (auditoria 141): o parcial é uma falha. Ele dá parte do objetivo, mas não a pista que
+        # fecharia a identidade e gravaria o marco dela: essa fica para um teste vencido.
+        notas.append(f"Falha por pouco: o protagonista quase entende quem é {_nome(alvo)}, mas ainda não tem certeza. "
+                     "Não revele a identidade nem dê o passo da missão como cumprido.")
+    elif pista_id and g in {"sucesso", "critico", "parcial"}:
         _liberar_pista(world, alvo, pista_id, linhas)
         if g == "critico":
             # Olhar geral: o crítico traz mais um detalhe à vista (observar), não o que pede investigar ou conversar.
@@ -1243,6 +1277,29 @@ def marcar_olhar_geral(contexto: dict | None, folded: str, intent: dict) -> bool
     return geral
 
 
+def _acao_cumpre_o_marco(world: dict, alvo: dict, contexto: dict, folded: str) -> bool:
+    """Cartão 321 (Erick, Longa Geada): a tela pede uma ação ("Ler as marcas na neve depois da garganta"); feita com o
+    teste vencido, ela cumpre o marco ligado ao ator, mesmo que a pista liberada não some o peso da identidade.
+    Vale só a ação que cita o objetivo inteiro da tela: citar uma palavra dele ("o ritmo", "o casarão") é um dos
+    pontos de pista que somam (contratos de duas pistas)."""
+    pista = next((p for p in alvo.get("pistas") or [] if p.get("id") == contexto.get("pista")), None)
+    chave = alvo.get("marcoAoIdentificar")
+    if alvo.get("revelado") or not chave or not (pista or {}).get("revelada") \
+            or contexto.get("metodo") not in {"investigar", "observar", "arredores", "conversar"}:
+        return False
+    from app.desfecho import _GENERICAS
+    from app.mapas import objetivo_do_marco
+    from app.marco_acao import so_movimento
+
+    pendente = objetivo_do_marco(str(world.get("roteiroId") or ""), chave, "")
+    if not pendente or pendente.startswith("A cumprir"):
+        return False
+    # Sem o verbo ("Ler", "Descobrir"): o objeto do objetivo, nas raízes de 5 letras de raizes_do_marco.
+    alvo_raizes = {w[:5] for w in re.findall(r"\w+", _fold(pendente))[1:] if len(w) >= 4 and w not in _GENERICAS}
+    palavras = {w[:5] for w in re.findall(r"\w+", _fold(folded)) if len(w) >= 4}
+    return bool(alvo_raizes) and alvo_raizes <= palavras and not so_movimento(world, folded)
+
+
 def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None, contexto: dict | None,
                    tipo_acao: str, seed: str) -> dict:
     """Aplica investigação, furtividade e as reações dos NPCs. Devolve linhas visíveis e notas ao narrador.
@@ -1264,6 +1321,9 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
 
     if alvo is not None and contexto is not None and roll and not roll.get("repetida"):
         _aplicar_metodo(world, alvo, contexto, roll, g, situacao, estimulos, linhas, notas)
+        # Cartão 312: o sucesso com custo é a falha nos dados; ele libera a pista, não fecha a identidade de uma vez.
+        if g in {"sucesso", "critico"} and not roll.get("comCusto") and _acao_cumpre_o_marco(world, alvo, contexto, folded):
+            _revelar(world, alvo, linhas, "pistas")
     _travessia_as_claras(world, folded, contexto, tipo_acao, estimulos, linhas)
 
     linhas += chamar_aliado_do_heroi(world, folded)
@@ -1533,7 +1593,11 @@ def _criaturas_no_painel(world: dict, publico: dict) -> None:
 def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
     """Fase 1d (missão solo): o ator da missão que está na cena (o mesmo critério do narrador, em_cena) entra no painel
     de NPCs mesmo que o narrador ainda não o tenha listado, desde que a narração já o tenha apresentado ao jogador
-    (app/engine/apresentacao.py). Só o nome público; a verdade fica no servidor."""
+    (app/engine/apresentacao.py). Só o nome público; a verdade fica no servidor.
+
+    Estar na cena não é ser conhecido: quem entra aqui só por presença, sem pista dele achada e sem revelação, leva
+    ``conhecido: False``. O painel da cena (o "Falar com") continua mostrando a pessoa; o Diário da mesa, não — senão
+    ele nascia preenchido com os portadores do segredo da missão (os cinco elos do Krampus, achado do Bambu)."""
     from app.engine.apresentacao import apresentado
     from app.engine.identidade import ator_da_entrada, caiu, nome_conhecido
 
@@ -1546,7 +1610,8 @@ def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
             continue
         if ator.get("fugiu") or nome == "alguém" or _fold(nome) in listados or not em_cena(dict(ator), world):
             continue
-        novos.append({"nome": nome, "presente": True})
+        conhecido = bool(ator.get("revelado")) or any(p.get("revelada") for p in ator.get("pistas") or [])
+        novos.append({"nome": nome, "presente": True, **({} if conhecido else {"conhecido": False})})
         listados.add(_fold(nome))
     if novos:
         publico["npcs"] = [*(publico.get("npcs") or []), *novos]
@@ -1632,7 +1697,7 @@ def mundo_publico(world: dict | None) -> dict | None:
         publico.pop(interno, None)
     from app.pontos import publico as pontos_publico
 
-    pdi = pontos_publico(world)
+    pdi = pontos_publico(world, publico.get("mapa"))
     if pdi:
         publico["pontosDeInteresse"] = pdi
     # Ganchos (app/ganchos.py): a pergunta e, no fim, a frase e o próximo conteúdo. em_jogo, virada e ecos ficam
@@ -1694,10 +1759,12 @@ def contexto_narrador(world: dict) -> list[str]:
         else:
             identidade = (
                 f"SEGREDO (o jogador NÃO sabe; não revele, não insinue o nome nem a profissão): {ator.get('identidade')}. "
-                f"Chame-o só de \"{ator.get('nomePublico')}\" até o motor revelar"
+                f"Chame-o só de \"{nome_em_cena(world, ator)}\" até o motor revelar"
             )
+        cena = nome_em_cena(world, ator)  # cartão 131: antes da revelação, nem o título vai ao narrador
+        quem = _quem_e(ator) if cena == str(ator.get("nomePublico") or "alguém") else cena
         linhas.append(
-            f"- {_quem_e(ator)} ({presente}): {identidade}. Segredo que protege: {ator.get('segredo') or '—'}. "
+            f"- {quem} ({presente}): {identidade}. Segredo que protege: {ator.get('segredo') or '—'}. "
             f"Comportamento: {perfil.get('descricao')}. Estado: {ator.get('estado')}; percebe o protagonista: {ator.get('percebe')}. "
             f"Pistas que o jogador já tem sobre ele: {'; '.join(reveladas) or 'nenhuma'}. "
             "Ele só age como o motor decidir; não ataca, não foge e não confessa por conta própria."

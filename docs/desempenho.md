@@ -90,6 +90,12 @@ O que ficou de fora, e por quê:
 - **Duelos, grupo, amigos e bestiário** (cerca de 29 KB gzip): o lobby chama esses módulos assim que abre, e o bestiário precisa estar carregado no começo de cada combate para avisar o que entrou. Tirá-los daqui exige que o lobby espere por eles, o que vale um PR próprio com o teste de tela do duelo ao vivo.
 - **O fim do `ux.css`** (cerca de 5 KB gzip): a primeira tela não usa nada depois da regra da barra no celular (medido com o rastreio de regras do Chromium, em 375 e 1280 px, nos temas claro e escuro). Mas muitos testes leem o `ux.css` procurando regras, algumas desse trecho, e partir o arquivo mexeria em todos eles.
 
+## CSS do hub de Técnicas sob demanda (27/12)
+
+O `tecnicas.js` já baixava só quando o hub abre (PR #216), mas as regras dele continuavam no `gravura.css` e no `ux.css`, que entram na primeira pintura. Elas saíram para o `static/tecnicas.css` (6,3 KB gzip), que o `app.js` baixa junto com o `tecnicas.js`. O hub só monta quando os dois chegam. Na primeira tela saíram 5,3 KB gzip (`gravura.css` −4,0 KB, `ux.css` −1,4 KB, `app.js` +0,1 KB). O teto de 240 KB não baixou, porque o pedido era abrir folga para as telas seguintes.
+
+Para a cascata do hub não mudar, o `tecnicas.css` traz as regras na ordem original e com o mesmo `@media`. Também repete a parte `.tec-*` das regras que ficam na primeira tela por alcançarem outras coisas (como o `tec-voltar`, que a Árvore usa, e os seletores mistos). Sem essa cópia, uma regra movida passaria a ganhar de uma que vinha depois dela. Foi o que a prova achou no link da licença do hub, que caía de 44 para 24 px. A prova compara o estilo calculado inteiro de todos os elementos, base × branch, em 360, 412 e 1366 px. Como rodar está em `docs/fases/fase-folga-primeira-tela.md`.
+
 ## Teto no CI
 
 `tests/test_peso_do_front.py` falha se a primeira tela passar de 240 KB gzip (hoje 237,5; era 244 até a tela do duelo e os perfis saírem da primeira tela em `duelo-tela.js` e `perfis.js`, depois que o #263 e o #264 juntos passaram do teto; era 246 até o `loja.js` sair da primeira tela no plano de 15/12, item 9), o peso atual com uma folga pequena (era 275 até a compra de Diamantes passar a baixar só quando a aba abre, e 262 até o `tecnicas.js` sair da primeira tela no plano de 14/12). Desde o PR da primeira pintura (Fase 4, W), `mapa.css` e `mesa.css` chegam com `media="print"` e não seguram a primeira pintura; eles ficam fora dessa conta e têm teto próprio de 10 KB. Baixe o teto sempre que o front ficar mais leve. A meta do plano era 250 KB e foi alcançada.

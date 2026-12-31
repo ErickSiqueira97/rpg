@@ -362,7 +362,10 @@ async def test_sala_do_krampus_enche_os_8_assentos_pelo_link_e_o_chefe_escala(me
     client, p, app = mesa8
     sala = (await client.post("/api/grupos", headers=p["ana"]["h"], json={
         "historiaId": ID, "personagemId": p["ana"]["c"], "convidados": []})).json()
-    gid, link = sala["id"], sala["link"]
+    gid = sala["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados; o link é de quem está pronto
+    # (parte 2), então vem na resposta do aceite.
+    link = (await client.post(f"/api/grupos/{gid}/aceitar", headers=p["ana"]["h"], json={"personagemId": p["ana"]["c"]})).json()["link"]
     assert link
     for nome in NOMES_8[1:]:
         entrou = await client.post("/api/salas/entrar", headers=p[nome]["h"], json={"token": link})
@@ -414,7 +417,10 @@ async def test_rodada_real_restaura_o_krampus_e_o_narrador_recebe_o_terror(mesa8
 
 def test_historias_publicas_marcam_a_mesa_com_es():
     publica = next(h for h in historias_publicas() if h["id"] == ID)
-    assert publica["sigla"] == "ES" and publica["rankMinimo"] == "A" and publica["banner"]["imagem"].endswith("grupo-krampus.webp")
+    assert publica["sigla"] == "ES" and publica["rankMinimo"] == "A"
+    # A pintura mostra o Krampus inteiro: o cartão usa a gravura da vila (tests/test_krampus_sem_spoiler.py, 23/12).
+    assert "imagem" not in publica["banner"] and "sino" in publica["banner"]["motivos"]
+    assert "imagem" not in publica["listaAtos"][0]["banner"]
     assert all(h.get("sigla") is None for h in historias_publicas() if h["id"] != ID)
 
 
@@ -541,3 +547,23 @@ def test_cartao_da_campanha_em_aventuras_leva_a_sigla():
     js = (Path(__file__).resolve().parents[1] / "static" / "aventuras.js").read_text(encoding="utf-8")
     campanha = js[js.index("function daCampanha"):js.index("function conteudos")]
     assert "sigla: c.sigla || null" in campanha
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("historia", sorted(HISTORIAS))
+async def test_campanha_solo_sem_saguao(mesa8, historia):
+    client, p, app = mesa8
+    ficha = app.state.store.get_character(p["ana"]["uid"], p["ana"]["c"])
+    ficha.sheet["guilda"]["rank"] = "S"
+    app.state.store.update_character_sheet(ficha)
+    h = p["ana"]["h"]
+    resposta = await client.post("/api/grupos", headers=h, json={
+        "historiaId": historia, "personagemId": p["ana"]["c"], "solo": True})
+    assert resposta.status_code == 200, resposta.text
+    mesa = resposta.json()
+    assert mesa["estado"] == "ativo" and mesa["solo"] and mesa["sozinhoDecidido"]
+    assert len(mesa["jogadores"]) == 1
+    url = "/api/grupos/" + mesa["id"]
+    rodada = await client.post(url + "/acao", headers=h, json={"texto": "Examino a praça.", "pronto": True})
+    assert rodada.json()["rodada"] == 2, rodada.text
+    assert (await client.get(url, headers=h)).json()["solo"]

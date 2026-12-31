@@ -26,7 +26,9 @@
       "subtitulo": "Câmara de cristal",
       "x": 650,
       "y": 300,
-      "pendente": "Encarar a Matriarca de Sal Torto"
+      "pendente": "Descer até a câmara de cristal, no fundo do ninho",
+      "pendenteRevelado": "Encarar a Matriarca de Sal Torto",
+      "revelaQuando": "causaDoNinho"
     },
     {
       "marco": "destinoDoNucleo",

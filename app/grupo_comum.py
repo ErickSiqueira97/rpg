@@ -37,6 +37,11 @@ SALA_INATIVA_SEGUNDOS = 30 * 60
 CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 30 min pausa (Fase 1d; antes era encerrada)
 # Campanha pausada (Fase 1d): {"desde": epoch, "motivo": "inativa" | "anfitriao"} no dados_json da mesa.
 CAMPO_PAUSA = "pausa"
+# Anfitrião que saiu no meio da campanha (Bambu, cartão 11): {"para": user_id de quem assumiu, "de": herói de quem
+# saiu} no dados_json, até quem assumiu abrir a mesa. É o aviso dele no saguão.
+CAMPO_ANFITRIAO_PASSOU = "anfitriaoPassou"
+# A mesma troca para todos que ficaram (cartão 140): {"para", "de", "rodada"}; a mesa a mostra durante aquela rodada.
+CAMPO_ANFITRIAO_TROCA = "anfitriaoTroca"
 TEXTO_PAUSA = {
     "inativa": ("A {que} foi pausada depois de 30 minutos sem nenhuma ação na mesa. Tudo fica salvo: "
                 "qualquer jogador da mesa pode tocar em \"Retomar de onde parou\" para seguir da mesma rodada."),
@@ -68,7 +73,11 @@ RECONVITE_SEGUNDOS = 60
 # A concentração é de cada herói: cada um sustenta a sua, e perder o foco não derruba a do outro. Só existe no
 # herói: a cópia que mesas antigas guardaram no mundo comum não tem dono (era de quem agiu por último), não vaza
 # para a visão de ninguém e o primeiro _devolver a apaga.
-SO_DO_HEROI = ("concentracao", "_danoConcentracao")
+# Cartão 296: o acúmulo do Forjado na Luta também; no mundo comum a falha de um dava "forjado +N" ao ataque do outro.
+# Cartão 355: a memória da última ação (o "nada mudou" de app/engine/acao_fontes.acao_repetida) também; no mundo comum
+# o texto de um herói, com a falha de outro, saía como a falha repetida dele, sem dado.
+SO_DO_HEROI = ("furtivo", "concentracao", "_danoConcentracao", "aliadosDaMesa", "forjadoAcumulo",
+               "ultimaAcao", "ultimaSemTeste", "ultimaLinhas", "ultimaResolucao", "ultimaAcaoEscopo")
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
@@ -158,6 +167,8 @@ CREATE INDEX IF NOT EXISTS grupo_mensagens_grupo ON grupo_mensagens(grupo_id, id
 GRUPO_NOTA = """
 MESA EM GRUPO
 - Há vários protagonistas: o GRUPO listado abaixo, cada um com o nome da própria ficha. Narre a rodada inteira: a ação de cada herói, na ordem dada, com o RESULTADO_TRAVADO de cada um, e o que a cena faz em resposta.
+- Continue a partir da última cena sem repetir a abertura. Só atribua fala direta ao herói se ele escreveu essas palavras na própria ação. NPCs podem falar.
+- Quem está escondido ao fim da rodada continua sem ser visto. Um aliado à vista não denuncia automaticamente os demais.
 - Chame cada herói pelo nome. Não decida o que nenhum deles faz depois; termine com a cena aberta para a próxima rodada do grupo.
 - Heróis podem se ajudar, discordar e agir em lugares diferentes da mesma cena. Respeite o que cada um declarou.
 - FRENTES: quando os heróis estão em frentes diferentes, narre em cortes, um parágrafo por frente ("No cais, ..."; "Enquanto isso, nas salinas, ..."). Quem está na mesma frente aparece junto. Inimigos de uma frente só agem nela.
@@ -221,6 +232,17 @@ def _visao(mundo: dict, heroi: dict) -> dict:
         if frente:
             v["local"] = frente
     return v
+
+
+def aliados_da_mesa(mundo: dict, heroi_id: str, nomes: dict[str, str]) -> list[dict]:
+    """Os outros heróis da mesa para o motor (cartão 150): id, nome, se estão na mesma frente de quem age e se estão
+    de pé (cartão 313: sem ninguém de pé na luta, o caído estável não espera por ela). Quem saiu da mesa não entra."""
+    grupo = mundo.get("grupo") or {}
+    herois = grupo.get("herois") or {}
+    local = (herois.get(heroi_id) or {}).get("local") or ""
+    return [{"id": uid, "nome": nomes.get(uid) or "", "perto": not grupo.get("frentes") or (h.get("local") or "") == local,
+             "dePe": int(h.get("vida") or 0) > 0}
+            for uid, h in herois.items() if uid != heroi_id and nomes.get(uid)]
 
 
 def _devolver(mundo: dict, heroi_id: str, resolvido: dict, frente: str) -> None:
@@ -289,12 +311,27 @@ def _alvos_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: b
         from app.engine import fuga
 
         return fuga.quem_recebe(herois, de, citados, perto)
+    if tipo == "cura":
+        return _quem_a_cura_alcanca(aux, herois, nomes, perto, proprio, texto)
     if tipo in _QUEM_RECEBE:
         return _QUEM_RECEBE[tipo](citados, perto, proprio, aux)
     if tipo not in {"estabilizar", "revive"}:
         return citados[:1] or proprio
     caidos = [uid for uid in citados or perto if int(herois[uid].get("vida") or 0) <= 0 and not herois[uid].get("morto")]
     return caidos[:1]
+
+
+def _quem_a_cura_alcanca(aux: dict, herois: dict, nomes: dict[str, str], perto: list[str], proprio: list[str],
+                         texto: str) -> list[str]:
+    """Cartão 150: a cura vai para o aliado nomeado na ação (o escolhido pelo motor, ou o primeiro nome depois da
+    técnica); "em mim" ou sem nome, fica com quem usou. Nunca cai num terceiro só por vir antes na ordem da mesa."""
+    from app.engine.intencao import alvo_da_cura
+
+    if str(aux.get("alvo") or "") in herois:
+        return [str(aux["alvo"])]
+    aliados = [{"id": uid, "nome": nomes.get(uid) or ""} for uid in perto]
+    alvo = alvo_da_cura(texto, aliados, str(aux.get("fonte") or ""))
+    return [alvo] if alvo else proprio
 
 
 # Quem recebe cada auxílio: (citados, perto, quem usou, auxílio) -> heróis. Os outros: o citado, ou quem usou.
@@ -374,8 +411,39 @@ def _sem_repeticao(texto: str, anteriores: list[str]) -> str:
             return False
         return difflib.SequenceMatcher(None, fa, fb, autojunk=False).ratio() >= 0.75
 
-    novos = [p for p in _paragrafos(texto) if not any(igual(p, a) for a in antigos)]
+    # Às vezes a novidade vem colada ao fim da abertura, no mesmo parágrafo.
+    novos = []
+    for p in _paragrafos(texto):
+        for antigo in antigos:
+            if len(antigo) >= 60 and p.startswith(antigo + " "):
+                p = p[len(antigo):].strip()
+        if p and not any(igual(p, a) for a in antigos):
+            novos.append(p)
     return "\n".join(novos).strip()
+
+
+def _sem_falas_inventadas(texto: str, travados: list[tuple[str, str, str]]) -> str:
+    """Confere citações atribuídas aos jogadores. Uma fala de NPC não depende das ações."""
+    declaracoes: dict[str, list[str]] = {}
+    for nome, acao, _ in travados:
+        declaracoes.setdefault(nome.split(" (na frente")[0].casefold(), []).append(acao.casefold())
+    if not declaracoes:
+        return texto
+    nomes = "|".join(re.escape(n) for n in sorted(declaracoes, key=len, reverse=True))
+    fala = re.compile(
+        rf'(?:^|(?<=[.!?]) +)(?P<nome>{nomes})\s+(?:diz|disse|grita|gritou|responde|respondeu|sussurra|sussurrou|pergunta|perguntou)'
+        r'\s*[:,]\s*["“](?P<fala>[^"”\n]+)["”][.!?]?', re.I | re.M,
+    )
+
+    def declarada(m: re.Match) -> bool:
+        frase = m["fala"].casefold().strip(" .!?…")
+        return any(frase in acao for acao in declaracoes.get(m["nome"].casefold(), ()))
+
+    # Só corte uma sentença autônoma. Preserve a ação seguinte, mesmo no mesmo parágrafo.
+    def conferir(m: re.Match) -> str:
+        return m[0] if declarada(m) else ""
+
+    return "\n".join(_paragrafos(fala.sub(conferir, texto)))
 
 
 def _narracao_de_reserva(travados: list[tuple[str, str, str]], resolvidos: list[dict], antes: dict) -> str:

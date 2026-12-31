@@ -30,6 +30,16 @@ def mission_terminal(world: dict) -> bool:
     return str(world.get("objetivoStatus") or "").strip().lower() in TERMINAL_OBJECTIVE
 
 
+def objective_status(world: dict) -> str:
+    """Status do objetivo como a lista de aventuras o mostra. Derrota ou morte fecham como "falhou" mesmo quando o
+    mundo salvo não gravou o status (a morte no perfil brutal só marca `morto`; missão salva antes do ensure_defeated):
+    sem isso a aventura perdida seguia "Em andamento", com Continuar (cartão 169)."""
+    status = str(world.get("objetivoStatus") or "").strip().lower() or "ativa"
+    if (world.get("derrota") or world.get("morto")) and status not in TERMINAL_OBJECTIVE:
+        return "falhou"
+    return status
+
+
 def satchel_from_world(world: dict) -> dict:
     """Recorte do estado da missão que volta para a mochila da ficha."""
     return {
@@ -312,18 +322,28 @@ def buy(world: dict, item_id: str, seed: str) -> dict:
     return {"ok": True, "linhas": lines}
 
 
+def _curar_com_pocao(world: dict, cura: tuple, seed: str) -> str:
+    """Cura de consumível com a conta inteira (cartão 335): o que aplicou, as parcelas da rolagem e o PV antes → depois.
+    Se o máximo cortou a cura, a linha diz quanto rolou."""
+    from app.engine.magias_m4 import cura_rolada
+
+    count, sides, bonus = cura
+    rng = roller(seed + "|pocao")
+    faces = [rng.randint(1, sides) for _ in range(count)]
+    rolado, nota = cura_rolada(world, sum(faces) + bonus, count * sides + bonus)  # Fio de Esperança (Lote M4)
+    antes = int(world.get("vida") or 0)
+    maximo = int(world.get("vidaMax") or antes + rolado)
+    world["vida"] = min(maximo, antes + rolado)
+    aplicada = world["vida"] - antes
+    corte = f" (rolou {rolado}; parou no máximo)" if aplicada < rolado else ""
+    parcelas = " + ".join(str(f) for f in faces) + (f" + {bonus}" if bonus else "")
+    conta = f"{count}d{sides}" + (f" + {bonus}" if bonus else "")
+    return f"Cura {aplicada}{corte}{nota}. Vida {antes} → {world['vida']}/{maximo} ({conta}: {parcelas})."
+
+
 def consumable_effect(world: dict, cura: tuple | None, colateral: str, seed: str) -> list[str]:
     """Efeito de um consumível, decidido pelo motor (dados do SRD 5.2 e colaterais da casa)."""
-    lines = []
-    if cura:
-        count, sides, bonus = cura
-        rng = roller(seed + "|pocao")
-        from app.engine.magias_m4 import cura_rolada
-
-        rolado = sum(rng.randint(1, sides) for _ in range(count)) + bonus
-        healed, nota = cura_rolada(world, rolado, count * sides + bonus)  # Fio de Esperança (Lote M4)
-        world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
-        lines.append(f"Cura {healed}{nota}. Vida {world['vida']}/{world['vidaMax']}.")
+    lines = [_curar_com_pocao(world, cura, seed)] if cura else []
     if colateral == "veneno":
         roll = roller(seed + "|veneno").randint(1, 20) + modifier(10)
         if roll < 12:

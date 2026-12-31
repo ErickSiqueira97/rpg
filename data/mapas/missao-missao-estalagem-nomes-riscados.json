@@ -26,7 +26,9 @@
       "subtitulo": "Lareira grande",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pelo Vulto de Fuligem"
+      "pendente": "Ver o que se esconde na lareira grande",
+      "pendenteRevelado": "Passar pelo Vulto de Fuligem",
+      "revelaQuando": "escrivaoDescoberto"
     },
     {
       "marco": "destinoDosHospedes",

@@ -326,7 +326,7 @@ test("servidor: frase curta não espera a síntese da seguinte (janela de 3 já 
   assert.deepEqual(audio.tocados, ["blob:Um.", "blob:Dois."]);
 });
 
-test("servidor falhou (modelo baixando): a frase sai na voz do aparelho e avisa uma vez", async () => {
+test("servidor falhou (modelo baixando): a frase sai na voz do aparelho, sem aviso de bastidor (cartão 293)", async () => {
   const { n, audio, reserva, avisos } = narradorServidor({ falhar: () => true });
   n.final("Um. Dois.");
   await espera(); await espera();
@@ -334,7 +334,17 @@ test("servidor falhou (modelo baixando): a frase sai na voz do aparelho e avisa 
   assert.deepEqual(reserva.faladas, ["Um."]);
   reserva.terminar(); await espera(); await espera();
   assert.deepEqual(reserva.faladas, ["Um.", "Dois."]);
-  assert.deepEqual(avisos, ["A voz está sendo baixada."]);
+  assert.deepEqual(avisos, []);
+});
+
+test("servidor falhou sem voz no aparelho: um aviso de jogo, nunca a mensagem do servidor (cartão 293)", async () => {
+  const avisos = [];
+  const synth = criarServidorSynth({ buscar: async () => { const e = new Error("x"); e.mensagem = "A voz da Microsoft não respondeu."; throw e; },
+    audio: new AudioFalso(), aviso: (t) => avisos.push(t) });
+  synth.speak({ text: "Um." });
+  synth.speak({ text: "Dois." });
+  await espera(); await espera();
+  assert.deepEqual(avisos, ["A voz não leu esta cena. A narração segue em texto."]);
 });
 
 test("servidor: parar corta o áudio e ignora o que ainda estava chegando", async () => {
@@ -345,6 +355,36 @@ test("servidor: parar corta o áudio e ignora o que ainda estava chegando", asyn
   assert.deepEqual(audio.tocados, []);
   assert.ok(audio.pausado >= 1);
   assert.equal(n.estado(), "parado");
+});
+
+// Cartão 295: cada síntese leva segundos e o navegador abre só 6 conexões por site. Pedido de frase velha (texto
+// trocado no final, "Parar", turno novo) era deixado no ar e o POST do turno seguinte esperava atrás dele (38 s medidos).
+test("servidor: pedido que ninguém vai tocar é abortado (não segura conexão)", async () => {
+  const abertos = new Map(); // texto → signal
+  const audio = new AudioFalso();
+  const synth = criarServidorSynth({ buscar: (f, signal) => new Promise((ok, falha) => {
+    abertos.set(f.text, signal);
+    signal.addEventListener("abort", () => falha(new DOMException("abortado", "AbortError")));
+  }), audio });
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth: null, Utterance: null, servidor: { Utterance: FalaServidor, synth },
+    prefs: { ligada: true, fonte: "kokoro", vozServidor: "pf_dora" } });
+  const vivos = () => [...abertos].filter(([, s]) => !s.aborted).map(([t]) => t);
+  n.final("Um. Dois. Três. Quatro. Cinco. Seis.");
+  assert.deepEqual(vivos(), ["Um.", "Dois.", "Três.", "Quatro."]); // a da vez e as 3 seguintes
+  // O texto final mudou desde a 1ª frase: tudo que era do texto velho sai do ar; no ar, só a janela nova.
+  n.final("Outro um. Outro dois. Outro três. Outro quatro. Outro cinco.");
+  await espera();
+  assert.deepEqual(vivos(), ["Outro um.", "Outro dois.", "Outro três.", "Outro quatro."]);
+  assert.equal(synth.noAr, 4);
+  // "Parar" (e o turno novo, que para a voz): nenhum pedido de voz no ar.
+  n.parar();
+  await espera();
+  assert.deepEqual(vivos(), []);
+  assert.equal(synth.noAr, 0);
+  assert.equal(n.estado(), "parado");
+  // A frase abortada não fica presa no cache: pedida de novo, sai de novo.
+  n.final("Outro um.");
+  assert.deepEqual(vivos(), ["Outro um."]);
 });
 
 test("trocar de fonte volta para a voz do aparelho", async () => {

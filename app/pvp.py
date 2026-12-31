@@ -14,6 +14,7 @@ O duelo é separado das missões: vida e itens do duelo não afetam a saga.
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import uuid
@@ -30,8 +31,10 @@ from app.items import descrever as descrever_item, item_por_id
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.plans import day_key, effective_plan, llm_route
 from app.engine.acao_testes import pode_rerrolar
+from app.engine.oferta_inspiracao import BOTOES as BOTOES_DA_OFERTA
+from app.engine.oferta_inspiracao import CAMPO as OFERTA_CAMPO
 from app.engine.oferta_inspiracao import resposta as resposta_a_inspiracao
-from app.prosa_limpa import sem_emoji
+from app.prosa_limpa import sem_emoji, sem_jargao_do_motor
 from app.story import separar_nomes_colados
 from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
 
@@ -348,18 +351,11 @@ def _character_from(snapshot: dict) -> Character:
     )
 
 
-def _semente_do_turno(duel_id: str, duel, seat: int, world: dict, state: dict) -> str:
-    # Fase 2, Prompt 1: com a oferta de Inspiração aberta, o texto que não é resposta faz a oferta
-    # caducar e a ação nova se resolve — mas a vez e a rodada não andaram, e a semente do duelo é
-    # duel|rodada|assento: a rolagem nova seria o MESMO d20 que falhou, a oferta reabria e o duelo
-    # travava para sempre (o teste de tela ao vivo rodou 60 jogadas sem dano). Cada oferta caduca
-    # ganha um sufixo próprio na semente (e no id da rolagem, que é a mesma semente): a ação nova
-    # rola de verdade, como na missão, onde a semente anda com o turno.
-    semente = f"{duel_id}|{duel['round']}|{seat}"
-    if isinstance(world.get("ofertaInspiracao"), dict):
-        state["ofertasCaducas"] = int(state.get("ofertasCaducas") or 0) + 1
-        semente += f"|caduca{state['ofertasCaducas']}"
-    return semente
+def _linha_oferta_caducou(world: dict) -> str:
+    """Cartão 150, caso 4: o texto novo por cima da oferta aberta faz a oferta caducar e fecha a jogada que falhou."""
+    rotulo = str((world.get(OFERTA_CAMPO) or {}).get("rotulo") or "antes")
+    return (f"✨ A oferta de Inspiração caducou: vale o resultado de {rotulo} e a Inspiração fica guardada. "
+            "Esta vez já teve a sua ação; o que você escreveu agora fica para a sua próxima vez.")
 
 
 class DuelService:
@@ -755,6 +751,7 @@ class DuelService:
                 "nome": snap["nome"] if snap else None,
                 "classeId": snap["classeId"] if snap else None,
                 "racaId": snap["racaId"] if snap else None,
+                "corpo": (snap.get("sheet") or {}).get("corpo") if snap else None,
                 "nivel": snap["nivel"] if snap else None,
                 "retrato": snap.get("retrato") if snap else None,
                 "vida": world.get("vida", snap["vidaMax"] if snap else None),
@@ -864,20 +861,34 @@ class DuelService:
                 self._finish(duel_id, 1 - seat, "rendicao", now, f"{me_snap['nome']} se rende. Fim do duelo.")
             return self.view(user, duel_id)
         state = json.loads(duel["state_json"])
-        if not resposta_a_inspiracao(state["mundos"][str(seat)], player_text):
-            return None
-        return self._responder_inspiracao(user, duel_id, duel, seat, state, player_text, now)
+        world = state["mundos"][str(seat)]
+        if resposta_a_inspiracao(world, player_text):
+            return self._responder_inspiracao(user, duel_id, duel, seat, state, player_text, now)
+        if isinstance(world.get(OFERTA_CAMPO), dict):
+            # Cartão 150, caso 4: com a oferta aberta, a jogada que falhou ainda não fechou e a vez é dela. Uma ação
+            # nova por cima rodava como rodada inteira (Ação, Bônus e Reação de volta) na mesma vez, e, errando de novo,
+            # a oferta reabria e a vez ficava: ações sem limite. Pela régua da oferta, outra ação a faz caducar (vale
+            # como recusa), e a recusa fecha a jogada original: a vez passa e a ação nova não sai.
+            return self._responder_inspiracao(user, duel_id, duel, seat, state, player_text, now, caducou=True)
+        return None
 
-    def _responder_inspiracao(self, user, duel_id: str, duel, seat: int, state: dict, player_text: str, now: int) -> dict:
+    def _responder_inspiracao(self, user, duel_id: str, duel, seat: int, state: dict, player_text: str, now: int,
+                              caducou: bool = False) -> dict:
         """Aceitar rerrola o d20 que falhou (o dano do acerto vale no oponente); recusar guarda a Inspiração. Os dois
-        fecham a ação original: a vez passa como teria passado sem a oferta (`_proxima_vez`)."""
+        fecham a ação original: a vez passa como teria passado sem a oferta (`_proxima_vez`). `caducou`: o texto não
+        era resposta; vale como recusa, sem árbitro, narrador nem turno do dia, e a ação escrita não é resolvida."""
         other_seat = 1 - seat
         parts = {p["seat"]: json.loads(p["snapshot_json"]) for p in self._participants(duel_id)}
         world = state["mundos"][str(seat)]
         vida_antes = {str(k): int((v or {}).get("vida") or 0) for k, v in (state.get("mundos") or {}).items()}
-        resolved = resolve_action(character=_character_from(parts[seat]), world=world, action=player_text,
+        linha_caducou = _linha_oferta_caducou(world) if caducou else ""
+        resolved = resolve_action(character=_character_from(parts[seat]), world=world,
+                                  action=BOTOES_DA_OFERTA[1]["texto"] if caducou else player_text,
                                   intent={"tipo": "nenhum"}, seed=f"{duel_id}|{duel['round']}|{seat}|inspiracao",
                                   mode="missao", profile="normal", abertura=False, now=now)
+        if caducou:
+            resolved["linhas"] = [linha_caducou]
+            resolved["mundo"]["ultimaLinhas"] = [linha_caducou]
         _absorver_no_oponente(resolved, state["mundos"][str(other_seat)], parts[other_seat]["nome"])
         _sincronizar_vidas(state, seat, resolved)
         state["ultimaRolagem"] = {"id": f"{duel_id}|{duel['round']}|{seat}|inspiracao", "assento": seat,
@@ -944,7 +955,7 @@ class DuelService:
             actor = _character_from(parts[seat])
             world = state["mundos"][str(seat)]
             _defesa_do_oponente(world, parts[other_seat], state["mundos"][str(other_seat)])
-            semente = _semente_do_turno(duel_id, duel, seat, world, state)
+            semente = f"{duel_id}|{duel['round']}|{seat}"
             # Vida dos dois antes do turno: a tela mostra o placar antigo enquanto os dados rolam.
             vida_antes = {str(k): int((v or {}).get("vida") or 0) for k, v in (state.get("mundos") or {}).items()}
             history = self._rows(
@@ -981,7 +992,7 @@ class DuelService:
                     )},
                 ]
                 raw, *_rest = await self.narrator._gather(route, narration, expect="prose")
-            narrative = separar_nomes_colados(sem_emoji(parse_narration(raw).narrative.strip()),
+            narrative = separar_nomes_colados(sem_jargao_do_motor(sem_emoji(parse_narration(raw).narrative.strip())),
                                               [parts[0]["nome"], parts[1]["nome"]])
             if moralizes(narrative):
                 narrative = strip_moralizing(narrative)
@@ -1041,14 +1052,61 @@ def conferir_narracao_do_duelo(narrativa: str, resolved: dict, antes: dict, joga
 
 
 def _sincronizar_vidas(state: dict, seat: int, resolved: dict) -> None:
-    """O mundo de quem jogou volta ao estado e a vida dos dois fica igual nos dois mundos (o oponente é o inimigo)."""
+    """O mundo de quem jogou volta ao estado e a vida dos dois fica igual nos dois mundos (o oponente é o inimigo).
+    As condições também: a que o golpe pôs no retrato do oponente vale no mundo dele (`_condicoes_no_oponente`)."""
     new_world = resolved["mundo"]
     other_world = state["mundos"][str(1 - seat)]
     proxy = (new_world.get("inimigos") or [{}])[0]
     other_world["vida"] = max(0, int(proxy.get("vida") or 0))
+    _condicoes_no_oponente(proxy, other_world)
     if other_world.get("inimigos"):
         other_world["inimigos"][0]["vida"] = max(0, int(new_world.get("vida") or 0))
+        _copiar_condicoes(new_world, other_world["inimigos"][0])
+    _copiar_condicoes(other_world, proxy)
     state["mundos"][str(seat)] = new_world
+
+
+# Nota 91, frente Motor (auditoria jogada de 30/12, Treino): cada assento luta no próprio mundo e o oponente é um
+# retrato (`_proxy`). O motor punha a condição no retrato (Enfraquecer: "desvantagem no próximo ataque") e ela nunca
+# chegava ao mundo do oponente, que atacava sem desvantagem. Agora o retrato espelha as condições do mundo do outro.
+CAMPOS_DE_CONDICAO = ("condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "condicaoMagica")
+
+
+def _copiar_condicoes(origem: dict, destino: dict) -> None:
+    for campo in CAMPOS_DE_CONDICAO:
+        valor = origem.get(campo)
+        if valor:
+            destino[campo] = copy.deepcopy(valor)
+        else:
+            destino.pop(campo, None)
+
+
+def _condicoes_no_oponente(proxy: dict, other_world: dict) -> None:
+    """Leva ao mundo do oponente o que a ação mudou nas condições do retrato dele.
+
+    Antes da ação o retrato espelhava esse mundo; a diferença é o que a ação fez. Condição nova (ou renovada para
+    mais rodadas) ganha uma rodada a mais: o mundo do oponente desconta uma rodada no começo da vez dele, e na missão
+    o inimigo ataca ainda na rodada em que levou a condição. Rodada a menos no retrato é só o desconto do começo da
+    vez de quem jogou e não vale de novo; condição que sumiu do retrato saiu (ou acabou) e sai também do mundo."""
+    from app.engine import condicoes as cond
+
+    antes = set(cond.ativas(other_world))
+    timers_antes = dict(other_world.get("condicaoRodadas") or {})
+    depois = cond.ativas(proxy)
+    timers_proxy = dict(proxy.get("condicaoRodadas") or {})
+    timers = {}
+    for cid in depois:
+        rodadas = int(timers_proxy.get(cid) or 0)
+        if cid not in antes or rodadas > int(timers_antes.get(cid) or 0):
+            if rodadas:
+                timers[cid] = rodadas + 1
+        elif cid in timers_antes:
+            timers[cid] = int(timers_antes[cid])
+    _copiar_condicoes(proxy, other_world)
+    if timers:
+        other_world["condicaoRodadas"] = timers
+    else:
+        other_world.pop("condicaoRodadas", None)
 
 
 def _proxima_vez(resolved: dict, duel, state: dict, seat: int) -> tuple[int, int]:

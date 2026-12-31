@@ -17,15 +17,16 @@ from app.engine.math import (
 )
 from app.engine import antimagia
 from app.engine import chefe
+from app.engine import falha_repetida
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
 from app.engine import testes
 from app.engine.effects import tem_efeito
-from app.engine.rng import anotar, roll_d20, roll_die, roller
+from app.engine.rng import anotar, linha_da_rerrolagem, rerrolar_d20, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus, pericias_proficientes
-from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, soma_do_teste
-from app.engine.acao_vida import _apply_damage, _finish
+from app.engine.acao_comum import ATTACK_WORDS, RISK_DICE, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, soma_do_teste
+from app.engine.acao_vida import _apply_damage, _finish, _hazard_check
 from app.engine.tipos import como_dict
 
 
@@ -78,6 +79,8 @@ _STOPWORDS = {
     "em", "com", "para", "pra", "pro", "por", "que", "e", "eu", "me", "meu", "minha", "seu", "sua", "isso",
     "esse", "essa", "este", "esta", "aquele", "aquela", "ele", "ela", "novo", "nova", "outra", "outro", "vez",
     "mais", "bem", "muito", "calma", "cuidado", "cuidadosamente", "atentamente", "tento", "tentar", "quero",
+    # Cartão 330: "subo pela escada" e "passo pela ponte" viravam o mesmo desafio "pela" ("✔ pela: já resolvido").
+    "pela", "pelo", "pelas", "pelos", "ao", "aos", "sobre", "sob", "ate", "entre", "atras",
 }
 
 
@@ -113,15 +116,30 @@ def _challenge_target(intent: dict, action: str) -> str:
         words = [word for word in re.findall(r"\w+", target) if word not in _STOPWORDS]
         return " ".join(words[:3]) or target[:40]
     words = [word for word in re.findall(r"\w+", _fold(action)) if word not in _STOPWORDS and len(word) > 2]
-    # Primeira palavra costuma ser o verbo ("examino a joia"): o alvo é a seguinte.
-    return (words[1] if len(words) > 1 else (words[0] if words else "cena"))[:40]
+    # Primeira palavra costuma ser o verbo ("examino a joia"): o alvo são as seguintes (até 3).
+    return " ".join(words[1:4]) or (words[0] if words else "cena")
+
+
+def _nome_do_alvo(challenge: dict, teste: object) -> str:
+    """Cartão 330: o jogador lê o alvo do árbitro ("Bosque das Raposas (Atletismo)"), nunca a chave sem "das" e minúscula;
+    sem alvo do árbitro, só o teste. Desafio salvo antes do cartão (sem "nome") segue com a chave."""
+    nome = challenge["nome"] if "nome" in challenge else challenge.get("alvo")
+    return f"{nome} ({teste})" if nome else str(teste)
+
+
+def _alvo_da_chave(key: str) -> str:
+    """O alvo de ``[escopo|]alvo|perícia`` (alvo e perícia não têm "|")."""
+    partes = key.rsplit("|", 2)
+    return partes[-2] if len(partes) >= 2 else key
 
 
 def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict | None]:
     # Atletismo e Acrobacia no mesmo obstáculo são o mesmo desafio (app/engine/testes.py).
     skill = testes.grupo_pericia(str(intent.get("pericia") or intent.get("atributo") or "teste"))
     target = _challenge_target(intent, action)
-    key = f"{target}|{skill}"
+    escopo = testes.escopo_da_tentativa(world)
+    prefixo = f"{escopo}|" if escopo else ""
+    key = f"{prefixo}{target}|{skill}"
     challenges = como_dict(world.get("desafios"))
     if key in challenges:
         return key, challenges[key]
@@ -129,11 +147,14 @@ def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict
     # mesma ação, ou alvo com palavra em comum, no mesmo grupo de perícia, é o mesmo obstáculo.
     last = world.get("ultimaRolagem") or {}
     last_key = str(last.get("desafio") or "")
-    if last.get("resultado") == "falha" and last_key in challenges and last_key.endswith("|" + skill):
-        last_target = last_key.split("|", 1)[0]
+    if last.get("resultado") == "falha" and last_key in challenges and last_key.endswith("|" + skill) \
+            and last_key.count("|") == key.count("|") and last_key.startswith(prefixo):
+        last_target = _alvo_da_chave(last_key)
         same_action = _fold(str(world.get("ultimaAcao") or "")).strip() == _fold(action).strip()
-        overlap = {w for w in last_target.split() if len(w) >= 4} & {w for w in target.split() if len(w) >= 4}
-        if same_action or overlap:
+        # Cartão 330: um nome contém o outro ("muro" / "muro alto"); só uma palavra em comum ("escada farol" /
+        # "parede farol") é outro obstáculo, e a resposta "mesma abordagem" não tinha relação com a ação.
+        antes, agora = ({w for w in t.split() if len(w) >= 4} for t in (last_target, target))
+        if same_action or (antes and agora and (antes <= agora or agora <= antes)):
             return last_key, challenges[last_key]
     return key, None
 
@@ -162,7 +183,8 @@ def _challenge_record(world: dict, key: str, intent: dict, action: str, label: s
         return  # ir até lá ou só olhar não resolve o obstáculo: a ação de verdade ainda rola (app/marco_acao.py)
     challenges = dict(world.get("desafios") or {}) if isinstance(world.get("desafios"), dict) else {}
     entry = dict(challenges.get(key) or {})
-    entry.setdefault("alvo", key.split("|", 1)[0])
+    entry.setdefault("alvo", _alvo_da_chave(key))
+    entry.setdefault("nome", " ".join(str(intent.get("alvo") or "").split()))
     entry.setdefault("cd", int(roll["cd"]))
     entry["teste"] = label
     entry["tentativas"] = int(entry.get("tentativas") or 0) + 1
@@ -178,7 +200,7 @@ def _challenge_record(world: dict, key: str, intent: dict, action: str, label: s
 
 
 def _challenge_already_done(world: dict, sheet: dict, action: str, challenge: dict) -> dict:
-    line = f"✔ {challenge.get('alvo')}: já resolvido ({challenge.get('teste')}). Não precisa rolar de novo."
+    line = f"✔ {_nome_do_alvo(challenge, challenge.get('teste'))}: já resolvido. Não precisa rolar de novo."
     roll = dict(challenge.get("ultimaRolagem") or {})
     roll.update({"tipo": "teste", "resultado": "sucesso", "repetida": True})
     world["ultimaAcao"] = action
@@ -189,7 +211,7 @@ def _challenge_already_done(world: dict, sheet: dict, action: str, challenge: di
 def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, challenge: dict, label: str) -> dict:
     """Depois de 2 falhas no mesmo obstáculo, a ação passa com um custo. Sem nova rolagem e sem dano."""
     line = (
-        f"↷ {challenge.get('alvo')} ({label}): depois de {testes.falhas_seguidas(challenge)} falhas, você passa, "
+        f"↷ {_nome_do_alvo(challenge, label)}: depois de {testes.falhas_seguidas(challenge)} falhas, você passa, "
         "mas com um custo (tempo, barulho, cansaço ou um recurso gasto). Sem nova rolagem e sem perder PV."
     )
     roll = {
@@ -216,7 +238,7 @@ def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, c
 def _challenge_repeat(world: dict, sheet: dict, action: str, challenge: dict, label: str) -> dict:
     last = challenge.get("ultimaRolagem") or {}
     line = (
-        f"↺ {challenge.get('alvo')} ({label}): mesma abordagem, mesma situação. Vale o resultado anterior "
+        f"↺ {_nome_do_alvo(challenge, label)}: mesma abordagem, mesma situação. Vale o resultado anterior "
         f"({last.get('total')} vs CD {challenge.get('cd')}). Mude algo: outra perícia, uma ferramenta, "
         "ajuda, mais tempo ou o que você já descobriu."
     )
@@ -284,6 +306,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     lines: list[str] = []
     new_total = None
     reroll: int | None = None
+    novos_dados: list[int] = []
     pool = list(world.get("dadosBonus") or [])
     if wants_bonus and pool:
         die = pool.pop(0)
@@ -301,12 +324,14 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
             )
             return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
         sheet["inspiracao"] = False
-        reroll = roll_die(rng, 20)
-        new_total = reroll + base
         antes = int(last.get("usado") or 0)
+        # Nota 91 (cartão 364): a rerrolagem mantém a desvantagem (ou a vantagem) da rolagem original.
+        modo = str(last.get("modo") or "normal")
+        novos_dados, reroll, novo = rerrolar_d20(rng, last.get("dados"), antes, modo)
+        new_total = reroll + base
         # Fase 1d: a tela mostrava o dado novo, mas somava só a diferença. Agora a linha diz "2 → 7 (+5)" e a rolagem
         # guarda o d20 novo, para a mesa e o resumo mostrarem o mesmo número.
-        lines.append(f"✨ Inspiração Heroica: d20 {antes} → {reroll} ({reroll - antes:+d}) → {new_total} vs CD {cd}")
+        lines.append(f"✨ Inspiração Heroica: {linha_da_rerrolagem(antes, reroll, novo, novos_dados, modo)} → {new_total} vs CD {cd}")
     else:
         line = "Você não tem dado de bônus nem Inspiração Heroica disponível agora. Nada foi rolado."
         return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
@@ -317,7 +342,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     roll = dict(last)
     roll.update({"total": new_total, "resultado": "sucesso" if success else "falha", "margem": new_total - cd, "bonusAplicado": True})
     if reroll is not None:
-        roll.update({"usado": reroll, "dados": [reroll], "natural": reroll, "inspiracao": {"antes": int(last.get("usado") or 0), "depois": reroll}})
+        roll.update({"usado": reroll, "dados": novos_dados, "natural": reroll, "inspiracao": {"antes": int(last.get("usado") or 0), "depois": reroll}})
     if chefe.so_o_20_natural(last):
         roll.update({"cd": chefe.NATURAL, "margem": int(roll.get("usado") or 0) - chefe.NATURAL, "soNatural": True})
     if success:
@@ -340,9 +365,17 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     return {"linhas": lines, "rolagem": roll, "mundo": world, "sheet": sheet}
 
 
+def _chave_influencia(world: dict, intent: dict) -> str:
+    target_key = _fold(str(intent.get("alvo") or "npc")) or "npc"
+    if world.get("heroiChave"):
+        # Cartão 355: na mesa o mundo é comum; a espera de 24 h é de quem falhou, não do grupo todo.
+        return f"{world['heroiChave']}|{target_key}"
+    return target_key
+
+
 def _check(character, world, sheet, intent, seed, mode, profile, action, now: int = 0) -> dict:
     is_influence = intent.get("intencao") == "influenciar" or intent.get("pericia") in SOCIAL
-    target_key = _fold(str(intent.get("alvo") or "npc")) or "npc"
+    target_key = _chave_influencia(world, intent)
     if is_influence:
         cooldowns = dict(world.get("influenciarBloqueado") or {})
         last_fail = cooldowns.get(target_key)
@@ -459,8 +492,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         # Olhar geral da cena: não conta como progresso da missão (app/story_progresso.progresso_do_turno).
         **({"olharGeral": True} if geral else {}),
     }
-    if intent.get("motivoCd"):
-        roll["motivoCd"] = intent["motivoCd"]
+    # marcoTentado: o passo para o qual o motor pediu este teste (app/engine/passo_da_cena.py, cartão 345).
+    roll.update({campo: intent[campo] for campo in ("motivoCd", "marcoTentado") if intent.get(campo)})
     # Contra o chefe sem o segredo, a CD não decide: a linha e a mesa mostram a regra real (reteste do Bambu).
     lines[0] = chefe.linha_do_teste(world, intent, roll, rotulo_txt, linha)
     if not success:
@@ -469,4 +502,50 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     if challenge_key:
         roll["desafio"] = challenge_key
         _challenge_record(world, challenge_key, intent, action, label, roll)
-    return _finish(character, world, sheet, action, lines, roll, intent, success=success, seed=seed, mode=mode, profile=profile)
+    return _fechar_teste(character, world, sheet, action, lines, roll, intent, success, seed, mode, profile)
+
+
+def _fechar_teste(character, world, sheet, action, lines, roll, intent, success, seed, mode, profile) -> dict:
+    """Cartão 294: fora da luta, no mesmo ponto, só a primeira falha arriscada cobra PV, e a segunda falha seguida
+    aponta a saída (app/engine/falha_repetida.py)."""
+    if _in_combat(world) or intent.get("tipo") not in {"pericia", "atributo"}:
+        return _finish(character, world, sheet, action, lines, roll, intent, success=success, seed=seed, mode=mode, profile=profile)
+    risco = not success and intent.get("falha") in RISK_DICE and _hazard_check(intent)
+    poupar = risco and falha_repetida.ja_cobrou(world)
+    falha_repetida.registrar(world, sucesso=success, cobrou=risco and not poupar)
+    # Rolagem que não cumpriria marco nem vencendo (olhar geral, só ir até lá) espera a próxima falha que cumpriria.
+    if not success and falha_repetida.deve_avancar(world) and not intent.get("contraOChefe") \
+            and not roll.get("olharGeral") and not roll.get("semMarco"):
+        return _avancar_com_custo(character, world, sheet, action, lines, roll, intent, seed, mode, profile)
+    if poupar:
+        lines.append("A falha se repete no mesmo ponto: desta vez, sem perder PV.")
+    res = _finish(character, world, sheet, action, lines, roll, intent, success=success, seed=seed, mode=mode, profile=profile,
+                  damage_already=poupar)
+    if not success:
+        res["linhas"].extend(falha_repetida.linhas_da_saida(world, sheet))
+        world["ultimaLinhas"] = list(res["linhas"])
+    return res
+
+
+def _avancar_com_custo(character, world, sheet, action, lines, roll, intent, seed, mode, profile) -> dict:
+    """Cartão 312: a terceira falha seguida no mesmo ponto passa com custo e a história anda (como o desafio repetido,
+    mas valendo para abordagens diferentes). O custo cresce na missão (app/engine/falha_repetida.py)."""
+    pv = falha_repetida.custo_do_avanco(world)
+    roll.update({"resultado": "sucesso", "comCusto": True})
+    roll.pop("pista", None)
+    entry = (world.get("desafios") or {}).get(roll.get("desafio") or "")
+    if isinstance(entry, dict):
+        entry.update({"resolvido": True, "ultimo": "sucesso", "comCusto": True})
+    pv, _poupado = testes.limitar_dano_sem_aviso(world, pv, False, sempre=True)  # o avanço nunca derruba
+    custo = "tempo e barulho, sem perder PV"
+    if pv:
+        _apply_damage(world, pv, mode=mode, profile=profile, crit=False, sheet=sheet)
+        custo = f"-{pv} PV. Vida {world.get('vida')}/{world.get('vidaMax')}"
+    roll["custoPv"] = pv
+    lines.append(f"↷ Depois de {falha_repetida.FALHAS_PARA_AVANCAR} falhas neste ponto, a história anda: você consegue, "
+                 f"mas com custo ({custo}).")
+    falha_repetida.avancar_o_marco(world, action, lines)
+    # Sem o sucesso no _finish: a falha nos dados não rende Inspiração nem conta no Chamado do Poço.
+    return _finish(character, world, sheet, action, lines, roll, intent, success=False, seed=seed, mode=mode,
+                   profile=profile, damage_already=True)
+

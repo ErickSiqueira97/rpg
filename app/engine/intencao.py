@@ -9,8 +9,58 @@ from __future__ import annotations
 
 import re
 
-from app.engine.acao_comum import ATTACK_WORDS, _active_enemies, _fold
-from app.engine.math import SKILLS
+from app.engine.acao_comum import ATTACK_WORDS, GOLPE_DECLARADO, MOVE_WORDS, _active_enemies, _fold
+from app.engine.math import ATTR_NAMES, SKILLS
+
+# Cartão 280: a IA escreve a perícia e o atributo como se fala ("Investigação", "investigar", "Percepção",
+# "Intelecto", "Constituição"), e o prompt da chamada única nem lista os ids. A leitura exata zerava o campo, e o
+# teste sem perícia nem atributo rolava Vigor (o padrão de acao_testes._check). Raiz da palavra → id do motor.
+_PERICIA_POR_RAIZ = (
+    (r"investig|examin|procur|busca|vasculh|inspec|revist", "investigacao"),
+    (r"percep|perceb|observ|notar|vigi|escut", "percepcao"),
+    (r"furtiv|escond|stealth", "furtividade"),
+    (r"persua|convenc", "persuasao"),
+    (r"engan|ment|blef|decep", "enganacao"),
+    (r"intimid|ameac", "intimidacao"),
+    (r"atlet|athlet", "atletismo"),
+    (r"acroba", "acrobacia"),
+    (r"prestidig|sleight", "prestidigitacao"),
+    (r"intui|insight", "intuicao"),
+    (r"medic", "medicina"),
+    (r"natur", "natureza"),
+    (r"histor", "historia"),
+    (r"arcan", "arcano"),
+    (r"sobreviv|surviv|rastr", "sobrevivencia"),
+    (r"atua|perform", "atuacao"),
+    (r"crenc|religi", "crencas"),
+    (r"adestr|animal", "adestrar_animais"),
+)
+# Os nomes de D&D, que a IA conhece, também valem: Destreza é Agilidade, Sabedoria é Percepção...
+_ATRIBUTO_POR_RAIZ = (
+    (r"forc|strength", "forca"),
+    (r"agil|destr|dexter", "agilidade"),
+    (r"vigor|constitu", "vigor"),
+    (r"percep|sabed|wisdom", "percepcao"),
+    (r"intel", "intelecto"),
+    (r"essenc|caris|charis", "essencia"),
+)
+
+
+def _ler(valor: object, validos, raizes) -> str:
+    chave = re.sub(r"[\s-]+", "_", _fold(str(valor or "")).strip())
+    if not chave or chave in validos:
+        return chave
+    return next((id_ for raiz, id_ in raizes if re.match(raiz, chave)), "")
+
+
+def ler_pericia(valor: object) -> str:
+    """O id da perícia que o árbitro escreveu, com acento, maiúscula ou em forma de verbo ("" se não houver)."""
+    return _ler(valor, SKILLS, _PERICIA_POR_RAIZ)
+
+
+def ler_atributo(valor: object) -> str:
+    """O id do atributo que o árbitro escreveu ("Intelecto", "Constituição"); "" se não houver."""
+    return _ler(valor, ATTR_NAMES, _ATRIBUTO_POR_RAIZ)
 
 # Mentir, fingir, blefar: só isso é Enganação. Perguntar ou contar a verdade é Persuasão.
 MENTIRA = (
@@ -26,8 +76,8 @@ SOCIAL = (
 
 # Verbos que só podem ser violência (sem "golpe", "ataque" ou "flecha" como substantivo).
 VIOLENCIA = (
-    r"\b(ataco|atacar|golpeio|golpear|corto|cortar|soco|socar|chuto|chutar|disparo|disparar|atiro|atirar|"
-    r"esfaqueio|apunhalo|mato|matar|acerto o|acerto a|acertar o|acertar a|luto|lutar)\b"
+    r"(?:\b(ataco|atacar|golpeio|golpear|corto|cortar|soco|socar|chuto|chutar|disparo|disparar|atiro|atirar|"
+    r"esfaqueio|apunhalo|mato|matar|acerto o|acerto a|acertar o|acertar a|luto|lutar)\b|" + GOLPE_DECLARADO + ")"
 )
 
 AMEACA = r"\b(ameac\w*|intimid\w*|pression\w*|encost\w*|aponto|exijo|exigir)\b"
@@ -35,7 +85,14 @@ AMEACA = r"\b(ameac\w*|intimid\w*|pression\w*|encost\w*|aponto|exijo|exigir)\b"
 # Examinar, investigar, ler: busca de informação. Nunca vira técnica nem ataque.
 INVESTIGAR = (
     r"\b(examin\w*|investig\w*|analis\w*|vasculh\w*|procur\w*|reviro|revirar|leio|ler|estud\w*|"
-    r"inspecion\w*|confiro|conferir|comparo|comparar|observo|observar)\b"
+    r"inspecion\w*|confiro|conferir|comparo|comparar)\b"
+)
+
+# Observar, olhar em volta, vigiar, escutar: perceber o entorno (Percepção). Cartão 213: "tento observar em volta"
+# na luta com o Boneco virava golpe; observar é ler a cena, não investigar um objeto nem atacar.
+PERCEBER = (
+    r"\b(observ\w*|olh\w* (em volta|ao redor|ao meu redor|a minha volta|ao longe)|vigi\w*|escut\w*|espreit\w*|"
+    r"fico atent\w*|presto atencao)\b"
 )
 
 # Resposta do botão "Sim, atacar": o jogador já confirmou.
@@ -59,17 +116,155 @@ def corrigir(intent: dict, folded: str, cita_tecnica: bool) -> dict:
     - Enganação sem mentira no texto vira Persuasão.
     - Examinar ou investigar sem técnica citada pelo nome nunca é técnica nem ataque: vira Investigação.
     - Interrogar, perguntar ou confrontar sem verbo de violência e sem técnica citada é social, não ataque.
+    - "Fugir" do árbitro com o texto só atacando é ataque (cartão 150).
     """
-    checked = dict(intent)
+    checked = fuga_sem_pedido(dict(intent), folded)
     if checked.get("pericia") == "enganacao" and not re.search(MENTIRA, folded):
         checked = _para_pericia(checked, "persuasao", "pergunta_sem_mentira")
-    if not _ofensiva(checked) or cita_tecnica or re.search(VIOLENCIA, folded):
+    if cita_tecnica or re.search(VIOLENCIA, folded):
         return checked
+    if _ofensiva(checked):
+        return acao_declarada(checked, folded) or checked
+    return teste_da_acao(checked, folded) or checked
+
+
+# Cartão 280: famílias de ação que o texto declara sem margem de dúvida. Perícia do árbitro de uma família que o texto
+# não declara ("procuro armadilhas" com Persuasão, "me afasto da porta" com Investigação) não é a ação do jogador.
+FAMILIA_DA_PERICIA = {"investigacao": "busca", "percepcao": "busca",
+                      "persuasao": "conversa", "intimidacao": "conversa", "enganacao": "conversa", "atuacao": "conversa",
+                      "atletismo": "corpo", "acrobacia": "corpo", "furtividade": "furtiva"}
+# Cartão 314: escalar, forçar ou se esgueirar até o portão também são abordagens; sem elas, a perícia do árbitro
+# (Investigação para "escalo o muro", Atletismo para "examino as dobradiças") rolava por cima do que o jogador disse.
+CORPO = r"\b(escal\w*|trep\w*|forc(o|ar|ando)|arromb\w*|empurr\w*|ergo|erguer|salt(o|ar|ando)|pul(o|ar|ando))\b"
+# Ação furtiva dita pelo jogador ("tentando não ser notado", "me escondo"). "Rastros escondidos" não conta.
+STEALTH_WORDS = (
+    r"\b(me escond\w*|escondo-me|esconder-me|escondendo-me|furtiv\w*|sorrateir\w*|me esgueir\w*|esgueir\w*-me|"
+    r"sem (ser|que me) (vist|notad|percebid|ouvid)\w*|nao ser (vist|notad|percebid|ouvid)\w*|sem fazer barulho)\b"
+)
+_ABORDAGEM_DO_CORPO = (("furtiva", STEALTH_WORDS, "furtividade"), ("corpo", CORPO, "atletismo"))
+_FAMILIAS_ABERTAS = {"corpo", "furtiva"}
+INFLUENCIAR = r"\b(conven\w*|persuad\w*|negoci\w*|suborn\w*|barganh\w*|implor\w*|ameac\w*|intimid\w*)\b"
+# Só palavras que não têm outro sentido: "pressiono o tijolo", "confronto as duas cartas" e "aponto a lanterna" não
+# são conversa (SOCIAL e AMEACA têm essas palavras porque, contra um ataque do árbitro, valem como conversa).
+CONVERSA_CLARA = (
+    r"\b(interrog\w*|pergunt\w*|indag\w*|convers\w*|falo com|falar com|digo a|digo ao|peco a|peco ao)\b"
+    r"|\bpression\w*\b.{0,40}\b(por respostas|a falar|a contar|a dizer|a confessar)\b"
+)
+
+
+def familias_do_texto(folded: str) -> set[str]:
+    """As famílias de ação que o texto declara sem ambiguidade: busca (investigar, observar) e conversa."""
+    familias = set()
+    if re.search(INVESTIGAR, folded) or re.search(PERCEBER, folded):
+        familias.add("busca")
+    if any(re.search(regra, folded) for regra in (CONVERSA_CLARA, INFLUENCIAR, MENTIRA)):
+        familias.add("conversa")
+    familias.update(familia for familia, regra, _ in _ABORDAGEM_DO_CORPO if re.search(regra, folded))
+    return familias
+
+
+def _pericia_fora_da_acao(intent: dict, folded: str) -> bool:
+    """O teste do árbitro não serve à ação do texto: sem perícia que o motor conheça (atributo puro, salvaguarda,
+    perícia que se perdeu na leitura) ou com perícia de uma família que o texto não declara."""
+    if intent.get("tipo") not in {"atributo", "salvaguarda", "pericia"}:
+        return False
+    pericia = intent.get("pericia")
+    if pericia not in SKILLS:
+        return True
+    familia = FAMILIA_DA_PERICIA.get(str(pericia))
+    if familia is None:
+        return False
+    declaradas = familias_do_texto(folded)
+    # Cartão 314: o vocabulário do corpo e da furtividade não é fechado ("subo no caixote", "fujo pela janela",
+    # "atravesso em silêncio"): Atletismo, Acrobacia ou Furtividade do árbitro só caem diante de outra abordagem dita.
+    if familia in _FAMILIAS_ABERTAS and not declaradas:
+        return False
+    return familia not in declaradas
+
+
+def teste_da_acao(intent: dict, folded: str) -> dict | None:
+    """Cartão 280: o teste do árbitro que não serve à ação declarada não vale por cima dela.
+
+    "Investigo a estante" com o árbitro pedindo atributo ou salvaguarda de Vigor (ou uma perícia que se perdeu na
+    leitura) rolava Vigor; "me afasto da porta" com Investigação rolava Investigação. Investigar, observar ou
+    conversar viram o teste dessa ação; se deslocar sem perigo fica sem teste, como no cartão 213. None = o texto
+    não declara nada disso, ou o teste do árbitro serve à ação (vale o dele)."""
+    if not _pericia_fora_da_acao(intent, folded):
+        return None
+    declarada = acao_declarada(intent, folded) if familias_do_texto(folded) else None
+    if declarada is not None:
+        return {**declarada, "corrigido": "teste_da_acao_declarada"}
+    deslocar = _deslocar_sem_teste(intent, folded, "teste_da_acao_declarada")
+    if deslocar is not None:
+        return deslocar
+    # Cartão 314: fora do ataque (sem_ataque não passa por aqui), escalar/forçar rola Atletismo e se esgueirar, Furtividade.
+    pericia = next((p for _, regra, p in _ABORDAGEM_DO_CORPO if re.search(regra, folded)), None)
+    return _para_pericia(intent, pericia, "teste_da_acao_declarada") if pericia else None
+
+
+def _deslocar_sem_teste(intent: dict, folded: str, motivo: str) -> dict | None:
+    from app.engine.testes import ha_perigo
+
+    if re.search(MOVE_WORDS, folded) and not ha_perigo(folded):
+        return {**intent, "corrigido": motivo, "tipo": "nenhum", "intencao": "nenhum", "atributo": "", "pericia": ""}
+    return None
+
+
+def acao_declarada(intent: dict, folded: str) -> dict | None:
+    """O teste da ação que o texto declara quando ela não é golpe: investigar, perceber o entorno ou conversar.
+
+    None = o texto não declara nenhuma dessas (quem chama decide o resto)."""
     if re.search(INVESTIGAR, folded):
-        return _para_pericia(checked, "investigacao", "investigar_nao_e_tecnica")
-    if re.search(SOCIAL, folded):
-        return _para_pericia(checked, "intimidacao" if re.search(AMEACA, folded) else "persuasao", "conversa_nao_e_ataque")
-    return checked
+        return _para_pericia(intent, "investigacao", "investigar_nao_e_tecnica")
+    if re.search(PERCEBER, folded):
+        return _para_pericia(intent, "percepcao", "observar_nao_e_ataque")
+    if re.search(MENTIRA, folded):
+        return _para_pericia(intent, "enganacao", "conversa_nao_e_ataque")
+    if re.search(SOCIAL, folded) or re.search(INFLUENCIAR, folded):
+        return _para_pericia(intent, "intimidacao" if re.search(AMEACA, folded) else "persuasao", "conversa_nao_e_ataque")
+    return None
+
+
+# Negar o golpe ("não ataco", "nem golpeio") não é golpe.
+NEGA_GOLPE = r"\b(nao|nem)\b"
+
+
+def ataque_declarado(world: dict, intent: dict, folded: str) -> dict:
+    """Cartão 315: o golpe declarado contra um inimigo da luta, nomeado no texto, é ataque, seja qual for o rótulo do
+    árbitro (perícia, atributo ou nada). Sem o nome, com negação ou com outra ação no texto (observar, conversar),
+    vale o rótulo do árbitro, como antes."""
+    # Cartão 314: saltar ou se esgueirar até o golpe ("salto e golpeio o Goblin") é o jeito do golpe, não outra ação.
+    if (_ofensiva(intent) or intent.get("intencao") in {"fugir", "fuga", "escapar"} or not re.search(VIOLENCIA, folded)
+            or re.search(NEGA_GOLPE, folded) or familias_do_texto(folded) & {"busca", "conversa"}):
+        return intent
+    if not any(_posicoes(str(e.get("nome") or ""), folded) for e in _active_enemies(world)):
+        return intent
+    novo = {**intent, "tipo": "ataque", "intencao": "atacar", "atributo": intent.get("atributo") or "forca",
+            "pericia": "", "corrigido": "ataque_declarado"}
+    novo.pop("dispensado", None)
+    return novo
+
+
+def sem_ataque(intent: dict, folded: str) -> dict:
+    """O árbitro (IA) disse ataque e o texto não ataca: vale a ação que o jogador declarou (cartão 213).
+
+    Antes, o ataque recusado virava teste do atributo que a IA escolhera PARA O GOLPE (Força): observar, conversar ou
+    se afastar do Boneco de Aferição rolavam Força, e a chamada única ainda narrava o golpe. Agora: investigar,
+    observar ou conversar viram o teste dessa ação, e se deslocar sem perigo fica sem teste (a zona muda pelo
+    movimento). Fora dessas famílias, vale o de antes: a perícia que a IA deu, ou o atributo (que as regras seguintes
+    ainda ajustam, como a Furtividade de "me escondo")."""
+    declarada = acao_declarada(intent, folded)
+    if declarada is not None:
+        return {**declarada, "corrigido": "ataque_sem_pedido"}
+    marca = {"corrigido": "ataque_sem_pedido"}
+    pericia = str(intent.get("pericia") or "")
+    if pericia in SKILLS:
+        return {**intent, **marca, "tipo": "pericia", "intencao": "teste", "atributo": SKILLS[pericia]}
+    deslocar = _deslocar_sem_teste(intent, folded, "ataque_sem_pedido")
+    if deslocar is not None:
+        return deslocar
+    tipo = "atributo" if intent.get("atributo") else "nenhum"
+    return {**intent, **marca, "tipo": tipo, "intencao": "teste" if tipo != "nenhum" else "nenhum"}
 
 
 def _nomes_do_inimigo(world: dict, enemy: dict) -> list[str]:
@@ -125,6 +320,15 @@ def tecnica_citada(sheet: dict | None, folded: str) -> dict | None:
     return max(citadas, key=lambda t: len(str(t["nome"])), default=None)
 
 
+def sem_tecnica_citada(sheet: dict | None, folded: str) -> str:
+    """O texto sem o nome da técnica citada (cartão 150): "Uso Mãos que Curam" não é pedir a Poção de Cura."""
+    from app.techniques import TECNICAS, citaveis
+
+    for tid in citaveis(sheet or {}):
+        folded = re.sub(r"\b" + re.escape(_fold(str(TECNICAS[tid]["nome"]))) + r"\b", " ", folded)
+    return folded
+
+
 def pedir_confirmacao(world: dict, intent: dict, folded: str, sheet: dict | None = None) -> tuple[list[str], list[dict]] | None:
     """Ataque ou técnica ofensiva fora da luta contra um NPC que não é inimigo: pergunta antes.
 
@@ -158,3 +362,72 @@ def inimigo_do_npc(world: dict, intent: dict, folded: str) -> dict | None:
                "ca": 13, "zona": str(world.get("zona") or "corpo"), "ativo": True, "deNpc": True}
     world["inimigos"] = [*(world.get("inimigos") or []), inimigo]
     return inimigo
+
+
+# Cartão 150 (Bambu, 24/12): a cura vai para quem o jogador nomeou; sem nome, o jogo pergunta antes de cobrar.
+EU_MESMO = (r"\b(em mim|a mim|mim mesm[oa]|eu mesm[oa]|me curo|me curar|curo-me|curar-me|minhas? feridas?|"
+            r"meus? ferimentos?)\b")
+
+
+def _posicoes(nome: str, folded: str) -> list[int]:
+    """Onde o nome aparece no texto: inteiro, ou o primeiro nome (3 letras ou mais), como palavra."""
+    partes = re.findall(r"\w+", _fold(nome))
+    if not partes:
+        return []
+    achados = [m.start() for m in re.finditer(r"\b" + r"\s+".join(map(re.escape, partes)) + r"\b", folded)]
+    if len(partes[0]) >= 3:
+        achados += [m.start() for m in re.finditer(r"\b" + re.escape(partes[0]) + r"\b", folded)]
+    return sorted(set(achados))
+
+
+def alvo_da_cura(folded: str, aliados: list[dict], ancora: str = "") -> str | None:
+    """Quem a cura alcança: o id do aliado nomeado, "" para quem lança ("em mim") ou None se ninguém foi nomeado.
+
+    Vale o primeiro nome depois da técnica ("Lia segura a porta e eu uso Palavra que Ergue no Bruno" cura o Bruno);
+    sem nome depois dela, o último antes ("a Lia caiu, uso Ponto Firme")."""
+    m = re.search(r"\b" + re.escape(_fold(ancora)) + r"\b", folded) if ancora else None
+    corte = m.end() if m else 0
+    candidatos = [(p, str(a.get("id"))) for a in aliados for p in _posicoes(str(a.get("nome") or ""), folded)]
+    candidatos += [(achado.start(), "") for achado in re.finditer(EU_MESMO, folded)]
+    if not candidatos:
+        return None
+    depois = sorted(c for c in candidatos if c[0] >= corte)
+    return (depois[0] if depois else max(candidatos))[1]
+
+
+def pergunta_alvo_da_cura(nome: str, aliados: list[dict]) -> list[str]:
+    nomes = [str(a.get("nome")) for a in aliados if a.get("nome") and a.get("perto", True)]
+    quem = (", ".join(nomes[:-1]) + " ou " + nomes[-1]) if len(nomes) > 1 else "".join(nomes)
+    opcoes = f" ({quem}) ou \"em mim\"" if quem else " ou \"em mim\""
+    return [f"Em quem você usa {nome}? Escreva o nome de quem recebe a cura{opcoes}.",
+            "Nada foi gasto: nem PE, nem a ação da rodada."]
+
+
+# Cartão 150: "ataco e fujo" pede duas ações numa rodada; o jogo pergunta qual vale, sem rolar nem cobrar nada.
+def pergunta_ataque_ou_fuga(world: dict, folded: str) -> tuple[list[str], list[dict]] | None:
+    from app.engine.combate_vivo import fuga_pedida
+
+    vivos = _active_enemies(world)
+    if not vivos or not fuga_pedida(folded) or not re.search(VIOLENCIA, folded):
+        return None
+    alvo = next((str(e.get("nome")) for e in vivos if e.get("nome") and _posicoes(str(e["nome"]), folded)),
+                str(vivos[0].get("nome") or "o inimigo"))
+    linhas = ["Atacar ou fugir? A mensagem pede as duas coisas, e cada rodada tem uma ação só.",
+              "Nada foi rolado e o turno não foi gasto. Escolha abaixo ou escreva de outro jeito."]
+    botoes = [
+        {"id": "so_atacar", "rotulo": f"Atacar {alvo}", "nota": "usa a ação da rodada", "texto": f"Ataco {alvo}."},
+        {"id": "so_fugir", "rotulo": "Fugir da luta", "nota": "teste de fuga", "texto": "Fujo da luta."},
+    ]
+    return linhas, botoes
+
+
+def fuga_sem_pedido(intent: dict, folded: str) -> dict:
+    """O árbitro disse "fugir", mas o texto só ataca ("ataco e recuo um passo"): é ataque, não fuga.
+
+    A fuga negada no texto ("não fujo, ataco") também conta como sem pedido (cartão 150)."""
+    from app.engine.combate_vivo import fuga_pedida
+
+    if intent.get("intencao") not in {"fugir", "fuga", "escapar"} or fuga_pedida(folded) or not re.search(VIOLENCIA, folded):
+        return intent
+    return {**intent, "tipo": "ataque", "intencao": "atacar", "atributo": intent.get("atributo") or "forca",
+            "pericia": "", "corrigido": "ataque_nao_e_fuga"}

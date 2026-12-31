@@ -82,9 +82,10 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
     nome = str(inimigo.get("nome") or "O inimigo")
     atributo = str(especial.get("salvaguarda") or "agilidade")
     cd = min(CD_MAX, int(especial.get("cd") or 13))
-    anotar(seed, nome=nome)
+    # A mesa rotula o d20 como a resistência do herói (não "Ataque de X") e o dano com o nome da ação.
+    anotar(seed, nome=nome, especial=str(especial.get("nome") or ""), atributo=atributo)
     bonus, vant, desv = _save_bonus(character, sheet, world, atributo)
-    _d, usado, _m = roll_d20(roller(seed), vant, desv)
+    dados_d20, usado, modo_d20 = roll_d20(roller(seed), vant, desv)
     total = usado + bonus
     passou = total >= cd
     linha = (f"💥 {nome} usa {especial.get('nome') or 'a ação especial'}: resistência de {ATTR_NAMES.get(atributo, atributo)} "
@@ -93,6 +94,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
     devolve = 0
     if especial.get("dano"):
         qtd, lados = (int(v) for v in especial["dano"])
+        anotar(seed + "|dano", nome=nome, especial=str(especial.get("nome") or ""))
         rng = roller(seed + "|dano")
         bruto = max(1, sum(roll_die(rng, lados) for _ in range(qtd)) + int(especial.get("danoMod") or 0))
         tipo = str(especial.get("tipoDano") or inimigo.get("tipoDano") or "contundente")
@@ -115,6 +117,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
         from app.engine.oferta_inspiracao import guardar_salvaguarda
 
         guardar_salvaguarda(world, sheet, {"rotulo": f"Resistência de {ATTR_NAMES.get(atributo, atributo)}", "usado": usado,
+                                           "dados": dados_d20, "modo": modo_d20,
                                            "bonus": bonus, "cd": cd, "devolve": max(0, devolve),
                                            "condicao": str(especial.get("condicao") or "")})
     fim = f" · {', '.join(partes)}" if partes else ""

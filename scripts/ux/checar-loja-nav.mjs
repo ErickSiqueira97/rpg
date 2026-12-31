@@ -93,8 +93,8 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   await p.click("#tela-tab-loja");
   await p.waitForSelector("#loja-dialog[open]");
   await p.waitForTimeout(1200);
-  ok(await p.isVisible("#credito-srd-loja summary") && !(await p.isVisible("body > footer .credito-srd-dobra summary")),
-    `${tag} Loja integrada: apenas os créditos da vitrine`);
+  ok(!(await p.isVisible("#credito-srd-loja summary")) && !(await p.isVisible("body > footer .credito-srd-dobra summary")),
+    `${tag} Loja integrada: nenhum crédito SRD solto na vitrine nem no rodapé (cartão 186)`);
   for (const [nome, id] of ABAS) {
     await p.click("#" + id);
     await p.waitForTimeout(600);
@@ -102,7 +102,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
     await p.screenshot({ path: `${out}/loja-${nome}-${tag}.png` });
     const presas = m.tocaveis.filter((t) => !t.ok);
     ok(!m.modal && m.modo === "tela" && m.marcada, `${tag} ${nome}: Loja como tela do lobby, sem modal, aba Loja marcada (modal=${m.modal}, modo=${m.modo}, marcada=${m.marcada})`);
-    ok(m.visivel && m.n === 6 && presas.length === 0, `${tag} ${nome}: barra de navegação à vista e as ${m.n} abas tocáveis` + (presas.length ? " → cobertas: " + presas.map((t) => `${t.id} (${t.alvo})`).join(", ") : ""));
+    ok(m.visivel && m.n === 7 && presas.length === 0, `${tag} ${nome}: barra de navegação à vista e as ${m.n} abas tocáveis` + (presas.length ? " → cobertas: " + presas.map((t) => `${t.id} (${t.alvo})`).join(", ") : ""));
     ok(!m.xVisivel, `${tag} ${nome}: sem o X (a barra já leva para fora)`);
     ok(!m.moldura.borda && !m.moldura.sombra && !m.moldura.fundo, `${tag} ${nome}: plano, sem moldura/sombra/fundo próprio (${JSON.stringify(m.moldura)})`);
     ok(Math.abs(m.loja.left - reguaHerois.left) <= 1 && Math.abs(m.loja.right - reguaHerois.right) <= 1,
@@ -128,7 +128,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
     await p.waitForTimeout(300);
     const pe = await p.evaluate(() => {
       const nav = document.querySelector("#lobby .lobby-nav").getBoundingClientRect();
-      const fim = document.querySelector("#credito-srd-loja").getBoundingClientRect();
+      const fim = document.querySelector("#loja-dialog").getBoundingClientRect();
       return { fim: Math.round(fim.bottom), nav: Math.round(nav.top) };
     });
     await p.screenshot({ path: `${out}/loja-fim-${tag}.png` });
@@ -150,7 +150,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
       loja: document.querySelector("#tela-tab-loja").getAttribute("aria-selected") === "true",
     }), destino);
     await p.screenshot({ path: `${out}/da-loja-para-${destino}-${tag}.png` });
-    ok(await p.isVisible("body > footer .credito-srd-dobra summary"), `${tag} ${destino}: créditos do rodapé voltam ao sair da Loja`);
+    ok(!(await p.isVisible("body > footer .credito-srd-dobra summary")), `${tag} ${destino}: ao sair da Loja, nenhum crédito SRD solto aparece (cartão 186)`);
     ok(r.fechada && r.tela && r.marcada && !r.loja, `${tag}: da Loja, tocar em ${destino} na barra vai direto para ${destino} (${JSON.stringify(r)})`);
   }
 

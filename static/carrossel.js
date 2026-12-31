@@ -8,6 +8,7 @@
 //   .indiceInicial(itensOrdenados, rankHeroi)
 //   .carta({ titulo, status, rank, rankMinimo, faltam, numeros, linha | linhas, acao, detalhes, ... }) -> <article>
 //   .acessoRank(guildaDaFicha, rankMinimo)  { liberada, faltam }: a mesma conta de app/guilda.acesso
+//   .textoDaTrava(rank, rankMinimo, tipo)  a linha do cadeado ("Missão B · liberada no rank C")
 (function () {
   var RANKS = ["E", "D", "C", "B", "A", "S"];
   var STATUS = ["disponivel", "andamento", "concluida", "bloqueada"];
@@ -51,6 +52,15 @@
     return { liberada: false, faltam: ["chegar ao rank " + rankMinimo] };
   }
 
+  // A linha do cadeado (cartão 174). O losango mostra o rank da missão (o que ela vale em feitos) e a trava é o rank
+  // de entrada, que pode ser outro: um cartão B com "Rank C exigido" parecia contradizer o losango. Agora a linha diz
+  // os dois papéis, num texto só: "Missão B · liberada no rank C"; com os dois iguais, só "Liberada no rank C".
+  function textoDaTrava(rank, rankMinimo, tipo) {
+    if (!rankMinimo) return "Ainda sob a névoa";
+    if (RANKS.indexOf(rank) >= 0 && rank !== rankMinimo) return (tipo || "Missão") + " " + rank + " · liberada no rank " + rankMinimo;
+    return "Liberada no rank " + rankMinimo;
+  }
+
   function h(tag, classe, texto) {
     var n = document.createElement(tag);
     if (classe) n.className = classe;
@@ -75,7 +85,10 @@
 
   function quadroInicial(fn) { return (window.requestAnimationFrame || function (f) { return setTimeout(f, 0); })(fn); }
   function montar(host, o) {
-    var itens = o.itens || [];
+    var itens = (o.itens || []).map(function (item) {
+      return item.status === "bloqueada" || item.elemento?.dataset?.status === "bloqueada"
+        ? { ...item, titulo: "Sob a névoa" } : item;
+    });
     var total = itens.length;
     var atual = Math.max(0, Math.min(total - 1, o.inicio || 0));
     var raiz = h("section", "carrossel");
@@ -272,10 +285,19 @@
 
   // Cartão grande: capa com selo de rank e status (névoa se bloqueado), nome, números, uma linha
   // (próximo passo ou recompensa), a trava com o rank exigido e o que falta, e o botão de ação.
-  // o: { titulo, antes, banner, status, rank, rankMinimo, faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
+  // o: { titulo, antes, banner, status, rank, rankMinimo, tipo ("Missão", "Saga", "Campanha": a palavra da trava), faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
   //      desbloquear: {texto, aoClicar} (só no bloqueado), detalhes: fn, detalhesId, rotuloStatus (troca o texto do selo),
   //      abandonar: fn (só no que está em andamento; fica sozinho na linha de baixo) }
+  // Última camada da capa. Trocar a pintura pela gravura não remove o aviso.
+  function avisoEvento(capa) {
+    capa.append(h("span", "carta-evento", "Evento no ar · Todos os ranks"));
+  }
+
   function carta(o) {
+    if (o.status === "bloqueada") {
+      o = { ...o, titulo: "Sob a névoa", rotuloStatus: "Sob a névoa", antes: "", numeros: [], linhas: [],
+        detalhes: null, abandonar: null, banner: { fechado: true, cena: "nevoa", motivos: [], paleta: "nevoa", semente: 0 } };
+    }
     var art = h("article", "carta-carrossel");
     art.dataset.status = o.status;
     // UX5-06: moldura pela cor do rank (E ferro, D verde, C azul, B roxo, A ouro, S carmim).
@@ -302,10 +324,11 @@
     var rotulo = o.rotuloStatus || (o.status === "disponivel" ? "" : ROTULO_STATUS[o.status] || "");
     if (rotulo) capa.append(h("span", "carta-status", rotulo));
     if (o.status === "bloqueada") capa.append(h("span", "carta-nevoa"));
+    if (o.eventoNoAr) avisoEvento(capa);
     art.append(capa);
     var corpo = h("div", "carta-corpo");
     if (o.antes) corpo.append(h("p", "carta-antes", o.antes));
-    corpo.append(tituloSemQuebra(o.titulo));
+    if (o.status !== "bloqueada") corpo.append(tituloSemQuebra(o.titulo));
     var numeros = h("p", "carta-numeros");
     (o.numeros || []).filter(Boolean).forEach(function (n) { numeros.append(h("span", null, n)); });
     corpo.append(numeros);
@@ -313,7 +336,7 @@
     if (o.status === "bloqueada") {
       var trava = h("div", "carta-trava");
       var tituloTrava = h("p", "carta-trava-titulo");
-      tituloTrava.append(cadeado(), document.createTextNode(o.rankMinimo ? "Rank " + o.rankMinimo + " exigido" : "Ainda sob a névoa"));
+      tituloTrava.append(cadeado(), document.createTextNode(textoDaTrava(o.rank, o.rankMinimo, o.tipo)));
       trava.append(tituloTrava);
       if ((o.faltam || []).length) {
         var ul = h("ul", "carta-faltam");
@@ -353,5 +376,5 @@
     return art;
   }
 
-  window.rpgCarrossel = { montar: montar, carta: carta, cadeado: cadeado, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
+  window.rpgCarrossel = { montar: montar, carta: carta, avisoEvento: avisoEvento, cadeado: cadeado, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, textoDaTrava: textoDaTrava, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
 })();

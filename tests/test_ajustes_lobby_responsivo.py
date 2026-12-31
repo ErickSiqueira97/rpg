@@ -63,6 +63,8 @@ async def _iniciada(client, p, convidados=("novato_solo12", "novato_solo13")):
     criada = await _post(client, p, "novato_solo11", "/api/grupos",
                          {"historiaId": HISTORIA, "personagemId": p["novato_solo11"]["c"], "convidados": list(convidados)})
     gid = criada.json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    assert (await _post(client, p, "novato_solo11", f"/api/grupos/{gid}/aceitar", {"personagemId": p["novato_solo11"]["c"]})).status_code == 200
     for nome in convidados:
         assert (await _post(client, p, nome, f"/api/grupos/{gid}/aceitar", {"personagemId": p[nome]["c"]})).status_code == 200
     iniciada = await _post(client, p, "novato_solo11", f"/api/grupos/{gid}/iniciar")
@@ -140,9 +142,9 @@ async def test_quem_sai_por_ultimo_a_ficar_pronto_nao_trava_a_rodada(mesa):
 
 
 @pytest.mark.asyncio
-async def test_trinta_minutos_sem_acao_pausa_e_devolve_a_cota(mesa):
+async def test_trinta_minutos_sem_acao_pausa_e_guarda_o_pronto(mesa):
     # Fase 1d: a mesa parada não morre mais. Pausa com o estado salvo, sai do contador de campanhas rodando
-    # e o pronto que não foi narrado volta para a cota.
+    # e o pronto que não foi narrado fica guardado para a retomada (cartão 353).
     client, p, clock, app = mesa
     gid = await _iniciada(client, p)
     await _post(client, p, "novato_solo11", f"/api/grupos/{gid}/acao", {"texto": "Examino o casco", "pronto": True})
@@ -159,7 +161,11 @@ async def test_trinta_minutos_sem_acao_pausa_e_devolve_a_cota(mesa):
     assert visto["estado"] == "ativo" and visto["pausa"]["motivo"] == "inativa" and visto["resultado"] == ""
     assert any("pausada depois de 30 minutos" in m["texto"] and m["texto"].endswith("da mesma rodada.")
                for m in visto["mensagens"])  # a mensagem inteira, sem corte
-    assert store.daily_turns(uid, dia) == usados - 1  # o pronto que não foi narrado volta
+    # Cartão 353 (substitui o contrato da fase 1d, que devolvia o turno): "tudo fica salvo" vale também para o
+    # pronto que não foi narrado. Ele segue pronto e pago, e a retomada narra a rodada dele.
+    linha = store._db.execute("SELECT pronto, turno_dia FROM grupo_acoes WHERE grupo_id = ? AND user_id = ?", (gid, uid)).fetchone()
+    assert (linha[0], linha[1]) == (1, dia)
+    assert store.daily_turns(uid, dia) == usados
 
 
 @pytest.mark.asyncio
@@ -245,7 +251,10 @@ async def test_herois_de_nome_igual_trazem_o_usuario(mesa):
     js = (RAIZ / "static" / "grupo.js").read_text(encoding="utf-8")
     assert 'nome + " (" + usuario + ")"' not in js
     assert 'homonimos.set(j.usuario, j.nome + " (" + (Number(j.assento) + 1) + "º assento)")' in js
-    assert "map((j) => quem(j.nome, false, j.usuario))" in js
+    # Cartão 375: o "Faltam" é da presença do componente; o nome de cada um vem de quem() (o assento nos homônimos).
+    assert "nomeDe: (j) => quem(j.nome, true, j.usuario)" in js
+    tela = (RAIZ / "static" / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'faltam: d.solo ? [] : aceitos.filter(falta).map((j) => (j.voce ? "você" : nome(j).replace(/^Um herói$/, "um herói"))),' in tela
 
 
 # --------------------------------------------------------------------------- 5) entrar duas vezes pelo link
@@ -255,12 +264,16 @@ async def test_herois_de_nome_igual_trazem_o_usuario(mesa):
 async def test_entrar_duas_vezes_pelo_link_avisa_uma_vez(mesa):
     client, p, _clock, _app = mesa
     sala = (await _post(client, p, "novato_solo11", "/api/grupos", {"historiaId": HISTORIA, "personagemId": p["novato_solo11"]["c"]})).json()
-    link = sala["link"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite; o link é de quem está pronto e vem na resposta do aceite.
+    link = (await _post(client, p, "novato_solo11", f"/api/grupos/{sala['id']}/aceitar", {"personagemId": p["novato_solo11"]["c"]})).json()["link"]
     for _ in range(3):
         r = await _post(client, p, "lia", "/api/salas/entrar", {"token": link})
         assert r.status_code == 200
-    # Saiu e voltou pelo mesmo link: também não repete o recado.
+    # Saiu: não volta pelo link (cartão 147, parte 2). Chamada de novo pelo nome, abre o mesmo link e cai na sala,
+    # sem repetir o recado.
     await _post(client, p, "lia", f"/api/grupos/{sala['id']}/sair")
+    assert (await _post(client, p, "lia", "/api/salas/entrar", {"token": link})).status_code == 404
+    assert (await _post(client, p, "novato_solo11", f"/api/grupos/{sala['id']}/convidar", {"usuario": "lia"})).status_code == 200
     assert (await _post(client, p, "lia", "/api/salas/entrar", {"token": link})).status_code == 200
     chat = (await client.get(f"/api/grupos/{sala['id']}", headers=p["novato_solo11"]["h"])).json()["chat"]
     assert [c["texto"] for c in chat if c["sistema"]].count("Taro entrou pelo link.") == 1  # A10: o herói de lia, nunca o login
@@ -350,7 +363,7 @@ def test_css_protege_contra_rolagem_horizontal_e_corrige_a_causa():
     assert "#lobby .pendencias ul { grid-template-columns: minmax(0, 1fr); }" in bloco
     assert "img, video, canvas, iframe, table, pre { max-width: 100%; }" in bloco
     # O nome do herói no painel (#hub-nome) saiu na limpeza do herói (21/12); o nome fica no cartão (".card > *").
-    for alvo in ("#grupo-mesa .grupo-msg", "#grupo-mesa [class*=\"chat\"] li", "#amigos .amigo-cartao", "#jogo #log", ".card > *"):
+    for alvo in ("#grupo-mesa .grupo-msg", "#grupo-mesa [class*=\"chat\"] li", "#amigos .amigo-cartao", ":is(#jogo, #grupo-partida) :is(#log, #grupo-log)", ".card > *"):
         assert alvo in bloco
     # Sem nowrap no aviso da aventura no celular.
     assert "#lobby .pendencias .pendencia p {\n  white-space: normal;" in bloco

@@ -54,13 +54,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: Mais um serviço",
     place="Estação do Ramal Cinza, no Cinzário",
     objective=(
-        "O Bando do Carvoeiro quer explodir a Bomba de Seiva da Estação do Ramal Cinza, e o homem mais forte do bando "
-        "lembra de coisas que não viveu. Descubra o que há de errado com Elói e decida o destino da bomba da estação."
+        "Na Estação do Ramal Cinza, o Bando do Carvoeiro quer explodir uma Bomba de Seiva no último serviço antes de se aposentar. Arme a carga com eles. Elói, o mais forte, lembra de uma aldeia verde que ninguém viu."
     ),
     beats=(
         "A Estação do Ramal Cinza é uma plataforma de ferro no meio de um campo de cinza. No fim dela, uma Bomba de Seiva do tamanho de uma casa bebe a terra com um barulho de coração cansado. Em volta, até onde se vê, o chão é cinza.",
         "Dutra Carvoeiro, o líder do bando, explica o plano em cima de um caixote: é o último serviço antes de todos se aposentarem. Os carvoeiros riem; já ouviram isso antes.",
-        "Elói Rescaldo, o mais forte do bando, fala de uma aldeia verde onde cresceu, com rio e pomar. Ninguém no Cinzário nunca viu uma aldeia verde (NPC com segredo).",
+        "Elói Rescaldo, o mais forte do bando, fala de uma aldeia verde onde cresceu, com rio e pomar. Ninguém no Cinzário nunca viu uma aldeia verde. Quando sua, ele coça atrás da orelha e puxa o cabelo para cobrir o lugar.",
         "Quando a carga é armada, a Bomba de Seiva acorda: braços de ferro, mangueiras e um bico que bebe tudo o que toca. Pode ser enfrentada, desligada pela válvula do alto, ou afogada na própria seiva fechando a saída do tanque.",
         "O protagonista decide o destino da bomba da estação: explodir a bomba como o bando quer, desligar a bomba devagar para a terra em volta não afundar, ou roubar a seiva do tanque para vender.",
     ),
@@ -140,13 +139,12 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: Os mineiros cinzentos",
     place="Vila de Carvoal, nas minas do Cinzário",
     objective=(
-        "O bando se esconde na Vila de Carvoal, onde os mineiros mortos voltam ao turno sozinhos, e Marta some toda "
-        "noite. Descubra o que Marta esconde do bando e decida o destino dos mineiros de Carvoal."
+        "O bando se esconde em Carvoal, onde o apito do turno toca de hora em hora e mineiros mortos descem sozinhos para a mina. Marta Brasido some toda noite rua abaixo. Vá atrás dela sem que ela veja."
     ),
     beats=(
         "A Vila de Carvoal é uma rua de casas de tábua na boca de uma mina, perto de três bombas da Companhia. O apito do turno toca de hora em hora, mesmo quando não há ninguém para trabalhar.",
         "À noite, homens cinzentos de picareta no ombro saem das casas e descem para a mina em fila. São os Mineiros Cinzentos, que ficaram tempo demais perto das bombas.",
-        "Marta Brasido, a melhor atiradora do bando, desce a rua toda noite até o escritório do capataz e volta antes de amanhecer (NPC com segredo).",
+        "Marta Brasido, a melhor atiradora do bando, desce a rua toda noite até o escritório do capataz e volta antes de amanhecer. Ao voltar, bate a mão no bolso do colete, como quem confere que ainda está ali.",
         "Na boca da mina, o maior dos Mineiros Cinzentos, um capataz morto que ainda grita ordens, barra a entrada. Pode ser enfrentado, mandado para casa com o apito de fim de turno, ou afastado com a luz das lanternas de óleo.",
         "O protagonista decide o destino dos mineiros de Carvoal: tirar os mineiros vivos da vila agora, deixar a vila como está para não chamar a Companhia, ou fechar a mina com fogo para os mortos pararem de descer.",
     ),
@@ -234,13 +232,12 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: O trem da Companhia",
     place="Ferrovia da Seiva, nos campos de cinza do Cinzário",
     objective=(
-        "Dutra quer assaltar o trem blindado da Companhia, que leva seiva para fora do mundo. Descubra o que o trem "
-        "leva de verdade e decida o destino do trem da Companhia."
+        "O trem blindado da Companhia passa uma vez por semana, de janelas pintadas de preto, e Dutra quer os tanques dele. Pule no trem em movimento com o bando. A maquinista só pede que ninguém abra o vagão do meio."
     ),
     beats=(
         "A Ferrovia da Seiva corta os campos de cinza do Cinzário em linha reta. O trem blindado da Companhia passa uma vez por semana, com tanques fechados e janelas pintadas de preto.",
         "O bando sobe no trem em movimento. Dutra quer os tanques de seiva, 'o serviço que aposenta todo mundo'.",
-        "A maquinista do trem, de luvas de couro até o cotovelo, não parece surpresa com o assalto e pede só que ninguém abra o vagão do meio (NPC com segredo).",
+        "A maquinista do trem, de luvas de couro até o cotovelo, não parece surpresa com o assalto e pede só que ninguém abra o vagão do meio. Quando alguém se aproxima dele, ela fecha a mão enluvada como quem amassa um papel.",
         "No teto dos vagões corre o Cão de Fornalha, cão de guarda da Companhia alimentado com carvão vivo, de boca acesa. Pode ser enfrentado, jogado do trem numa curva, ou distraído com a pá de carvão da locomotiva.",
         "O protagonista decide o destino do trem da Companhia: descarrilar o trem inteiro, soltar o vagão do meio e deixar o resto seguir, ou deixar o trem seguir escondido nele até a Companhia.",
     ),
@@ -323,13 +320,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: A traição do Carvoeiro",
     place="Acampamento do bando no Morro do Fole, no Cinzário",
     objective=(
-        "A Companhia achou o acampamento do bando no Morro do Fole no dia em que o bando ia dividir o dinheiro. "
-        "Descubra quem entregou o acampamento e decida o destino de Dutra Carvoeiro."
+        "Antes de o dinheiro sair do baú, as lanternas da Companhia cercam o Morro do Fole: alguém do bando entregou o acampamento. Proteja o baú. O carvoeiro novo cutuca a fogueira e não levanta os olhos."
     ),
     beats=(
         "O Morro do Fole é um morro de escória com cavernas de forno velho, onde o bando acampa há quinze anos. Hoje é dia de dividir o dinheiro do último serviço.",
         "Antes de o dinheiro sair do baú, as lanternas da Companhia acendem em volta do morro. Alguém disse onde o bando estava.",
-        "Um carvoeiro novo, que entrou no bando este ano e só faz cuidar da fogueira, viu Dutra descer o morro sozinho três noites atrás (NPC com segredo).",
+        "Um carvoeiro novo, que entrou no bando este ano e só faz cuidar da fogueira, viu Dutra descer o morro sozinho três noites atrás. Ele cutuca a fogueira com um graveto e não olha para Dutra nenhuma vez.",
         "Dutra Carvoeiro saca a besta pesada e diz que vai abrir caminho. Pode ser enfrentado, convencido pelo que ainda resta do bando, ou desarmado quando a corda da besta, que ele nunca troca, arrebentar.",
         "O protagonista decide o destino de Dutra Carvoeiro: perdoar o líder, expulsá-lo do bando, ou entregá-lo à justiça dos mineiros.",
     ),
@@ -416,13 +412,12 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: O Segundo Elói",
     place="Sala dos Tanques, embaixo da sede da Companhia, no Cinzário",
     objective=(
-        "Embaixo da sede da Companhia ficam os tanques onde se fazem os Segundos, e um deles saiu do tanque com o rosto "
-        "de Elói. Descubra quem foi o Elói verdadeiro e decida o destino dos tanques."
+        "Entre com Elói na Sala dos Tanques, embaixo da sede da Companhia, onde cada tanque de seiva guarda alguém dormindo. O de número 4 está aberto e vazio. Quem saiu dali tem o rosto de Elói."
     ),
     beats=(
         "A Sala dos Tanques é um porão do tamanho de uma igreja, embaixo da sede da Companhia. Fileiras de tanques de vidro cheios de seiva verde, e dentro de cada um alguém dormindo, de olhos fechados.",
         "No meio da sala, um tanque aberto e vazio, com o número 4. Pegadas molhadas saem dele.",
-        "Uma enfermeira da Companhia mede a seiva dos tanques com uma régua de latão e chama cada Segundo pelo nome do morto que ele copia (NPC com segredo).",
+        "Uma enfermeira da Companhia mede a seiva dos tanques com uma régua de latão e chama cada Segundo pelo nome do morto que ele copia. Quando vê Elói, leva a mão ao bolso do avental e a deixa lá.",
         "O Segundo Elói, número 4, tem o rosto, a voz e o golpe de Elói, e diz que é ele o verdadeiro. Pode ser enfrentado, convencido pelo próprio Elói, ou devolvido ao sono fechando a válvula do tanque dele.",
         "O protagonista decide o destino dos tanques: despertar todos os Segundos, desligar os tanques de uma vez, ou deixar os Segundos dormindo.",
     ),
@@ -509,13 +504,12 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: A Draga-Mãe",
     place="Draga-Mãe, no coração da Companhia, no Cinzário",
     objective=(
-        "A Draga-Mãe, a maior bomba da Companhia, bebe o veio mais fundo da seiva, e o Diretor Hilário Fornalha "
-        "espera na ponte de comando. Enfrente a Draga ou convença o Diretor e decida o destino da Draga-Mãe."
+        "A Draga-Mãe bebe o veio mais fundo da seiva, e cada batida dela faz o Cinzário tremer. Leve o bando até a ponte de comando. Elói não tira os olhos da medalha no peito do Diretor."
     ),
     beats=(
         "A Draga-Mãe é uma bomba do tamanho de um bairro, de ferro preto, com chaminés e mangueiras que descem até o fundo do Cinzário. Cada batida dela faz o chão inteiro tremer.",
         "Na ponte de comando, o Diretor Hilário Fornalha, de casaco limpo e medalha de bronze no peito, fala de números: quantos mundos a seiva aquece, quantos morreriam de frio sem ela.",
-        "Elói olha a medalha do Diretor e lembra do pomar. Marta e o que sobrou do bando esperam o que o protagonista vai fazer.",
+        "Elói olha a medalha do Diretor e lembra do pomar. Marta e o que sobrou do bando esperam o que você vai fazer.",
         "A Draga-Mãe solta os braços de ferro para proteger o próprio coração. Pode ser enfrentada, desacelerada válvula a válvula, ou parada pelo Diretor, se ele for convencido.",
         "O protagonista decide o destino da Draga-Mãe: parar a Draga de uma vez, desligar a Draga devagar ao longo de um ano, ou virar a Draga ao contrário para devolver a seiva à terra.",
     ),

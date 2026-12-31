@@ -26,7 +26,9 @@
       "subtitulo": "Praça da vila",
       "x": 660,
       "y": 420,
-      "pendente": "Enfrentar Gaudêncio Ferrete"
+      "pendente": "Voltar à praça da vila, onde a busca termina",
+      "pendenteRevelado": "Enfrentar Gaudêncio Ferrete",
+      "revelaQuando": "verdadeDaCasa"
     },
     {
       "marco": "destinoDaFamilia",

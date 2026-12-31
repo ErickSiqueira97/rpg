@@ -323,4 +323,8 @@ async def test_api_card_da_aba_tecnicas_e_pocao_conta(tmp_path):
         assert any("Use uma poção" in l for l in r.json()["linhas"])
         depois = store.get_character(user.id, cid).sheet
         assert depois["chamadoDia"]["feitos"] == ["pocao"] and int(depois.get("xp") or 0) == xp_antes + 18
+        # Rejogada do Caju (28/12): o botão "Poço 1/3" da fileira lê mundo.chamado; a resposta e o mundo salvo
+        # (o que volta ao recarregar) já trazem a conta nova, sem esperar o próximo turno.
+        assert r.json()["mundo"]["chamado"]["feitos"] == 1
+        assert store.saga_memory(user.id, saga["id"])["mundo"]["chamado"]["feitos"] == 1
     store.close()

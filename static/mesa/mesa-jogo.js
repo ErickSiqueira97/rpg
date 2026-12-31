@@ -6,6 +6,7 @@
 
 import { abrirMesa } from "./mesa.js";
 import { tocar, configurarSom, somAtual, ouvirPrimeiroToque } from "./som.js";
+import { criarTelaCheia, esperarFolha } from "../rolagem-tela-cheia.js?v=2";
 
 const MAX_POR_LANCE = 12;
 
@@ -54,6 +55,8 @@ const DE_OUTRO = [
   [/^Sua técnica$/, (n) => `Técnica de ${n}`],
   [/^Sua reação(.*)$/, (n, resto) => `Reação de ${n}${resto}`],
   [/^Sua (?:resistência|salvaguarda)$/, (n) => `Resistência de ${n}`],
+  // Resistência contra a ação especial do inimigo ("Sua resistência de Força contra Bote que Prende").
+  [/^Sua resistência (.+)$/, (n, resto) => `Resistência de ${n}, ${resto}`],
 ];
 // O alvo da rolagem na língua do jogador (ARV5): o contrato segue "CA"/"CD"; a tela diz "a defesa" ou "CD".
 const nomeDoAlvo = (alvo) => (alvo === "CA" ? "a defesa" : "CD");
@@ -212,12 +215,15 @@ export function explicaResumo(etapa, resumo) {
 //   d6 + 2 → 5 de dano · PV 14 → 7
 // Todos os números vêm do servidor; aqui só se escreve a conta que ele já fechou.
 
-// Ritmo (salvo no perfil): Normal pede o clique no seu d20; Rápido rola sozinho. "Pular" vale
-// só para a rolagem da vez. passo/veredito/destaque: quanto o valor final fica à vista (ms).
+// Ritmo (salvo no perfil): Longa ("normal") pede o clique no seu d20; Rápida rola sozinha. "Pular" vale
+// só para a rolagem da vez. passo/veredito/destaque: quanto o valor final fica à vista (ms). Cartão 105 (desenho da
+// Missão 19): o palco fecha ~1.200 ms depois do resultado na Longa e ~600 ms na Rápida.
 export const RITMOS = {
-  normal: { nome: "Normal", passo: 800, veredito: 900, destaque: 1200, clicar: true },
-  rapido: { nome: "Rápido", passo: 400, veredito: 500, destaque: 700, clicar: false },
+  normal: { nome: "Longa", passo: 800, veredito: 900, destaque: 1200, clicar: true },
+  rapido: { nome: "Rápida", passo: 400, veredito: 500, destaque: 600, clicar: false },
 };
+// Cartão 105: o toque que pula mostra o resultado assente por 400 ms antes de o palco fechar.
+export const PULO_MOSTRA = 400;
 export function ritmoValido(r) {
   return r === "rapido" ? "rapido" : "normal";
 }
@@ -279,6 +285,14 @@ export function placarDoInimigo(g) {
   };
 }
 
+// Por que o total do dado não é o dano: a metade (cura), a resistência ou o teto do golpe da mesa (o Krampus).
+// Reteste do Bambu, 24/12: o corte do teto aparecia como "antes da resistência" e o total cru passava por golpe.
+function antesDoCorte(d) {
+  if (d.tipo === "cura") return "antes da metade";
+  if (!d.teto) return "antes da resistência";
+  return d.antesDoTeto != null && d.antesDoTeto !== d.bruto ? "antes da resistência e do teto do golpe" : "antes do teto do golpe";
+}
+
 // Dano de um golpe: fórmula "d6 + 2" e resultado "5 de dano · PV 14 → 7" (servidor: danoConta e pv).
 export function partesDoDano(g) {
   const base = formulaDosDados(g.dados);
@@ -291,7 +305,7 @@ export function partesDoDano(g) {
     // Fase 1d: PV temporário e cura não são "dano"; o valor é o do motor.
     const tipo = d.tipo === "PV temporários" ? "PV temporários" : d.tipo === "cura" ? "PV de cura" : "de dano";
     resultado = `${d.final} ${tipo}`;
-    if (d.bruto != null && d.bruto !== d.final) resultado += d.tipo === "cura" ? ` (${d.bruto} antes da metade)` : ` (${d.bruto} antes da resistência)`;
+    if (d.bruto != null && d.bruto !== d.final) resultado += ` (${d.bruto} ${antesDoCorte(d)})`;
   } else {
     resultado = g.dados.map((x) => x.valor).join(" + ");
   }
@@ -562,6 +576,12 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     });
   }
   pular.addEventListener("click", pularTudo);
+  // Anime.js Onda 2 (cartão 104): a faixa e a mesa vão para a tela cheia (a moldura da mesma sequência); o toque nela é
+  // este Pular. Cartão 270: na espera do clique o palco já está aberto, com o Lançar (os controles do cartão) embaixo da
+  // mesa. Movimento reduzido ou opcoes.telaCheia === false (prévia da Loja): inline.
+  const telaCheia = opcoes.telaCheia === false ? null : criarTelaCheia({
+    caixa, faixa, area, controles, aoTocar: pularTudo, aoConfirmar: () => { if (!lancar.hidden) lancar.click(); },
+  });
   if (opcoes.sinal) {
     if (opcoes.sinal.aborted) pulando = true;
     else opcoes.sinal.addEventListener("abort", pularTudo, { once: true });
@@ -660,7 +680,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     resumo.hidden = false;
     const item = no("li", "mesa-jogo-placar-item");
     item.dataset.quem = "jogador";
-    if (rotulo) item.append(no("span", "mesa-placar-quem", rotulo));
+    // Cartão 330: o título do cartão já diz "Teste de Atletismo"; repetir o rótulo logo abaixo duplicava a linha.
+    if (rotulo && rotulo !== titulo.textContent) item.append(no("span", "mesa-placar-quem", rotulo));
     item.append(resumo);
     lista.append(item);
     if (placar) esperarDestaque(item);
@@ -714,11 +735,26 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     lista.append(item);
   };
 
+  // Cartão 270: enquanto a mesa abre, a faixa, a mesa e o Lançar não aparecem no cartão (seria a mesa dentro da caixa da
+  // narração por um instante); o palco abre no mesmo passo em que eles voltam a aparecer. Sem palco, aparecem inline.
+  const cenaNoCartao = [faixa, area, controles];
+  const mostrarCenaNoCartao = (sim) => {
+    if (telaCheia) for (const n of cenaNoCartao) if (n.style) n.style.visibility = sim ? "" : "hidden";
+  };
+  mostrarCenaNoCartao(false);
   try {
-    mesa = await (opcoes.abrirMesa || abrirMesa)(area, {
-      tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto", ritmo,
-    });
+    // A folha do palco baixa junto com este módulo: sem esperar, o primeiro lance (o Rápido não tem clique antes) chegava
+    // antes dela e a cena inteira rolava na caixa da narração (cartão 270). Corre junto com a abertura da mesa, com teto
+    // curto: os números nunca esperam muito.
+    [mesa] = await Promise.all([
+      (opcoes.abrirMesa || abrirMesa)(area, {
+        tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto", ritmo,
+      }),
+      telaCheia && !pulando ? esperarFolha() : null,
+    ]);
     caixa.dataset.modo = mesa.modo;
+    // Daqui até o primeiro espera()/lance() do palco não há quadro desenhado (mesmo passo do laço): nada pisca no cartão.
+    mostrarCenaNoCartao(true);
     let resumoMostrado = false;
     const todasEtapas = etapas(pedido.grupos);
     // O veredito da iniciativa conta como um passo próprio, entre os dados dela e a ação.
@@ -740,13 +776,17 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         tom: null,
       });
       if (etapa.clicar && !pulando && RITMOS[ritmo].clicar && !opcoes.semClique) {
-        opcoes.aoEsperar && opcoes.aoEsperar(true);
         lancar.textContent = etapa.dados.length > 1 ? `Lançar os ${etapa.dados.length} d20` : "Lançar o d20";
-        caixa.dataset.esperando = "true";
+        lancar.hidden = false;
         dica.hidden = false;
-        await esperarClique(lancar, () => folgaDoHud(barra, lancar));
+        // Cartão 270: a espera do clique já é na tela cheia, com o Lançar (sem palco: o Lançar fica no cartão). O botão
+        // aparece antes, para o palco medir a linha dele.
+        const noPalco = Boolean(telaCheia && telaCheia.espera());
+        opcoes.aoEsperar && opcoes.aoEsperar(true);
+        caixa.dataset.esperando = "true";
+        await esperarClique(lancar, noPalco ? null : () => folgaDoHud(barra, lancar));
         // Ao sumir o Lançar a crônica e o HUD se reacomodam por cerca de 1 s: segura a folga.
-        vigiarFolga(barra, lancar);
+        if (!noPalco) vigiarFolga(barra, lancar);
         delete caixa.dataset.esperando;
         dica.hidden = true;
         opcoes.aoEsperar && opcoes.aoEsperar(false);
@@ -757,12 +797,14 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
       }));
       const momento = explica ? momentoDoResumo(pedido.resumo) : null;
       if (!pulando) tocar(pedidos.length > 1 ? "rolarVarios" : "rolarUm");
+      if (telaCheia && !pulando) telaCheia.lance();
       const lance = mesa.lancar(pedidos, { momento });
       if (pulando) mesa.pular();
       await comTeto(lance, () => mesa.pular());
       if (momento && !pulando) {
         // Pausa no impacto: o dado parou, a mesa "segura" um instante antes do número.
         marcarMomento(momento);
+        if (telaCheia) telaCheia.momento(momento, { posicao: mesa.posicao && mesa.posicao(), rapido: ritmo === "rapido" });
         await esperar(PAUSA_DO_IMPACTO[momento] * (ritmo === "rapido" ? 0.5 : 1));
       }
       // Peça única (Fase 0): a faixa diz o que se rola (a fórmula e contra o quê) e não repete o
@@ -821,6 +863,9 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     }
     mostrarResumo();
   } finally {
+    if (telaCheia && telaCheia.aberta && pulando && !(opcoes.sinal && opcoes.sinal.aborted)) await new Promise((r) => setTimeout(r, PULO_MOSTRA));
+    mostrarCenaNoCartao(true);
+    if (telaCheia) telaCheia.fechar();
     opcoes.aoEsperar && opcoes.aoEsperar(false);
     if (opcoes.sinal) opcoes.sinal.removeEventListener?.("abort", pularTudo);
     if (mesa) mesa.fechar();

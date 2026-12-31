@@ -40,6 +40,8 @@ async def _mesa(tmp_path, roteiro):
         p[name] = {"h": h, "c": c["id"]}
     gid = (await client.post("/api/grupos", headers=p["rizzo"]["h"], json={
         "historiaId": "grupo-corvo-marinho", "personagemId": p["rizzo"]["c"], "convidados": ["sasa"]})).json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
     await client.post(f"/api/grupos/{gid}/aceitar", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})
     assert (await client.post(f"/api/grupos/{gid}/iniciar", headers=p["rizzo"]["h"])).status_code == 200
     return app, client, p, gid, provedor

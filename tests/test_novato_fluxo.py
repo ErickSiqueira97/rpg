@@ -123,7 +123,7 @@ def test_conteudo_do_lobby_reserva_a_altura_da_barra_e_a_area_segura():
     assert "scroll-padding-bottom" in bloco
     # Boneco encolhe em tela baixa; licença das técnicas deixa de grudar na barra.
     assert ".inv-vitrine { max-width: clamp(" in bloco
-    assert ".tec-srd { position: static" in bloco
+    assert ".tec-srd { position: static" in (STATIC / "tecnicas.css").read_text(encoding="utf-8")  # baixa com o hub
 
 
 def test_apagar_personagem_e_a_lixeira_do_cartao_e_sempre_pede_confirmacao():
@@ -192,7 +192,7 @@ def test_jogar_leva_a_preparacao_e_avisa_deck_vazio():
     # vazio continua antes de "Preparar e iniciar".
     aventuras = (STATIC / "aventuras.js").read_text(encoding="utf-8")
     assert "function irParaPreparacao()" in js and "!(await conferirDeck(cidadePersonagemId))) return;" in aventuras
-    assert '"Montei seu deck inicial. Você pode trocar em Técnicas."' in js
+    assert '"Montei seu deck inicial. Você pode trocar na Árvore."' in js
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="jogar-aviso-deck"' in html and "Montar deck" in html and "Jogar assim mesmo" in html
 
@@ -290,7 +290,7 @@ def test_textos_e_botoes_do_novato():
     # UX5-02 (R5): o Feedback mora uma vez só, no menu da conta (o "Enviar feedback" da Aparência saiu).
     assert ">Relatar<" not in html and 'aria-label="Fale com a gente"' in html and 'id="abrir-feedback-menu"' not in html
     assert "Enter envia · Shift+Enter quebra a linha." in html and "Enter age" not in html
-    assert "#jogo .acao-dica-teclas { display: none; }" in css
+    assert ":is(#jogo, #grupo-partida) .acao-dica-teclas { display: none; }" in css
     # UX-1: navegação igual no saguão e na missão; o Feedback volta ao topo da missão (antes ficava só no menu).
     assert "body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none; }" not in css
     ux = (STATIC / "ux.css").read_text(encoding="utf-8")
@@ -300,7 +300,8 @@ def test_textos_e_botoes_do_novato():
     assert '"turnos ilimitados hoje"' in cota and "sem teto" not in js
     # Tocar de novo em "Heróis" sai da tela cheia de Técnicas; chevron com 3rem (48 px).
     assert '#tela-tab-herois").addEventListener("click"' in js
-    assert ".tec-voltar { width: 3rem; height: 3rem;" in css
+    assert ".tec-voltar { width: var(--toque-fino); height: var(--toque-fino);" in css
+    assert "--toque-fino: 3rem;" in (STATIC / "styles.css").read_text(encoding="utf-8")
 
 
 def test_retrato_neutro_quando_a_gravura_nao_bate_com_o_corpo():
@@ -351,8 +352,10 @@ def test_textos_do_primeiro_contato():
     assert "narrador de IA" not in html.split('class="auth-pitch"')[1].split("</p>")[0]
     assert "Opcional, mas deixa o narrador mais fiel ao seu herói." in html
     assert html.count("data-conta-letras") == 3 and '"/" + campo.maxLength + " caracteres"' in js
+    # Cartão 375: as dicas do primeiro turno nascem com a tela da missão, no componente único.
+    tela = (STATIC / "missao-tela.js").read_text(encoding="utf-8")
     for dica in ("Escreva o que você faz ou toque numa sugestão.", "Se houver risco, o Mestre decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.", "O resultado muda a história."):
-        assert dica in html
+        assert dica in tela
     assert "dicasPrimeiroTurnoVistas: true" in js
 
 

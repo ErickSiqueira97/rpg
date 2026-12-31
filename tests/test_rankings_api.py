@@ -70,7 +70,7 @@ async def test_temporada_e_lista_dos_6(painel):
     client, p, _clock, _app = painel
     t = await _get(client, p, "ana", "/api/rankings/temporada")
     assert t["temporada"]["nome"] == "Temporada 1" and t["temporada"]["diasRestantes"] == 56
-    assert [r["id"] for r in t["rankings"]] == ["liga", "nivel", "poder", "conquistas", "bestiario", "duelos"]
+    assert [r["id"] for r in t["rankings"]] == ["liga", "nivel", "poder", "conquistas", "bestiario", "duelos", "torre"]
     assert t["mundos"] == ["Metrônomo", "Aquarela", "Cinzário", "Avesso", "Rasgo"]
     assert (await client.get("/api/rankings/xadrez", headers=p["ana"]["h"])).status_code == 404
     assert (await client.get("/api/rankings/nivel?recorte=mundo:Atlantida", headers=p["ana"]["h"])).status_code == 400
@@ -220,6 +220,8 @@ async def test_perfil_publico_sem_nada_da_ficha(painel):
     assert set(perfil["posicoes"]) == {"liga", "nivel", "poder", "conquistas", "bestiario", "duelos"}
     assert perfil["conquistas"][0]["id"] == "mestre"
     assert perfil["historico"]["herois"] == [{"nome": "Bia", "classe": perfil["historico"]["herois"][0]["classe"], "nivel": 4, "partidas": 0}]
+    # O herói principal leva o nível: é o numeral da carta da moldura "Na vitrine" (cartão 143).
+    assert perfil["heroiPrincipal"]["nome"] == "Bia" and perfil["heroiPrincipal"]["nivel"] == 4
     proibidas = {"atributos", "attributes", "inventario", "itens", "poderes", "pericias", "tecnicas", "habilidades", "fontes",
                  "sheet", "satchel", "mochila"}
 

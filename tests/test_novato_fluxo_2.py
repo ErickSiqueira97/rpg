@@ -16,7 +16,8 @@ def test_boneco_escala_pela_altura_livre_no_celular():
     assert "--barra-baixo: calc(4.6rem + env(safe-area-inset-bottom))" in css
     # A barra do herói encosta no topo só no celular; desktop continua igual. (O cabeçalho com nome e classe saiu na
     # limpeza do herói, 21/12: o cartão e a barra de cima já nomeiam o herói.)
-    assert bloco.index("@media (max-width: 40rem)") < bloco.index("#lobby #hub > .hub-barra { margin-top: 0.25rem; }")
+    assert bloco.index("@media (max-width: 40rem)") < bloco.index("#lobby #hub > .hub-barra { margin-top: var(--espaco-minimo); }")
+    assert "--espaco-minimo: 0.25rem;" in (STATIC / "styles.css").read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ item 2: recompensa entra na mochila
@@ -118,8 +119,11 @@ def test_todo_marco_tem_objetivo_legivel_antes_de_cumprir():
             objetivo = objetivo_do_marco(script.id, chave, rotulo)
             assert objetivo and objetivo != rotulo, (script.id, chave)
             assert not objetivo.startswith("A cumprir"), (script.id, chave)  # todos têm texto próprio
-    assert objetivo_do_marco("farol-de-vespera", "guardiaoDerrotado", "Guardião superado") == "Passar pelo Guardião"
-    assert objetivo_do_marco("x", "y", "Algo feito") == "A cumprir: Algo feito"  # fallback
+    # Cartão 131: sem a causa descoberta, o gancho; com ela, o título.
+    assert objetivo_do_marco("farol-de-vespera", "guardiaoDerrotado", "Guardião superado") == "Passar pela figura da lanterna azul"
+    assert objetivo_do_marco("farol-de-vespera", "guardiaoDerrotado", "Guardião superado",
+                             {"causaDescoberta": True}) == "Passar pelo Guardião"
+    assert objetivo_do_marco("x", "y", "Algo feito") == "Por descobrir."  # fallback
 
 
 def test_preparacao_e_mundo_mostram_objetivos():
@@ -137,10 +141,11 @@ def test_preparacao_e_mundo_mostram_objetivos():
             return (await http.get("/api/missoes")).json()["missoes"]
 
     farol = asyncio.run(missoes())[0]
-    assert [o["objetivo"] for o in farol["objetivos"]] == ["Investigar o farol", "Passar pelo Guardião", "Decidir o destino da caixa"]
-    assert farol["objetivos"][1]["titulo"] == "Guardião superado"  # o texto de feito continua
+    # Cartão 279: o passo que o mapa da prévia cobre com a névoa (o chefe, a decisão da caixa) sai "Por descobrir.".
+    assert [o["objetivo"] for o in farol["objetivos"]] == ["Investigar o farol", "Por descobrir.", "Por descobrir."]
+    assert all("titulo" not in o for o in farol["objetivos"])
     antigo = {"roteiroId": "farol-de-vespera", "marcosConclusao": [{"id": "causaDescoberta", "rotulo": "Causa do farol descoberta", "tipo": "narrativo"}]}
     assert mundo_publico(antigo)["marcosConclusao"][0]["objetivo"] == "Investigar o farol"
 
     js = (STATIC / "aventuras.js").read_text(encoding="utf-8")
-    assert 'titulo: feita ? o.titulo : (o.objetivo || o.titulo), estado: feita ? "feita" : ""' in js  # rodada 3: feita quando cumprida
+    assert 'titulo: (feita && rotulos[o.id]) || o.objetivo || "Por descobrir.", estado: feita ? "feita" : ""' in js  # rodada 3: feita quando cumprida

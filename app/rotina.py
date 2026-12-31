@@ -618,6 +618,7 @@ def _montar_cacada(cid: str, c: dict) -> MissionScript | None:
         final_enemy_stats=cacada.ficha_de_luta(c),
         markers=marcos,
         caca=_pistas_da_cacada(cid, c, lugar),
+        marcos_extras=((MARCO_DO_RASTRO, {"pericia": "sobrevivencia"}),),
     )
 
 

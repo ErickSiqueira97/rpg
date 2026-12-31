@@ -59,13 +59,14 @@ PROVA = MissionScript(
     beats=(
         "O herói chega ao Salão da Guilda do Arremate. Quitéria Alinhavo, escrivã do balcão, apresenta o salão, "
         "o quadro de contratos e a Balança de Aferição. Sem combate.",
-        "Primeira prova: um teste ligado ao atributo principal do herói, com CD visível. O motor rola; acertar ou "
-        "errar, a Prova segue.",
+        "Primeira prova: um teste ligado ao atributo principal do herói, com CD visível. O dado já vem rolado; "
+        "acertar ou errar, a Prova segue.",
         "Segunda prova: o Boneco de Aferição, um constructo de treino da Guilda. Não é um chefe e não mata: a 0 PV o "
         "herói fica de joelhos e a prova termina.",
         "Terceira prova: no corredor do poço, um recruta fica preso sob uma viga enquanto o selo da Prova está à "
         "vista. Proteger o recruta, cumprir a missão (levar o selo) ou recuar com informação.",
-        "Resultado: Quitéria lê em voz alta o que a Balança marcou. O rank vem do motor, nunca da narração.",
+        "Resultado: Quitéria lê em voz alta o que a Balança marcou. O rank já vem calculado: diga o que a Balança "
+        "marcou, nunca outro rank.",
     ),
     span="cerca de 6 a 10 turnos",
     recommended_level=1,

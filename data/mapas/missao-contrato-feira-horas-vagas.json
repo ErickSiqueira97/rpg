@@ -26,7 +26,9 @@
       "subtitulo": "Viaduto das Engrenagens",
       "x": 650,
       "y": 300,
-      "pendente": "Encarar o Ladrão de Minutos"
+      "pendente": "Atravessar o Viaduto das Engrenagens com o relógio no bolso",
+      "pendenteRevelado": "Encarar o Ladrão de Minutos",
+      "revelaQuando": "destinatarioCerto"
     },
     {
       "marco": "destinoDoRelogio",

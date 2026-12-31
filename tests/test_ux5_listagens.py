@@ -15,7 +15,7 @@ def _ler(nome: str) -> str:
 def test_folha_de_baixo_unica_carregada_e_com_fechar_padrao():
     html = _ler("index.html")
     folha = _ler("folha.js")
-    assert '<script defer src="/static/folha.js?v=1"></script>' in html
+    assert '<script defer src="/static/folha.js?v=2"></script>' in html
     assert html.index("/static/confirmar.js") < html.index("/static/folha.js") < html.index("/static/duelos.js")
     assert "window.rpgFolha = { abrir, fechar };" in folha
     assert '"folha-baixo gravura"' in folha and "fechar-x" in folha and '"aria-labelledby", "folha-baixo-titulo"' in folha
@@ -41,25 +41,33 @@ def test_bestiario_em_abas_segmentadas_e_grade_densa():
 
 
 def test_tecnicas_grade_densa_e_mestres_em_carrossel():
-    ux = _ler("ux.css")
+    ux = _ler("tecnicas.css")  # as regras das Técnicas baixam com o hub, fora da primeira tela
     assert ".gravura .tecnicas-hub .tec-grade { grid-template-columns: repeat(3, minmax(0, 1fr));" in ux
     assert re.search(r"\.tecnicas-hub \.tec-mestres-lista \{ display: grid; grid-auto-flow: column;[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory", ux)
     js = _ler("tecnicas.js")
     assert "fora.dataset.estado = " in js and '"Mestres, role para o lado"' in js
 
 
-def test_duelos_com_seletor_de_modos_no_celular():
+def test_duelos_em_cartoes_de_modo():
     html = _ler("index.html")
-    assert '<section id="duelos" aria-label="Duelos entre jogadores" data-modo="amistoso">' in html
-    assert 'id="duelos-modos" class="segmentado duelos-modos" role="tablist"' in html
+    assert '<section id="duelos" aria-label="Duelos entre jogadores">' in html
+    # 21/12 (ordem do Erick): o seletor segmentado de modos saiu; cada modo é um cartão da grade que abre no
+    # toque (padrão das missões), com botão próprio, corpo próprio e os dois ligados por aria-controls.
+    assert 'id="duelos-modos"' not in html
+    for modo in ("amistoso", "ranqueada", "treino"):
+        assert f'class="duelo-modo" data-modo="{modo}" data-duelo-aberto="false"' in html
+        assert f'id="duelo-modo-{modo}" aria-expanded="false" aria-controls="duelo-corpo-{modo}"' in html
+        assert f'id="duelo-corpo-{modo}" role="region" aria-labelledby="duelo-modo-{modo}"' in html
     # Fase 4.2+4.4: a Campanha não tem mais aba nem seletor; as vistas de Aventuras fazem esse papel.
     assert 'id="aventuras-vistas" class="segmentado aventuras-vistas" role="tablist"' in html and 'id="grupo-modos"' not in html
     assert 'id="duelos-agora"' in html and 'id="ranqueada-painel"' in html
     # Fase 1 dos Rankings: a Ranqueada mostra a liga e leva ao painel; a tabela Top 10 (Bronze e gemas) saiu.
     assert 'id="ranqueada-ranking"' not in html and "Vitória vale 1 gema" not in html
     ux = _ler("ux.css")
-    assert '#duelos[data-modo="amistoso"] :is(#ranqueada, #treino)' in ux
-    assert "window.rpgSeletorDeModos" in _ler("duelos.js")
+    assert '#duelos[data-modo=' not in ux  # o filtro de modos por data-modo saiu junto do seletor
+    assert ".duelo-modo-corpo { display: grid; grid-template-rows: 0fr;" in ux
+    js = _ler("duelos.js")
+    assert "modosEmCartoes()" in js and "window.rpgSeletorDeModos" in js
 
 
 def test_carrossel_com_contador_quando_ha_muitos():

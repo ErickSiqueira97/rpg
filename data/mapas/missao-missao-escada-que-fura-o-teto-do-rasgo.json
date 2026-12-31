@@ -26,7 +26,9 @@
       "subtitulo": "Último andar",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pelo Arauto do Teto"
+      "pendente": "Chegar ao último andar da escada",
+      "pendenteRevelado": "Passar pelo Arauto do Teto",
+      "revelaQuando": "administradoraDescoberta"
     },
     {
       "marco": "destinoDaEscada",

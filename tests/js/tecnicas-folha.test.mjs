@@ -145,6 +145,13 @@ test("Treinar com Runas a menos: botão desabilitado, um aviso só diz quanto fa
   assert.match(parcial.aviso.textContent, /Faltam 150 Runas/);
 });
 
+// Cartão 200 (R1): concordância com 1 Runa ("Falta 1 Runa", nunca "Faltam 1 Runa").
+test("Treinar com 1 Runa a menos: o aviso e o rótulo falado dizem falta 1 Runa", () => {
+  const { botao, aviso } = comMestre(249);
+  assert.match(aviso.textContent, /Falta 1 Runa para a aula mais barata/);
+  assert.match(botao.getAttribute("aria-label"), /: falta 1 Runa$/);
+});
+
 test("Treinar com Runas suficientes continua igual", () => {
   const { botao, treinos, aviso } = comMestre(300);
   assert.equal(aviso, null, "com Runas, sem aviso");

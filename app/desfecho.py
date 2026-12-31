@@ -473,6 +473,13 @@ def _linhas_chefe(world: dict) -> list[str]:
             "Depois disso vem a decisão final."]
 
 
+# Achado jogando em 30/12: o painel Missão dizia "escolha uma das saídas abaixo", mas os botões das saídas ficam
+# ACIMA da lista de marcos, sob "O que fazer agora" (static/index.html, #atalhos-rotulo), e fora de combate não
+# aparecem na Cena. O jogador procurava embaixo e não achava nada. A frase agora diz onde elas estão.
+TITULO_DAS_SAIDAS = "O que fazer agora"
+COMO_PADRAO = f'toque numa saída em "{TITULO_DAS_SAIDAS}" ou escreva a sua'
+
+
 def publico(world: dict | None) -> dict | None:
     """Para a tela: a decisão que falta, os chips e se o botão de encerrar aparece."""
     if not isinstance(world, dict):
@@ -484,7 +491,7 @@ def publico(world: dict | None) -> dict | None:
             return None
         return {"ativa": False, "falta": falta, **({"dica": dica} if dica else {})}
     marco = marco_final_pendente(world) or {}
-    como = extras_do_marco(world, marco.get("id", "")).get("como") or "escolha uma das saídas abaixo ou escreva a sua"
+    como = extras_do_marco(world, marco.get("id", "")).get("como") or COMO_PADRAO
     contornados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
     return {
         "ativa": True,
@@ -615,7 +622,15 @@ def teste_do_marco(world: dict, texto: str, intent: dict) -> dict:
         return intent
     verbos = _VERBOS_DA_PERICIA.get(pericia)
     if verbos and re.search(verbos, dobrado) is None:
-        return intent
+        # O chip de viagem já pode ter falhado. Na nova tentativa, cruzar a ponte
+        # pede o mesmo teste que atravessá-la, sem confundir a aproximação com a travessia.
+        travessia = pericia == "atletismo" and re.search(r"\b(?:atravessad|cruzad)", _fold(marco.get("rotulo") or ""))
+        if not travessia or not re.match(
+            r"^(?:eu |nos )?(?:tento |tentamos |vou |vamos )?"
+            r"(?:(?:cruzo|cruzamos|cruzar) (?:a |pela )?|(?:passo|passamos|passar|sigo|seguimos|seguir) pela )"
+            r"(?:ponte|garganta)\b", dobrado,
+        ):
+            return intent
     novo = dict(intent)
     novo.pop("dispensado", None)
     novo.update({"tipo": "pericia", "pericia": pericia, "atributo": SKILLS[pericia], "dificuldade": "medio",

@@ -283,6 +283,24 @@ def _prosa_cortada(pieces: list[Piece]) -> bool:
     return "<narrativa>" in text and "</narrativa>" not in text
 
 
+def _corte_que_fica(pieces: list[Piece]) -> str:
+    """Cartão 290: prosa cortada que vale mais que uma nova tentativa. Devolve o motivo ou "" (tentar de novo).
+
+    O jogador já está lendo esse rascunho; descartá-lo apaga a cena da tela ("O narrador perdeu o fio e recomeça")
+    e outro modelo a escreve do zero. Fica quando a <narrativa> já fechou (só o <estado> foi cortado), quando o
+    corte foi o limite de tokens (outra tentativa com o mesmo teto corta igual) ou quando o prazo do turno acabou
+    (não há tempo para outra). Stream que morreu no meio por outro motivo ainda tenta a cena inteira."""
+    text = _texto(pieces).lower()
+    finais = {piece.finish_reason.lower() for piece in pieces if piece.finish_reason}
+    if "</narrativa>" in text or ("<narrativa>" in text and "<estado" in text.split("<narrativa>", 1)[1]):
+        return "narrativa_fechada"
+    if "prazo" in finais:
+        return "prazo"
+    if finais & {"length", "max_tokens"}:
+        return "limite"
+    return ""
+
+
 def _usable_prose(pieces: list[Piece]) -> bool:
     from app.story import parse_narration
 

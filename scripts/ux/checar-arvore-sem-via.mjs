@@ -50,7 +50,9 @@ async function abrir(h, w, alt) {
   const p = await ctx.newPage(); p.setDefaultTimeout(8000);
   p.on("pageerror", (e) => ok(false, "erro de JavaScript: " + e.message));
   await p.goto(BASE + "/");
-  await p.waitForFunction(() => document.querySelector("#personagens .card-personagem"), null, { timeout: 10000 });
+  // Cartão 209: o cartão do herói existe antes de o lobby aparecer; Técnicas tocada com o lobby escondido abre a teia
+  // embutida (sem a tela cheia), e a tela do herói rola para o topo depois: o aviso caía atrás da barra de baixo.
+  await p.waitForFunction(() => document.querySelector("#personagens .card-personagem") && !document.querySelector("#lobby").hidden, null, { timeout: 10000 });
   await p.waitForTimeout(800);
   return { ctx, p, celular };
 }

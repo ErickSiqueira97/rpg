@@ -162,7 +162,7 @@ for (const [w, h] of TAMANHOS) {
     await p.waitForTimeout(600);
     await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
     await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
-    await p.evaluate(() => document.querySelector("#aventuras-vista-todas").click()); await p.waitForTimeout(250);
+    await p.evaluate(() => document.querySelector("#aventuras-vista-jogar").click()); await p.waitForTimeout(250);
     const m = { cartas: [], avisos: 0 };
     for (const r of ORDEM) {
       await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(250);

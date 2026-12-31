@@ -92,6 +92,10 @@ def ler_resposta_unica(bruto: str) -> dict | None:
     }
 
 
+# O tipo de teste que a IA previu -> o tipo da rolagem que o motor grava para ele.
+_ROLAGEM_DO_TIPO = {"ataque": "ataque", "tecnica": "tecnica", "pericia": "teste", "atributo": "teste", "salvaguarda": "teste"}
+
+
 def narracao_escolhida(unica: dict, intent: dict, resolved: dict) -> ParsedTurn | None:
     """A narração que combina com o que o motor resolveu, ou None (o turno usa o caminho seguro)."""
     if not unica or resolved.get("repetida"):
@@ -110,6 +114,10 @@ def narracao_escolhida(unica: dict, intent: dict, resolved: dict) -> ParsedTurn 
     else:
         if roll.get("contraMorte") or roll.get("repetida") or tipo_ia == "nenhum":
             return None  # o motor rolou algo que a IA não previu (teste forçado, contra a morte)
+        if roll.get("tipo") and roll.get("tipo") != _ROLAGEM_DO_TIPO.get(tipo_ia):
+            # Cartão 213: a IA previu um golpe e o motor rolou outra coisa (o texto não atacava), ou o contrário.
+            # A narração pronta conta a ação errada ("seu golpe acerta o Boneco"); vale o caminho seguro.
+            return None
         resultado = roll.get("resultado")
         if resultado == "sucesso":
             texto = narr.get("sucesso")

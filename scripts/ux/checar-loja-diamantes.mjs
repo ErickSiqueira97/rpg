@@ -4,7 +4,8 @@
 //      fonte >= 13 px e alvo de toque >= 44 px; computador: abas numa linha (Parte 1 não regride);
 //   2. sem linha dobrada: nenhum cartão do topo da aba (Pro, Pacote Inicial) com borda + anel interno (box-shadow inset);
 //   3. os 4 pacotes: arte com >= 110 px de lado (2,5× os 44 de antes; 112 no 360 com 2 colunas), cantos arredondados (border-radius >= 8 px), respiro em volta
-//      (>= 12 px até a borda do cartão), ordem imagem → nome → "N Diamantes" → botão;
+//      (>= 12 px até a borda do cartão), ordem imagem → nome → "N Diamantes" → vantagem de preço → botão;
+//      cartão 204 (decisão do Erick, 27/12): a vantagem é o preço real a cada 100 e o % abaixo do Punhado, nunca "bônus";
 //   4. o botão é o preço ("R$ 11,90"), sem "Comprar" no cartão, e é ele que compra: o clique leva ao passo do Pix;
 //   5. simetria: botões-preço alinhados em cada linha de cartões e a quantidade numa linha só;
 //   6. sem transbordo lateral e sem erro de página.
@@ -28,7 +29,9 @@ async function api(caminho, corpo, token) {
   try { return JSON.parse(await r.text()); } catch { return {}; }
 }
 
-const PACOTES = [["Punhado", "100", "R$ 4,90"], ["Bolsa", "250", "R$ 11,90"], ["Baú", "550", "R$ 24,90"], ["Tesouro", "1.200", "R$ 49,90"]];
+// Cartão 204: a 4ª coluna é a vantagem que a tabela de preços dá (app/pagamentos.py; conta pinada em test_cartao204_diamantes).
+const PACOTES = [["Punhado", "100", "R$ 4,90", "R$ 4,90 a cada 100"], ["Bolsa", "250", "R$ 11,90", "R$ 4,76 a cada 100 2% abaixo do Punhado"],
+  ["Baú", "550", "R$ 24,90", "R$ 4,53 a cada 100 7% abaixo do Punhado"], ["Tesouro", "1.200", "R$ 49,90", "R$ 4,16 a cada 100 15% abaixo do Punhado"]];
 
 function medir() {
   const d = document.querySelector("#loja-dialog");
@@ -46,9 +49,10 @@ function medir() {
     const img = li.querySelector("img");
     const ri = img ? img.getBoundingClientRect() : { width: 0, height: 0, left: 0, right: 0, top: 0 };
     const btn = li.querySelector("button");
-    const ordem = [...li.children].map((c) => c.tagName === "IMG" ? "img" : c.tagName === "BUTTON" ? "botao" : c.classList.contains("dia-nome") ? "nome" : c.classList.contains("dia-qtd") ? "qtd" : c.className || c.tagName);
+    const ordem = [...li.children].map((c) => c.tagName === "IMG" ? "img" : c.tagName === "BUTTON" ? "botao" : c.classList.contains("dia-nome") ? "nome" : c.classList.contains("dia-qtd") ? "qtd" : c.classList.contains("dia-vantagem") ? "vantagem" : c.className || c.tagName);
     return {
       nome: (li.querySelector(".dia-nome") || {}).textContent || "", qtd: (li.querySelector(".dia-qtd") || {}).textContent || "",
+      vantagem: ((li.querySelector(".dia-vantagem") || {}).textContent || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim(),
       botao: btn ? btn.textContent.replace(/\u00a0/g, " ").trim() : "", botaoDesligado: btn ? btn.disabled : true, temComprar: /Comprar/i.test(li.textContent),
       arte: { w: Math.round(ri.width), h: Math.round(ri.height), raio: img ? parseFloat(getComputedStyle(img).borderTopLeftRadius) : 0,
         carregada: img ? img.complete && img.naturalWidth > 0 : false, src: img ? img.getAttribute("src") : "", natural: img ? img.naturalWidth : 0 },
@@ -108,12 +112,13 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   }
   ok(m.dobrados.length === 0, `${tag}: sem linha dobrada nos cartões do topo` + (m.dobrados.length ? " → " + m.dobrados.join(", ") : ""));
   ok(m.cartoes.length === 4, `${tag}: 4 cartões de pacote (${m.cartoes.length})`);
-  for (const [i, [nome, qtd, preco]] of PACOTES.entries()) {
+  for (const [i, [nome, qtd, preco, vantagem]] of PACOTES.entries()) {
     const c = m.cartoes[i];
     if (!c) continue;
     ok(c.nome.includes(nome) && c.qtd === `${qtd} Diamantes`, `${tag} ${nome}: nome e "${qtd} Diamantes" (${c.nome} / ${c.qtd})`);
     ok(c.botao === preco && !c.temComprar, `${tag} ${nome}: o botão é o preço "${c.botao}", sem "Comprar"`);
-    ok(c.ordem.join(">") === "img>nome>qtd>botao", `${tag} ${nome}: ordem ${c.ordem.join(" > ")}`);
+    ok(c.ordem.join(">") === "img>nome>qtd>vantagem>botao", `${tag} ${nome}: ordem ${c.ordem.join(" > ")}`);
+    ok(c.vantagem === vantagem && !/b[oô]nus/i.test(c.vantagem), `${tag} ${nome}: vantagem real "${c.vantagem}", sem bônus`);
     ok(c.arte.carregada && c.arte.w >= 110 && c.arte.w === c.arte.h, `${tag} ${nome}: arte ${c.arte.w}×${c.arte.h}px (mín. 110 = 2,5× os 44 de antes), carregada (${c.arte.natural}px natural)`);
     ok(c.arte.raio >= 8, `${tag} ${nome}: arte com cantos arredondados (${c.arte.raio}px)`);
     ok(c.respiro >= 12, `${tag} ${nome}: respiro de ${c.respiro}px entre a arte e a borda do cartão`);

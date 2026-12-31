@@ -463,3 +463,42 @@ async def test_e32_a_e35_ia_nao_mexe_em_relacao_faccao_consequencia_item_moeda_n
         ficha_depois = (await client.get("/api/personagens", headers=headers)).json()[0]
         assert int(ficha_depois.get("xp") or 0) == int(personagem.get("xp") or 0)
     app.state.store.close()
+
+
+def test_migracao_grupo_preserva_testemunho_solo(tmp_path, monkeypatch):
+    from app.echo_store import ECHO_MIGRATIONS
+
+    caminho = str(tmp_path / "antes.sqlite")
+    with monkeypatch.context() as patch:
+        patch.delitem(ECHO_MIGRATIONS, "echo_grupo_v1")
+        s = Store(caminho)
+        usuario, _ = s.create_user("viajante", "segredo", 1, 0)
+        ficha = s.create_character(usuario.id, "Lia", "Porto", "Errante", "", {}, 1)
+        saga = s.create_saga(usuario.id, ficha, mundo(), 1)["id"]
+        turno(s, mundo(), mundo(), acao="Ajudo o guarda", saga=saga, personagem=ficha)
+        antes = s.npc_knowledge(saga, "Guarda Bento")
+        assert antes
+        s.close()
+
+    for _ in range(2):
+        s = Store(caminho)
+        assert s.npc_knowledge(saga, "Guarda Bento") == antes
+        assert s.npc_memories(ficha.id, f"missao:{saga}", "Guarda Bento")[0]["tipo"] == "presenciado"
+        assert s._db.execute("SELECT COUNT(*) FROM echo_grupo_knowledge").fetchone()[0] == 0
+        assert not s._db.execute("PRAGMA foreign_key_check").fetchall()
+        s.close()
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("Decido o destino da caixa.", False),
+    ("Contorno o guarda.", False),
+    ("Não vou poupar o guarda.", False),
+    ("Poupo o guarda.", True),
+])
+def test_superar_nao_inventa_clemencia(texto, esperado):
+    guarda = {"id": "guarda", "nome": "Guarda", "vida": 5}
+    escolhas = echo.classificar_escolhas(
+        antes={"inimigos": [guarda]}, depois={"inimigos": [{**guarda, "superado": True}]},
+        resolved={}, player_text=texto, beat="", turno=1, personagem="Lia", narracao_valida=False,
+    )
+    assert any(e["tipo"] == "poupar" for e in escolhas) is esperado

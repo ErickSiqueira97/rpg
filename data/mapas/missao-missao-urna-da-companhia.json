@@ -26,7 +26,9 @@
       "subtitulo": "Caminho do Pico",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pela Sentinela de Pedra"
+      "pendente": "Subir o caminho do Pico com a urna",
+      "pendenteRevelado": "Passar pela Sentinela de Pedra",
+      "revelaQuando": "joaquimConfia"
     },
     {
       "marco": "destinoDasCinzas",

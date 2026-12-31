@@ -11,6 +11,10 @@
   let fichas = [];
   let mesaModulo = null;
   let filaDados = Promise.resolve();  // rolagens em ordem, uma mesa de cada vez
+  // Cartão 323: lances na fila (ou rolando) e a última resposta cujo PV está à vista (vistaDaRodada).
+  let dadosNaFila = 0;
+  let mesaNaTela = null;
+  let mesaVista = null;
   let ultimaMensagem = 0;
   // Ids já desenhados na crônica: refresh, reconexão ou duas respostas cruzadas não repetem texto.
   const mensagensVistas = new Set();
@@ -18,6 +22,8 @@
   // Texto do mestre já desenhado: a mesma narração (abertura) nunca aparece duas vezes no log, nem se
   // chegar com outro id numa resposta cruzada do polling.
   const narracoesVistas = new Set();
+  // A cena nova do narrador se revela frase a frase (Onda 4, pendência da Onda 3); a crônica antiga fica parada.
+  const revelarCena = (p) => { if (lerCenas && window.rpgAnimar) rpgAnimar.revelar(p); };
   // "Taro (novato_solo11)": heróis de nome igual ficam distinguíveis pelo nome de usuário.
   // Auditoria de UX (A10): dentro da ficção (crônica, "Faltam", assentos) só o nome do herói; sem herói, um genérico.
   // O login da conta nunca aparece no lugar do herói, nem entre parênteses ao lado dele.
@@ -47,16 +53,16 @@
     b.addEventListener("click", aoClicar);
     return b;
   }
-  // "Marcar pronto" (auditoria de 17/12, Fase 1d): o que o botão mostra. Com a voz lendo, ele segue ativo; só
+  // O Agir da mesa (auditoria de 17/12, Fase 1d; rótulo do solo desde 31/12): o que o botão mostra. Com a voz lendo, ele segue ativo; só
   // espera enquanto o servidor narra (a ação iria para uma rodada que está fechando) e diz isso no rótulo.
   function estadoDoPronto(d) {
     const pronto = Boolean(d && d.minhaAcao && d.minhaAcao.pronto);
-    if (d && d.limiteIa && !pronto) return { habilitado: false, rotulo: "Marcar pronto", motivo: d.limiteIa.mensagem || "" };
+    if (d && d.limiteIa && !pronto) return { habilitado: false, rotulo: "Agir", motivo: d.limiteIa.mensagem || "" };
     if (d && d.narrando) {
       return { habilitado: false, rotulo: "Aguarde a cena",
         motivo: "O mestre está narrando. Escreva a próxima ação; o botão volta quando a cena chegar." };
     }
-    return { habilitado: true, rotulo: pronto ? "Desmarcar pronto" : "Marcar pronto", motivo: "" };
+    return { habilitado: true, rotulo: pronto ? "Desmarcar pronto" : "Agir", motivo: "" };
   }
 
   // Fase 4.2+4.4: a mesa joga uma campanha ou uma missão; os textos seguem isso.
@@ -76,20 +82,6 @@
     } catch (e) { /* sem armazenamento: no pior caso anima de novo */ }
   }
 
-  // ------------------------------------------------------------------ Discord
-  function botaoDiscord(url, classe) {
-    if (!url) return null;
-    const a = el("a", { href: url, target: "_blank", rel: "noopener noreferrer", className: "botao-discord botao-marca " + (classe || "") });
-    const icone = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icone.setAttribute("viewBox", "0 0 24 24");
-    icone.setAttribute("aria-hidden", "true");
-    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("d", "M5 17 Q4 11 7 6 Q9 5 10.5 5.5 L11 6.5 Q12 6.3 13 6.5 L13.5 5.5 Q15 5 17 6 Q20 11 19 17 Q17 18.5 15 19 L14 17.3 M10 17.3 L9 19 Q7 18.5 5 17 M9 13 h.01 M15 13 h.01");
-    icone.append(p);
-    a.append(icone, el("span", { textContent: "Entrar na call no Discord" }));
-    return a;
-  }
-
   // ------------------------------------------------------------------ lobby: as mesas em Aventuras
   function personagens(lista) {
     fichas = lista || [];
@@ -99,13 +91,8 @@
   // linha(mesa) no detalhe (convite com a escolha do herói, entrar, rever) e abandonar(mesa) no cartão.
   async function carregar() {
     const dados = await api("/api/grupos").catch((erro) => { chegou("mesas", true); throw erro; });
-    const discord = $("#grupo-discord");
-    discord.replaceChildren();
-    const b = botaoDiscord(dados.discordUrl);
-    if (b) discord.append(el("p", { className: "muted", textContent: "Joguem juntos na call: o mestre narra aqui e vocês conversam lá." }), b);
-    discord.hidden = !b;
     const mesas = dados.mesas || [];
-    const espera = (m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez && !m.pausada);
+    const espera = (m) => m.meuEstado === "convidado" || Boolean(m.anfitriaoPassou) || (m.estado === "ativo" && m.suaVez && !m.pausada);
     const pendentes = mesas.filter((m) => m.estado !== "encerrado" && espera(m)).length;
     const cont = document.querySelector('[data-contador="grupo"]');
     if (cont) { cont.textContent = String(pendentes || ""); cont.hidden = !pendentes; cont.dataset.urgente = "true"; }
@@ -119,7 +106,8 @@
     const fim = (m.resultado === "vitoria" ? "Concluída" : m.resultado === "derrota" ? "Derrota" : "Encerrada")
       + (m.atualizada ? " em " + new Date(m.atualizada * 1000).toLocaleDateString("pt-BR") : "");
     const estados = { lobby: "Na sala de espera", ativo: (m.pausada ? "Pausada · " : "Em jogo · ") + noite + "rodada " + m.rodada, encerrado: fim };
-    const convidado = m.meuEstado === "convidado";
+    // O próprio convite de quem abriu a sala mora no saguão (cartão 147): aqui ela é a sala dele, "Ir para a sala".
+    const convidado = m.meuEstado === "convidado" && !m.anfitriao;
     const info = el("div", { className: "mesa-linha-info" }, [
       el("strong", { textContent: m.titulo }),
       el("p", { className: "muted", textContent: (convidado ? "Convite de " + m.anfitriaoNome : estados[m.estado]) }),
@@ -149,16 +137,26 @@
     return li;
   }
 
-  // "Abandonar" no cartão de Aventuras: o mesmo sair da mesa. Nada se perde além da partida, fora a Liga, que tem a regra dela.
+  // Sair da mesa tem UMA pergunta (cartão 194): a mesma pelo Abandonar de Aventuras e pelo botão de dentro da sala. O título e
+  // o botão dizem o que acontece (fechar a sala, sair da sala, sair da mesa); nada se perde além da partida, fora a Liga.
+  function perguntaSair(m) {
+    if (m.estado === "lobby" && m.anfitriao) {
+      return { titulo: "Fechar a sala?", confirmar: "Fechar a sala", cancelar: "Ficar na sala",
+        texto: "A sala fecha: os convites e o link param de valer. Para sair sem fechar, passe o papel de anfitrião antes." };
+    }
+    if (m.estado === "lobby") {
+      return { titulo: "Sair da sala?", confirmar: "Sair da sala", cancelar: "Ficar na sala",
+        texto: "Você sai da sala de espera. A aventura volta para Para jogar." };
+    }
+    return { titulo: "Sair desta mesa?", confirmar: "Sair da mesa", cancelar: "Ficar na mesa",
+      texto: "Você sai da mesa e não volta para ela; a aventura volta para Para jogar, do começo. Se a noite vale pela Liga Ranqueada, sair no meio tira 1 Fragmento." };
+  }
+  // O rótulo do botão que leva a essa pergunta, nas linhas do detalhe de Aventuras.
+  const rotuloSair = (m) => perguntaSair(m).confirmar;
+
+  // "Abandonar" no cartão de Aventuras: o mesmo sair da mesa.
   async function abandonar(m) {
-    const fechar = m.estado === "lobby" && m.anfitriao;
-    const ok = await rpgConfirmar({
-      titulo: "Abandonar " + m.titulo + "?",
-      texto: fechar ? "A sala fecha: os convites e o link param de valer."
-        : m.estado === "lobby" ? "Você sai da sala de espera. A aventura volta para Para jogar."
-          : "Você sai da mesa e não volta para ela; a aventura volta para Para jogar, do começo. Se a noite vale pela Liga Ranqueada, sair no meio tira 1 Fragmento.",
-      confirmar: "Abandonar", cancelar: "Voltar",
-    });
+    const ok = await rpgConfirmar(perguntaSair(m));
     if (!ok) return;
     await api("/api/grupos/" + m.id + "/sair", { method: "POST", body: "{}" });
     await carregar();
@@ -166,18 +164,53 @@
   }
 
   // ------------------------------------------------------------------ a mesa
+  // Cartão 375: a partida da mesa é o componente ÚNICO da tela de missão (static/missao-tela.js), o mesmo do solo;
+  // a sala só acrescenta a presença. Baixado quando a mesa abre, para a primeira tela não engordar.
+  let telaModulo = null;
+  let mt = null;
+  async function garantirTela() {
+    telaModulo = telaModulo || import("/static/missao-tela.js?v=2");
+    mt = await telaModulo;
+    const host = $("#grupo-partida");
+    if (!host.querySelector(".mesa")) {
+      mt.montarTelaMissao(host, { prefixo: "grupo-", sala: true });
+      // O microfone do campo, como no solo (app.js, cartão 211): só baixa se o navegador sabe ouvir.
+      if (window.SpeechRecognition || window.webkitSpeechRecognition) {
+        import("/static/ditado.js?v=1").then((m) => m.montar(say, { campo: $("#grupo-texto"), antesDe: $("#grupo-acao button[type=submit]") })).catch(() => {});
+      }
+      // No celular a barra de ação é fixa e muda de altura: a página reserva no fim a altura dela de verdade, para a
+      // última linha parar acima dela (gravura.css, --grupo-acao-altura).
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => {
+          const altura = $("#grupo-acao").offsetHeight;
+          if (altura) document.body.style.setProperty("--grupo-acao-altura", altura + "px");
+        }).observe($("#grupo-acao"));
+      }
+    }
+    return mt;
+  }
+
   async function abrir(id) {
     clearTimeout(espera);
+    await garantirTela();
     // Mesma tela de carregamento da missão solo (static/carregando.js): só aparece se a espera passar de 300 ms.
     const pedido = api("/api/grupos/" + id);
     const d = await (window.rpgCarregando ? window.rpgCarregando.durante(pedido) : pedido);
+    // O campo é compartilhado entre mesas. Só preserve o rascunho ao reabrir a mesma.
+    if (mesaAtual?.id !== d.id) {
+      const campo = $("#grupo-texto");
+      delete campo.dataset.sujo;
+      campo.value = d.minhaAcao?.texto || "";
+      $("#saguao-chat-texto").value = "";
+    }
     mesaAtual = d;
+    mesaNaTela = null;
+    for (const tipo in hudMemoria) delete hudMemoria[tipo];
     ultimoChat = -1;
     amigosPedidoEm = 0;
     ultimaMensagem = 0;
     mensagensVistas.clear();
     narracoesVistas.clear();
-    for (const tipo in hudMemoria) delete hudMemoria[tipo];
     $("#lobby").hidden = true;
     $("#jogo").hidden = true;
     $("#duelo").hidden = true;
@@ -186,36 +219,12 @@
     lerCenas = false;  // a crônica antiga não é lida ao abrir a mesa; só as cenas que chegam daqui em diante
     renderizar(d);
     lerCenas = true;
+    if (window.rpgPrepararAnimacao) rpgPrepararAnimacao(); // Onda 4: a vez nas cartas e a cena se revelando
     agendar();
     // Mesa espelho (22/12): o topo fica à vista ao abrir, na sala de espera (o link da sala) e com a partida
     // rolando (foto do herói, moedas, sininho, Vida/PE/XP), como na missão: o foco não rola a página até a crônica.
     $("#grupo-log").focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }
-
-  // Mesa espelho (22/12, QA do dono): Vida, PE e XP do SEU herói logo abaixo do objetivo, no lugar e no formato
-  // da missão (o mesmo medidorHud do app.js, os mesmos estilos .cena-estado/.hud-medidor). PV e PE são os desta
-  // noite (d.meuMundo); o XP vem do topo da mesa (d.meuTopo, a mesma fonte do lobby).
-  const hudMemoria = {};
-  function desenharHud(d) {
-    const estado = $("#grupo-estado");
-    const mundo = d.meuMundo;
-    const medidor = window.rpgMedidorHud;
-    estado.hidden = !mundo || typeof medidor !== "function" || (d.estado !== "ativo" && d.estado !== "encerrado");
-    if (estado.hidden) { estado.replaceChildren(); return; }
-    const vidaMax = Math.max(1, Number(mundo.vidaMax || 1));
-    const vida = Number(mundo.vida || 0);
-    const critico = d.estado === "ativo" && vida <= Math.ceil(vidaMax / 4);
-    estado.dataset.critico = critico ? "true" : "false";
-    const vidaHud = medidor("vida", "Vida", vida, vidaMax, mundo.vidaTemp ? "+" + mundo.vidaTemp + " temp." : "", hudMemoria);
-    if (critico) vidaHud.append(el("span", { className: "hud-etiqueta", textContent: "Ferido" }));
-    const filhos = [vidaHud];
-    if (mundo.peMax) filhos.push(medidor("pe", "PE", Number(mundo.pe ?? mundo.energia ?? 0), Number(mundo.peMax), "", hudMemoria));
-    const topo = d.meuTopo || {};
-    if (topo.xpProximoNivel != null) {
-      filhos.push(medidor("xp", "XP", Number(topo.xp || 0), Number(topo.xpProximoNivel), "até o nível " + (Number(topo.nivel || 1) + 1), hudMemoria));
-    }
-    estado.replaceChildren(...filhos);
   }
 
   function agendar() {
@@ -241,6 +250,11 @@
   let desenhos = 0;  // quantas respostas já foram desenhadas (o polling descarta a que ficou para trás)
   function renderizar(d) {
     desenhos += 1;
+    // Cartão 323: com dado na fila (ou chegando nesta resposta), o PV e o resultado esperam o dado (vistaDaRodada).
+    if (!dadosNaFila && !rolagemChegando(d)) mesaNaTela = d;
+    d = vistaDaRodada(d, mesaNaTela);
+    if (mesaVista?.id !== d.id || mesaVista?.ato?.numero !== d.ato?.numero) pistasTodasAbertas = false;
+    mesaVista = d;
     marcarHomonimos(d.jogadores);
     // Bug 15 (15/12): o aviso do saguão ("Você entrou na sala…") sai quando a partida começa.
     if (d.estado !== estadoVisto) {
@@ -251,69 +265,14 @@
     document.title = d.titulo + " · RPG Multiverso";
     const noite = d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") + " · " : "";
     $("#grupo-meta").textContent = d.estado === "ativo" ? noite + "Rodada " + d.rodada + (d.frentes && d.frentes.length ? "" : (d.lugar ? " · " + d.lugar : "")) : "";
-    const disc = $("#grupo-discord-mesa");
-    disc.replaceChildren();
-    // Na sala de espera o Discord fica na linha de convites, ao lado do WhatsApp; aqui, só com a partida rolando.
-    const b = d.estado === "lobby" ? null : botaoDiscord(d.discordUrl, "compacto");
-    if (b) disc.append(b);
-    // Objetivo e marcos
-    const marcos = $("#grupo-marcos");
-    // Objetivo aqui, como na missão; os marcos ficam no painel do herói, aba Missão (static/grupo-ferramentas.js).
-    marcos.replaceChildren(el("p", { className: "grupo-objetivo", textContent: d.objetivo || "" }));
-    desenharHud(d);
     // O círculo do topo é o herói que você levou para esta mesa (app.js, atualizarAvatarTopo).
     const meuNaMesa = (d.jogadores || []).find((j) => j.voce);
     if (window.rpgHeroiDoTopo) window.rpgHeroiDoTopo(meuNaMesa && meuNaMesa.personagemId);
-    // Inimigos em cada frente (só os que já entraram em cena).
-    if (d.inimigosPorFrente && d.inimigosPorFrente.length) {
-      marcos.append(el("ul", { className: "grupo-inimigos" }, d.inimigosPorFrente.map((i) =>
-        el("li", { textContent: i.nome + (i.frente ? " · " + i.frente : "") + " · " + i.vida + "/" + i.vidaMax + " PV" }))));
-    }
-    desenharCombateDaMesa(d);
-    // Seus Ecos: os mortos que voltaram por sua causa (a Grande Contenção).
-    const ecos = $("#grupo-ecos");
-    // Só a partir da segunda noite: na primeira, quem volta ainda é surpresa.
-    ecos.hidden = !(d.meusEcos && d.meusEcos.length) || !d.ato || d.ato.numero < 2;
-    if (!ecos.hidden) {
-      const rotulo = { perdoado: " (perdoado)", provocado: " (provocado)", destruido: " (destruído)" };
-      ecos.replaceChildren(el("p", { className: "inv-bloco-titulo", textContent: "Seus Ecos" }),
-        el("ul", {}, d.meusEcos.map((e) => el("li", { textContent: "Eco de " + e.nome + (rotulo[e.estado] || "") + ": " + e.como }))));
-    }
-    // Escolha de frente: cada herói num lugar na mesma rodada.
-    const caixaFrente = $("#grupo-frente-caixa");
-    const eu = d.jogadores.find((j) => j.voce);
-    caixaFrente.hidden = !(d.frentes && d.frentes.length) || d.estado !== "ativo";
-    if (!caixaFrente.hidden) {
-      const sel = $("#grupo-frente");
-      if (document.activeElement !== sel) {
-        sel.replaceChildren(...d.frentes.map((f) => el("option", { value: f.id, textContent: f.nome })));
-        sel.value = (eu && eu.frente) || d.frentes[0].id;
-      }
-      sel.disabled = d.minhaAcao.pronto || d.narrando;
-    }
-    // Jogadores: quem está pronto, vida
-    $("#grupo-jogadores").replaceChildren(...d.jogadores.map((j) => {
-      const card = el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") });
-      // PV temporários à vista (bug 7 do playtest de 15/12).
-      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · Em Fúria" : "") : "";
-      card.append(el("p", { className: "grupo-heroi-nome", textContent: quem(j.nome, true, j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
-        el("p", { className: "muted", textContent: [vida, j.frenteNome].filter(Boolean).join(" · ") }),
-        el("p", { className: "grupo-selo", textContent: j.estado === "convidado" ? "Convidado" : (d.estado !== "ativo" ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }));
-      // O lacre que a pessoa escolheu na Loja aparece quando ela marca pronto.
-      if (j.pronto && d.estado === "ativo" && window.rpgCosmeticos) card.append(window.rpgCosmeticos.selo(j.selo, 34));
-      if (j.vidaMax) {
-        const barra = el("div", { className: "barra-vida" });
-        const s = el("span");
-        s.style.width = Math.max(0, Math.min(100, (100 * j.vida) / j.vidaMax)) + "%";
-        barra.append(s);
-        card.append(barra);
-      }
-      return card;
-    }));
     // Crônica: só acrescenta o que é novo
     const log = $("#grupo-log");
     const novas = d.mensagens.filter((m) => m.id > ultimaMensagem && !mensagensVistas.has(m.id));
     const cenas = [];
+    let aguarda = null;  // a cena que espera o dado: as linhas de sistema da mesma rodada (derrota, recompensa) vão com ela
     novas.forEach((m) => {
       mensagensVistas.add(m.id);
       ultimaMensagem = Math.max(ultimaMensagem, m.id);
@@ -335,65 +294,125 @@
         p.hidden = true;
         log.append(host, p);
         rolagens.forEach((r) => marcarVista(r.id));
-        encenar(host, rolagens, p, m.texto);
-      } else log.append(p);
+        aguarda = { rodada: m.rodada, nos: [] };
+        encenar(host, rolagens, p, m.texto, aguarda.nos);
+      } else if (aguarda && m.papel === "sistema" && m.rodada === aguarda.rodada) {
+        p.hidden = true;
+        log.append(p);
+        aguarda.nos.push(p);
+      } else { log.append(p); revelarCena(p); }
     });
-    if (novas.length) log.scrollTop = log.scrollHeight;
+    // A coluna da cena é a que rola (o mesmo quadro do solo, hud-missao.css): a última narração fica acima do campo.
+    if (novas.length) { log.scrollTop = log.scrollHeight; const coluna = $("#grupo-partida .coluna-log"); if (coluna) coluna.scrollTop = coluna.scrollHeight; }
     // Voz do narrador (app.js, mesmas preferências da missão): lê a cena nova da rodada, se a voz está ligada.
     if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\n\n"));
     ferramentas(d);
     // Fase 1d: o topo (Runas, nível e o contador único de turnos) atualiza a cada resposta da mesa.
     if (d.meuTopo && window.rpgTopoDaMesa) window.rpgTopoDaMesa(d.meuTopo);
     hudMesa(d);
-    // Saguão (sala de espera) x rodada x fim
-    const lobby = $("#grupo-preparo");
-    const form = $("#grupo-acao");
-    lobby.hidden = d.estado !== "lobby";
-    form.hidden = d.estado !== "ativo" || Boolean(d.pausa);
-    // Sala fechada: ninguém está "Na mesa"; só o painel do fim aparece (regra do Erick, 21/12).
-    $("#grupo-jogadores").hidden = d.estado === "lobby" || d.estado === "cancelado";
-    $("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";
+    // Saguão (sala de espera) x partida (o componente, rodando ou no fim)
+    $("#grupo-mesa .grupo-saguao").hidden = d.estado !== "lobby";
+    // O #grupo-preparo nasce hidden no index.html e o ux.css lê o atributo dele (largura da mesa): ele segue o saguão.
+    $("#grupo-preparo").hidden = d.estado !== "lobby";
+    $("#grupo-partida").hidden = d.estado === "lobby";
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
     $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
-    if (d.estado === "encerrado") {
-      const q = que(d);
-      const fins = { vitoria: q[0].toUpperCase() + q.slice(1) + " concluída! Cada herói recebeu XP e Runas.", abandonada: "Todos deixaram a mesa. A " + q + " foi encerrada.",
-        derrota: "Todos os heróis caíram. Fim da " + q + ".",
-        inativa: "A " + q + " foi encerrada depois de 30 minutos sem nenhuma ação.", encerrada: "A " + q + " foi encerrada." };
-      // O que o seu herói ganhou, item por item (bug 1 do playtest de 15/12): a linha "Recompensa de <herói>" do registro.
-      const meu = (d.jogadores || []).find((j) => j.voce) || {};
-      const ganho = [...(d.mensagens || [])].reverse().find((m) => m.papel === "sistema" && meu.nome && m.texto.startsWith("Recompensa de " + meu.nome + ":"));
-      $("#grupo-fim-texto").textContent = (fins[d.resultado] || "A " + q + " terminou.") + (ganho ? " " + ganho.texto : "");
-    }
+    // A anfitriã encerra a campanha em jogo para todos, pausada ou não (Bambu, cartões 140/11). Sozinho, vale o
+    // "Encerrar a partida" do aviso de quem sobrou.
+    $("#grupo-encerrar").textContent = d.solo ? "Encerrar partida" : "Encerrar para todos";
+    $("#grupo-encerrar").hidden = !(d.estado === "ativo" && d.anfitriao && !d.narrando && !(d.sozinho && !d.sozinhoDecidido));
+    if (d.estado !== "lobby") desenharPartida(d);
     // Liga Ranqueada: a noite ranqueada fechou e você ainda não viu o resultado (o pós-partida abre por cima).
     if (d.ligaPendente) window.rpgRankings?.posPartida?.();
-    // Sobrou só você: encerrar ou continuar sozinho (a mesa não trava esperando quem saiu).
-    $("#grupo-sozinho").hidden = !(d.estado === "ativo" && d.sozinho && !d.sozinhoDecidido);
-    if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = avisoSalaFechada(d);
-    fimAmigos(d);
     if (d.estado === "lobby") saguao(d);
+  }
+
+  // O texto do fim: o resultado da partida e o que o seu herói ganhou, item por item (bug 1 do playtest de 15/12).
+  function textoDoFim(d) {
+    if (d.estado === "cancelado") return avisoSalaFechada(d);
+    if (d.estado !== "encerrado") return "";
+    const q = que(d);
+    const fins = { vitoria: q[0].toUpperCase() + q.slice(1) + " concluída! Cada herói recebeu XP e Runas.", abandonada: "Todos deixaram a mesa. A " + q + " foi encerrada.",
+      derrota: "Todos os heróis caíram. Fim da " + q + ".",
+      inativa: "A " + q + " foi encerrada depois de 30 minutos sem nenhuma ação.", encerrada: "A " + q + " foi encerrada." };
+    const meu = (d.jogadores || []).find((j) => j.voce) || {};
+    const ganho = [...(d.mensagens || [])].reverse().find((m) => m.papel === "sistema" && meu.nome && m.texto.startsWith("Recompensa de " + meu.nome + ":"));
+    return (fins[d.resultado] || "A " + q + " terminou.") + (ganho ? " " + ganho.texto : "");
+  }
+
+  const hudMemoria = {};
+  let pistasTodasAbertas = false; // Diário: "Ver todas" as pistas achadas, como no solo
+  const ROTULO_ECO = { perdoado: " (perdoado)", provocado: " (provocado)", destruido: " (destruído)" };
+  // A partida pelo componente: o mesmo modelo do solo (static/missao-tela.js) mais a presença da sala.
+  function desenharPartida(d) {
+    const fim = textoDoFim(d);
+    const topo = d.meuTopo || {};
+    // Seus Ecos (a Grande Contenção), no Diário: só a partir da segunda noite; na primeira, quem volta é surpresa.
+    const ecos = d.meusEcos && d.ato && d.ato.numero >= 2 ? d.meusEcos.map((e) => ({ nome: e.nome + (ROTULO_ECO[e.estado] || ""), como: e.como })) : [];
+    const modelo = mt.modeloDaMissao({ titulo: d.titulo, mundo: d.meuMundo, desfecho: window.rpgDesfecho || null,
+      heroi: mt.heroiDaFicha(d.meuDetalhamento), faltas: d.marcos, ecos,
+      // Diário igual ao do solo (app.js, atualizarCena): todas as pistas sob "Ver todas", objetivos e linha do tempo.
+      pistasTodas: pistasTodasAbertas, abertos: window.rpgPontos ? rpgPontos.emAberto(d.meuMundo) : null,
+      linhaDoTempo: (window.rpgPontos && rpgPontos.linhaDoTempo(d.meuMundo)) || [],
+      xp: topo.xpProximoNivel != null ? { xp: topo.xp, xpProximoNivel: topo.xpProximoNivel, nivelSeguinte: Number(topo.nivel || 1) + 1 } : null,
+      presenca: mt.presencaDaSala(d, { pronto: estadoDoPronto(d), nomeDe: (j) => quem(j.nome, true, j.usuario) }), fim: fim ? { texto: fim } : null });
+    mt.desenharTelaMissao($("#grupo-partida"), modelo, eventosDaTela());
+    const texto = $("#grupo-texto");
     if (d.estado === "ativo") {
-      const texto = $("#grupo-texto");
-      const pronto = d.minhaAcao.pronto;
       if (document.activeElement !== texto && !texto.dataset.sujo) texto.value = d.minhaAcao.texto || "";
-      // Turnos com narrador de hoje acabaram (o aviso do solo): a mesa segue sem a sua ação até a meia-noite.
-      const limite = d.limiteIa;
-      $("#grupo-limite-ia").hidden = !limite;
-      $("#grupo-limite-ia").textContent = limite ? limite.mensagem + " A mesa segue sem a sua ação nas próximas rodadas." : "";
-      // Auditoria de 17/12: enquanto o mestre narra (e a voz lê), dá para escrever a próxima ação; o botão diz
-      // por que espera em vez de só ficar apagado. A voz não trava nada: a narração dela é só leitura.
-      texto.disabled = pronto || Boolean(limite);
-      const estadoPronto = estadoDoPronto(d);
-      $("#grupo-pronto").disabled = !estadoPronto.habilitado;
-      $("#grupo-pronto").textContent = estadoPronto.rotulo;
-      $("#grupo-pronto").title = estadoPronto.motivo;
-      $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
-      const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, false, j.usuario));
-      // O aviso de quem está sem turnos e o botão Pausar vêm de static/grupo-ferramentas.js (Fase 1d).
-      $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo
-        : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
-      $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
+      // Pronto marcado ou sem turnos hoje: o campo espera (desmarcar devolve a escrita).
+      texto.disabled = Boolean(d.minhaAcao.pronto) || Boolean(d.limiteIa);
     }
+    desenharCombateDaMesa(d);
+    fimAmigos(d);
+  }
+
+  // Um toque (ideia, técnica, mapa, pergaminho) preenche o campo; a ação só vale quando você marca pronto (cartão 327).
+  function escreverNoCampo(texto) {
+    if (mesaAtual && mesaAtual.minhaAcao && mesaAtual.minhaAcao.pronto) {
+      say("Você já marcou pronto. Desmarque para mudar a ação.");
+      return;
+    }
+    const campo = $("#grupo-texto");
+    campo.value = texto;
+    campo.dataset.sujo = "1";
+    campo.focus();
+    campo.setSelectionRange(campo.value.length, campo.value.length);
+    if (window.rpgFolhaJogo) window.rpgFolhaJogo.fechar($("#grupo-partida"));
+  }
+
+  function eventosDaTela() {
+    const tela = $("#grupo-partida");
+    const comFerramentas = (fn) => ferramentasModulo && ferramentasModulo.then(fn).catch((erro) => say(erro.message));
+    return {
+      preencher: escreverNoCampo,
+      enviar: (texto) => { if (mesaAtual) enviarAcao(texto, !mesaAtual.minhaAcao.pronto, true); },
+      digitou: () => {
+        $("#grupo-texto").dataset.sujo = "1";
+        $('#grupo-tecnicas-cena [aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+      },
+      votar: (opcao) => acao(async () => aplicar(await post("/votar", { opcao }))),
+      encerrarVotacao: () => acao(async () => aplicar(await post("/encerrar-votacao"))),
+      abrirMochila: () => window.rpgFolhaJogo.abrir("grupo-tab-inventario", tela),
+      abrirMissao: () => window.rpgFolhaJogo.abrir("grupo-tab-missao", tela),
+      abrirMapa: () => comFerramentas((m) => m.abrirMapa()),
+      mapa: (alvo, dados, botao) => comFerramentas((m) => m.mapaEmbutido(alvo, dados, botao)),
+      ativarAba: (id) => window.rpgAtivarAba(id),
+      encerrar: () => $("#grupo-encerrar").click(),
+      viajar: (o) => escreverNoCampo(o.texto),
+      tecnicas: (barra, campo) => comFerramentas((m) => m.tecnicas(mesaVista || mesaAtual, barra, campo)),
+      ocupado: () => enviandoAcao,
+      verPistas: () => { pistasTodasAbertas = !pistasTodasAbertas; if (mesaVista) desenharPartida(mesaVista); },
+      narrar, pausar, retomar, sozinho, trocarFrente,
+      encerrarParaTodos: () => $("#grupo-encerrar").click(),
+      sair: () => $("#grupo-sair").click(),
+      voltar: () => $("#grupo-voltar").click(),
+      // O lacre que a pessoa escolheu na Loja aparece quando ela marca pronto.
+      selo: (selo) => (window.rpgCosmeticos ? window.rpgCosmeticos.selo(selo, 34) : null),
+      depoisDaPresenca: (lista) => { if (window.rpgAnimar) rpgAnimar.vez(lista); },
+      // O mesmo medidor da missão (app.js), com a memória de piscar desta tela.
+      medidor: window.rpgMedidorHud ? (tipo, rotulo, valor, maximo, extra) => window.rpgMedidorHud(tipo, rotulo, valor, maximo, extra, hudMemoria) : null,
+    };
   }
 
   // ------------------------------------------------------------------ saguão (sala de espera)
@@ -424,24 +443,65 @@
     acao(async () => aplicar(await post("/ranqueado", { ligado })));
   });
 
+  // Sala pública (cartão 351): o anfitrião deixa a sala na lista de Aventuras, Salas. Ela nasce privada.
+  function salaPublica(d) {
+    const caixa = $("#saguao-publica");
+    caixa.hidden = !d.anfitriao;
+    if (caixa.hidden) return;
+    $("#saguao-publica-chave").setAttribute("aria-checked", String(Boolean(d.publica)));
+    $("#saguao-publica-vale").textContent = d.publica ? "Aparece em Aventuras, Salas: quem tocar nela entra."
+      : "Privada: só entra quem você chamar ou tiver o link.";
+  }
+  $("#saguao-publica-chave").addEventListener("click", () => {
+    if (!mesaAtual) return;
+    const ligada = $("#saguao-publica-chave").getAttribute("aria-checked") !== "true";
+    acao(async () => aplicar(await post("/publica", { ligada })));
+  });
+
+  // Pedidos para entrar (cartão 349): o amigo de alguém da sala pública pede pela lista de amigos e o pedido chega aqui,
+  // só para o anfitrião, com prazo curto. Um aviso flutuante quando chega um novo.
+  let pedidosVistos = new Set();
+  function pedidosDeEntrada(d) {
+    const lista = d.pedidos || [];
+    $("#saguao-pedidos").hidden = !lista.length;
+    lista.filter((x) => !pedidosVistos.has(d.id + ":" + x.usuario)).forEach((x) => {
+      const texto = x.usuario + " pediu para entrar na sala.";
+      if (window.rpgAviso) rpgAviso.mostrar(texto); else say(texto);
+    });
+    pedidosVistos = new Set(lista.map((x) => d.id + ":" + x.usuario));
+    $("#saguao-pedidos-lista").replaceChildren(...lista.map((x) => el("li", { className: "amigo-cartao" }, [
+      el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: x.usuario })]),
+        el("p", { className: "muted", textContent: (x.heroi ? "herói: " + x.heroi + " · " : "") + "vence em " + tempoCurto(x.segundos) })]),
+      el("div", { className: "amigo-botoes" }, [
+        botao("Aceitar", () => acao(async () => aplicar(await post("/pedidos/aceitar", { usuario: x.usuario }))), "botao-selo"),
+        botao("Recusar", () => acao(async () => aplicar(await post("/pedidos/recusar", { usuario: x.usuario }))), "botao-contorno"),
+      ]),
+    ])));
+  }
+
   function saguao(d) {
     const aceitos = d.jogadores.filter((j) => j.estado === "aceito");
     const eu = d.jogadores.find((j) => j.voce);
-    $("#grupo-preparo-texto").textContent = d.anfitriao
-      ? aceitos.length + " de " + d.jogadores.length + " prontos. Comece quando o grupo estiver na call (mínimo " + d.minimo + " prontos)."
-      : (eu && eu.estado === "convidado" ? "Escolha o herói que vai levar para entrar na mesa." : "Esperando o anfitrião começar a " + que(d) + ".");
+    // Cartão 147: quem abriu a sala também começa convidado dela e vê o mesmo convite dos outros.
+    const convite = Boolean(eu && eu.estado === "convidado");
+    $("#grupo-preparo-texto").textContent = convite ? "Escolha o herói que vai levar para entrar na mesa."
+      : d.anfitriao ? aceitos.length + " de " + d.jogadores.length + " prontos. Comece quando o grupo estiver na call (mínimo " + d.minimo + " prontos)."
+        : "Esperando o anfitrião começar a " + que(d) + ".";
     // Assentos (UX5-04, L6): grade 3×2 de avatares redondos com o nome e "Pronto" ou "Escolhendo". O toque no
     // assento abre a ficha do herói na folha, com as ações (passar anfitrião, remover, adicionar amigo); o "+" do
     // assento livre leva ao "Chamar o grupo" (só o anfitrião convida).
     const porAssento = new Map(d.jogadores.map((j) => [j.assento, j]));
     const assentos = [];
+    // Todas as vagas levam à mesma lista. Só a primeira precisa oferecer o convite.
+    let podeConvidar = d.anfitriao;
     for (let i = 0; i < (d.maxJogadores || 8); i++) {
       const j = porAssento.get(i);
       if (!j) {
-        const livre = d.anfitriao
+        const livre = podeConvidar
           ? el("button", { type: "button", className: "saguao-assento-botao" }, [el("span", { className: "saguao-mais", textContent: "+" }), el("span", { className: "saguao-quem", textContent: "Convidar" })])
           : el("div", { className: "saguao-assento-botao" }, [el("span", { className: "saguao-mais saguao-mais-vazio" }), el("span", { className: "saguao-quem muted", textContent: "Livre" })]);
-        if (d.anfitriao) {
+        if (podeConvidar) {
+          podeConvidar = false;
           livre.setAttribute("aria-label", "Assento livre: convidar alguém");
           livre.addEventListener("click", () => {
             const caixa = $("#saguao-convidar");
@@ -509,20 +569,29 @@
         sel.addEventListener("change", () => acao(async () => aplicar(await post("/heroi", { personagemId: sel.value }))));
         meu.replaceChildren(rotulo, sel);
       } else {
+        // O herói que o anfitrião escolheu ao abrir a sala vem guardado no convite: entrar só confirma (ou troca).
+        if (fichas.some((f) => f.id === eu.personagemId && !f.adormecido)) sel.value = eu.personagemId;
+        // Recusar o próprio convite é fechar a sala que acabou de abrir: o mesmo "Fechar a sala", com a mesma pergunta.
+        const recusar = d.anfitriao ? () => $("#grupo-sair").click() : () => acao(async () => { await post("/sair", {}); $("#grupo-voltar").click(); });
         meu.replaceChildren(rotulo, sel, botao("Entrar com este herói", () => acao(async () => aplicar(await post("/aceitar", { personagemId: sel.value }))), "botao-selo"),
-          botao("Recusar", () => acao(async () => { await post("/sair", {}); $("#grupo-voltar").click(); }), "botao-contorno"));
+          botao("Recusar", recusar, "botao-contorno"));
       }
     }
     liga(d);
+    salaPublica(d);
+    pedidosDeEntrada(d);
     const iniciar = $("#grupo-iniciar");
     iniciar.hidden = !d.anfitriao;
     iniciar.textContent = "Começar " + que(d);
-    iniciar.disabled = aceitos.length < (d.minimo || 2);
-    iniciar.title = iniciar.disabled ? "Precisa de pelo menos " + (d.minimo || 2) + " prontos" : "";
+    // Sem o anfitrião dentro, a partida não começa (o servidor confere de novo).
+    iniciar.disabled = convite || aceitos.length < (d.minimo || 2);
+    const motivo = convite ? "Entre na mesa com o seu herói para começar."
+      : "Precisa de pelo menos " + (d.minimo || 2) + " prontos para começar (agora: " + aceitos.length + ").";
+    iniciar.title = iniciar.disabled ? motivo : "";
     // O title não aparece no toque: o motivo fica escrito na tela.
     const aviso = $("#grupo-iniciar-aviso");
     aviso.hidden = iniciar.hidden || !iniciar.disabled;
-    aviso.textContent = aviso.hidden ? "" : "Precisa de pelo menos " + (d.minimo || 2) + " prontos para começar (agora: " + aceitos.length + ").";
+    aviso.textContent = aviso.hidden ? "" : motivo;
     if (d.discordUrl) $("#saguao-discord").href = d.discordUrl;
     linkDaSala(d);
     // Chamar o grupo (só o anfitrião): os amigos, com 1 clique. Quem não é amigo entra pelo link.
@@ -573,7 +642,9 @@
     const naSala = new Map(d.jogadores.map((j) => [j.usuario.toLowerCase(), j]));
     const pausas = new Map((d.pausasConvite || []).map((p) => [p.usuario.toLowerCase(), p]));
     const cheia = d.jogadores.length >= (d.maxJogadores || 8);
-    $("#saguao-amigos").replaceChildren(...amigosConvite.map((a) => {
+    // Quem já pediu para entrar está em "Pedidos para entrar" (cartão 349): não repete aqui.
+    const pediram = new Set((d.pedidos || []).map((x) => x.usuario.toLowerCase()));
+    $("#saguao-amigos").replaceChildren(...amigosConvite.filter((a) => !pediram.has(a.usuario.toLowerCase())).map((a) => {
       const j = naSala.get(a.usuario.toLowerCase());
       const pausa = pausas.get(a.usuario.toLowerCase());
       let b;
@@ -593,16 +664,23 @@
         el("div", { className: "amigo-botoes" }, [b]),
       ]);
     }));
-    $("#saguao-amigos-vazio").hidden = amigosConvite.length > 0;
+    $("#saguao-amigos-vazio").hidden = $("#saguao-amigos").childElementCount > 0;
   }
 
-  // Link da sala (21/12, no lugar do código de 6 letras): só o anfitrião tem; vale 24 h, até a sala começar ou fechar.
-  // Copiar link, WhatsApp e Discord numa linha; o WhatsApp leva só o link.
+  // Link da sala (cartão 147): cada jogador pronto tem o seu (o servidor só manda a quem pode); vale 24 h, até a sala
+  // começar ou fechar. Copiar link, WhatsApp e Discord numa linha. Sala cheia: "Sala cheia" desligado, sem WhatsApp.
+  // Cartão 332: o botão fica sempre na sala; o convidado que ainda não sentou ouve, no toque, que o link vem ao entrar.
   function linkDaSala(d) {
-    const link = d.anfitriao && d.link ? location.origin + "/?sala=" + encodeURIComponent(d.link) : "";
-    $("#saguao-copiar-link").hidden = !link;
-    $("#saguao-whatsapp").hidden = !link;
-    $("#saguao-copiar-link").dataset.link = link;
+    const link = d.link ? location.origin + "/?sala=" + encodeURIComponent(d.link) : "";
+    const cheia = d.jogadores.length >= (d.maxJogadores || 8);
+    const copiar = $("#saguao-copiar-link");
+    copiar.hidden = false;
+    copiar.disabled = cheia;
+    copiar.lastElementChild.textContent = cheia ? "Sala cheia" : "Copiar link";
+    copiar.setAttribute("aria-label", cheia ? "Sala cheia" : "Copiar o link da sala");
+    $("#saguao-whatsapp").hidden = !link || cheia;
+    $("#saguao-novo-link").hidden = !(d.anfitriao && link);
+    copiar.dataset.link = link;
     if (!link) return;
     $("#saguao-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(link);
     const horas = Math.max(1, Math.round(((d.linkExpira || 0) - Date.now() / 1000) / 3600));
@@ -635,7 +713,7 @@
   }
 
   function fimAmigos(d) {
-    const caixa = $("#grupo-fim-amigos");
+    const caixa = $("#grupo-partida .mt-fim-amigos");
     const outros = d.estado === "encerrado" && window.rpgAmigos
       ? d.jogadores.filter((j) => !j.voce && j.estado === "aceito" && j.relacao !== "amigo" && j.relacao !== "bloqueado") : [];
     caixa.hidden = !outros.length;
@@ -654,7 +732,7 @@
     return api("/api/grupos/" + mesaAtual.id + sufixo, { method: "POST", body: JSON.stringify(corpo || {}) });
   }
   function aplicar(d) {
-    if (!d) return;
+    if (!d || d.id !== mesaAtual?.id) return;
     mesaAtual = d;
     renderizar(d);
   }
@@ -664,8 +742,16 @@
 
   $("#saguao-copiar-link").addEventListener("click", () => acao(async () => {
     const link = $("#saguao-copiar-link").dataset.link || "";
-    try { await navigator.clipboard.writeText(link); say("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
-    catch (e) { say("Não deu para copiar. O link da sala é " + link); }
+    // Cartão 332: o "copiado" aparece no aviso flutuante, à vista em qualquer ponto da sala (a linha de status fica no topo).
+    const avisar = (texto, tipo) => (window.rpgAviso ? rpgAviso.mostrar(texto, tipo) : say(texto));
+    if (!link) return avisar("Entre na mesa com o seu herói: o seu link da sala fica pronto na hora.");
+    try { await navigator.clipboard.writeText(link); avisar("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
+    catch (e) { avisar("Não deu para copiar.", "erro"); } // cartão 188: sem a URL nem o token (os botões de enviar estão ao lado)
+  }));
+  $("#saguao-novo-link").addEventListener("click", () => acao(async () => {
+    if (!await rpgConfirmar({ titulo: "Gerar um link novo?", texto: "O link antigo para de valer na hora, para todo mundo. Quem já está na sala não sai.", confirmar: "Gerar novo link", cancelar: "Voltar" })) return;
+    aplicar(await post("/novo-link"));
+    say("Link novo gerado. O antigo não vale mais.");
   }));
   // UX5-05 (E3): no computador a conversa fica aberta na coluna da direita do saguão; no celular é uma gaveta.
   const chatLargo = window.matchMedia ? window.matchMedia("(min-width: 64rem)") : null;
@@ -678,7 +764,9 @@
     const texto = campo.value.trim();
     if (!texto || !mesaAtual) return;
     acao(async () => {
-      aplicar(await post("/chat", { texto }));
+      const resposta = await post("/chat", { texto });
+      if (mesaAtual?.id !== resposta.id) return;
+      aplicar(resposta);
       campo.value = "";
     });
   });
@@ -687,14 +775,13 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=8").then((m) => {
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=9").then((m) => {
       m.ligar({
         mesa: () => mesaAtual,
         acao,
         aoMudar: aplicar,
-        enviarAcao: (texto) => enviarAcao(texto, true, false),
+        escrever: escreverNoCampo,
         enviando: () => enviandoAcao,
-        estadoDoPronto,
       });
       return m;
     });
@@ -710,14 +797,18 @@
 
   // Dados da rodada, no padrão da missão: cada rolagem com a mesa de quem rolou, uma depois da outra, dentro
   // da crônica. A sua espera o "Lançar" (como na missão); as dos outros rolam sozinhas. A cena aparece depois.
-  function encenar(host, rolagens, cena, texto) {
+  // Cartão 323: enquanto o lance está na fila, a mesa mostra o PV de antes; no fim da fila ela se redesenha com o de agora.
+  function encenar(host, rolagens, cena, texto, depois = []) {
+    const daMesa = mesaAtual && mesaAtual.id;
+    dadosNaFila += 1;
     filaDados = filaDados.then(async () => {
       const mesa = $("#grupo-mesa");
       mesa.dataset.mesaRolando = "";
+      $("#grupo-partida").dataset.mesaRolando = "";  // o mesmo estado da missão solo (#jogo), no componente
       try {
-        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=21");
+        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=23");
         // O ritmo (Normal/Rápido) é de quem assiste: vem do perfil deste jogador.
-        const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa() : {};
+        const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa(true) : {};
         for (const r of rolagens) {
           host.scrollIntoView({ block: "nearest" });
           await mesaModulo.jogarPedido(host, r.mesa, r.voce
@@ -728,17 +819,44 @@
         console.warn("Mesa de dados não abriu:", erro);
       } finally {
         delete mesa.dataset.mesaRolando;
+        delete $("#grupo-partida").dataset.mesaRolando;
+        dadosNaFila -= 1;
+        if (!dadosNaFila && mesaAtual && mesaAtual.id === daMesa) renderizar(mesaAtual);
         cena.hidden = false;
+        for (const no of depois) no.hidden = false;
+        revelarCena(cena);
         cena.scrollIntoView({ block: "nearest" });
         if (lerCenas && window.rpgVoz) window.rpgVoz.ler(texto);
       }
     });
   }
 
+  // Há cena nova do narrador com rolagem que este navegador ainda não viu? (o mesmo filtro da crônica, sem marcar nada)
+  function rolagemChegando(d) {
+    return (d.mensagens || []).some((m) => m.papel === "narrador" && m.id > ultimaMensagem && !mensagensVistas.has(m.id)
+      && !narracoesVistas.has(String(m.texto || "").trim()) && rolagensDaRodada(d, m.rodada).length > 0);
+  }
+
+  // Cartão 323 (D6 do Quati): a mesa que a tela desenha enquanto o dado da rodada não caiu. A crônica, as rolagens, a
+  // ação e o pronto são os de agora; o que conta o resultado (PV de heróis e inimigos, topo, fim, ato, rodada) fica
+  // como na última resposta já à vista. O servidor já decidiu tudo; aqui só muda a hora em que a tela mostra.
+  function vistaDaRodada(d, antes) {
+    if (!antes || antes === d || antes.id !== d.id) return d;
+    const vista = { ...d };
+    for (const k of ["meuMundo", "meuDetalhamento", "meuTopo", "inimigosPorFrente", "marcos", "objetivo", "lugar",
+      "estado", "resultado", "ato", "rodada", "ligaPendente", "meusEcos"]) vista[k] = antes[k];
+    const eraAssim = new Map((antes.jogadores || []).map((j) => [j.usuario, j]));
+    vista.jogadores = (d.jogadores || []).map((j) => {
+      const a = eraAssim.get(j.usuario);
+      return a ? { ...j, vida: a.vida, vidaMax: a.vidaMax, vidaTemp: a.vidaTemp, furia: a.furia } : j;
+    });
+    return vista;
+  }
+
   // Combate no padrão da missão (Fase 0): inimigos da sua cena com PV e CA, mais a ordem da rodada. Na mesa em grupo
   // cada herói age na ordem dos assentos e os inimigos respondem a cada um; é essa a ordem mostrada.
   function desenharCombateDaMesa(d) {
-    const host = $("#grupo-combate");
+    const host = $("#grupo-cena-combate");
     if (d.estado !== "ativo" || !d.meuMundo || typeof window.rpgDesenharCombate !== "function") {
       host.hidden = true;
       return;
@@ -774,7 +892,7 @@
     return m ? m.texto : "";
   }
   function participantesMesa() {
-    const d = mesaAtual;
+    const d = mesaVista || mesaAtual;
     if (!d || !window.rpgFolha) return;
     const lista = el("ul", { className: "hud-participantes" }, (d.jogadores || []).filter((j) => j.estado === "aceito").map((j) =>
       el("li", { textContent: (j.voce ? "Você — " : "") + quem(j.nome, true, j.usuario) + (j.classe ? " · " + j.classe : "")
@@ -782,36 +900,25 @@
         + (d.estado === "ativo" ? (j.pronto ? " · pronto" : " · escrevendo") : "") })));
     window.rpgFolha.abrir({ titulo: "Participantes", subtitulo: d.titulo || "", corpo: [lista] });
   }
-  function infoMesa() {
-    const d = mesaAtual;
-    if (!d || !window.rpgFolha) return;
-    const linhas = [d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") : "",
-      d.estado === "ativo" ? "Rodada " + d.rodada : "", d.lugar ? "Lugar: " + d.lugar : "", d.objetivo ? "Objetivo: " + d.objetivo : "",
-      d.pausa ? "A partida está pausada." : ""].filter(Boolean);
-    const corpo = linhas.map((t) => el("p", { textContent: t }));
-    const disc = botaoDiscord(d.discordUrl, "compacto");
-    if (disc) corpo.push(disc);
-    window.rpgFolha.abrir({ titulo: "Info da mesa", subtitulo: d.titulo || "", corpo });
-  }
   function acoesHudMesa() {
     const clicar = (sel) => () => { const b = $(sel); if (b) b.click(); };
-    const folha = (aba) => () => { if (window.rpgFolhaJogo) window.rpgFolhaJogo.abrir(aba, $("#grupo-mesa")); };
+    const folha = (aba) => () => { if (window.rpgFolhaJogo) window.rpgFolhaJogo.abrir(aba, $("#grupo-partida")); };
     return {
       titulo: () => (mesaAtual && mesaAtual.titulo) || "Mesa em grupo",
       voltar: clicar("#grupo-voltar"),
       guilda: clicar("#grupo-voltar"),
       ficha: () => { if (!$("#grupo-ficha").hidden) $("#grupo-ficha").click(); },
-      inventario: folha("grupo-tab-mochila"),
+      inventario: folha("grupo-tab-inventario"),
       arvore: folha("grupo-tab-tecnicas"),
       diario: folha("grupo-tab-diario"),
       historico: () => { const log = $("#grupo-log"); log.scrollIntoView({ block: "start" }); log.focus({ preventScroll: true }); },
       preferencias: () => { if (window.rpgAbrirPreferencias) window.rpgAbrirPreferencias(); },
       voz: { ligado: () => $("#grupo-voz-alternar").getAttribute("aria-pressed") === "true", alternar: clicar("#grupo-voz-alternar") },
       sons: { ligado: () => $("#grupo-som-alternar").getAttribute("aria-pressed") !== "true", alternar: clicar("#grupo-som-alternar") },
+      rolagem: typeof rolagemDoMenu === "function" ? rolagemDoMenu() : null,
       abandonar: { rotulo: "Sair da mesa", fn: clicar("#grupo-sair"), visivel: () => !$("#grupo-sair").hidden },
       participantes: participantesMesa,
       iniciativa: () => window.rpgHudMissao.abrirIniciativa(Object.assign({ tipo: "combate" }, ordemDaMesa(mesaAtual))),
-      info: infoMesa,
     };
   }
   function hudMesa(d) {
@@ -843,10 +950,17 @@
   let enviandoAcao = false;
   function travarAcao(sim) {
     const habilitado = Boolean(mesaAtual) && estadoDoPronto(mesaAtual).habilitado;
-    $("#grupo-pronto").disabled = sim || !habilitado;
-    document.querySelectorAll("#grupo-atalhos .atalho").forEach((b) => {
-      if (b.dataset.semEnvio) return;
-      b.disabled = sim || !habilitado;
+    const agir = $("#grupo-partida .mt-agir");
+    if (agir) agir.disabled = sim || !habilitado;
+    // O painel pode ter sido recriado durante o POST. Só solte o bloqueio temporário.
+    $("#grupo-partida").querySelectorAll(".atalho").forEach((b) => {
+      if (sim && !b.disabled && b.dataset.tipo !== "mochila") {
+        b.dataset.aguardaEnvio = "1";
+        b.disabled = true;
+      } else if (!sim && b.dataset.aguardaEnvio) {
+        delete b.dataset.aguardaEnvio;
+        b.disabled = false;
+      }
     });
   }
   async function enviarAcao(texto, pronto, doCampo) {
@@ -857,11 +971,11 @@
     travarAcao(true);
     try {
       const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
-        body: JSON.stringify({ texto, pronto, frente: $("#grupo-frente-caixa").hidden ? "" : $("#grupo-frente").value }) });
+        body: JSON.stringify({ texto, pronto, frente: ($("#grupo-partida .grupo-frente") || {}).value || "" }) });
+      if (d.id !== mesaAtual?.id) return;
       delete $("#grupo-texto").dataset.sujo;
       if (doCampo && d.rodada !== rodadaAntes) $("#grupo-texto").value = "";
-      mesaAtual = d;
-      renderizar(d);
+      aplicar(d);
     } catch (erro) {
       say(erro.message);
     } finally {
@@ -869,68 +983,65 @@
       travarAcao(false);
     }
   }
-  $("#grupo-texto").addEventListener("input", () => { $("#grupo-texto").dataset.sujo = "1"; });
   // Trocar de frente vale na hora (sem marcar pronto): os outros veem onde você está.
-  $("#grupo-frente").addEventListener("change", () => acao(async () => {
-    if (!mesaAtual) return;
-    const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
-      body: JSON.stringify({ texto: $("#grupo-texto").value, pronto: false, frente: $("#grupo-frente").value }) });
-    mesaAtual = d;
-    renderizar(d);
-  }));
-  $("#grupo-acao").addEventListener("submit", (evento) => {
-    evento.preventDefault();
-    if (!mesaAtual) return;
-    enviarAcao($("#grupo-texto").value, !mesaAtual.minhaAcao.pronto, true);
-  });
-  $("#grupo-texto").addEventListener("keydown", (evento) => {
-    if (evento.key === "Enter" && !evento.shiftKey) { evento.preventDefault(); $("#grupo-acao").requestSubmit(); }
-  });
-  $("#grupo-narrar").addEventListener("click", () => acao(async () => {
-    const ok = await rpgConfirmar({
-      titulo: "Narrar sem esperar todos?",
-      texto: "O narrador conta a cena só com as ações de quem já está pronto. Quem não mandou ação fica parado neste turno.",
-      confirmar: "Narrar agora",
-      cancelar: "Esperar a mesa",
+  function trocarFrente(frente) {
+    acao(async () => {
+      if (!mesaAtual) return;
+      aplicar(await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
+        body: JSON.stringify({ texto: $("#grupo-texto").value, pronto: false, frente }) }));
     });
-    if (!ok) return;
-    const d = await api("/api/grupos/" + mesaAtual.id + "/narrar", { method: "POST", body: "{}" });
-    mesaAtual = d;
-    renderizar(d);
-  }));
-  $("#grupo-sozinho-continuar").addEventListener("click", () => acao(async () => aplicar(await post("/sozinho", { escolha: "continuar" }))));
-  $("#grupo-sozinho-encerrar").addEventListener("click", () => acao(async () => {
-    const ok = await rpgConfirmar({
-      titulo: "Encerrar a " + que(mesaAtual) + "?",
-      texto: "Ela termina aqui, sem recompensa desta parte. Seu herói, a ficha e os itens continuam.",
-      confirmar: "Encerrar",
-      cancelar: "Continuar jogando",
+  }
+  function narrar() {
+    acao(async () => {
+      const ok = await rpgConfirmar({
+        titulo: "Narrar sem esperar todos?",
+        texto: "O narrador conta a cena só com as ações de quem já está pronto. Quem não mandou ação fica parado neste turno.",
+        confirmar: "Narrar agora",
+        cancelar: "Esperar a mesa",
+      });
+      if (!ok) return;
+      aplicar(await api("/api/grupos/" + mesaAtual.id + "/narrar", { method: "POST", body: "{}" }));
     });
-    if (ok) aplicar(await post("/sozinho", { escolha: "encerrar" }));
-  }));
+  }
+  // Partida pausada (Fase 1d): o anfitrião pausa; qualquer jogador sentado retoma de onde parou.
+  function pausar() {
+    acao(async () => {
+      const ok = await rpgConfirmar({
+        titulo: "Pausar a partida?",
+        texto: "Tudo fica salvo: a mesma rodada, as fichas e o mapa. Qualquer jogador da mesa retoma de onde parou, hoje ou outro dia. Quem já marcou pronto recebe o turno de volta.",
+        confirmar: "Pausar",
+        cancelar: "Seguir jogando",
+      });
+      if (ok) aplicar(await post("/pausar"));
+    });
+  }
+  function retomar() { acao(async () => aplicar(await post("/retomar"))); }
+  // Sobrou só você: encerrar ou continuar sozinho (a mesa não trava esperando quem saiu).
+  function sozinho(escolha) {
+    acao(async () => {
+      if (escolha === "encerrar") {
+        const ok = await rpgConfirmar({
+          titulo: mesaAtual.solo ? "Encerrar a partida?" : "Encerrar a " + que(mesaAtual) + "?",
+          texto: "Ela termina aqui, sem recompensa desta parte. Seu herói, a ficha e os itens continuam.",
+          confirmar: "Encerrar",
+          cancelar: "Continuar jogando",
+        });
+        if (!ok) return;
+      }
+      aplicar(await post("/sozinho", { escolha }));
+    });
+  }
   $("#grupo-iniciar").addEventListener("click", () => acao(async () => {
     $("#grupo-iniciar").disabled = true;
     try {
       const d = await api("/api/grupos/" + mesaAtual.id + "/iniciar", { method: "POST", body: "{}" });
-      mesaAtual = d;
-      renderizar(d);
+      aplicar(d);
     } finally {
       $("#grupo-iniciar").disabled = false;
     }
   }));
   $("#grupo-sair").addEventListener("click", () => acao(async () => {
-    const fechar = mesaAtual.estado === "lobby" && mesaAtual.anfitriao;
-    const ok = await rpgConfirmar(fechar ? {
-      titulo: "Fechar a sala?",
-      texto: "Os convites e o link da sala param de valer. Para sair sem fechar, passe o papel de anfitrião antes.",
-      confirmar: "Fechar a sala",
-      cancelar: "Ficar na sala",
-    } : {
-      titulo: "Sair desta mesa?",
-      texto: "Você não volta para esta mesa depois de sair.",
-      confirmar: "Sair da mesa",
-      cancelar: "Ficar na mesa",
-    });
+    const ok = await rpgConfirmar(perguntaSair(mesaAtual));
     if (!ok) return;
     const jogou = mesaAtual.estado === "ativo";
     const novos = mesaAtual.jogadores.some((j) => !j.voce && j.estado === "aceito" && j.relacao !== "amigo" && j.relacao !== "bloqueado");
@@ -941,6 +1052,17 @@
       irParaTela("amigos");
       if (window.rpgAmigos) rpgAmigos.carregar().catch(() => {});
     }
+  }));
+  $("#grupo-encerrar").addEventListener("click", () => acao(async () => {
+    const liga = mesaAtual.ranqueado && mesaAtual.ranqueado.ligado;
+    const ok = await rpgConfirmar({
+      titulo: "Encerrar a " + que(mesaAtual) + " para todos?",
+      texto: mesaAtual.solo ? "Você não receberá a recompensa desta parte." : "Ela termina aqui para a mesa inteira, sem recompensa desta parte. Os heróis, as fichas e os itens continuam."
+        + (liga ? " Como a noite vale pela Liga Ranqueada, encerrar no meio tira 1 Fragmento de você." : ""),
+      confirmar: mesaAtual.solo ? "Encerrar partida" : "Encerrar para todos",
+      cancelar: "Continuar jogando",
+    });
+    if (ok) aplicar(await post("/encerrar", {}));
   }));
   $("#grupo-voltar").addEventListener("click", () => {
     clearTimeout(espera);
@@ -954,18 +1076,9 @@
     irParaAventuras(null, "andamento");
     carregar().catch((erro) => say(erro.message));
   });
-  $("#grupo-fim-voltar").addEventListener("click", () => $("#grupo-voltar").click());
   $("#tela-tab-aventuras").addEventListener("click", () => carregar().catch((erro) => say(erro.message)));
 
-  // No celular a barra de ação é fixa e muda de altura (atalhos, frente, avisos): a página reserva no fim a altura dela
-  // de verdade, para a última linha e a "Licença SRD" pararem acima dela (gravura.css, --grupo-acao-altura).
-  if (window.ResizeObserver) {
-    new ResizeObserver(() => {
-      const altura = $("#grupo-acao").offsetHeight;
-      if (altura) document.body.style.setProperty("--grupo-acao-altura", altura + "px");
-    }).observe($("#grupo-acao"));
-  }
-
   window.rpgGrupo = { carregar, personagens, abrir, abandonar, linha: cartao };
+  window.rpgGrupo.rotuloSair = rotuloSair; // cartão 194: o botão das linhas de Aventuras diz o mesmo que a pergunta
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);
 })();

@@ -16,7 +16,8 @@ def _ler(nome):
 
 def _sala():
     html = _ler("index.html")
-    return html[html.index('<div id="grupo-preparo"'):html.index('id="grupo-sozinho"')]
+    # Cartão 375: a sala de espera é o que sobrou da marcação estática da mesa; a partida é o componente único.
+    return html[html.index('<div id="grupo-preparo"'):html.index('<p class="duelo-regras"><button type="button" id="grupo-sair"')]
 
 
 def test_copiar_link_whatsapp_e_discord_na_mesma_linha_de_convites():
@@ -26,12 +27,12 @@ def test_copiar_link_whatsapp_e_discord_na_mesma_linha_de_convites():
     assert linha.index('id="saguao-copiar-link"') < linha.index('id="saguao-whatsapp"') < linha.index('id="saguao-discord"')
     assert "<span>Copiar link</span>" in linha and "<span>WhatsApp</span>" in linha and "<span>Discord</span>" in linha
     assert 'aria-label="Entrar no canal do Discord (abre em nova aba)"' in linha
-    # Antes dos assentos; o convidado também precisa do Discord (o link e o WhatsApp são só do anfitrião).
+    # Antes dos assentos; o convidado pendente também precisa do Discord (o link e o WhatsApp são de quem está pronto).
     assert sala.index('class="saguao-titulo"') < sala.index('id="saguao-convites"') < sala.index('id="saguao-assentos"')
     assert 'id="saguao-codigo' not in sala
     assert sala.count("discord.gg") == 1
-    # O botão do topo só volta com a partida rolando: nunca dois Discords na sala.
-    assert 'd.estado === "lobby" ? null : botaoDiscord(d.discordUrl, "compacto")' in _ler("grupo.js")
+    # Cartão 146: a partida em andamento não monta outro botão da call; o Discord da mesa é só este.
+    assert "grupo-discord-mesa" not in _ler("grupo.js") and "grupo-discord-mesa" not in _ler("index.html")
 
 
 def test_conversa_da_sala_tem_o_balao():

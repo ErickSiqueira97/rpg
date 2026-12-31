@@ -21,6 +21,18 @@ Branch `caju/rotina-escolta-rota` (conta 2), base `fb3bfb7`. Mandato do Erick (2
   1 failed — `test_carga.py::test_cem_jogadores_simultaneos` (p95 38,4 s > teto de 30 s, carga de 100 jogadores
   disputando CPU com 6 workers). Rodado sozinho: passed (31 s). Não toca escolhas/rotina; é contenção da máquina.
 - [x] 5. Mensagem final.
+- [x] 6. Correção do CI do PR #517 (4 vermelhos = `test_guilda_jornada.py::test_jornada_de_e_ate_s_pela_api`,
+  escolta não concluía: `rotaEscolhida` False após 30 turnos). **Causa:** com `"marco": "rotaEscolhida"` na escolha,
+  `marco_bloqueado` passa a recusar o crédito do narrador, e só `escolhas.registrar` cumpre o marco — mas só quando o
+  texto tem o gatilho de uma saída. O jogador da jornada mira o marco ("…: rota escolhida") com teste vencido e
+  nunca diz "curta"/"longa": o passo ficava preso para sempre (o mesmo vale para um jogador real que não usa os chips).
+  **Correção (commit `bad4c6d4`):** a escolha presa a marco pode declarar `"padrao"` (escolta: `longa`, a volta
+  segura). Com a escolha já oferecida, sem saída reconhecida e com teste vencido mirando o marco (`avanca`), o motor
+  grava a saída padrão (registro `padrao: True`, evento do Diário, efeito e crédito do marco). `narrator.py` passa o
+  `resolvido` do turno ao `registrar`. Testes novos em `test_rotina_escolta_mecanica.py` (padrão aplicado; sem teste,
+  teste falho, antes da oferta ou ação de outro marco: nada).
+  **Divergência a nomear no PR:** sem saída dita, a escolta segue a rota longa por decisão do motor (não do narrador).
+  A Longa Geada (marco por `escolha_resolvida`) não declarou `padrao` e segue igual.
 
 ## 1. Diagnóstico — a escolha dispara de verdade na rotina? **Sim.**
 

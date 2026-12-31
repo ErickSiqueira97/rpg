@@ -799,14 +799,11 @@ def rotulo_reputacao(valor: int) -> str:
 
 
 def aviso_de_nivel(sugerido: int | None, sheet: dict | None) -> dict:
-    """Fase 1d: o ato acima do nível do herói avisa no cartão, antes de entrar (antes, só se descobria lá dentro)."""
-    if not sheet or not sugerido:
-        return {}
-    nivel = int(sheet.get("nivel") or 1)
-    if int(sugerido) <= nivel:
-        return {}
-    return {"avisoNivel": f"Acima do seu nível: ato para o nível {sugerido}, seu herói está no {nivel}. "
-                          "Os inimigos batem mais forte."}
+    """Fase 1d: o ato acima do nível do herói avisa no cartão, antes de entrar (antes, só se descobria lá dentro).
+    A régua mora em app/guilda.py (cartão 324): a mesma conta vale para missão, campanha e mesa de evento."""
+    from app.guilda import aviso_de_nivel as regua
+
+    return regua(sugerido, sheet, alvo="ato")
 
 
 def publica(saga: Saga, sheet: dict | None) -> dict:
@@ -815,6 +812,7 @@ def publica(saga: Saga, sheet: dict | None) -> dict:
     nomes_grupo = dict(saga.grupos)
     conhecidos = {eid for eid, dados in prog["elenco"].items() if dados["relacao"] or dados["sabe"]}
     from app.banners import banner
+    from app.previa import ATOS as textos_atos, etapa_publica
 
     return {
         "id": saga.id,
@@ -836,14 +834,14 @@ def publica(saga: Saga, sheet: dict | None) -> dict:
         "atos": [
             {
                 "numero": ato.numero,
-                "titulo": ato.titulo,
-                "resumo": ato.resumo,
-                "estado": estado_do_ato(saga, ato, prog),
+                "estado": (estado := estado_do_ato(saga, ato, prog)),
+                **etapa_publica(*textos_atos.get(ato.script.id if ato.script else "", (ato.titulo, ato.resumo)),
+                                visivel=estado in {"disponivel", "concluido"}),
                 "roteiroId": ato.script.id if ato.script else None,
                 "nivelSugerido": ato.script.recommended_level if ato.script else None,
                 **aviso_de_nivel(ato.script.recommended_level if ato.script else None, sheet),
                 "banner": banner(f"{saga.id}:{ato.numero}", ato.titulo, ato.resumo,
-                                 fechado=estado_do_ato(saga, ato, prog) not in {"disponivel", "concluido"}),
+                                 fechado=estado not in {"disponivel", "concluido"}),
             }
             for ato in saga.atos
         ],

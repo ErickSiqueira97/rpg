@@ -187,7 +187,7 @@ for (const [w, h] of TAMANHOS) {
     await fechar("folha", "#coluna-painel");
     await p.evaluate(() => document.querySelector(".folha-fechar").click()); await p.waitForTimeout(400);
   }
-  await p.evaluate(() => document.querySelector("#jogo-abrir-mapa, [data-abrir-mapa]")?.click()); await p.waitForTimeout(1000);
+  await p.evaluate(() => document.querySelector("#missao-mapa-tela, [data-abrir-mapa]")?.click()); await p.waitForTimeout(1000);
   if (await p.evaluate(() => !!document.querySelector("dialog.mp-tela-cheia[open]"))) {
     await fechar("mapa", "dialog.mp-tela-cheia[open]");
     await p.evaluate(() => document.querySelector("dialog.mp-tela-cheia[open] .mp-tela-fechar").click()); await p.waitForTimeout(300);

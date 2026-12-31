@@ -5,7 +5,7 @@ import * as THREE from "../vendor/three-0.170.0.module.min.js";
 import { RoomEnvironment } from "../vendor/three-r170-addons/RoomEnvironment.js";
 import { modelo, dot, sub, cross, unit } from "./geometria.js";
 import { RAIO, limitesDaMesa, PASSO } from "./fisica.js";
-import { APARENCIAS, ANIMACOES, EFEITOS, escolher, luminancia, TEXTURAS_DOS_DADOS, AMBIENTE_ALTA } from "./temas.js";
+import { APARENCIAS, ANIMACOES, EFEITOS, escolher, luminancia, TEXTURAS_DOS_DADOS, AMBIENTE_ALTA, duracaoDoLance } from "./temas.js";
 
 const CELULA = 128;
 
@@ -298,7 +298,7 @@ export class Mesa3D {
     this._desenhar();
   }
 
-  _ajustar(qtd = this.dados.length || 1) {
+  _ajustar(qtd = this.dados.length || 1, lim = null) {
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
     // Redimensionar o canvas realoca o buffer da GPU: só quando o tamanho muda de fato.
     if (w !== this._w || h !== this._h) {
@@ -308,7 +308,9 @@ export class Mesa3D {
     }
     this.camera.aspect = w / h;
     // Enquadra a área da mesa inteira, em qualquer proporção de tela.
-    const lim = limitesDaMesa(qtd);
+    // No lance, a bandeja da simulação (a física leu a mesma tela); com dados parados nela, a mesma, em qualquer tela.
+    if (lim) this._lim = lim;
+    else lim = (this.dados.length && this._lim) || limitesDaMesa(qtd, w / h);
     const meiaAltura = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const d0 = Math.max((lim.x + 1.2) / (meiaAltura * this.camera.aspect), (lim.z + 1.6) / meiaAltura) * 1.02;
     let dist = d0, alvo = 0.3;
@@ -425,10 +427,11 @@ export class Mesa3D {
       c.height = 64;
       const g = c.getContext("2d");
       const grad = g.createLinearGradient(0, 0, 0, 64);
-      grad.addColorStop(0, "#15131b");
-      grad.addColorStop(0.42, "#0c0b10");
-      grad.addColorStop(0.5, "#120f16");
-      grad.addColorStop(1, "#050407");
+      // Tons quentes da paleta: --fixo-noite, breu a 75% e a 35% sobre o preto, --fixo-breu.
+      grad.addColorStop(0, "#1d160d");
+      grad.addColorStop(0.42, "#0e0a06");
+      grad.addColorStop(0.5, "#120d08");
+      grad.addColorStop(1, "#060503");
       g.fillStyle = grad;
       g.fillRect(0, 0, 128, 64);
       // Janelas em degradê: a faceta que as reflete ganha um brilho que corre, não um cinza chapado.
@@ -505,7 +508,7 @@ export class Mesa3D {
     if (this._finalizar) this._finalizar();
     this.aquecer(); // se o lance veio antes do ocioso, o custo fica antes da animação, não no meio
     this._limpar();
-    this._ajustar(dados.length);
+    this._ajustar(dados.length, sim.limites);
     this.dados = dados.map((d, i) => {
       const { geo, mat } = this._recursos(d.tipo, d.papel, d.destaque, d.lado);
       const mesh = new THREE.Mesh(geo, mat);
@@ -521,17 +524,20 @@ export class Mesa3D {
     // Teto de duração: lance raro e longo é acelerado para não atrasar a narrativa.
     // Ritmo Rápido (perfil): a mesma trajetória, reproduzida mais depressa e com teto menor.
     const anim = escolher(ANIMACOES, this.animacao);
-    // Tetos: Normal 1,3 s, Rápido 0,9 s (o Arcano ganha um pouco mais, para o rastro aparecer).
+    // Cartão 105 (desenho da Missão 19): o lance dura Longa 2,8–3,6 s e Rápida 0,9–1,4 s, sem contar o resultado à
+    // vista (o Arcano ganha um pouco mais no teto, para o rastro aparecer).
     const rapido = this.ritmo === "rapido";
-    const teto = (rapido ? 0.8 : 1.1) + (anim.tetoExtra || 0);
-    const vel = Math.max(anim.velocidade * (rapido ? 1.8 : 1), ((sim.passos - 1) * PASSO) / teto);
+    const [piso, teto] = duracaoDoLance(this.ritmo, anim.tetoExtra);
+    // Crítico: câmera lenta leve no fim do lance (o último quinto do trajeto a 45%) e faíscas
+    // ao parar. Só na Longa: a Rápida e o Pular vão direto ao resultado. A câmera lenta cabe dentro da faixa.
+    const critico = opcoes.momento === "critico" && !rapido;
+    const LENTO = 0.45, esticar = critico ? 0.8 + 0.2 / LENTO : 1;
+    const trajeto = (sim.passos - 1) * PASSO;
+    const vel = Math.min(Math.max(anim.velocidade * (rapido ? 1.8 : 1), (trajeto * esticar) / teto), (trajeto * esticar) / piso);
     const arcano = anim.arcano ? this._prepararArcano(anim) : null;
     const ef = escolher(EFEITOS, this.efeito);
-    // Crítico: câmera lenta leve no fim do lance (o último quinto do trajeto a 45%) e faíscas
-    // ao parar. Só no Normal: o Rápido e o Pular vão direto ao resultado.
-    const critico = opcoes.momento === "critico" && !rapido;
-    const totalSim = (sim.passos - 1) * PASSO / vel;
-    const LENTO = 0.45, corte = totalSim * 0.8;
+    const totalSim = trajeto / vel;
+    const corte = totalSim * 0.8;
     const total = critico ? corte + (totalSim - corte) / LENTO : totalSim;
     const tempoSim = (t) => (critico && t > corte ? Math.min(totalSim, corte + (t - corte) * LENTO) : Math.min(t, totalSim));
     const faiscas = critico && this.nivel.faiscas ? this._prepararFaiscas(this.nivel.faiscas) : null;
@@ -632,6 +638,15 @@ export class Mesa3D {
 
   pular() {
     if (this._terminar) this._terminar();
+  }
+
+  // Onda 2 (tela cheia): onde o dado em destaque (20 ou 1 do seu d20; sem ele, o primeiro) está na tela, em fração do
+  // contêiner (0 a 1). Só leitura: o anel do crítico se centra nele.
+  posicaoDoDestaque() {
+    const d = this.dados.find((x) => x.destaque) || this.dados[0];
+    if (!d || !d.grupo) return null;
+    const v = d.grupo.position.clone().project(this.camera);
+    return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 };
   }
 
   // ---- Crítico: brilho dourado e faíscas saindo do dado em destaque (fora da qualidade baixa).

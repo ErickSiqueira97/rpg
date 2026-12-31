@@ -1,6 +1,6 @@
 # Travado nas versões provadas na VM em 22/12/2026 (login REST + gateway OK).
 discord.py==2.7.1
-PyNaCl==1.5.0
+PyNaCl==1.6.2
 # davey = protocolo de voz atual do Discord (DAVE); sem ele o discord.py sobe sem voz
 # ("davey is not installed, voice will NOT be supported"). É o extra "voice" do discord.py 2.7.1 (davey>=0.1.0).
 davey==0.2.1

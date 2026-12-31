@@ -9,6 +9,8 @@ Cada mensagem do jogador é uma rodada inteira. Nela o herói tem três recursos
 
 O estado fica em ``world["turno"]`` e é zerado no começo de cada rodada. Os campos antigos
 ``acaoBonusUsada`` e ``reacaoUsada`` seguem sincronizados (código e saves antigos leem eles).
+``world["rodadaDoTurno"]`` conta as rodadas abertas: com ele a tela sabe que um recurso "usado" em duas
+respostas seguidas foi gasto de novo (cartão 271, o chip pulsa no gasto).
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ def _estado(world: dict) -> dict:
 def zerar(world: dict) -> None:
     """Começo da rodada: os três recursos voltam."""
     world["turno"] = {r: {"usada": False, "em": ""} for r in RECURSOS}
+    world["rodadaDoTurno"] = int(world.get("rodadaDoTurno") or 0) + 1
     for chave in _LEGADO.values():
         world[chave] = False
 

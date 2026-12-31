@@ -26,7 +26,9 @@
       "subtitulo": "Portão de ferro",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pelo Ferreiro de Moldes"
+      "pendente": "Passar pelo portão de ferro para onde as crianças vão",
+      "pendenteRevelado": "Passar pelo Ferreiro de Moldes",
+      "revelaQuando": "adocaoDescoberta"
     },
     {
       "marco": "destinoDaCasaDoFole",

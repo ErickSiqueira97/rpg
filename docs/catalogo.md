@@ -53,7 +53,7 @@ Nenhum nome de obra aparece no jogo. A coluna da esquerda é só o arquétipo co
 | Transmutação | Alquimia de troca equivalente | Intelecto | Muda matéria presente na cena: círculo N consome N unidades de Matéria. | Sem Matéria, só com Contrapreço em PV. |
 | Rancor | Energia nascida de emoções negativas | Essência | Necrótico e psíquico; selos de maldição e exorcismo. | 1 natural numa técnica: 1d6 psíquico em si. |
 | Fé | Bênção e luz | Percepção | Radiante, cura e proteção. | Votos: quebrá-los suspende Canalizar. |
-| Engenho | Tecnologia e gadgets | Intelecto | Cargas por descanso curto; armas de fogo do SRD. | 1 natural trava o engenho. |
+| Engenho | Tecnologia e gadgets | Intelecto | Cargas por descanso curto; armas de fogo. | 1 natural trava o engenho. |
 | Sangue | Fúria, licantropia, vampirismo | Vigor | Cura ao ferir, formas bestiais. | Perda de controle em PV baixo. |
 | Culinária de Batalha | Refeições que dão poder | Percepção | Porções preparadas no descanso; um efeito por pessoa. | Precisa de ingredientes e de tempo de preparo. |
 

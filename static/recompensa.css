@@ -1,41 +1,67 @@
 /* Fase 2, Frente C: tela de recompensas (static/recompensa.js). Carregado tarde, só quando a missão termina. */
-.fim-recompensa { margin: 0.8rem 0 0.4rem; padding: 0.7rem 0.9rem; border: 1px solid var(--ouro, #b08a3e);
-  background: color-mix(in srgb, var(--papel, #f4ead3) 92%, var(--ouro, #b08a3e)); }
-.rec-titulo { margin: 0 0 0.4rem; font: 400 var(--fs-xl, 1.3rem)/1.2 var(--titulo, serif); color: var(--carmim, #8b1e1e); }
-.rec-numeros { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
-.rec-contador { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; margin: 0; }
+/* Cartão 297: plano, dentro da caixa do #fim-missao (regra 10); a borda fica nas folhas (.rec-item, .rec-nivel). */
+/* Cartão 297: o detalhamento (parcelas, saldo) é leitura, não legenda: corpo (--fs-md), não --fs-sm. */
+.fim-recompensa { margin: var(--espaco) 0 var(--espaco-compacto); }
+.rec-titulo { margin: 0 0 var(--espaco-compacto); font: 400 var(--fs-xl, 1.3rem)/1.2 var(--titulo, serif); color: var(--carmim, #8b1e1e); }
+.rec-numeros { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); }
+.rec-contador { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--espaco-compacto); margin: 0; }
 .rec-rotulo { font: 600 var(--fs-sm, 0.9rem)/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.06em; }
 .rec-valor { font: 400 var(--fs-2xl, 1.6rem)/1 var(--titulo, serif); color: var(--ouro-texto, #6e5317); font-variant-numeric: tabular-nums; }
-.rec-origem { font: italic var(--fs-sm, 0.9rem)/1.2 var(--texto, serif); color: var(--tinta-suave, #5b4a36); }
-.rec-itens { list-style: none; display: grid; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; }
-.rec-item { padding: 0.4rem 0.6rem; border: 1px solid var(--tinta-suave, #5b4a36); background: var(--papel, #f4ead3); }
+.rec-parcelas { list-style: none; margin: var(--espaco-minimo) 0 0; padding: 0; font: var(--fs-md, 1rem)/1.4 var(--texto, serif); font-variant-numeric: tabular-nums; }
+/* Cartão 164: a escala do XP (valor da missão, quanto valeu desta vez e por quê). Texto plano, sem caixa. */
+.rec-escala { margin: var(--espaco-minimo) 0 0; font: var(--fs-md, 1rem)/1.4 var(--texto, serif); color: var(--tinta-suave, #5b4a36); }
+.rec-parcela-luta { color: var(--tinta-suave, #5b4a36); font-style: italic; }
+.rec-origem { font: italic var(--fs-md, 1rem)/1.3 var(--texto, serif); color: var(--tinta-suave, #5b4a36); }
+.rec-itens { list-style: none; display: grid; gap: var(--espaco-compacto); margin: var(--espaco-grupo) 0 0; padding: 0; }
+.rec-item { padding: var(--espaco-compacto) var(--espaco-grupo); border: 1px solid var(--tinta-suave, #5b4a36); background: var(--papel, #f4ead3); }
 .rec-item p { margin: 0; }
-.rec-item-topo { display: flex; justify-content: space-between; gap: 0.6rem; align-items: baseline; }
+.rec-item-topo { display: flex; justify-content: space-between; gap: var(--espaco-grupo); align-items: baseline; }
 .rec-item-nome { font: 600 var(--fs-md, 1rem)/1.2 var(--texto, serif); }
 .rec-item-raridade { font: 600 var(--fs-min, 0.75rem)/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.08em; }
 .rec-item-origem, .rec-item-muda { font-size: var(--fs-sm, 0.9rem); color: var(--tinta-suave, #5b4a36); }
-/* Destaque crescente: comum discreto, lendário com moldura dupla e brilho. */
-.rec-item[data-raridade="incomum"] { border-color: #3f7a4a; }
-.rec-item[data-raridade="incomum"] .rec-item-raridade { color: #2f6439; }
-.rec-item[data-raridade="raro"] { border: 2px solid #2d5d8a; }
-.rec-item[data-raridade="raro"] .rec-item-raridade { color: #24507a; }
-.rec-item[data-raridade="epico"] { border: 2px solid #6b3f8f; box-shadow: 0 0 0 3px color-mix(in srgb, #6b3f8f 25%, transparent); }
-.rec-item[data-raridade="epico"] .rec-item-raridade { color: #5a3279; }
-.rec-item:is([data-raridade="lendario"], [data-raridade="mitico"]) { border: 3px double #a86d12; box-shadow: 0 0 14px color-mix(in srgb, #d79a2b 55%, transparent); }
-.rec-item:is([data-raridade="lendario"], [data-raridade="mitico"]) .rec-item-raridade { color: #7d4f08; }
-.rec-nivel { margin-top: 0.6rem; padding: 0.5rem 0.7rem; border: 2px solid var(--carmim, #8b1e1e); }
+/* Destaque crescente: comum discreto, lendário com moldura dupla e brilho. As cores são as das raridades no resto
+   do jogo (selo E1 e Mochila, gravura.css): incomum sépia, raro e lendário ouro, épico carmim (F3, S23). */
+.rec-item[data-raridade="incomum"] { border-color: var(--sepia); }
+.rec-item[data-raridade="incomum"] .rec-item-raridade { color: var(--sepia); }
+.rec-item[data-raridade="raro"] { border: 2px solid var(--ouro); }
+.rec-item[data-raridade="raro"] .rec-item-raridade { color: var(--ouro-texto); }
+.rec-item[data-raridade="epico"] { border: 2px solid var(--carmim); box-shadow: 0 0 0 3px color-mix(in srgb, var(--carmim) 25%, transparent); }
+.rec-item[data-raridade="epico"] .rec-item-raridade { color: var(--carmim); }
+.rec-item:is([data-raridade="lendario"], [data-raridade="mitico"]) { border: 3px double var(--ouro); box-shadow: 0 0 14px color-mix(in srgb, var(--ouro) 55%, transparent); }
+.rec-item:is([data-raridade="lendario"], [data-raridade="mitico"]) .rec-item-raridade { color: var(--ouro-texto); }
+.rec-nivel { margin-top: var(--espaco-grupo); padding: var(--espaco-grupo) var(--espaco); border: 2px solid var(--carmim, #8b1e1e); }
 .rec-nivel-titulo { font: 400 var(--fs-2xl, 1.6rem)/1.1 var(--titulo, serif); color: var(--carmim, #8b1e1e); }
-.rec-nivel-lista { margin: 0.3rem 0 0; padding-left: 1.1rem; }
-.rec-eco { margin-top: 0.6rem; font-style: italic; }
-.rec-eco p { margin: 0.2rem 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .rec-item { animation: rec-entra 420ms cubic-bezier(.2, 1.2, .4, 1) both; }
-  .rec-item:is([data-raridade="epico"], [data-raridade="lendario"], [data-raridade="mitico"]) { animation-duration: 700ms; }
-  .rec-nivel { animation: rec-entra 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
-}
-@keyframes rec-entra { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
+.rec-nivel-lista { margin: var(--espaco-minimo) 0 0; padding-left: var(--espaco-amplo); }
+.rec-eco { margin-top: var(--espaco-grupo); font-style: italic; }
+.rec-eco p { margin: var(--espaco-minimo) 0; }
+/* Anime.js Onda 1: a entrada dos itens e do nível saiu daqui (era rec-entra) e é uma só, pelo ajudante da casa
+   (static/animar.js, chamado por recompensa.js): cascata das linhas e cerimônia do nível. O estado final é este CSS. */
 
-/* Fase 2, item 26: convite da Guilda no fim da Prova. */
-.rec-convite { margin-top: 0.8rem; padding: 0.7rem 0.9rem; border: 1px solid var(--ouro); }
-.rec-convite h4 { margin: 0 0 0.3rem; font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--ouro); }
-.rec-convite p { margin: 0 0 0.5rem; }
+
+/* Cartão 106: a cerimônia da Prova (C-13 a C-17). Tela própria e plana: a coluna da missão mostra só a cerimônia,
+   sem o "Missão concluída." em itálico e sem caixa dentro de caixa; o botão principal fica preso embaixo. */
+:is(#jogo, #grupo-partida):has(:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"]:not([hidden])) :is(.jogo-folhas, :is(#cena, #grupo-cena), :is(#cena-estado, #grupo-cena-estado), :is(#cena-combate, #grupo-cena-combate), :is(#bestiario-novidade, #grupo-bestiario-novidade), .log-moldura, :is(#dicas-primeiro-turno, #grupo-dicas-primeiro-turno), .folha-fundo, :is(#coluna-painel, #grupo-coluna-painel)) { display: none; }
+:is(#jogo, #grupo-partida):has(:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"]:not([hidden])) .mesa { grid-template-columns: minmax(0, 1fr); }
+:is(#jogo, #grupo-partida) :is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] { scroll-margin-top: calc(var(--hud-rolagem, 56px) + 1rem); display: block; box-sizing: border-box; width: 100%; max-width: 34rem; margin: 0 auto; padding: var(--espaco) 0 0; border: 0; }
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] > :is(.fim-missao-acoes, .fim-gancho, :is(#fim-missao-texto, #grupo-fim-missao-texto):empty) { display: none; }
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] > :is(#fim-missao-texto, #grupo-fim-missao-texto) { margin: 0 0 var(--espaco); font: var(--fs-md)/1.4 var(--texto); color: var(--tinta-suave); text-align: center; }
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] > :is(#fim-missao-texto, #grupo-fim-missao-texto) > br:first-child { display: none; }
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] .fim-recompensa { margin: 0; padding: 0; border: 0; background: none; }
+.rec-cerimonia { display: grid; justify-items: center; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-amplo); text-align: center; }
+.rec-cerimonia .rank-letra { --rank-cor: var(--rank-e); width: 10rem; height: 10rem; font-size: var(--fs-vitrine); }
+.rec-cerimonia .rank-letra[data-rank="D"] { --rank-cor: var(--rank-d); }
+.rec-cerimonia .rank-letra[data-rank="C"] { --rank-cor: var(--rank-c); }
+.rec-cerimonia .rank-letra[data-rank="B"] { --rank-cor: var(--rank-b); }
+.rec-cerimonia-nome { margin: var(--espaco-grupo) 0 0; font: 400 1.5rem/1.2 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.rec-cerimonia-linha { margin: 0; font: italic var(--fs-md)/1.3 var(--titulo-italico); color: var(--tinta-suave); }
+/* Recompensas em lista plana: uma linha de 44 px por ganho, quantidade e nome inteiros, só o filete entre elas. */
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] .rec-numeros { flex-direction: column; gap: 0; }
+:is(#jogo, #grupo-partida) :is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] .rec-contador { flex: none; }
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] :is(.rec-contador, .rec-item, .rec-nivel) {
+  min-height: 2.75rem; margin: 0; padding: var(--espaco-minimo) 0; border: 0; border-bottom: 1px solid var(--filete); box-shadow: none; background: none; align-content: center; }
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] .rec-itens { gap: 0; margin: 0; }
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] .rec-nivel-lista { padding-left: 0; list-style-position: inside; }
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] .rec-valor { font-size: var(--fs-xl); }
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] .rec-convite { position: sticky; bottom: 0; display: grid; gap: var(--espaco-minimo); margin: var(--espaco) 0 0; padding: var(--espaco-grupo) 0; border: 0; background: var(--papel); }
+:is(#fim-missao, #grupo-fim-missao)[data-cerimonia="prova"] .rec-convite .botao-selo { width: 100%; margin: 0; }
+:is(#fim-missao, #grupo-fim-missao) .rec-cerimonia-lobby { min-height: var(--toque); margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--tinta); font: var(--fs-md)/1.2 var(--texto); text-decoration: underline; text-underline-offset: 0.2em; text-transform: none; letter-spacing: 0; }

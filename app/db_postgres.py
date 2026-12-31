@@ -19,7 +19,7 @@ STARTUP_LOCK = 1380992818
 _ASCII_UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _ASCII_LOWER = "abcdefghijklmnopqrstuvwxyz"
 _ROWID_TABLES = frozenset("""
-    users characters sagas duel_messages memory_events npc_knowledge feedback
+    users characters sagas duel_messages memory_events npc_knowledge echo_grupo_knowledge feedback
     memory_diagnostics memory_facts echo_choices echo_relation_history echo_consequences
     echo_transmissions payment_orders payment_status_history
     payment_reversals payment_webhook_events wallet_transactions

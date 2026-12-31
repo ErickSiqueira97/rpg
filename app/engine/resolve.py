@@ -6,7 +6,6 @@ import json
 import re
 
 from app.engine.math import (
-    ATTR_NAMES,
     CONDITIONS,
     SKILLS,
 )
@@ -64,12 +63,11 @@ def parse_intent(raw: str) -> dict:
     tipo = str(teste.get("tipo") or "nenhum")
     if tipo not in {"pericia", "atributo", "salvaguarda", "ataque", "tecnica", "nenhum"}:
         tipo = "nenhum"
-    pericia = str(teste.get("pericia") or "")
-    if pericia not in SKILLS:
-        pericia = ""
-    atributo = str(teste.get("atributo") or "")
-    if atributo not in ATTR_NAMES:
-        atributo = SKILLS.get(pericia, "")
+    from app.engine.intencao import ler_atributo, ler_pericia
+
+    # Cartão 280: "Investigação" e "investigar" são a perícia investigacao, não um campo vazio (que rolava Vigor).
+    pericia = ler_pericia(teste.get("pericia"))
+    atributo = ler_atributo(teste.get("atributo")) or SKILLS.get(pericia, "")
     condicao = str(riscos.get("condicao_na_falha") or "")
     # Inconsciente só existe a 0 PV (o motor põe e tira). Vindo do árbitro, numa falha de herói de pé,
     # virava "Inconsciente (3r)" sem sentido, alternando a cada rodada (ajustes de cota, item 3).
@@ -113,7 +111,9 @@ def _force_risky(action: str, intent: dict, world: dict | None = None) -> dict:
     if intent.get("tipo") not in {"nenhum", "", None} or intent.get("dispensado"):
         return intent
     forced = dict(intent)
-    if re.search(r"\b(ataco|ataque|atacar|golpe|corto|soco|espada|flecha|disparo)\b", text):
+    # Cartão 315: "não ataco" e "me esquivo do ataque" não são golpe.
+    if re.search(r"\b(ataco|ataque|atacar|golpe|corto|soco|espada|flecha|disparo)\b", text) and not re.search(
+            r"\b(nao|nem|esquiv\w*|desvi\w*)\b", text):
         forced.update({"tipo": "ataque", "intencao": "atacar", "atributo": "forca", "forcado": True})
     elif re.search(r"\b(tecnica|magia|conjuro|lanco|feitico|selos?)\b", text):
         forced.update({"tipo": "tecnica", "intencao": "tecnica", "circulo": 1, "forcado": True})
@@ -206,13 +206,25 @@ def resolve_action(
             resposta = oferta_inspiracao.responder(character, world, sheet, action, seed)
         if resposta is not None:
             resposta["mesa"] = montar_pedido(registro, seed, resposta.get("rolagem"))
-            return _no_genero(resposta, character)
+            return _no_genero(_marcar_escopo(world, resposta), character)
     res = _resolver(character=character, world=world, action=action, intent=intent, seed=seed, mode=mode,
                     profile=profile, abertura=abertura, now=now)
     if not abertura:
         ficha = res.get("sheet")
         oferta_inspiracao.oferecer(res, ficha if isinstance(ficha, dict) else (character.sheet or {}))
-    return _no_genero(res, character)
+    return _no_genero(_marcar_escopo(world, res), character)
+
+
+def _marcar_escopo(world, res: dict) -> dict:
+    """Cartão 355: na mesa, a última ação guarda de que herói e rodada é; repetir o texto só vira "nada mudou" na
+    mesma rodada (app/engine/acao_fontes.acao_repetida). No solo nada muda."""
+    from app.engine.acao_fontes import ESCOPO_DA_ULTIMA
+    from app.engine.testes import escopo_da_tentativa
+
+    mundo = res.get("mundo")
+    if isinstance(world, dict) and world.get("heroiChave") and isinstance(mundo, dict):
+        mundo[ESCOPO_DA_ULTIMA] = escopo_da_tentativa(world)
+    return res
 
 
 def _no_genero(res: dict, character) -> dict:
@@ -304,8 +316,11 @@ def _resolve_action_padrao(
         init_lines: list[str] = []
         from app.engine.acao_testes import quer_rerrolar_ataque
 
+        from app.engine.intencao import pergunta_ataque_ou_fuga
+
         sem_rodada = quer_rerrolar_ataque(world, character.sheet or {}, action) \
-            or bool(pergaminhos.recusa_de_tecnica(world, character.sheet or {}, action))
+            or bool(pergaminhos.recusa_de_tecnica(world, character.sheet or {}, action)) \
+            or pergunta_ataque_ou_fuga(world, _fold(action)) is not None
         if not abertura and not sem_rodada:
             # Iniciativa (5e): com o combate já em andamento e sem ordem rolada, rola agora;
             # quem passar o herói age antes da primeira ação dele.
@@ -436,15 +451,19 @@ def _npc_hook(res: dict, *, character, action: str, intent: dict, seed: str) -> 
 def _mark_engine_progress(world: dict) -> None:
     """Marcos que só o motor pode afirmar (ex.: o Guardião caiu de fato)."""
     from app.story import mission_markers
+    from app.story_progresso import chefe_creditado_pelo_motor
 
     progress = world.get("progressoConclusao")
     if not isinstance(progress, dict):
         return
+    antes = dict(progress)
     for enemy in world.get("inimigos") or []:
         if enemy.get("final") and int(enemy.get("vida") or 0) <= 0:
             for item in mission_markers(world):
                 if item.get("tipo") == "inimigo":
                     progress[item["id"]] = True
+    if progress != antes:
+        chefe_creditado_pelo_motor(world, antes)  # cartão 342
 
 
 def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str, character=None) -> dict | None:
@@ -571,6 +590,14 @@ def _ler_intencao(c, intent: dict) -> dict | None:
     intent = _force_risky(c.action, intent, world)
     c.folded = _fold(c.action)
     intent = _sanity_intent(intent, c.folded, c.sheet)
+    from app.engine import intencao
+
+    # Cartão 315: o golpe declarado no inimigo da luta é ataque, mesmo que o árbitro tenha dito perícia ou nada.
+    intent = intencao.ataque_declarado(world, intent, c.folded)
+    # Cartão 345: o golpe livre no lugar de um passo de obstáculo é o teste desse passo, não o atalho ao chefe.
+    from app.engine.passo_da_cena import golpe_no_passo
+
+    intent = golpe_no_passo(world, c.action, intent)
     # Marco narrativo sem beco: a ação cita um marco pendente e caiu "sem teste" (app/desfecho.py).
     c.intent = teste_do_marco(world, c.action, intent)
     # Ponto de interesse examinado "sem teste": o motor pede o teste da pista (app/pontos.py, reteste do Bambu).
@@ -717,7 +744,7 @@ def _beber_pelo_texto(c) -> dict | None:
     """Bug 8 (15/12): "bebo a Poção" consome e cura pela regra do botão; na luta é ação bônus (SRD 5.2)."""
     from app.engine import pocao_texto
 
-    nome = pocao_texto.item_citado(c.world, c.folded)
+    nome = pocao_texto.item_citado(c.world, c.folded, c.sheet)
     if not nome:
         return None
     linhas = pocao_texto.beber(c.world, nome, c.seed, _in_combat(c.world))
@@ -866,7 +893,7 @@ def _resolve_action(
     world.pop("opcoesRepeticao", None)  # sugestões da repetição valem só para o turno em que saíram
     if abertura:
         return empty_resolution(world, sheet)
-    cedo = _repeticao_ou_bonus(world, sheet, action, seed, character)
+    cedo = _repeticao_ou_bonus(world, sheet, action, seed, character) or _ataque_ou_fuga(world, sheet, action)
     if cedo is not None:
         return cedo
     c = SimpleNamespace(character=character, world=world, sheet=sheet, action=action, seed=seed, mode=mode, profile=profile, now=now,
@@ -890,6 +917,22 @@ def _resolve_action(
         res["linhas"] = [*prefix, *(res.get("linhas") or [])]
         res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     return res
+
+
+def _ataque_ou_fuga(world: dict, sheet: dict, action: str) -> dict | None:
+    """Cartão 150: "ataco e fujo" pergunta qual das duas vale, sem abrir rodada, rolar nem cobrar (app/engine/intencao.py)."""
+    from app.engine import intencao
+
+    pergunta = intencao.pergunta_ataque_ou_fuga(world, _fold(action))
+    if pergunta is None:
+        return None
+    linhas, botoes = pergunta
+    if not world.get("heroiChave"):
+        world["opcoesRepeticao"] = botoes  # na mesa, as linhas bastam: o mundo comum não guarda botão de um herói só
+    world["ultimaLinhas"] = list(linhas)
+    # "repetida": resposta curta do motor, sem IA e sem gastar turno do dia (como a pergunta "Isso é um ataque?").
+    return {"linhas": linhas, "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True, "repetida": True,
+            "confirmar": True}
 
 
 def _gastar_acao(res: dict, em: str) -> None:

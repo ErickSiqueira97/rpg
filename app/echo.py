@@ -37,6 +37,8 @@ def _hash(*partes: object) -> str:
 
 def campanha_de(world: dict, saga_id: str) -> str:
     """Escopo de campanha: os atos de uma saga compartilham; cada missão avulsa é a própria campanha."""
+    if saga_id.startswith("grupo:"):
+        return saga_id
     campanha = world.get("campanha") if isinstance(world.get("campanha"), dict) else None
     if campanha and campanha.get("id"):
         return f"saga:{campanha['id']}"
@@ -127,7 +129,10 @@ def classificar_escolhas(*, antes: dict, depois: dict, resolved: dict, player_te
             escolha("matar", resultado="confirmado", estado="confirmada", alvo_=nome, executado=f"{nome} caiu em combate", importancia=4)
         elif inimigo.get("rendido") and not anterior.get("rendido"):
             escolha("vencer_rendido", resultado="confirmado", estado="confirmada", alvo_=nome, executado=f"{nome} se rendeu", importancia=4)
-        elif inimigo.get("superado") and not anterior.get("superado"):
+        # Contornar, concluir um objetivo ou ver o adversário recuar não declara clemência.
+        elif (inimigo.get("superado") and not anterior.get("superado") and int(inimigo.get("vida") or 0) > 0
+              and re.search(r"^(?:eu )?(?:poupo|decido poupar|vou poupar|poupar|deixo viver)\b", folded)
+              and (alvo == nome_unico(depois, nome) if alvo else len(depois.get("inimigos") or []) == 1)):
             escolha("poupar", resultado="confirmado", estado="confirmada", alvo_=nome, executado=f"{nome} foi superado sem morrer", importancia=4)
     if roll.get("tipo") == "ataque" and not any(e["tipo"] in {"matar", "vencer_rendido"} for e in escolhas):
         acertou = roll.get("resultado") == "sucesso"
@@ -631,6 +636,9 @@ def processar_turno(store, *, user_id: str, character, saga_id: str, antes: dict
     transmissoes: list[dict] = []
     reacoes: dict[str, dict[str, str]] = {}
     for escolha in escolhas:
+        # A mesa divide o número da rodada. A mesma escolha pode vir de dois heróis ou de outra mesa.
+        if saga_id.startswith("grupo:"):
+            escolha["dedup"] += "|" + _hash(saga_id, character.id)
         # Crime que ninguém notou (furtividade do motor) não deixa testemunha: só evidência.
         vistos_escolha = {n: "nada" for n in vistos} if escolha["tipo"] in CRIMES and "pista deixada no local" in escolha["evidencias"] else vistos
         escolha["testemunhas"] = {n: s for n, s in vistos_escolha.items() if s != "nada"}
