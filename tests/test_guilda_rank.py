@@ -42,7 +42,7 @@ def test_heroi_novo_de_nivel_1_e_rank_E_e_sabe_o_que_falta():
     assert av["rankAlcancado"] == "E"
     assert av["proximo"]["rank"] == "D"
     assert "chegar ao nível 3" in av["proximo"]["faltam"]
-    assert "concluir 2 missões de rank E ou acima" in av["proximo"]["faltam"]
+    assert 'concluir 2 missões de rank E ou acima (as de "Só hoje" não contam)' in av["proximo"]["faltam"]
 
 
 def test_a_conta_e_deterministica():
@@ -316,3 +316,14 @@ async def test_api_respec_nao_apaga_rank_nem_feitos(tmp_path):
         assert r.status_code == 200, r.text
         assert store.get_character(personagem.user_id, pid).sheet["guilda"] == bloco
     app.state.store.close()
+
+
+def test_falta_de_missao_avisa_que_rotina_nao_conta():
+    # Achado jogando em 30/12: o herói fez uma missão "Só hoje" (rotina) e o rank D seguia pedindo
+    # "concluir 1 missão de rank E", como se a dele tivesse sumido. Rotina não conta, e a frase agora diz.
+    from app.guilda import faltas
+
+    uma = [{"tipo": "missao", "id": "farol", "rank": "E"}]
+    linhas = faltas("D", nivel=3, pontos=999, feitos=uma)
+    assert linhas == ['concluir 1 missão de rank E ou acima (as de "Só hoje" não contam)']
+    assert faltas("D", nivel=3, pontos=999, feitos=[*uma, {"tipo": "missao", "id": "outra", "rank": "E"}]) == []

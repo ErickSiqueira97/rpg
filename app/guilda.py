@@ -303,7 +303,11 @@ def faltas(rank: str, *, nivel: int, pontos: int, feitos: list[dict]) -> list[st
         tem = _contar(feitos, "missao", r)
         if tem < n:
             falta = n - tem
-            saida.append(f"concluir {falta} {'missão' if falta == 1 else 'missões'} de rank {r} ou acima")
+            # Achado jogando em 30/12: quem fez uma missão "Só hoje" (contrato de rotina, app/rotina.py) via o rank D
+            # ainda pedir "concluir 1 missão de rank E" e achava que a dele não tinha contado. Rotina não sobe rank
+            # (plano de progressão, fase 3); a frase agora diz isso.
+            saida.append(f"concluir {falta} {'missão' if falta == 1 else 'missões'} de rank {r} ou acima "
+                         f"(as de \"Só hoje\" não contam)")
     if regra["chefes"]:
         r, n = regra["chefes"]
         tem = _contar(feitos, "chefe", r)
