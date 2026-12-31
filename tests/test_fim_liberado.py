@@ -16,7 +16,6 @@ from app import desfecho
 from app.catalog import ensure_level_one_marks
 from app.engine.npcs import mundo_publico
 from app.engine.sheet import blank_sheet
-from app.guilda import feitos_da_missao
 from app.saga_herdeiros import ATO_1
 from app.story import Character, apply_engine_updates, apply_patch, initial_world, validate_narrator_patch
 
