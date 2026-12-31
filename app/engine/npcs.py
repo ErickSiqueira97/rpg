@@ -765,7 +765,7 @@ def reagir(world: dict, ator: dict, seed: str, *, estimulo: str = "", linhas: li
 
 
 def _revelar(world: dict, ator: dict, linhas: list[str], motivo: str, *, credita: bool = True) -> None:
-    """``credita=False``: a identidade virou fato sem dedução (o NPC caiu); o marco dela fica pulado, não cumprido
+    """``credita=False``: a identidade virou fato sem dedução (o NPC caiu em combate); o marco dela fica pulado, não cumprido
     (cartão 365: vencer o Guardião na luta não é descobrir a causa do farol)."""
     if ator.get("revelado"):
         return
@@ -838,7 +838,9 @@ def sincronizar(world: dict) -> None:
         if enemy is not None and (int(enemy.get("vida") or 0) <= 0 or enemy.get("rendido") or enemy.get("superado")):
             _atravessar(world, ator, "forca", [])  # quem venceu o guardião passou pelo lugar dele
             if not ator.get("revelado"):
-                _revelar(world, ator, [], "fim", credita=False)
+                # Quem se rende ou cede fala (marco cumprido); quem só caiu na luta não contou nada (marco pulado).
+                caiu = int(enemy.get("vida") or 0) <= 0 and not enemy.get("rendido")
+                _revelar(world, ator, [], "fim", credita=not caiu)
     from app.engine.identidade import unificar
 
     unificar(world)  # codinome e nome real viram uma entrada só

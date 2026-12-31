@@ -10,6 +10,7 @@ import pytest
 
 from conftest import farol_sem_atores  # noqa: E402
 from app.catalog import ensure_level_one_marks
+from app.desfecho import CONTORNADO
 from app.engine import npcs
 from app.engine.resolve import format_locked, parse_intent, resolve_action
 from app.engine.sheet import blank_sheet
@@ -304,10 +305,11 @@ def test_quem_fugiu_e_encontrado_encurralado_e_a_missao_segue():
     assert contrab["estado"] == "hostil"  # sem rota de fuga, ele luta
     assert any(i["id"] == "comparsa_sal" for i in world["inimigos"])  # chamou o comparsa
     assert world["inimigos"][0]["ativo"] is True
-    # Vencido, a identidade aparece e o marco de identificação fica cumprido.
+    # Vencido na luta, a identidade aparece, mas o marco de identificação fica pulado (cartão 365: cair não é
+    # confessar); a missão segue.
     world["inimigos"][0]["vida"] = 0
     npcs.sincronizar(world)
-    assert ator(world)["revelado"] is True and world["progressoConclusao"]["ladraoIdentificado"] is True
+    assert ator(world)["revelado"] is True and world["progressoConclusao"]["ladraoIdentificado"] == CONTORNADO
 
 
 def test_npc_hostil_inicia_combate():

@@ -7,7 +7,7 @@ import pytest
 
 from app import pontos
 from app.catalog import ensure_level_one_marks
-from app.desfecho import publico as desfecho_publico
+from app.desfecho import CONTORNADO, publico as desfecho_publico
 from app.engine import npcs
 from app.engine.sheet import blank_sheet
 from app.missions import STARTER, format_script, opening_command
@@ -98,13 +98,14 @@ def test_so_a_insistencia_do_narrador_passa_sem_pistas_e_revela_o_guardiao():
     assert _guardiao(world)["revelado"] is True
 
 
-@pytest.mark.parametrize("fim", [{"vida": 0}, {"superado": True}], ids=["caiu", "convencido"])
-def test_vencer_o_guardiao_revela_quem_ele_e_e_a_causa(fim):
-    """Ele é a causa do farol: cair ou ceder revela a identidade (npcs.sincronizar) e fecha o marco dela."""
+@pytest.mark.parametrize("fim, causa", [({"vida": 0}, CONTORNADO), ({"superado": True}, True)], ids=["caiu", "convencido"])
+def test_vencer_o_guardiao_revela_quem_ele_e_e_a_causa(fim, causa):
+    """Ele é a causa do farol: cair ou ceder revela a identidade (npcs.sincronizar). Ceder é confessar e fecha o
+    marco; cair na luta não conta nada, então o marco fica pulado (cartão 365)."""
     world = _mundo()
     world["inimigos"][0].update(fim)
     npcs.sincronizar(world)
-    assert _guardiao(world)["revelado"] is True and world["progressoConclusao"]["causaDescoberta"] is True
+    assert _guardiao(world)["revelado"] is True and world["progressoConclusao"]["causaDescoberta"] == causa
     assert world["progressoConclusao"]["escolhaFinal"] == ""  # o destino da caixa continua com o jogador
 
 
