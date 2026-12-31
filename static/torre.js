@@ -82,7 +82,10 @@ function desenharEntrada() {
   const temporada = estado.temporada ? estado.temporada.nome || estado.temporada.id : null;
   const partes = [
     txt("h2", "torre-titulo", "Torre Infinita"),
-    txt("p", "torre-sub", estado.catalogo.andares + " andares, um guardião por andar" + (temporada ? " · " + temporada : "")),
+    // R64 (cartão 387): desde o 336 a Torre não tem topo; o número de andares só aparece numa Torre com topo.
+    txt("p", "torre-sub", (estado.catalogo.infinita ? "Um guardião por andar, sem topo" : estado.catalogo.andares + " andares, um guardião por andar") +
+      (temporada ? " · " + temporada : "")),
+    escada(h),
   ];
   const herois = estado.herois || [];
   if (herois.length > 1) {
@@ -95,6 +98,48 @@ function desenharEntrada() {
   if (h && estado.ultima && !ultimoFim) partes.push(txt("p", "torre-nota", "Última subida de " + h.nome + ": " + resumoFim(estado.ultima)));
   partes.push(regras());
   entrada.replaceChildren(...partes);
+}
+
+// R63 (cartão 387): a capa da entrada é a própria escada, em traço: os andares escritos (apagados acima do ponto
+// alcançado), os marcos em ouro, a escada que segue tracejada além do topo (Torre infinita) e o guardião do 1º andar
+// em silhueta (a genérica do Bestiário: nada se revela antes da hora). Sem caixa (regra 10); o texto vai na legenda.
+const SVG = "http://www.w3.org/2000/svg";
+const SILHUETA = "M12 3c-3 0-5 2.2-5 5 0 1.6.6 2.8 1.6 3.7C6.5 13 5 15.4 5 18.5V21h14v-2.5c0-3.1-1.5-5.5-3.6-6.8 1-.9 1.6-2.1 1.6-3.7 0-2.8-2-5-5-5z";
+function s(tag, attrs) {
+  const n = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+  return n;
+}
+
+function escada(h) {
+  const cat = estado.catalogo;
+  const topo = cat.andares || 20;
+  const marcos = (cat.marcos || []).map((m) => m.andar).filter((a) => a <= topo);
+  const alcancado = Math.min(topo, (h && (h.andar || (estado.ultima && estado.ultima.andarMaximo))) || 0);
+  const X0 = 44, BASE = 164, W = 256 / topo, R = 128 / topo;
+  const trecho = (de, ate) => {
+    let d = "M" + (X0 + (de - 1) * W).toFixed(1) + " " + (BASE - (de - 1) * R).toFixed(1);
+    for (let i = de; i <= ate; i++) d += "V" + (BASE - i * R).toFixed(1) + "H" + (X0 + i * W).toFixed(1);
+    return d;
+  };
+  const svg = s("svg", { viewBox: "0 0 320 180", "aria-hidden": "true", focusable: "false" });
+  svg.append(s("path", { class: "torre-escada-chao", d: "M4 " + BASE + "H" + X0 }));
+  svg.append(s("path", { class: "torre-escada-guardiao", d: SILHUETA, transform: "translate(8 " + (BASE - 27.5) + ") scale(1.3)" }));
+  if (alcancado) svg.append(s("path", { class: "torre-escada-degraus torre-escada-feito", d: trecho(1, alcancado) }));
+  if (alcancado < topo) svg.append(s("path", { class: "torre-escada-degraus", d: trecho(alcancado + 1, topo) }));
+  const fimX = X0 + topo * W, fimY = BASE - topo * R;
+  if (cat.infinita) svg.append(s("path", { class: "torre-escada-degraus torre-escada-alem", d: "M" + fimX + " " + fimY + "L316 6" }));
+  for (const a of marcos) {
+    const x = X0 + (a - 0.5) * W, y = BASE - a * R;
+    svg.append(s("path", { class: "torre-escada-marco", d: "M" + x.toFixed(1) + " " + (y - 9).toFixed(1) + "l4 4-4 4-4-4z" }));
+    const n = s("text", { class: "torre-escada-num", x: x.toFixed(1), y: (y - 14).toFixed(1) });
+    n.textContent = a + "º";
+    svg.append(n);
+  }
+  const legenda = ["O guardião do 1º andar espera sob a névoa."];
+  if (marcos.length) legenda.push("Marcos no " + marcos.map((a) => a + "º").join(", ").replace(/, ([^,]*)$/, " e $1") + ".");
+  if (cat.infinita) legenda.push("Depois do " + topo + "º, a escada recomeça, mais forte.");
+  return el("figure", { class: "torre-escada" }, svg, txt("figcaption", "torre-escada-legenda", legenda.join(" ")));
 }
 
 // O que o herói escolhido pode fazer agora: o cadeado da Guilda, o motivo do servidor, continuar ou subir.
