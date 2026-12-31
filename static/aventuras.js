@@ -156,6 +156,7 @@ const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", conclu
 const ENCERRADA = new Set(["concluida", "falhou", "abandonada"]);
 const soloAberta = (s) => !s.encerrada && !ENCERRADA.has(s.objetivoStatus || "ativa");
 const VAZIO = { jogar: "Nada novo para jogar", andamento: "Nada em andamento", historico: "Nada concluído" };
+const TITULO_DA_VISTA = { andamento: "Em andamento", historico: "Histórico", salas: "Salas abertas" };
 
 let painel = { itens: [], campanhas: [] }; // /api/aventuras: o índice de tudo e as campanhas, com o que o rank abre
 let chaveDaCarga = null; // herói e rank da última carga
@@ -490,7 +491,11 @@ function cartao(item, vista) {
       if (vista === "historico") numeros.push(...ganhosDoHistorico(partida.solo.ganhos));
     } else {
       const m = partida.mesa;
-      antes = [m.jogadores.map((j) => j.nome || "um herói").join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
+      // Cartão 379 (R22): o mesmo formato da partida solo, "herói · data"; os outros da mesa viram "e mais N"
+      // (antes: "Taro, um herói", com o genérico de quem ainda não sentou).
+      const nomes = m.jogadores.map((j) => j.nome).filter(Boolean);
+      const outros = m.jogadores.length - 1;
+      antes = [(nomes[0] || "Seu herói") + (outros > 0 ? " e mais " + outros : ""), dia(partida.quando)].filter(Boolean).join(" · ");
       numeros = [m.ato && m.ato.total > 1 ? etapasFeitas(m.ato.numero - 1) : "", m.rodada ? "Rodada " + m.rodada : ""];
     }
     linhas = [partida.titulo !== item.titulo ? partida.titulo : "", item.partidas.length > 1 ? "Mais " + plural(item.partidas.length - 1, "partida", "partidas") + " nos detalhes." : ""];
@@ -910,6 +915,7 @@ function desenharEspera() {
   desenhado = "espera";
   $("#aventuras-painel").setAttribute("aria-busy", "true");
   $("#aventuras-andamento-conta").textContent = "";
+  $("#aventuras-ranks").hidden = vistaAtual() !== "jogar";
   document.querySelectorAll("#aventuras-ranks > button").forEach((b) => {
     b.removeAttribute("data-bloqueado");
     b.removeAttribute("aria-disabled");
@@ -919,6 +925,40 @@ function desenharEspera() {
   ["#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas", "#aventuras-salas"]
     .forEach((s) => { $(s).hidden = true; });
   avisar("Abrindo as aventuras…");
+}
+
+// Cartão 379 (R17): as aventuras trancadas pelo MESMO motivo viram um bloco só ("Mais 8 aventuras do rank E abrem quando
+// você concluir a primeira missão"), no lugar de 8 cartas iguais de névoa. A trancada sozinha no motivo segue como carta.
+// O título fica sob a névoa como na carta (cartão 131: nada de spoiler). O motivo vem do mesmo cálculo da carta: com o
+// cartão 365, o rpgCarrossel.motivoDaTrava; antes dele, o textoDaTrava e o "faltam" do servidor.
+const juntarLista = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1] : xs[0] || "");
+function motivoDaTrava(x) {
+  const c = window.rpgCarrossel;
+  return c.motivoDaTrava ? c.motivoDaTrava(x.rank, x.rankMinimo, x.tipoDaTrava, x.faltam)
+    : { titulo: c.textoDaTrava(x.rank, x.rankMinimo, x.tipoDaTrava), faltam: x.faltam || [] };
+}
+function blocoDeTrancadas(grupo, comAbertas) {
+  const x = grupo[0];
+  const motivo = motivoDaTrava(x);
+  const li = no("li", "aventuras-trancadas");
+  li.dataset.trancadas = String(grupo.length);
+  const topo = no("p", "aventuras-trancadas-titulo");
+  topo.append(rpgCarrossel.cadeado(), document.createTextNode((comAbertas ? "Mais " : "") + plural(grupo.length, "aventura", "aventuras") + " do rank " + x.rank));
+  const faltam = (x.faltam || []).filter(Boolean);
+  li.append(topo, no("p", "aventuras-trancadas-motivo", faltam.length ? "Abrem quando você " + juntarLista(faltam) + "." : motivo.titulo + "."));
+  return li;
+}
+function juntarTrancadas(lista, cartaDe) {
+  const grupos = new Map();
+  lista.filter((x) => x.status === "bloqueada").forEach((x) => {
+    const chave = JSON.stringify([x.rank, x.rankMinimo, x.faltam || [], motivoDaTrava(x).titulo]);
+    grupos.set(chave, [...(grupos.get(chave) || []), x]);
+  });
+  const juntas = new Set([...grupos.values()].filter((g) => g.length > 1).flat());
+  const comAbertas = lista.some((x) => x.status !== "bloqueada");
+  const nos = lista.filter((x) => !juntas.has(x)).map(cartaDe);
+  grupos.forEach((g) => { if (g.length > 1) nos.push(blocoDeTrancadas(g, comAbertas)); });
+  return nos;
 }
 
 // O cartão que não mudou é o mesmo elemento no desenho seguinte: a arte dele não recarrega nem pisca.
@@ -953,11 +993,14 @@ function desenhar() {
   const naVista = daVista(vista, todos);
   const itens = semHeroi && doCatalogo ? [] : naVista;
   const livres = itens.filter((x) => !trancaDoRank(x.rank, vista));
-  const rank = rankEscolhido(vista, itens);
+  // Cartão 379 (R18): a grade E–S é só de "Para jogar". Em andamento e Histórico mostram a lista direta, com o selo de
+  // rank em cada cartão (a grade repetia seis contas, cinco delas "0").
+  const grade = doCatalogo;
+  const rank = grade ? rankEscolhido(vista, itens) : null;
   // A busca só existe dentro de um rank aberto (decisão do Erick, 21/12 22:15): na vista dos cartões de rank
   // não há lista para filtrar, então o campo nem aparece — e, com o rank aberto, filtra só a lista dele.
   if (!rank) campoBusca.value = "";
-  const doRank = livres.filter((x) => x.rank === rank);
+  const doRank = grade ? livres.filter((x) => x.rank === rank) : itens;
   const busca = achados(doRank, campoBusca.value);
   const lista = busca || doRank;
   const andamento = vista === "andamento" ? itens.length : daVista("andamento", todos).length;
@@ -969,24 +1012,29 @@ function desenhar() {
   $("#aventuras-painel").removeAttribute("aria-busy");
 
   $("#aventuras-andamento-conta").textContent = andamento || "";
-  desenharRanks(vista, itens, rank);
-  avisar(semHeroi && doCatalogo ? "" : rank ? legendaDaContagem(vista, doRank, busca ? busca.length : null)
-    : livres.length ? "Escolha um rank para ver as aventuras dele." : "");
+  $("#aventuras-ranks").hidden = !grade;
+  if (grade) desenharRanks(vista, itens, rank);
+  // Fora da grade não há rank a escolher: a legenda da vista vale para a lista inteira.
+  avisar(semHeroi && doCatalogo ? "" : rank || (!grade && itens.length) ? legendaDaContagem(vista, doRank, busca ? busca.length : null)
+    : grade && livres.length ? "Escolha um rank para ver as aventuras dele." : "");
   $("#jogar-vazio").hidden = !(semHeroi && doCatalogo);
   $("#aventuras-achar").hidden = !rank || !doRank.length;
 
   const secao = $("#aventuras-rank");
-  secao.hidden = !rank;
+  secao.hidden = grade ? !rank : !lista.length;
   const titulo = $("#aventuras-rank-titulo");
-  titulo.replaceChildren("Rank " + rank, " ", no("small", "secao-conta", busca ? lista.length + " de " + doRank.length : String(lista.length)));
+  // Fora da grade, o título repetiria a aba ("Em andamento 3"): fica só para o leitor de tela.
+  titulo.replaceChildren(grade ? "Rank " + rank : TITULO_DA_VISTA[vista], " ",
+    no("small", "secao-conta", busca ? lista.length + " de " + doRank.length : String(lista.length)));
+  titulo.classList.toggle("visually-hidden", !grade);
   const livro = $("#aventuras-livro");
-  livro.hidden = Boolean(busca) || semHeroi;
+  livro.hidden = Boolean(busca) || semHeroi || !grade;
   livro.onclick = () => import("/static/achados.js?v=3").then((m) => m.abrir(api, cidadePersonagemId, rank)).catch((erro) => say(erro.message));
   const novos = new Map();
-  const nos = lista.map((x) => cartaoGuardado(x, vista, novos)); // só cartões: o detalhe mora na janela
+  const nos = juntarTrancadas(lista, (x) => cartaoGuardado(x, vista, novos)); // só cartões: o detalhe mora na janela
   cartoes = novos;
   $("#aventuras-lista").replaceChildren(...nos);
-  cascataDoRank(vista, rank, nos, secao);
+  cascataDoRank(vista, rank || vista, nos, secao);
   const vazia = $("#aventuras-lista-vazia");
   vazia.hidden = lista.length > 0;
   vazia.textContent = busca ? "Nenhuma aventura com esse nome no rank " + rank + "." : VAZIO[vista] + " no rank " + rank + ".";
@@ -998,7 +1046,7 @@ function desenhar() {
   ver.dataset.vazioAcao = criar ? "criar" : "aventuras";
   ver.textContent = criar ? "Criar herói" : "Ver aventuras";
   $("#historico-vazio").hidden = !(nada && vista === "historico");
-  $("#aventuras-mesas").hidden = vista !== "andamento";
+  $("#aventuras-mesas").hidden = true; // a dica da mesa mora em Salas (cartão 379, R22)
   acompanharJanela();
   const esperando = aoFicarPronto;
   aoFicarPronto = [];
@@ -1061,46 +1109,61 @@ async function entrarNaSala(s, botaoEntrar) {
   }
 }
 
-function linhaDaSala(s) {
-  const li = no("li", "mesa-linha");
+// Cartão 379 (R20): a sala é um cartão como o da aventura: a capa da campanha, "Sala de espera", quantos estão na mesa, o
+// nível e, se o herói ainda não pode jogá-la, a mesma trava do catálogo com o motivo (sem o "Entrar"). O servidor ainda
+// confere tudo ao sentar; a tela só não oferece o que vai dar erro.
+const itemDaSala = (s) => conteudos().find((x) => x.catalogo && (x.mesa === s.historiaId || x.id === s.historiaId)) || null;
+function cartaoDaSala(s) {
+  const item = itemDaSala(s);
+  const trancada = Boolean(item && !item.liberada && !s.minha);
+  const entrar = trancada ? null : { texto: s.minha ? "Ir para a sala" : "Entrar", aoClicar: (e) => entrarNaSala(s, e.currentTarget) };
+  const carta = rpgCarrossel.carta({
+    titulo: s.titulo, antes: "Anfitrião: " + s.anfitriaoNome, banner: item ? item.banner : null, status: "disponivel",
+    rotuloStatus: "Sala de espera", rank: s.rank, selo: (item && item.sigla) || null,
+    numeros: [s.naMesa + " de " + s.lugares + " na mesa", item && item.nivel ? "Nível " + item.nivel : ""], linhas: [], acao: entrar,
+  });
+  const botaoEntrar = carta.querySelector(".carta-acao");
+  if (botaoEntrar) botaoEntrar.setAttribute("aria-label", (s.minha ? "Ir para a sala: " : "Entrar na sala: ") + s.titulo);
+  if (trancada) {
+    const motivo = motivoDaTrava(item);
+    const trava = no("div", "carta-trava");
+    const titulo = no("p", "carta-trava-titulo");
+    titulo.append(rpgCarrossel.cadeado(), document.createTextNode(motivo.titulo));
+    trava.append(titulo);
+    if (motivo.faltam.length) { const ul = no("ul", "carta-faltam"); ul.append(...motivo.faltam.map((f) => no("li", "", f))); trava.append(ul); }
+    carta.querySelector(".carta-acoes").before(trava);
+  }
+  const li = no("li");
   li.dataset.sala = s.id;
-  const info = no("div", "mesa-linha-info");
-  info.append(no("strong", "", s.titulo), no("p", "muted", "Anfitrião: " + s.anfitriaoNome + " · " + s.naMesa + "/" + s.lugares + " jogadores"));
-  const acoes = no("div", "mesa-linha-acoes");
-  const entrar = botao(s.minha ? "botao-contorno" : "botao-selo", s.minha ? "Ir para a sala" : "Entrar", () => entrarNaSala(s, entrar));
-  entrar.setAttribute("aria-label", (s.minha ? "Ir para a sala: " : "Entrar na sala: ") + s.titulo);
-  acoes.append(entrar);
-  li.append(info, acoes);
+  li.append(carta);
   return li;
 }
 
+// Cartão 379 (R18): sem a grade de ranks; todas as salas abertas, cada cartão com o losango do rank dela.
 function desenharSalas() {
   const lista = salas || [];
-  const rank = rankEscolhido("salas", lista);
-  const doRank = lista.filter((s) => s.rank === rank);
   const andamento = daVista("andamento", conteudos()).length;
   const atual = (mesasDaConta || []).find((m) => naMesa(m) && (m.estado === "lobby" || m.estado === "ativo"));
-  const foto = JSON.stringify(["salas", rank, salas, andamento, atual?.id]);
+  const foto = JSON.stringify(["salas", salas, andamento, atual?.id, conteudos().map((x) => [x.id, x.liberada])]);
   if (foto === desenhado) return;
   desenhado = foto;
   $("#aventuras-painel").removeAttribute("aria-busy");
   $("#aventuras-andamento-conta").textContent = andamento || "";
-  ["#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"].forEach((x) => { $(x).hidden = true; });
-  desenharRanks("salas", lista, rank);
-  avisar(salas === null ? "Abrindo as salas…" : !lista.length ? "" : !rank ? "Escolha um rank para ver as salas dele." : "");
+  ["#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-ranks"].forEach((x) => { $(x).hidden = true; });
+  avisar(salas === null ? "Abrindo as salas…" : "");
   const secao = $("#aventuras-salas");
   secao.hidden = salas === null;
-  $("#salas-titulo").replaceChildren(rank ? "Rank " + rank : "Salas abertas", " ", no("small", "secao-conta", String(rank ? doRank.length : 0)));
-  $("#salas-titulo").hidden = !lista.length;
-  $("#salas-lista").replaceChildren(...doRank.map(linhaDaSala));
+  $("#salas-titulo").replaceChildren(TITULO_DA_VISTA.salas, " ", no("small", "secao-conta", String(lista.length)));
+  $("#salas-lista").replaceChildren(...lista.map(cartaoDaSala));
   const vazia = $("#salas-vazia");
-  vazia.hidden = doRank.length > 0;
+  vazia.hidden = lista.length > 0;
+  // Cartão 379 (R22): a dica da mesa em grupo mora em Salas, não no fim de Em andamento.
+  $("#aventuras-mesas").hidden = salas === null;
   if (!lista.length && atual) {
     vazia.replaceChildren("Nenhuma sala pública disponível. ", botao("botao-contorno", "Voltar à minha mesa", () => irAMesa(atual.id)));
     return;
   }
-  vazia.textContent = lista.length ? "Nenhuma sala aberta no rank " + rank + "."
-    : "Nenhuma sala aberta agora. Abra a mesa de uma aventura e, no saguão, deixe a sala pública: ela aparece aqui para todo mundo.";
+  vazia.textContent = "Nenhuma sala aberta agora. Abra a mesa de uma aventura e, no saguão, deixe a sala pública: ela aparece aqui para todo mundo.";
 }
 
 // A tela não escolhe herói: o catálogo e o progresso são do herói ativo, que o topo mostra (foto, nome e
