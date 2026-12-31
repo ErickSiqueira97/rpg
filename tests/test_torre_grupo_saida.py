@@ -79,7 +79,8 @@ def mesa_com_fraco(store, mesas, andar, *, fortes=2, mochila_forte=(CURA,)):
     A subida começa no ``andar`` com os anteriores vencidos: ``abrir_andar`` alcança os marcos até ``andar − 1``."""
     fraco = heroi(store, "fraco", nivel=1, attrs=FRACO, mochila=[CURA])
     outros = [heroi(store, f"forte{i}", nivel=10, mochila=mochila_forte) for i in range(1, fortes + 1)]
-    sid = abrir_subida_grupo(store, sentar(mesas, [fraco, *outros]), temporada=T1, now=NOW)["id"]
+    # A conclusão no 20 é a da escada com topo (piloto-1); a infinita-1 (cartão 336) não conclui.
+    sid = abrir_subida_grupo(store, sentar(mesas, [fraco, *outros]), temporada=T1, now=NOW, versao="piloto-1")["id"]
     store.torre_atualizar_subida(sid, revisao=store.torre_subida(sid)["revisao"], now=NOW, andar_atual=andar,
                                  andar_maximo=andar - 1)
     store.torre_atualizar_participante(sid, fraco["personagem_id"], pv=1, now=NOW)
@@ -348,7 +349,7 @@ def test_vencer_o_20_conclui_com_100_porcento_para_quem_esta_de_pe(store, mesas)
 
 def test_vencer_o_20_sem_queda_conclui_na_propria_rodada(store, mesas):
     f1, f2 = heroi(store, "forte1", nivel=12), heroi(store, "forte2", nivel=12)
-    sid = abrir_subida_grupo(store, sentar(mesas, [f1, f2]), temporada=T1, now=NOW)["id"]
+    sid = abrir_subida_grupo(store, sentar(mesas, [f1, f2]), temporada=T1, now=NOW, versao="piloto-1")["id"]
     store.torre_atualizar_subida(sid, revisao=store.torre_subida(sid)["revisao"], now=NOW, andar_atual=20,
                                  andar_maximo=19)
     abrir_andar(store, sid, now=NOW)
@@ -359,6 +360,25 @@ def test_vencer_o_20_sem_queda_conclui_na_propria_rodada(store, mesas):
     assert fim["conclusao"]["recorde"]["andar"] == 20
     # Recuar depois de concluir devolve o retrato da conclusão (nada grava).
     assert recuar(store, sid, f1["personagem_id"], now=NOW + 200)["heroi"]["estado"] == "concluiu"
+
+
+def test_na_torre_infinita_a_mesa_vence_o_20_e_segue_para_o_21(store, mesas):
+    """Cartão 336: na versão atual (``infinita-1``) não há topo. Vencer o 20 abre o intervalo para o 21, mais forte."""
+    f1, f2 = heroi(store, "forte1", nivel=12), heroi(store, "forte2", nivel=12)
+    sid = abrir_subida_grupo(store, sentar(mesas, [f1, f2]), temporada=T1, now=NOW)["id"]
+    assert store.torre_subida(sid)["catalogo_versao"] == "infinita-1"
+    store.torre_atualizar_subida(sid, revisao=store.torre_subida(sid)["revisao"], now=NOW, andar_atual=20,
+                                 andar_maximo=19)
+    abrir_andar(store, sid, now=NOW)
+    fim = lutar(store, sid)
+    assert fim["estado"] == "vitoria" and "conclusao" not in fim
+    subida = fim["subida"]
+    assert (subida["estado"], subida["etapa"], subida["andar_atual"], subida["andar_maximo"]) == (
+        "ativa", "intervalo", 21, 20)
+    with pytest.raises(AcaoRecusada):
+        concluir(store, sid, now=NOW + 90)
+    guardiao = abrir_andar(store, sid, now=NOW + 100)["combate"]["mundo"]["inimigos"][0]
+    assert (guardiao["id"], guardiao["andar"], guardiao["volta"]) == ("srd_arminho_gigante", 21, 1)
 
 
 def test_saida_do_grupo_nao_serve_ao_solo(store, mesas):
