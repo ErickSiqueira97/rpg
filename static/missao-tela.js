@@ -375,6 +375,8 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
     // "Até aqui na missão": as linhas do resumo do motor (o solo manda o resumo da saga; a sala, nenhum).
     ateAqui: String(resumo || "").split("\n").map((l) => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean),
     // Aviso do desfecho para leitor de tela (static/desfecho.js, aviso), nos dois modos.
+    // Caído a 0 PV: o motor diz a próxima ação possível (teste contra a morte, levantar ou abandonar), acima do campo.
+    avisoCaido: !encerrada && mundo && mundo.avisoCaido ? String(mundo.avisoCaido) : "",
     avisoDesfecho: !encerrada && desfecho && typeof desfecho.aviso === "function" ? String(desfecho.aviso(mundo) || "") : "",
     cena: {
       lugar: lugarDaCena(mundo),
@@ -680,6 +682,7 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
     parte(raiz, "mp-bussola").addEventListener("click", () => ev("abrirMapa"));
     parte(raiz, "mp-abrir").addEventListener("click", () => ev("abrirMapa"));
     parte(raiz, "mt-fim-voltar").addEventListener("click", () => ev("voltar"));
+    raiz.querySelector(".aviso-caido button").addEventListener("click", () => ev("abandonar"));
     parte(raiz, "mt-pistas-todas").addEventListener("click", () => ev("verPistas"));
     raiz.querySelectorAll('.coluna-painel [role="tab"]').forEach((tab) => tab.addEventListener("click", () => ev("ativarAba", tab.id)));
   }
@@ -775,6 +778,11 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   ateAqui.querySelector("ol").replaceChildren(...modelo.ateAqui.map((l) => el("li", { textContent: l })));
   ateAqui.hidden = !modelo.ateAqui.length;
   ateAqui.querySelector("summary").textContent = "Até aqui na missão (" + modelo.ateAqui.length + ")";
+  const caido = parte(raiz, "aviso-caido");
+  caido.hidden = !modelo.avisoCaido;
+  parte(caido, "aviso-caido-texto").textContent = modelo.avisoCaido;
+  // "Abandonar missão" só onde quem monta sabe abandonar (o solo); na sala a saída é o "Sair da mesa" do ⋯ do HUD.
+  caido.querySelector("button").hidden = typeof eventos.abandonar !== "function";
   const aviso = parte(raiz, "aviso-desfecho");
   aviso.textContent = modelo.avisoDesfecho;
   aviso.hidden = !modelo.avisoDesfecho;

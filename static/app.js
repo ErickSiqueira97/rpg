@@ -4613,12 +4613,6 @@ function atualizarEstadoMissao(mundo) {
   enviar.disabled = encerrada;
   if (encerrada) document.querySelector("#comecar").hidden = true;
   document.querySelector("#abandonar").hidden = encerrada || jogoEl.hidden;
-  // Caído a 0 PV: o motor diz a próxima ação possível (teste contra a morte, levantar ou abandonar),
-  // logo acima do campo de ação, com o atalho para abandonar a missão.
-  const avisoCaido = document.querySelector("#aviso-caido");
-  const textoCaido = !encerrada && mundo && mundo.avisoCaido ? String(mundo.avisoCaido) : "";
-  avisoCaido.hidden = !textoCaido;
-  avisoCaido.querySelector(".aviso-caido-texto").textContent = textoCaido;
   if (encerrada && !jogoEl.hidden) {
     say("Missão encerrada — volte à cidade para continuar.");
   }
@@ -6201,6 +6195,8 @@ function eventosDoSolo(mundo) {
     },
     semMapa: (alvo) => { if (window.rpgMapa && !alvo.dataset.reservado) rpgMapa.destruir(alvo); },
     voltar: clicarInicio,
+    // Caído a 0 PV: o atalho do aviso abandona como o ⋯ (com confirmação).
+    abandonar: () => document.querySelector("#abandonar").click(),
     ativarAba,
     medidor: medidorHud,
     condicao: (c) => nomeCondicao(mundo, c),
@@ -6676,9 +6672,6 @@ aoMontarSolo(() => { document.querySelector("#comecar").addEventListener("click"
 // Microfone no campo (cartão 211): o ditado.js só baixa se o navegador sabe ouvir; sem a API, o botão nem existe.
 aoMontarSolo(() => { if (window.SpeechRecognition || window.webkitSpeechRecognition) import("/static/ditado.js?v=1").then((m) => m.montar(envioDeAcao.mostrar)).catch(() => {}); });
 
-aoMontarSolo(() => { document.querySelector("#aviso-caido-abandonar").addEventListener("click", () => {
-  document.querySelector("#abandonar").click();
-}); });
 
 document.querySelector("#abandonar").addEventListener("click", () => {
   const menu = document.querySelector("#jogo .jogo-menu");

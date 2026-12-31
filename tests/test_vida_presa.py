@@ -130,8 +130,8 @@ def test_aviso_do_caido_fica_acima_do_campo_de_acao():
     tela = (static / "missao-tela.js").read_text(encoding="utf-8")
     assert tela.index('id: id("aviso-caido")') < tela.index('el("label", { htmlFor: id("texto"), className: "visually-hidden", textContent: "Sua ação" })')
     assert 'id: id("aviso-caido-abandonar")' in tela
-    js = (static / "app.js").read_text(encoding="utf-8")
-    assert "mundo.avisoCaido" in js
+    # O texto é o do motor (mundo.avisoCaido), desenhado pelo componente nos dois modos.
+    assert 'avisoCaido: !encerrada && mundo && mundo.avisoCaido ? String(mundo.avisoCaido) : "",' in tela
 
 
 # ------------------------------------------------------------------ item 1: vida cheia em toda saída
@@ -242,8 +242,11 @@ def test_abandonar_visivel_a_0_pv_e_pede_confirmacao():
     bloco = js[js.index('document.querySelector("#abandonar").addEventListener'):]
     assert bloco.index("rpgConfirmar") < bloco.index("/abandonar")
     assert "sem recompensa" in bloco and "vida cheia" in bloco
-    # O atalho do aviso de caído aciona o mesmo botão (mesma confirmação).
-    assert 'document.querySelector("#aviso-caido-abandonar").addEventListener("click", () => {\n  document.querySelector("#abandonar").click();' in js
+    # O atalho do aviso de caído aciona o mesmo botão (mesma confirmação): o componente chama eventos.abandonar e o
+    # solo liga ao #abandonar (cartão 375).
+    assert 'abandonar: () => document.querySelector("#abandonar").click(),' in js
+    tela = (Path(__file__).resolve().parent.parent / "static" / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'raiz.querySelector(".aviso-caido button").addEventListener("click", () => ev("abandonar"));' in tela
 
 
 @pytest.mark.asyncio

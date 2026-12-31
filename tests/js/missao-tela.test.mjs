@@ -372,3 +372,18 @@ test("Até aqui (resumo do motor) e o aviso do desfecho saem do componente, nos 
     assert.equal(achar(fim, "aviso-desfecho").hidden, true);
   }
 });
+
+test("caído a 0 PV: o aviso do motor sai do componente; Abandonar só com eventos.abandonar (o solo)", () => {
+  const mundo = mundoBase({ vida: 0, avisoCaido: "Você está caído: role o teste contra a morte." });
+  for (const ehSala of [false, true]) {
+    let abandonou = 0;
+    const eventos = ehSala ? {} : { abandonar: () => { abandonou += 1; } };
+    const host = tela(modeloDaMissao({ mundo }), eventos, { ehSala });
+    const aviso = achar(host, "aviso-caido");
+    assert.equal(aviso.hidden, false);
+    assert.equal(achar(aviso, "aviso-caido-texto").textContent, "Você está caído: role o teste contra a morte.");
+    const botao = aviso.querySelector("button");
+    assert.equal(botao.hidden, ehSala);
+    if (!ehSala) { botao.click(); assert.equal(abandonou, 1); }
+  }
+});
