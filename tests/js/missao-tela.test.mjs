@@ -461,3 +461,14 @@ test("31/12: a mesa em jogo usa o quadro do solo (altura da tela) e a barra de t
   assert.match(barra[1], /overflow-x: auto/);
   assert.match(barra[1], /grid-auto-columns: calc\(\(100% - 5 \* var\(--vao\)\) \/ 6\)/);
 });
+
+test("161: redesenhar no envio separa o bloqueio temporário do pronto marcado", () => {
+  for (const pronto of [true, false]) {
+    const presenca = presencaDaSala(sala({ minhaAcao: { pronto, texto: "" } }));
+    const modelo = modeloDaMissao({ mundo: mundoBase(), presenca });
+    const host = tela(modelo, { ocupado: () => true }, { ehSala: true });
+    const ideia = host.querySelector(".atalho");
+    assert.ok(ideia.disabled);
+    assert.equal(ideia.dataset.aguardaEnvio, pronto ? undefined : "1");
+  }
+});

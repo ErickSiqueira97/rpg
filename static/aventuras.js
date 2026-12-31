@@ -844,7 +844,14 @@ $("#aventuras-achar").append(campoBusca);
 
 function achados(itens, texto) {
   const palavras = semAcento(texto).split(/\s+/).filter(Boolean);
-  return palavras.length ? itens.filter((x) => x.status !== "bloqueada" && palavras.every((p) => semAcento(x.titulo).includes(p))) : null;
+  if (!palavras.length) return null;
+  return itens.filter((x) => {
+    if (x.status === "bloqueada") return false;
+    const eventos = (window.rpgEventosNoAr || []).filter((e) =>
+      e.missaoId === x.id || (e.missoes || []).some((m) => m.id === x.id));
+    const nome = semAcento([x.titulo, ...eventos.map((e) => e.titulo)].join(" "));
+    return palavras.every((p) => nome.includes(p));
+  });
 }
 
 // Abertura limpa: enquanto falta uma resposta do servidor para o herói escolhido, a tela diz que está abrindo e não mostra
@@ -976,7 +983,21 @@ function carregarSalas() {
   }).catch((erro) => say(erro.message));
 }
 
-async function entrarNaSala(s) {
+async function atalhoDaMesa(erro) {
+  let atalho = null;
+  if (erro.data && erro.data.codigo === "mesas_abertas") {
+    // Uma mesa ativa por vez: em vez de travar, leva para a mesa atual (a sala dele, em jogo ou pausada).
+    await rpgGrupo.carregar().catch(() => {});
+    const minha = mesasDaConta.find((m) => m.estado !== "encerrado" && (m.meuEstado === "aceito" || (m.meuEstado === "convidado" && m.anfitriao)));
+    if (minha) atalho = { texto: minha.estado === "lobby" && minha.anfitriao ? "Ir para minha sala aberta" : "Ir para a mesa atual", aoClicar: () => irAMesa(minha.id) };
+  }
+  return atalho;
+}
+
+async function entrarNaSala(s, botaoEntrar) {
+  const rotulo = botaoEntrar.textContent;
+  botaoEntrar.disabled = true;
+  botaoEntrar.textContent = "Entrando…";
   erroDaMesa("");
   try {
     const d = s.minha ? { id: s.id } : await api("/api/grupos/" + s.id + "/entrar", { method: "POST", body: "{}" });
@@ -984,8 +1005,11 @@ async function entrarNaSala(s) {
     await rpgGrupo.abrir(d.id);
     if (!s.minha) say("Você entrou na sala." + (d.meuEstado === "aceito" ? " Dá para trocar o herói até começar." : " Escolha o herói."));
   } catch (erro) {
-    erroDaMesa(erro.message || "Não deu para entrar na sala.");
-    carregarSalas(); // a sala encheu, começou ou fechou: a lista acompanha
+    erroDaMesa(erro.message || "Não deu para entrar na sala.", await atalhoDaMesa(erro));
+    await carregarSalas(); // a sala encheu, começou ou fechou: a lista acompanha
+  } finally {
+    botaoEntrar.disabled = false;
+    botaoEntrar.textContent = rotulo;
   }
 }
 
@@ -995,7 +1019,7 @@ function linhaDaSala(s) {
   const info = no("div", "mesa-linha-info");
   info.append(no("strong", "", s.titulo), no("p", "muted", "Anfitrião: " + s.anfitriaoNome + " · " + s.naMesa + "/" + s.lugares + " jogadores"));
   const acoes = no("div", "mesa-linha-acoes");
-  const entrar = botao(s.minha ? "botao-contorno" : "botao-selo", s.minha ? "Ir para a sala" : "Entrar", () => entrarNaSala(s));
+  const entrar = botao(s.minha ? "botao-contorno" : "botao-selo", s.minha ? "Ir para a sala" : "Entrar", () => entrarNaSala(s, entrar));
   entrar.setAttribute("aria-label", (s.minha ? "Ir para a sala: " : "Entrar na sala: ") + s.titulo);
   acoes.append(entrar);
   li.append(info, acoes);
@@ -1062,10 +1086,20 @@ function carregarPainel() {
 export async function abrirConteudo(id) {
   await esperarPronto();
   const vista = vistaAtual();
-  const item = daVista(vista, conteudos()).find((x) => x.id === id);
-  if (!item || item.status === "bloqueada" || trancaDoRank(item.rank, vista)) return;
+  const todos = conteudos();
+  let item = daVista(vista, todos).find((x) => x.id === id);
+  // O portal continua no sino depois da conclusão, mas a missão saiu de Para jogar.
+  if (!item && vista === "jogar") {
+    item = daVista("historico", todos).find((x) => x.id === id && x.partidas.some(doHeroi));
+    if (item) $("#aventuras-vista-historico").click();
+  }
+  if (!item || item.status === "bloqueada" || trancaDoRank(item.rank, vistaAtual())) {
+    erroDaMesa("Esta aventura não está disponível para este herói.");
+    return;
+  }
+  erroDaMesa("");
   campoBusca.value = "";
-  rankDaVista[vista] = item.rank;
+  rankDaVista[vistaAtual()] = item.rank;
   desenhar(); // a lista atrás da janela é a do rank do conteúdo, com o cartão dele à vista
   const li = [...document.querySelectorAll("#aventuras-lista > li")].find((x) => x.dataset.conteudo === id);
   if (li) li.scrollIntoView({ block: "nearest" });
@@ -1127,13 +1161,6 @@ async function abrirMesa(id, titulo) {
     setTimeout(() => { history.scrollRestoration = rolagem; }, 1500);
     say("Sala aberta. Mande o link ou chame os amigos.");
   } catch (erro) {
-    let atalho = null;
-    if (erro.data && erro.data.codigo === "mesas_abertas") {
-      // Uma mesa ativa por vez: em vez de travar, leva para a mesa atual (a sala dele, em jogo ou pausada).
-      await rpgGrupo.carregar().catch(() => {});
-      const minha = mesasDaConta.find((m) => m.estado !== "encerrado" && (m.meuEstado === "aceito" || (m.meuEstado === "convidado" && m.anfitriao)));
-      if (minha) atalho = { texto: minha.estado === "lobby" && minha.anfitriao ? "Ir para minha sala aberta" : "Ir para a mesa atual", aoClicar: () => irAMesa(minha.id) };
-    }
-    erroDaMesa(erro.message || "Não deu para abrir a mesa. Tente de novo.", atalho);
+    erroDaMesa(erro.message || "Não deu para abrir a mesa. Tente de novo.", await atalhoDaMesa(erro));
   }
 }

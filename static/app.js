@@ -1783,8 +1783,8 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=9";
-const HUD_MISSAO_JS = "/static/hud-missao.js?v=2";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=10";
+const HUD_MISSAO_JS = "/static/hud-missao.js?v=3";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
   hudMissaoCarregando = hudMissaoCarregando || new Promise((pronto, falhou) => {
@@ -2684,7 +2684,7 @@ async function cargaDoHeroi(nome, buscar) {
 
 function painelAventuras() {
   prepararAnimacao(); // em paralelo com o módulo: a cascata das cartas já encontra o Anime.js na primeira abertura
-  return import("/static/aventuras.js?v=8").then((m) => { modAventuras = m; m.atualizar(); return m; });
+  return import("/static/aventuras.js?v=9").then((m) => { modAventuras = m; m.atualizar(); return m; });
 }
 
 // vista: jogar, andamento, historico ou todas. alvo (opcional): o conteúdo que abre, já no rank dele.
@@ -2693,7 +2693,7 @@ function irParaAventuras(alvo, vista) {
   ativarAba("aventuras-vista-" + (vista || "jogar"));
   atualizarPainel();
   irParaTela("aventuras");
-  painelAventuras().then((m) => { if (alvo) m.abrirConteudo(alvo); }).catch((e) => say(e.message));
+  painelAventuras().then((m) => { if (alvo) return m.abrirConteudo(alvo); }).catch((e) => say(e.message));
 }
 
 // Só redesenha com o painel já baixado.
@@ -4494,7 +4494,7 @@ function marcarRetomarPerguntado(id) {
 let telaSoloModulo = null;
 let telaSolo = null;
 async function garantirTelaSolo() {
-  telaSoloModulo = telaSoloModulo || import("/static/missao-tela.js?v=1");
+  telaSoloModulo = telaSoloModulo || import("/static/missao-tela.js?v=2");
   const mt = await telaSoloModulo;
   if (jogoEl.querySelector(".mesa")) return mt;
   mt.montarTelaMissao(jogoEl, { prefixo: "" });

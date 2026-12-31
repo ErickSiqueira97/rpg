@@ -628,7 +628,9 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   const botoes = modelo.opcoes.lista.map((o) => {
     // Na sala, com o pronto marcado o campo trava: o rascunho espera o Desmarcar (o voto segue livre).
     const marcado = Boolean(modelo.presenca && modelo.presenca.pronto.marcado);
-    const b = botaoDeOpcao(el, o, ocupado || (o.tipo === "voto" ? false : (!modelo.acao.habilitado || marcado) && o.tipo === "rascunho"), modelo.acao.motivo);
+    const bloqueado = (!modelo.acao.habilitado || marcado) && o.tipo === "rascunho";
+    const b = botaoDeOpcao(el, o, ocupado || bloqueado, modelo.acao.motivo);
+    if (modelo.presenca && ocupado && !bloqueado && b.disabled) b.dataset.aguardaEnvio = "1";
     b.addEventListener("click", () => {
       if (b.disabled) return;
       if (o.tipo === "mochila") return eventos.abrirMochila && eventos.abrirMochila();
