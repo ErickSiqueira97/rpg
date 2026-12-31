@@ -76,8 +76,11 @@ RECONVITE_SEGUNDOS = 60
 # Cartão 296: o acúmulo do Forjado na Luta também; no mundo comum a falha de um dava "forjado +N" ao ataque do outro.
 # Cartão 355: a memória da última ação (o "nada mudou" de app/engine/acao_fontes.acao_repetida) também; no mundo comum
 # o texto de um herói, com a falha de outro, saía como a falha repetida dele, sem dado.
+# Cartão 212 (o "bônus instável" da prova da mesa; correção do PR #673): o bônus/vantagem do próximo teste (Bússola,
+# Manual, Forja, tinta) também; no mundo comum o próximo teste de outro herói consumia o bônus de quem usou o item.
 SO_DO_HEROI = ("furtivo", "concentracao", "_danoConcentracao", "aliadosDaMesa", "forjadoAcumulo",
-               "ultimaAcao", "ultimaSemTeste", "ultimaLinhas", "ultimaResolucao", "ultimaAcaoEscopo")
+               "ultimaAcao", "ultimaSemTeste", "ultimaLinhas", "ultimaResolucao", "ultimaAcaoEscopo",
+               "bonusProximoTeste", "vantagemProximoTeste")
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",

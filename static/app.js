@@ -5822,7 +5822,7 @@ function atualizarCena(mundo, resumo) {
     }
     combateEmCurso = emCombate;
   }
-  desenharCombate(combate, mundo, inimigos);
+  desenharCombate(combate, mundo, inimigos, null, ultimaAcaoSolo);
   hudSolo(mundo);
 }
 
@@ -5831,12 +5831,31 @@ function atualizarCena(mundo, resumo) {
 // pede confirmação). A faixa contextual e o PE junto da ação também saem daqui. A mesa em grupo usa o mesmo módulo
 // (static/grupo.js) e a mesma faixa contextual (window.rpgContextoDaCena).
 let ultimaAcaoSolo = "";
+// Cartão 212 (veredito do Quati na mesa): com mais de um inimigo, o alvo é o que o herói está atacando, não o primeiro
+// da lista. A faixa "Alvo" e o cartão que sai da caixa "Em combate" usam ESTA escolha, para o mesmo inimigo nunca
+// aparecer duas vezes nem sumir dos dois lugares. Ordem: o inimigo que a ação cita, pelo nome inteiro antes de uma
+// palavra do nome ("Capanga 2" não cai no "Capanga 1"), como app/engine/acao_fontes._pick_target; sem nome na ação
+// ("ataco de novo", "ataco a criatura"), o que o último golpe acertou (ultimaRolagem.alvoChave, a chave do servidor em
+// app/engine/acao_comum._enemy_key); senão o primeiro vivo, como no servidor.
+function alvoDaCena(mundo, vivos, acao) {
+  if (!vivos || !vivos.length) return null;
+  const dobrar = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");
+  const texto = dobrar(acao);
+  const palavras = (nome) => dobrar(nome).split(/\s+/).filter((p) => p.length > 2 && !["dos", "das", "de", "da", "do"].includes(p));
+  const cita = (p) => new RegExp("(^|[^\\p{L}\\p{N}])" + p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}\\p{N}])", "u").test(texto);
+  const rolagem = (mundo && mundo.ultimaRolagem) || {};
+  const chave = dobrar(rolagem.alvoChave || ((rolagem.golpes || [])[0] || {}).alvoChave);
+  return (texto && vivos.find((i) => i.nome && texto.includes(dobrar(i.nome))))
+    || (texto && vivos.find((i) => palavras(i.nome).some(cita)))
+    || (chave && vivos.find((i) => dobrar(i.id || i.nome) === chave))
+    || vivos[0];
+}
 function contextoDaCena(mundo, acao, ordemDaMesa) {
   const hud = window.rpgHudMissao;
   if (!hud || !mundo || missaoEncerrada(mundo)) return null;
   const inimigos = inimigosEmCombate(mundo);
   if (inimigos.length) {
-    const alvo = inimigos[0];
+    const alvo = alvoDaCena(mundo, inimigos, acao);
     const ini = mundo.iniciativa && mundo.iniciativa.ativa && (mundo.iniciativa.ordem || []).length ? mundo.iniciativa : null;
     // Cartão 212: a faixa é o bloco ÚNICO do alvo (nome, barra, PV e a mesma defesa que o cartão mostrava); o cartão
     // dele sai da caixa "Em combate" (hud-missao.css). Ataques extras e condições vêm junto para nada se perder.
@@ -5938,7 +5957,7 @@ function danosDoDesenho(combate, inimigos) {
   return danos;
 }
 
-function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordemDaRodada = null) {
+function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordemDaRodada = null, acao = "") {
   // Cartão 271: carimbo no chip gasto agora (static/animar.js). Antes de limpar: sem lembrança, valem os chips à vista.
   if (window.rpgAnimar) rpgAnimar.gasto(combate, mundo);
   combate.replaceChildren();
@@ -5953,8 +5972,9 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
   const recursos = recursosDoTurno(mundo);
   if (recursos) combate.append(recursos);
   // Cartão por inimigo: nome, barra, vida, CA e condições. Cartão 212: sem o estado em palavra ("Muito ferido"), que a
-  // barra e o número já dizem; o cartão do alvo (o 1º vivo, o mesmo da faixa "Alvo") leva data-alvo e some da caixa
+  // barra e o número já dizem; o cartão do alvo (alvoDaCena, o mesmo da faixa "Alvo") leva data-alvo e some da caixa
   // enquanto a faixa está à vista (hud-missao.css). Sem a faixa (fim do combate, HUD fora), ele continua aqui.
+  const alvo = alvoDaCena(mundo, vivos, acao);
   const lista = document.createElement("div");
   lista.className = "cena-inimigos";
   inimigos.forEach((inimigo) => {
@@ -5963,7 +5983,7 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
     const cartao = document.createElement("article");
     cartao.className = "cena-inimigo";
     cartao.dataset.estado = estadoDoInimigo(vidaI, maxI).id;
-    if (inimigo === vivos[0]) cartao.dataset.alvo = "";
+    if (inimigo === alvo) cartao.dataset.alvo = "";
     const nome = document.createElement("h3");
     nome.className = "cena-inimigo-nome";
     nome.textContent = inimigo.nome;

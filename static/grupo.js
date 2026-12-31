@@ -871,7 +871,8 @@
       el("small", { textContent: "Cada herói age na ordem dos assentos; os inimigos respondem a cada um." }),
     ]);
     ordem.setAttribute("aria-label", "Ordem da rodada");
-    window.rpgDesenharCombate(host, d.meuMundo, undefined, ordem);
+    // Cartão 212: a mesma ação que escolhe o alvo da faixa (hudMesa) escolhe o cartão que sai da caixa.
+    window.rpgDesenharCombate(host, d.meuMundo, undefined, ordem, minhaUltimaAcao(d));
   }
 
   // ------------------------------------------------------------------ HUD enxuto da missão (static/hud-missao.js)
