@@ -1,7 +1,7 @@
 """Mapa na frente da missão (16/12): no computador, o painel da missão fica na coluna ao lado da cena.
 
 O "#jogo .mesa" de uma coluna (celular), lá em cima no ux.css, pesa mais que ".tela-jogo .mesa". Sem a forma composta
-"#jogo.tela-jogo .mesa" no bloco do computador, a mesa fica com uma coluna só e o painel (Missão com o mapa, Mochila,
+":is(#jogo, #grupo-partida).tela-jogo .mesa" no bloco do computador, a mesa fica com uma coluna só e o painel (Missão com o mapa, Mochila,
 Técnicas, Diário) cai embaixo da cena e cobre a narração e a ação. O teste de tela do CI mede isso no navegador
 (scripts/ux/checar-ci.mjs, 1280 e 1440); este resolve a cascata sem navegador: de todas as regras da página que pegam
 no elemento naquela largura, vale a de maior peso e, no empate, a última.
@@ -19,7 +19,7 @@ CELULAR = [360, 412, 959]
 COMPUTADOR = [960, 1280, 1366, 1440, 1920]
 
 # O caminho até o painel na marcação da missão (conferido em test_a_marcacao_da_missao_e_a_que_o_teste_supoe).
-JOGO = {"section", "#jogo", ".gravura", ".tela-jogo"}
+JOGO = {"section", "#jogo", ".gravura", ".tela-jogo", ".missao-tela"}
 MESA = [{"body"}, JOGO, {"div", ".mesa"}]
 PAINEL = [*MESA, {"div", ".coluna-painel", "#coluna-painel"}]
 PAINEL_ABERTO = [{"body"}, JOGO | {'[data-folha="aberta"]'}, *PAINEL[2:]]
@@ -67,15 +67,55 @@ def _vale(media: str, largura: int) -> bool:
     return True
 
 
+def _virgulas(texto: str) -> list[str]:
+    """Separa uma lista de seletores pelas vírgulas de fora de parênteses (as de dentro de :is() ficam)."""
+    partes, nivel, atual = [], 0, ""
+    for c in texto:
+        nivel += {"(": 1, ")": -1}.get(c, 0)
+        if c == "," and not nivel:
+            partes.append(atual)
+            atual = ""
+        else:
+            atual += c
+    return [*partes, atual]
+
+
+def _expandir(seletor: str) -> list[str]:
+    """Abre o primeiro :is(a, b) em alternativas (cartão 375: o CSS da missão vale para #jogo e #grupo-partida)."""
+    i = seletor.find(":is(")
+    if i < 0:
+        return [seletor]
+    nivel, fim = 0, i + 3
+    while True:
+        nivel += {"(": 1, ")": -1}.get(seletor[fim], 0)
+        if not nivel:
+            break
+        fim += 1
+    return [alt for arg in _virgulas(seletor[i + 4:fim]) for alt in _expandir(seletor[:i] + arg.strip() + seletor[fim + 1:])]
+
+
 def _peso(seletor: str, caminho: list[set[str]]) -> tuple[int, int, int] | None:
-    """Especificidade do seletor se ele pega no último elemento do caminho; None se não pega."""
-    compostos = [PARTE.findall(c) if PARTE.sub("", c) == "" else None for c in seletor.replace(">", " ").split()]
-    if not compostos or None in compostos or not set(compostos[-1]) <= caminho[-1]:
-        return None
-    ancestrais = iter(reversed(caminho[:-1]))
-    for composto in reversed(compostos[:-1]):
-        if not any(set(composto) <= elemento for elemento in ancestrais):
+    """Especificidade do seletor se ele pega no último elemento do caminho; None se não pega.
+    Com :is(), pega se alguma alternativa pega, e o peso é o do argumento mais específico (regra do CSS)."""
+    if ":is(" in seletor:
+        alternativas = _expandir(seletor)
+        if not any(_peso_simples(a, caminho) for a in alternativas):
             return None
+        return max(_peso_simples(a, None) for a in alternativas)
+    return _peso_simples(seletor, caminho)
+
+
+def _peso_simples(seletor: str, caminho: list[set[str]] | None) -> tuple[int, int, int] | None:
+    """Sem :is(). Com caminho None, só a especificidade (sem conferir se pega)."""
+    compostos = [PARTE.findall(c) if PARTE.sub("", c) == "" else None for c in seletor.replace(">", " ").split()]
+    if caminho is not None:
+        if not compostos or None in compostos or not set(compostos[-1]) <= caminho[-1]:
+            return None
+        ancestrais = iter(reversed(caminho[:-1]))
+        for composto in reversed(compostos[:-1]):
+            if not any(set(composto) <= elemento for elemento in ancestrais):
+                return None
+    compostos = [c or [] for c in compostos]
     partes = [p for c in compostos for p in c]
     ids = sum(p[0] == "#" for p in partes)
     classes = sum(p[0] in ".[" for p in partes)
@@ -88,7 +128,7 @@ def _valor(caminho: list[set[str]], propriedade: str, largura: int) -> str | Non
     for medias, seletores, corpo in REGRAS:
         if not all(_vale(m, largura) for m in medias):
             continue
-        pesos = [p for s in seletores.split(",") if (p := _peso(s, caminho))]
+        pesos = [p for s in _virgulas(seletores) if (p := _peso(s, caminho))]
         achados = re.findall(rf"(?:^|;)\s*{propriedade}\s*:\s*([^;]+)", corpo)
         if not pesos or not achados:
             continue
@@ -103,7 +143,11 @@ def test_a_marcacao_da_missao_e_a_que_o_teste_supoe():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     jogo = html[html.index('<section id="jogo"') :]
     assert jogo.startswith('<section id="jogo" class="gravura tela-jogo"')
-    assert jogo.index('<div class="mesa">') < jogo.index('<div class="coluna-painel" id="coluna-painel">')
+    # Cartão 375: a .mesa e o painel nascem do componente único, montado em #jogo (classe .missao-tela no host).
+    montar = (STATIC / "missao-tela.js").read_text(encoding="utf-8").split("export function montarTelaMissao", 1)[1]
+    assert 'host.classList.add("missao-tela", "tela-jogo");' in montar
+    assert 'const painel = el("div", { id: id("coluna-painel"), className: "coluna-painel" }' in montar
+    assert 'host.append(el("div", { className: "mesa" }, [coluna, el("div", { className: "folha-fundo", hidden: true, dados: { folhaFechar: "" } }), painel]));' in montar
 
 
 @pytest.mark.parametrize("largura", COMPUTADOR)
