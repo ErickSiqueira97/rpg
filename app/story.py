@@ -1145,11 +1145,14 @@ REGRA_NOMES = (
 
 
 def format_world(world: dict) -> str:
+    from app.engine.npcs import atores, nome_em_cena
     from app.engine.objetos import npcs_presentes
 
     npcs = world.get("npcs") or []
-    # Fonte única da verdade sobre quem está na cena: a mesma lista que o motor usa.
-    presentes = npcs_presentes(world)
+    # Fonte única da verdade sobre quem está na cena: a mesma lista que o motor usa. Cartão 131: o ator com gancho
+    # entra pelo gancho até a revelação ("a figura da lanterna azul", não o título).
+    ganchos = {str(a.get("nomePublico")): nome_em_cena(world, a) for a in atores(world) if a.get("gancho")}
+    presentes = [ganchos.get(nome, nome) for nome in npcs_presentes(world)]
 
     def _nome_npc(npc: dict) -> str:
         ator = _nome_do_ator(world, npc)

@@ -4,8 +4,11 @@
 //      fonte >= 13 px e alvo de toque >= 44 px; computador: abas numa linha (Parte 1 não regride);
 //   2. sem linha dobrada: nenhum cartão do topo da aba (Pro, Pacote Inicial) com borda + anel interno (box-shadow inset);
 //   3. os 4 pacotes: arte com >= 110 px de lado (2,5× os 44 de antes; 112 no 360 com 2 colunas), cantos arredondados (border-radius >= 8 px), respiro em volta
-//      (>= 12 px até a borda do cartão), ordem imagem → nome → "N Diamantes" → vantagem de preço → botão;
-//      cartão 204 (decisão do Erick, 27/12): a vantagem é o preço real a cada 100 e o % abaixo do Punhado, nunca "bônus";
+//      (>= 12 px até a borda do cartão), ordem imagem → nome → "N Diamantes" → botão;
+//      cartão 388 (Auditoria 108, R46): sem conta de vendedor no cartão; só o maior pacote tem o selo "15% a menos",
+//      dentro do cartão e sem cobrir o nome, e nunca "bônus";
+//   7. (cartão 388, R48) na aba Equipamentos, o rótulo "Só o que minha classe usa" tem >= 44 px de altura e o toque no
+//      texto do rótulo (longe da caixinha) marca a caixinha;
 //   4. o botão é o preço ("R$ 11,90"), sem "Comprar" no cartão, e é ele que compra: o clique leva ao passo do Pix;
 //   5. simetria: botões-preço alinhados em cada linha de cartões e a quantidade numa linha só;
 //   6. sem transbordo lateral e sem erro de página.
@@ -29,9 +32,9 @@ async function api(caminho, corpo, token) {
   try { return JSON.parse(await r.text()); } catch { return {}; }
 }
 
-// Cartão 204: a 4ª coluna é a vantagem que a tabela de preços dá (app/pagamentos.py; conta pinada em test_cartao204_diamantes).
-const PACOTES = [["Punhado", "100", "R$ 4,90", "R$ 4,90 a cada 100"], ["Bolsa", "250", "R$ 11,90", "R$ 4,76 a cada 100 2% abaixo do Punhado"],
-  ["Baú", "550", "R$ 24,90", "R$ 4,53 a cada 100 7% abaixo do Punhado"], ["Tesouro", "1.200", "R$ 49,90", "R$ 4,16 a cada 100 15% abaixo do Punhado"]];
+// Cartão 388 (R46): a 4ª coluna é o selo de desconto, só no maior pacote (conta pinada em test_cartao204_diamantes).
+const PACOTES = [["Punhado", "100", "R$ 4,90", ""], ["Bolsa", "250", "R$ 11,90", ""],
+  ["Baú", "550", "R$ 24,90", ""], ["Tesouro", "1.200", "R$ 49,90", "15% a menos"]];
 
 function medir() {
   const d = document.querySelector("#loja-dialog");
@@ -49,10 +52,13 @@ function medir() {
     const img = li.querySelector("img");
     const ri = img ? img.getBoundingClientRect() : { width: 0, height: 0, left: 0, right: 0, top: 0 };
     const btn = li.querySelector("button");
-    const ordem = [...li.children].map((c) => c.tagName === "IMG" ? "img" : c.tagName === "BUTTON" ? "botao" : c.classList.contains("dia-nome") ? "nome" : c.classList.contains("dia-qtd") ? "qtd" : c.classList.contains("dia-vantagem") ? "vantagem" : c.className || c.tagName);
+    const ordem = [...li.children].map((c) => c.tagName === "IMG" ? "img" : c.tagName === "BUTTON" ? "botao" : c.classList.contains("dia-nome") ? "nome" : c.classList.contains("dia-qtd") ? "qtd" : c.classList.contains("dia-desconto") ? "selo" : c.className || c.tagName);
     return {
       nome: (li.querySelector(".dia-nome") || {}).textContent || "", qtd: (li.querySelector(".dia-qtd") || {}).textContent || "",
-      vantagem: ((li.querySelector(".dia-vantagem") || {}).textContent || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim(),
+      selo: ((li.querySelector(".dia-desconto") || {}).textContent || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim(),
+      seloDentro: (() => { const s = li.querySelector(".dia-desconto"); if (!s) return true; const r = s.getBoundingClientRect(); const n = li.querySelector(".dia-nome").getBoundingClientRect();
+        return r.left >= rl.left && r.right <= rl.right && r.top >= rl.top && (r.bottom <= n.top || r.top >= n.bottom); })(),
+      conta: /a cada 100|abaixo do/.test(li.textContent),
       botao: btn ? btn.textContent.replace(/\u00a0/g, " ").trim() : "", botaoDesligado: btn ? btn.disabled : true, temComprar: /Comprar/i.test(li.textContent),
       arte: { w: Math.round(ri.width), h: Math.round(ri.height), raio: img ? parseFloat(getComputedStyle(img).borderTopLeftRadius) : 0,
         carregada: img ? img.complete && img.naturalWidth > 0 : false, src: img ? img.getAttribute("src") : "", natural: img ? img.naturalWidth : 0 },
@@ -93,6 +99,22 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   await p.evaluate(() => document.querySelector("#abrir-loja")?.click());
   await p.waitForSelector("#loja-dialog[open]");
   await p.waitForTimeout(1000);
+  // Cartão 388 (R48): o rótulo inteiro da caixinha "Só o que minha classe usa" é o alvo, com 44 px.
+  await p.evaluate(() => document.getElementById("loja-tab-equipamentos")?.click());
+  const filtro = p.locator("#loja-dialog .loja-minha-classe");
+  if (await filtro.waitFor({ state: "visible", timeout: 8000 }).then(() => true, () => false)) {
+    await filtro.scrollIntoViewIfNeeded();
+    const rf = await filtro.boundingBox();
+    const caixa = await filtro.locator("input").boundingBox();
+    const antes = await filtro.locator("input").isChecked();
+    // Toca no fim do texto, longe da caixinha.
+    await p.mouse.click(rf.x + rf.width - 6, rf.y + rf.height / 2);
+    await p.waitForTimeout(300);
+    const depois = await filtro.locator("input").isChecked();
+    ok(rf.height >= 44 && caixa.width >= 20, `${tag}: "Só o que minha classe usa" com ${Math.round(rf.height)}px de alvo e caixinha de ${Math.round(caixa.width)}px`);
+    ok(depois !== antes, `${tag}: tocar no texto do rótulo marca a caixinha`);
+    if (depois !== antes) { await filtro.locator("input").click(); await p.waitForTimeout(300); }
+  } else ok(false, `${tag}: filtro "Só o que minha classe usa" não apareceu na aba Equipamentos`);
   await p.evaluate(() => document.getElementById("loja-tab-diamantes")?.click());
   await p.waitForSelector("#loja-dialog .dia-pacote img");
   await p.waitForTimeout(900);
@@ -117,8 +139,9 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
     if (!c) continue;
     ok(c.nome.includes(nome) && c.qtd === `${qtd} Diamantes`, `${tag} ${nome}: nome e "${qtd} Diamantes" (${c.nome} / ${c.qtd})`);
     ok(c.botao === preco && !c.temComprar, `${tag} ${nome}: o botão é o preço "${c.botao}", sem "Comprar"`);
-    ok(c.ordem.join(">") === "img>nome>qtd>vantagem>botao", `${tag} ${nome}: ordem ${c.ordem.join(" > ")}`);
-    ok(c.vantagem === vantagem && !/b[oô]nus/i.test(c.vantagem), `${tag} ${nome}: vantagem real "${c.vantagem}", sem bônus`);
+    ok(c.ordem.join(">") === (vantagem ? "img>nome>qtd>selo>botao" : "img>nome>qtd>botao"), `${tag} ${nome}: ordem ${c.ordem.join(" > ")}`);
+    ok(c.selo === vantagem && !c.conta && !/b[oô]nus/i.test(c.selo), `${tag} ${nome}: só Diamantes e preço, selo "${c.selo}" (sem conta de vendedor)`);
+    ok(c.seloDentro, `${tag} ${nome}: o selo fica dentro do cartão e não cobre o nome`);
     ok(c.arte.carregada && c.arte.w >= 110 && c.arte.w === c.arte.h, `${tag} ${nome}: arte ${c.arte.w}×${c.arte.h}px (mín. 110 = 2,5× os 44 de antes), carregada (${c.arte.natural}px natural)`);
     ok(c.arte.raio >= 8, `${tag} ${nome}: arte com cantos arredondados (${c.arte.raio}px)`);
     ok(c.respiro >= 12, `${tag} ${nome}: respiro de ${c.respiro}px entre a arte e a borda do cartão`);

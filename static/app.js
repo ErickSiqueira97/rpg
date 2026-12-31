@@ -25,7 +25,7 @@ let fichaAtual = null;
 let fichaAventuraId = "";
 let fichaAventuraMundo = null;
 let mundoAtual = null;
-let pistasTodasAbertas = false; // Diário: "Ver todas" as pistas achadas
+let sagaComPistasAbertas = null; // Diário: "Ver todas" as pistas achadas
 let resumoSagaAtual = "";
 let jogadorId = "";
 let ultimoTextoQuero = "";
@@ -1783,8 +1783,8 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=9";
-const HUD_MISSAO_JS = "/static/hud-missao.js?v=2";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=10";
+const HUD_MISSAO_JS = "/static/hud-missao.js?v=3";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
   hudMissaoCarregando = hudMissaoCarregando || new Promise((pronto, falhou) => {
@@ -2684,7 +2684,7 @@ async function cargaDoHeroi(nome, buscar) {
 
 function painelAventuras() {
   prepararAnimacao(); // em paralelo com o módulo: a cascata das cartas já encontra o Anime.js na primeira abertura
-  return import("/static/aventuras.js?v=8").then((m) => { modAventuras = m; m.atualizar(); return m; });
+  return import("/static/aventuras.js?v=9").then((m) => { modAventuras = m; m.atualizar(); return m; });
 }
 
 // vista: jogar, andamento, historico ou todas. alvo (opcional): o conteúdo que abre, já no rank dele.
@@ -2693,7 +2693,7 @@ function irParaAventuras(alvo, vista) {
   ativarAba("aventuras-vista-" + (vista || "jogar"));
   atualizarPainel();
   irParaTela("aventuras");
-  painelAventuras().then((m) => { if (alvo) m.abrirConteudo(alvo); }).catch((e) => say(e.message));
+  painelAventuras().then((m) => { if (alvo) return m.abrirConteudo(alvo); }).catch((e) => say(e.message));
 }
 
 // Só redesenha com o painel já baixado.
@@ -4494,7 +4494,7 @@ function marcarRetomarPerguntado(id) {
 let telaSoloModulo = null;
 let telaSolo = null;
 async function garantirTelaSolo() {
-  telaSoloModulo = telaSoloModulo || import("/static/missao-tela.js?v=1");
+  telaSoloModulo = telaSoloModulo || import("/static/missao-tela.js?v=2");
   const mt = await telaSoloModulo;
   if (jogoEl.querySelector(".mesa")) return mt;
   mt.montarTelaMissao(jogoEl, { prefixo: "" });
@@ -4526,7 +4526,14 @@ async function abrirSaga(id, opcoes = {}) {
       sagaId = anterior;  // desistiu de abandonar: segue para a mesa normalmente
     }
   }
-  if (sagaId !== saga.id) Object.keys(hudAnterior).forEach((chave) => delete hudAnterior[chave]);
+  if (sagaId !== saga.id) {
+    Object.keys(hudAnterior).forEach((chave) => delete hudAnterior[chave]);
+    // Nota 91 (auditoria jogada de 30/12): o aviso "Guardião do Farol no bestiário: vencida" seguia aberto na Prova da
+    // Guilda. O aviso é da luta que acabou; missão nova abre sem ele e sem luta em curso.
+    const avisoBestiario = document.querySelector("#bestiario-novidade");
+    if (avisoBestiario) { avisoBestiario.hidden = true; avisoBestiario.replaceChildren(); }
+    combateEmCurso = false;
+  }
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
   fichaAtual = (await carregando(api("/api/personagens"))).find((item) => item.id === saga.personagemId) || null;
@@ -4548,6 +4555,9 @@ async function abrirSaga(id, opcoes = {}) {
   document.querySelector("#dicas-primeiro-turno").hidden = !saga.dicasPrimeiroTurno;
   // O campo volta com o rascunho desta missão. Sem rascunho, e com dados já rolados para a última ação
   // (o jogo fechou no meio), ela volta ao campo, pronta para enviar.
+  // Cartão 224: a rede caiu depois de o servidor gravar a jogada (o "done" se perdeu): ela já está no registro e não
+  // volta ao campo como se faltasse enviar.
+  if (window.rpgConexao) rpgConexao.reconciliar(localStorage, saga.id, saga.mundo, "rascunhoAcao:" + saga.id);
   envioDeAcao.restaurarRascunho(saga.retomar && saga.retomar.acaoPendente);
   fecharFolha();
   tutorialAtual = tutorialComVistasLocais(saga.tutorial || null);
@@ -5793,7 +5803,7 @@ function atualizarCena(mundo, resumo) {
   telaSolo.desenharTelaMissao(jogoEl, telaSolo.modeloDaMissao({ mundo, desfecho: window.rpgDesfecho || null,
     heroi: telaSolo.heroiDaFicha(fichaAtual && fichaAtual.detalhamento), extras: extrasDoSolo(mundo), xp: progresso,
     // Diário: "Ver todas" as pistas, objetivos da história e a linha do tempo do motor (static/pontos.js).
-    pistasTodas: pistasTodasAbertas, abertos: rpgPontos.emAberto(mundo), resumo,
+    pistasTodas: sagaComPistasAbertas === sagaId, abertos: rpgPontos.emAberto(mundo), resumo,
     linhaDoTempo: rpgPontos.linhaDoTempo(mundo) || linhasDoDiario(resumo, mundo.pistas || []) }), eventosDoSolo(mundo));
   // Os chips Ação · Bônus · Reação do solo ficam na linha do PE (hud-missao.js, hud.turno), não repetidos acima do campo.
   if (window.rpgHudMissao) jogoEl.querySelector(".mt-turno").hidden = true;
@@ -5813,7 +5823,7 @@ function atualizarCena(mundo, resumo) {
     }
     combateEmCurso = emCombate;
   }
-  desenharCombate(combate, mundo, inimigos);
+  desenharCombate(combate, mundo, inimigos, null, ultimaAcaoSolo);
   hudSolo(mundo);
 }
 
@@ -5822,12 +5832,31 @@ function atualizarCena(mundo, resumo) {
 // pede confirmação). A faixa contextual e o PE junto da ação também saem daqui. A mesa em grupo usa o mesmo módulo
 // (static/grupo.js) e a mesma faixa contextual (window.rpgContextoDaCena).
 let ultimaAcaoSolo = "";
+// Cartão 212 (veredito do Quati na mesa): com mais de um inimigo, o alvo é o que o herói está atacando, não o primeiro
+// da lista. A faixa "Alvo" e o cartão que sai da caixa "Em combate" usam ESTA escolha, para o mesmo inimigo nunca
+// aparecer duas vezes nem sumir dos dois lugares. Ordem: o inimigo que a ação cita, pelo nome inteiro antes de uma
+// palavra do nome ("Capanga 2" não cai no "Capanga 1"), como app/engine/acao_fontes._pick_target; sem nome na ação
+// ("ataco de novo", "ataco a criatura"), o que o último golpe acertou (ultimaRolagem.alvoChave, a chave do servidor em
+// app/engine/acao_comum._enemy_key); senão o primeiro vivo, como no servidor.
+function alvoDaCena(mundo, vivos, acao) {
+  if (!vivos || !vivos.length) return null;
+  const dobrar = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");
+  const texto = dobrar(acao);
+  const palavras = (nome) => dobrar(nome).split(/\s+/).filter((p) => p.length > 2 && !["dos", "das", "de", "da", "do"].includes(p));
+  const cita = (p) => new RegExp("(^|[^\\p{L}\\p{N}])" + p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}\\p{N}])", "u").test(texto);
+  const rolagem = (mundo && mundo.ultimaRolagem) || {};
+  const chave = dobrar(rolagem.alvoChave || ((rolagem.golpes || [])[0] || {}).alvoChave);
+  return (texto && vivos.find((i) => i.nome && texto.includes(dobrar(i.nome))))
+    || (texto && vivos.find((i) => palavras(i.nome).some(cita)))
+    || (chave && vivos.find((i) => dobrar(i.id || i.nome) === chave))
+    || vivos[0];
+}
 function contextoDaCena(mundo, acao, ordemDaMesa) {
   const hud = window.rpgHudMissao;
   if (!hud || !mundo || missaoEncerrada(mundo)) return null;
   const inimigos = inimigosEmCombate(mundo);
   if (inimigos.length) {
-    const alvo = inimigos[0];
+    const alvo = alvoDaCena(mundo, inimigos, acao);
     const ini = mundo.iniciativa && mundo.iniciativa.ativa && (mundo.iniciativa.ordem || []).length ? mundo.iniciativa : null;
     // Cartão 212: a faixa é o bloco ÚNICO do alvo (nome, barra, PV e a mesma defesa que o cartão mostrava); o cartão
     // dele sai da caixa "Em combate" (hud-missao.css). Ataques extras e condições vêm junto para nada se perder.
@@ -5929,7 +5958,7 @@ function danosDoDesenho(combate, inimigos) {
   return danos;
 }
 
-function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordemDaRodada = null) {
+function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordemDaRodada = null, acao = "") {
   // Cartão 271: carimbo no chip gasto agora (static/animar.js). Antes de limpar: sem lembrança, valem os chips à vista.
   if (window.rpgAnimar) rpgAnimar.gasto(combate, mundo);
   combate.replaceChildren();
@@ -5944,8 +5973,9 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
   const recursos = recursosDoTurno(mundo);
   if (recursos) combate.append(recursos);
   // Cartão por inimigo: nome, barra, vida, CA e condições. Cartão 212: sem o estado em palavra ("Muito ferido"), que a
-  // barra e o número já dizem; o cartão do alvo (o 1º vivo, o mesmo da faixa "Alvo") leva data-alvo e some da caixa
+  // barra e o número já dizem; o cartão do alvo (alvoDaCena, o mesmo da faixa "Alvo") leva data-alvo e some da caixa
   // enquanto a faixa está à vista (hud-missao.css). Sem a faixa (fim do combate, HUD fora), ele continua aqui.
+  const alvo = alvoDaCena(mundo, vivos, acao);
   const lista = document.createElement("div");
   lista.className = "cena-inimigos";
   inimigos.forEach((inimigo) => {
@@ -5954,7 +5984,7 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
     const cartao = document.createElement("article");
     cartao.className = "cena-inimigo";
     cartao.dataset.estado = estadoDoInimigo(vidaI, maxI).id;
-    if (inimigo === vivos[0]) cartao.dataset.alvo = "";
+    if (inimigo === alvo) cartao.dataset.alvo = "";
     const nome = document.createElement("h3");
     nome.className = "cena-inimigo-nome";
     nome.textContent = inimigo.nome;
@@ -6054,7 +6084,9 @@ function blocoIniciativa(mundo) {
 // Cartão 212: estado em palavra e dica no toque/hover (regras de app/engine/turno.py).
 const DICAS_DO_TURNO = {
   acao: { nome: "Ação", dica: "Sua ação principal da rodada: atacar, técnica, teste ou fugir." },
-  bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego)." },
+  // Nota 91: a dica citava Fúria e Retomar Fôlego (do Furioso e do Espadachim) para qualquer classe, e o Sentinela
+  // lia habilidades que não tem. A poção na luta é ação bônus para todo herói (app/engine/pocao_texto.py).
+  bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: beber uma poção na luta ou uma habilidade de bônus da sua classe)." },
   reacao: { nome: "Reação", dica: "Dispara sozinha no turno do inimigo, uma por rodada." },
 };
 function recursosDoTurno(mundo) {
@@ -6173,7 +6205,7 @@ function eventosDoSolo(mundo) {
       campo.setSelectionRange(campo.value.length, campo.value.length);
     },
     verPistas: () => {
-      pistasTodasAbertas = !pistasTodasAbertas;
+      sagaComPistasAbertas = sagaComPistasAbertas === sagaId ? null : sagaId;
       if (mundoAtual) atualizarCena(mundoAtual, resumoSagaAtual);
     },
     // Navio: "Seguir viagem" passa um dia; os pontos do mapa viajam como o card do mapa.
@@ -6317,10 +6349,12 @@ aoMontarSolo(() => { document.querySelector("#fim-recomecar").addEventListener("
 
 // Id do envio: reenviar a mesma frase depois de uma falha usa o mesmo id, e o servidor devolve o
 // turno já gravado em vez de jogar outro (o dano nunca vale duas vezes). Depois do "done", id novo.
+// Cartão 224: o id também fica no aparelho (static/conexao.js), então vale depois de a página recarregar na queda.
 let envioSemConfirmacao = null;
 function idDoEnvio(texto) {
   if (!envioSemConfirmacao || envioSemConfirmacao.texto !== texto || envioSemConfirmacao.saga !== sagaId) {
-    const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    const gerar = () => ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+    const id = window.rpgConexao ? rpgConexao.idDoEnvio(localStorage, sagaId, texto, gerar) : gerar();
     envioSemConfirmacao = { texto, saga: sagaId, id };
   }
   return envioSemConfirmacao.id;
@@ -6333,6 +6367,7 @@ async function enviarTurno(payload) {
     say("Abra ou crie uma saga.");
     return { ok: false, mensagem: "Abra ou crie uma saga." };
   }
+  const sagaDoTurno = sagaId;
   if (payload.texto && !payload.abertura) payload = { ...payload, idTurno: idDoEnvio(payload.texto) };
   if (payload.texto) ultimaAcaoSolo = payload.texto;
   logEl.querySelectorAll(".erro-chat").forEach((node) => node.remove());
@@ -6366,6 +6401,7 @@ async function enviarTurno(payload) {
     });
     const resultado = await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
     if (resultado.ok) envioSemConfirmacao = null;
+    if (resultado.ok && window.rpgConexao) rpgConexao.confirmarEnvio(localStorage, sagaDoTurno);
     if (payload.abertura && !resultado.ok && (resultado.codigo === "ja_comecou" || resultado.emAndamento)) {
       // A abertura é gravada uma vez por cena: se outra aba, um refresh ou a reconexão já a pediu,
       // nada é regerado; o log mostra a abertura gravada (sem repetir) assim que ela existir.
@@ -6376,7 +6412,10 @@ async function enviarTurno(payload) {
   } catch (error) {
     const interrompido = error.name === "TimeoutError" || error.name === "AbortError";
     if (playerNode) playerNode.remove();
-    const mensagem = interrompido ? "A narração demorou demais e foi interrompida. Sua jogada continua no campo: tente de novo." : error.message;
+    // Cartão 224: a rede caiu (antes da resposta ou no meio do stream). O jogador lê o que houve, não "Failed to fetch".
+    const caiu = !interrompido && window.rpgConexao && rpgConexao.ehQuedaDeRede(error);
+    const mensagem = interrompido ? "A narração demorou demais e foi interrompida. Sua jogada continua no campo: tente de novo."
+      : caiu ? rpgConexao.MENSAGEM_QUEDA : error.message;
     const codigo = (error.data && error.data.codigo) || "";
     // A1: recusa pelo termo aparece uma vez, no aviso da ação (com o botão de aceite), não também no registro.
     if (codigo === "termo") {
@@ -6736,12 +6775,31 @@ function abrirComCarregamento() {
   };
   if (window.rpgCarregando) window.rpgCarregando.abertura(abrindo, { aoEstourar: estourou });
   abrindo.then(() => { if (aviso && statusEl.textContent === aviso) say(""); }, () => {});
-  abrindo.catch(() => {
-    token = "";
-    localStorage.removeItem("sessao");
-    if (lobbyEl.hidden && jogoEl.hidden) authEl.hidden = false;
-    say("Entre de novo.");
-  });
+  abrindo.catch(falhouAbertura);
+}
+
+// Cartão 224: só a sessão vencida (401) desloga. Rede caída ou servidor fora deixam a sessão (o cookie continua
+// valendo): o login aparece para quem quiser entrar na mão, e o jogo tenta abrir de novo sozinho quando a conexão
+// voltar, a aba voltar a ficar visível ou passarem 30 s. Antes, qualquer falha na abertura apagava a sessão.
+let cancelarNovaAbertura = null;
+function falhouAbertura(erro) {
+  if (lobbyEl.hidden && jogoEl.hidden) authEl.hidden = false;
+  if (window.rpgConexao && !rpgConexao.sessaoVencida(erro)) {
+    say(rpgConexao.SEM_CONEXAO_NA_ABERTURA);
+    if (cancelarNovaAbertura) cancelarNovaAbertura();
+    cancelarNovaAbertura = rpgConexao.quandoVoltar(window, () => {
+      cancelarNovaAbertura = null;
+      if (!token || !lobbyEl.hidden || !jogoEl.hidden) return; // entrou na mão ou saiu da conta enquanto esperava
+      // Digitando no login: não some com o formulário debaixo dos dedos; tenta de novo depois.
+      if (authEl.contains(document.activeElement) && document.activeElement !== document.body) return falhouAbertura(erro);
+      migrarSessaoAntiga().catch(() => {}).then(() => abrirJogo())
+        .then(() => { if (statusEl.textContent === rpgConexao.SEM_CONEXAO_NA_ABERTURA) say(""); }, falhouAbertura);
+    });
+    return;
+  }
+  token = "";
+  localStorage.removeItem("sessao");
+  say("Entre de novo.");
 }
 if (token) abrirComCarregamento();
 else if (window.rpgCarregando) window.rpgCarregando.esconder();

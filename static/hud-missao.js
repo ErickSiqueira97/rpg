@@ -471,6 +471,13 @@
   // Técnicas já mostrava (rpgChamado.card, os mesmos dados do servidor), na folha de detalhe da casa.
   let pocoBotao = null;
   let pocoHeroi = "";
+  const modoAmplo = window.matchMedia?.("(min-width: 60rem)");
+  function posicionarPoco() {
+    if (!pocoBotao) return;
+    const destino = document.querySelector(modoAmplo?.matches ? "#jogo .coluna-painel" : "#jogo .jogo-folhas");
+    if (destino && destino.firstElementChild !== pocoBotao) destino.prepend(pocoBotao);
+  }
+  modoAmplo?.addEventListener("change", posicionarPoco);
   function poco(chamado, heroi) {
     const faixa = document.querySelector("#jogo .jogo-folhas");
     if (!faixa) return;
@@ -478,7 +485,7 @@
       pocoBotao = el("button", { type: "button", classe: "jogo-folha-botao jogo-folha-poco", "aria-haspopup": "dialog", hidden: true });
       pocoBotao.addEventListener("click", abrirPoco);
     }
-    if (faixa.firstElementChild !== pocoBotao) faixa.prepend(pocoBotao);
+    posicionarPoco();
     const ativo = Boolean(chamado && chamado.total);
     pocoBotao.hidden = !ativo;
     if (!ativo) return;

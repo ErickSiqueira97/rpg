@@ -73,9 +73,8 @@ def test_economia_intacta_e_sem_bonus_na_api():
             assert "centsPor100" not in p and "economiaPct" not in p
 
 
-def test_vitrine_mostra_vantagem_e_nao_fala_em_bonus():
+def test_vitrine_nao_fala_em_bonus():
+    # A conta "R$ x a cada 100 · y% abaixo do Punhado" saiu do cartão no 388 (tests/test_cartao388_loja.py);
+    # o servidor segue contando a vantagem real, e a vitrine nunca fala em bônus.
     js = _ler("diamantes.js")
     assert "bonus" not in js.lower() and "bônus" not in js.lower()
-    assert 'h("p", "dia-vantagem", reais(p.centsPor100) + " a cada 100"' in js
-    assert '"\\n" + p.economiaPct + "% abaixo do Punhado"' in js
-    assert "white-space: pre-line;" in _ler("gravura.css").split(".gravura .dia-vantagem {", 1)[1].split("}", 1)[0]

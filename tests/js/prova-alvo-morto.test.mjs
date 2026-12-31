@@ -29,9 +29,10 @@ test("prova superada: o boneco que recuou, mesmo ferido, não está mais em comb
 });
 
 test("prova superada: sem faixa \"Alvo\" no topo", () => {
-  const contextoDaCena = new Function("window", "missaoEncerrada", "inimigosEmCombate", "nomeCondicao",
+  const alvoDaCena = new Function(trecho(app, "function alvoDaCena(") + "return alvoDaCena;")();
+  const contextoDaCena = new Function("window", "missaoEncerrada", "inimigosEmCombate", "nomeCondicao", "alvoDaCena",
     trecho(app, "function contextoDaCena(") + "return contextoDaCena;")(
-    { rpgHudMissao: { npcEmConversa: () => null } }, () => false, inimigosEmCombate, (_a, c) => c);
+    { rpgHudMissao: { npcEmConversa: () => null } }, () => false, inimigosEmCombate, (_a, c) => c, alvoDaCena);
   assert.equal(contextoDaCena(mundoNaDecisao(), ""), null);
   // Controle: com o boneco ainda na luta, a faixa aparece com ele como alvo.
   const naLuta = { ...mundoNaDecisao(), inimigos: [{ ...bonecoQueTravou(), ativo: true, recuou: undefined }] };

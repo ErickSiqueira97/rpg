@@ -166,6 +166,9 @@ test("chips Ação · Bônus · Reação em combate, também na sala (C5)", () =
   assert.deepEqual(chips.map((c) => c.dataset.recurso), ["acao", "bonus", "reacao"]);
   assert.equal(chips[0].dataset.usada, "true");
   assert.match(chips[0].dataset.dica, /Usada em Ataque/);
+  // Nota 91: a dica do Bônus não cita habilidades de outras classes (o Sentinela lia "Fúria, Retomar Fôlego").
+  assert.doesNotMatch(chips[1].dataset.dica, /Fúria|Retomar Fôlego/);
+  assert.match(chips[1].dataset.dica, /poção/);
 });
 
 test("barra de técnicas (348) nos dois modos; some com a missão encerrada", () => {
@@ -479,4 +482,15 @@ test("cartão 365: recorrente não narrado sai do painel da cena e segue no Diá
   assert.deepEqual(npcsDoPainel({ npcs: [{ ...npcs[0], apresentado: true }] }).map((n) => n.nome), ["Velho Bento"]);
   const pessoas = diarioDaMissao({ npcs }).find((s) => s.id === "pessoas");
   assert.ok(pessoas && pessoas.itens.some((t) => t.startsWith("Velho Bento")));
+});
+
+test("161: redesenhar no envio separa o bloqueio temporário do pronto marcado", () => {
+  for (const pronto of [true, false]) {
+    const presenca = presencaDaSala(sala({ minhaAcao: { pronto, texto: "" } }));
+    const modelo = modeloDaMissao({ mundo: mundoBase(), presenca });
+    const host = tela(modelo, { ocupado: () => true }, { ehSala: true });
+    const ideia = host.querySelector(".atalho");
+    assert.ok(ideia.disabled);
+    assert.equal(ideia.dataset.aguardaEnvio, pronto ? undefined : "1");
+  }
 });

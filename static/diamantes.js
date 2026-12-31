@@ -152,7 +152,11 @@
     }
     caixa.append(destaques(host, est), h("p", "inv-bloco-titulo", "Diamantes avulsos"));
     const grade = h("ul", "dia-pacotes");
-    v.pacotes.filter((p) => (p.tipo || "diamantes") === "diamantes").forEach((p) => {
+    const avulsos = v.pacotes.filter((p) => (p.tipo || "diamantes") === "diamantes");
+    // Cartão 388 (Auditoria 108, R46): o cartão diz só Diamantes e preço; a conta "R$ x a cada 100" saiu.
+    // O desconto que a tabela dá (app/pagamentos.py) vira um selo discreto, só no maior pacote.
+    const maior = avulsos.reduce((m, p) => (!m || p.diamantes > m.diamantes ? p : m), null);
+    avulsos.forEach((p) => {
       // Cartão (QA do Erick, 22/12): arte grande e de cantos arredondados, nome, quantidade e o botão É o preço.
       const li = h("li", "dia-pacote");
       const icone = document.createElement("img");
@@ -165,12 +169,17 @@
       icone.height = 256;
       icone.decoding = "async";
       li.append(icone, h("p", "dia-nome", p.nome), h("p", "dia-qtd", p.diamantes.toLocaleString("pt-BR") + " Diamantes"));
-      // Cartão 204 (decisão do Erick, 27/12): a vantagem real do preço, contada pelo servidor, sem promessa extra.
-      if (p.centsPor100) li.append(h("p", "dia-vantagem", reais(p.centsPor100) + " a cada 100" + (p.economiaPct > 0 ? "\n" + p.economiaPct + "% abaixo do Punhado" : "")));
+      const desconto = p === maior && p.economiaPct > 0 ? p.economiaPct : 0;
+      if (desconto) {
+        const selo = h("span", "dia-desconto", desconto + "% a menos");
+        selo.setAttribute("aria-hidden", "true"); // o botão já diz o desconto por extenso
+        li.append(selo);
+      }
       const b = botao(reais(p.precoCents), "botao-contorno dia-preco", () => escolher(host, est, p));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
-      b.setAttribute("aria-label", "Comprar " + p.nome + ", " + p.diamantes + " Diamantes, por " + reais(p.precoCents));
+      b.setAttribute("aria-label", "Comprar " + p.nome + ", " + p.diamantes + " Diamantes, por " + reais(p.precoCents)
+        + (desconto ? ", " + desconto + "% a menos por Diamante que o " + avulsos[0].nome : ""));
       li.append(b);
       grade.append(li);
     });

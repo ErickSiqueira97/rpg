@@ -2076,13 +2076,19 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 /* Cartão do pacote (QA do Erick, 22/12): arte grande com cantos arredondados e respiro em volta, nome, quantidade
    e o botão que É o preço. 2 colunas já no 360 (antes 1, com a arte de 44 px); auto-fit: no computador os 4 lado a lado. */
 .gravura .dia-pacotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: var(--espaco); margin: 0; padding: 0; list-style: none; }
-.gravura .dia-pacote { display: grid; grid-template-rows: auto auto auto auto 1fr; justify-items: center; gap: var(--espaco-minimo); padding: var(--espaco); border-radius: var(--raio); text-align: center; }
+.gravura .dia-pacote { position: relative; display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: var(--espaco-minimo); padding: var(--espaco); border-radius: var(--raio); text-align: center; }
 .gravura .dia-pacote p { margin: 0; }
 .gravura .dia-arte { display: block; width: 100%; max-width: 10rem; height: auto; aspect-ratio: 1; margin: 0 0 var(--espaco-grupo); border-radius: var(--raio); object-fit: cover; }
 .gravura .dia-nome { font-family: var(--titulo); font-size: var(--fs-lg); line-height: 1.2; }
 /* A quantidade numa linha só (no 360 "1.200 Diamantes" quebrava e desalinhava o botão do vizinho). */
 .gravura .dia-qtd { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-base); white-space: nowrap; }
-.gravura .dia-vantagem { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-sm); white-space: pre-line; }
+/* Cartão 388 (Auditoria 108, R46): sem conta de vendedor no cartão; o desconto do maior pacote é um selo
+   discreto no canto da arte (filete e tinta sépia, sem cor cheia), fora da grade para não desalinhar os botões. */
+.gravura .dia-desconto {
+  position: absolute; top: calc(var(--espaco) + var(--espaco-minimo)); right: calc(var(--espaco) + var(--espaco-minimo));
+  padding: 0.1rem var(--espaco-grupo); border: 1px solid var(--filete); border-radius: var(--raio);
+  background: var(--papel); color: var(--sepia, var(--fixo-sepia)); font: 600 var(--fs-min)/1.4 var(--texto); white-space: nowrap; pointer-events: none;
+}
 .gravura .dia-pacote > .dia-preco { align-self: end; width: 100%; margin-top: var(--espaco-grupo); padding-inline: var(--espaco-grupo); font-size: var(--fs-lg); letter-spacing: 0.02em; white-space: nowrap; }
 .gravura .dia-letra { margin: 0; font-size: var(--fs-min); color: var(--sepia, var(--fixo-sepia)); }
 .gravura .dia-campo { display: grid; gap: var(--espaco-minimo); }
@@ -3473,3 +3479,41 @@ body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex
 /* Fase 2, item 20: o crítico ganha um selo menor, que não cobre a narração nem os controles. */
 .celebracao-selo[data-tipo="critico"] { padding: var(--espaco-minimo) var(--espaco-amplo); }
 .celebracao-selo[data-tipo="critico"] strong { font-size: var(--fs-xl); color: var(--carmim); }
+
+/* Sete abas no celular. O texto pode usar a folga entre os ícones vizinhos. */
+@media (max-width: 40rem) {
+  #lobby .lobby-abas [role="tab"] .lobby-aba-rotulo { max-width: none; pointer-events: none; }
+}
+
+/* O foco acompanha a área que recebe o toque, inclusive em temas escuros. */
+:is(body, #_ #_) .fechar-x.fechar-x:focus-visible,
+.gravura .loja-runas .loja-minha-classe:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+dialog.gravura .fechar-dialogo + h2 {
+  --reserva-fechar: calc(var(--toque) + var(--espaco-compacto));
+  padding-inline-end: var(--reserva-fechar);
+  overflow-wrap: anywhere;
+}
+.gravura .loja-runas .loja-minha-classe {
+  box-sizing: border-box;
+  min-height: var(--toque);
+  padding-inline: var(--espaco-compacto);
+  gap: var(--espaco-grupo);
+}
+.gravura .loja-runas .loja-minha-classe input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+@media (min-width: 40.01rem) and (max-width: 64rem) {
+  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  #lobby .lobby-abas [role="tab"] {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--espaco-minimo);
+    padding-inline: 0;
+    font-size: var(--fs-base);
+    letter-spacing: 0;
+  }
+}

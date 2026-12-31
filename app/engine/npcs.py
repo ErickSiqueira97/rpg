@@ -221,6 +221,19 @@ def _nome(ator: dict) -> str:
     return identidade_conhecida(ator) if ator.get("revelado") else str(ator.get("nomePublico") or "alguém")
 
 
+def nome_em_cena(world: dict, ator: dict) -> str:
+    """O nome que a cena e a tela usam (cartão 131, Sol): o ``gancho`` do ator ("a figura da lanterna azul") até a
+    revelação — o marco que o identifica, a identidade descoberta ou o encontro com ele em luta —; depois, o público."""
+    from app.objetivo_revelado import _chefe_em_cena
+
+    publico = str(ator.get("nomePublico") or "alguém")
+    gancho = str(ator.get("gancho") or "")
+    if not gancho or ator.get("revelado") or (world.get("progressoConclusao") or {}).get(ator.get("marcoAoIdentificar")):
+        return publico
+    inimigo = _inimigo(world, ator)
+    return publico if inimigo and _chefe_em_cena(inimigo) else gancho
+
+
 def identidade_conhecida(ator: dict) -> str:
     """O nome real com a descrição. Ator sem ``nomeReal`` (Brum, Ostrel, o sineiro) atende pelo nome público."""
     return str(ator.get("nomeReal") or ator.get("nomePublico") or "alguém")
@@ -1752,10 +1765,12 @@ def contexto_narrador(world: dict) -> list[str]:
         else:
             identidade = (
                 f"SEGREDO (o jogador NÃO sabe; não revele, não insinue o nome nem a profissão): {ator.get('identidade')}. "
-                f"Chame-o só de \"{ator.get('nomePublico')}\" até o motor revelar"
+                f"Chame-o só de \"{nome_em_cena(world, ator)}\" até o motor revelar"
             )
+        cena = nome_em_cena(world, ator)  # cartão 131: antes da revelação, nem o título vai ao narrador
+        quem = _quem_e(ator) if cena == str(ator.get("nomePublico") or "alguém") else cena
         linhas.append(
-            f"- {_quem_e(ator)} ({presente}): {identidade}. Segredo que protege: {ator.get('segredo') or '—'}. "
+            f"- {quem} ({presente}): {identidade}. Segredo que protege: {ator.get('segredo') or '—'}. "
             f"Comportamento: {perfil.get('descricao')}. Estado: {ator.get('estado')}; percebe o protagonista: {ator.get('percebe')}. "
             f"Pistas que o jogador já tem sobre ele: {'; '.join(reveladas) or 'nenhuma'}. "
             "Ele só age como o motor decidir; não ataca, não foge e não confessa por conta própria."

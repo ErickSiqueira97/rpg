@@ -116,3 +116,9 @@ def test_pendencia_de_pintura_so_vale_enquanto_falta_a_pintura():
         saga = SAGAS[saga_id]
         chaves = [saga.id] + [f"{saga.id}:{ato.numero}" for ato in saga.atos]
         assert not all(chave in IMAGENS for chave in chaves), f"{saga_id} já está pintada: tire de PINTURAS_PENDENTES"
+
+
+def test_capa_das_eras_mostra_o_arquivo_em_vez_do_barco():
+    eras = banner("seis-eras-de-vespera")
+    assert eras["imagem"].endswith("/seis-eras-de-vespera-1.webp")
+    assert eras["imagem"] != banner("grupo-corvo-marinho")["imagem"]

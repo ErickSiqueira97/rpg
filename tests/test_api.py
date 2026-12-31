@@ -449,7 +449,7 @@ async def test_acao_que_quebra_o_objetivo_atualiza_e_nao_duplica_memoria(tmp_pat
         # A IA não encerra missão com roteiro: "falhou" sem derrota vira desvio e a missão segue.
         assert body["objetivoStatus"] == "desviada"
         assert "guardas" in body["objetivo"]
-        assert "caixa lacrada" in body["objetivoOriginal"]
+        assert "algo guardado" in body["objetivoOriginal"]
         assert body["resumo"].count("\n") == 0
         assert "Lia abriu" in body["resumo"]
         assert "wel" not in body["resumo"].lower()

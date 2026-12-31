@@ -74,6 +74,8 @@ def test_ganchos_em_cada_troca_de_tela():
 
 def test_abertura_que_falha_volta_ao_login():
     app = _ler("app.js")
-    trecho = app.split("function abrirComCarregamento()", 1)[1].split("\n}\n", 1)[0]
+    # Cartão 224: a falha da abertura mora em falhouAbertura (só o 401 desloga; rede caída tenta de novo).
+    assert "abrindo.catch(falhouAbertura);" in app.split("function abrirComCarregamento()", 1)[1].split("\n}\n", 1)[0]
+    trecho = app.split("function falhouAbertura(erro)", 1)[1].split("\n}\n", 1)[0]
     assert "if (lobbyEl.hidden && jogoEl.hidden) authEl.hidden = false;" in trecho
     assert 'say("Entre de novo.")' in trecho

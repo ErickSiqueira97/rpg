@@ -751,6 +751,7 @@ class DuelService:
                 "nome": snap["nome"] if snap else None,
                 "classeId": snap["classeId"] if snap else None,
                 "racaId": snap["racaId"] if snap else None,
+                "corpo": (snap.get("sheet") or {}).get("corpo") if snap else None,
                 "nivel": snap["nivel"] if snap else None,
                 "retrato": snap.get("retrato") if snap else None,
                 "vida": world.get("vida", snap["vidaMax"] if snap else None),
@@ -767,6 +768,8 @@ class DuelService:
                 # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
                 **({"mochila": agrupar(list(world.get("inventario") or [])), "inventario": _painel_do_duelo(snap, world),
                     "podeRerrolar": pode_rerrolar((snap or {}).get("sheet") or {}, world),
+                    # Cartão 34: com a oferta aberta, a tela mostra só "Rerrolar" e "Manter" (outra ação a faz caducar).
+                    "ofertaInspiracao": isinstance(world.get(OFERTA_CAMPO), dict),
                     "tecnicas": _tecnicas_do_duelo((snap or {}).get("sheet") or {}),
                     "inspiracao": bool(((snap or {}).get("sheet") or {}).get("inspiracao"))} if p["user_id"] == user_id else {}),
             })
