@@ -209,7 +209,7 @@ def test_ficha_mochila_mapa_e_ideias_na_mesa():
     assert 'import("/static/grupo-ferramentas.js?v=' in grupo
     js = (raiz / "grupo-ferramentas.js").read_text(encoding="utf-8")
     assert 'import { atualizarPainel, desenharMochila, desenharTecnicas, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js' in js
-    assert 'desenharMochila($("#grupo-painel-inventario")' in js and "usarNaMesa(nome)" in js
+    assert 'desenharMochila($("#grupo-inventario-missao")' in js and "usarNaMesa(nome)" in js
     assert '"/api/grupos/" + atual.id + "/usar"' in js and "window.rpgFichaAventura(" in js
     tela = (raiz / "missao-tela.js").read_text(encoding="utf-8")
     assert '[["missao", "Missão"], ["inventario", "Mochila"], ["tecnicas", "Árvore"], ["diario", "Diário"]]' in tela

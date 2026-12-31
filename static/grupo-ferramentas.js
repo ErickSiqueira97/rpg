@@ -56,6 +56,22 @@ export function abrirMapa() {
   });
 }
 
+// O mapa embutido na aba Missão, como o da missão solo (app.js, preencherVitais): no celular, miniatura só de leitura e
+// "Abrir mapa" em tela cheia; no computador, o mapa interativo (a tela cheia vem dos controles dele).
+export function mapaEmbutido(alvo, dados, botao) {
+  if (!window.rpgMapa || !alvo) return;
+  const celular = window.matchMedia && matchMedia("(max-width: 40rem)").matches;
+  const modo = celular ? "leitura" : "interativo";
+  if (botao) { botao.textContent = "Abrir mapa"; botao.hidden = !celular; }
+  window.rpgMapa.atualizarTelaCheia(dados);
+  if (alvo.dataset.modo !== modo || !window.rpgMapa.atualizar(alvo, dados)) {
+    window.rpgMapa.montar({ alvo, dados, somenteLeitura: celular, onTelaCheia: abrirMapa,
+      onAcao: (a) => { if (a && a.texto) escreverAcao(a.texto); },
+      reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
+    alvo.dataset.modo = modo;
+  }
+}
+
 // Usar um consumível pela tela da mesa: o motor aplica na hora, como na missão (POST /api/grupos/{id}/usar).
 async function usarNaMesa(nome) {
   const atual = mesa();
@@ -104,7 +120,7 @@ export function atualizar(d) {
   if (!emJogo || !meuHeroi(d)) return;
   const ativo = d.estado === "ativo";
   const alvo = alvoDe(d.meuMundo || {});
-  desenharMochila($("#grupo-painel-inventario"), (d.meuDetalhamento || {}).inventario, {
+  desenharMochila($("#grupo-inventario-missao"), (d.meuDetalhamento || {}).inventario, {
     usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null,
     ler: ativo ? (linha) => escreverAcao(window.rpgInventario.textoDeLeitura(linha, alvo)) : null, aviso: ativo ? "" : "A partida acabou." });
 }

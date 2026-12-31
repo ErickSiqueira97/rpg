@@ -207,9 +207,11 @@ export function opcoesDaCena(mundo, { desfecho, heroi = {}, extras = [], presenc
   // Viagens pelo mapa ("Ir:", "Seguir", navio): moram no painel Missão, fora de combate.
   if (!emCombate) {
     const navio = mundo.viagemNavio;
-    if (navio && !navio.chegou) opcoes.push({ tipo: "viagem", rotulo: `Seguir viagem (dia ${navio.dia} de ${navio.dias})`, texto: navio.texto || "Seguimos viagem." });
+    if (navio && !navio.chegou) opcoes.push({ tipo: "viagem", rotulo: `Seguir viagem (dia ${navio.dia} de ${navio.dias})`, texto: navio.texto || "Seguimos viagem.",
+      acao: { tipo: "navio" }, aria: `Seguir viagem até ${navio.destino}, dia ${navio.dia} de ${navio.dias}` });
     ((mundo.mapa && mundo.mapa.nos) || []).filter((n) => n.acao && ["irPara", "seguir"].includes(n.acao.tipo))
-      .forEach((n) => opcoes.push({ tipo: "viagem", rotulo: (n.acao.tipo === "seguir" ? "" : "Ir: ") + n.titulo, texto: n.acao.texto, acao: n.acao }));
+      .forEach((n) => opcoes.push({ tipo: "viagem", rotulo: (n.acao.tipo === "seguir" ? "" : "Ir: ") + n.titulo, texto: n.acao.texto, acao: n.acao,
+        aria: (n.acao.tipo === "seguir" ? "Seguir para " : "Ir para ") + n.titulo }));
   }
   opcoes.forEach((o) => { o.custaPe = /\bPE\b/.test(o.nota || ""); });
   return { lugar: emCombate ? "cena" : "missao", opcoes };
@@ -319,10 +321,13 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
     },
     opcoes: { lugar, lista: opcoes },
     missao: { objetivo: String((mundo && mundo.objetivo) || ""), marcos, temMapa: Boolean(mundo && mundo.mapa),
-      // A bússola da Cena conta os marcos (o mesmo número nos dois modos) e abre o mapa.
       // Quem está na cena agora (o Diário guarda todos os conhecidos).
       npcs: ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false).map((n) => n.nome + (n.papel ? " · " + n.papel : "")),
-      bussola: mundo && mundo.mapa ? marcos.filter((m) => m.feito).length + "/" + marcos.length : "" },
+      // A bússola da Cena conta os objetivos feitos no mapa, sem o total (Missão 31, D1: o tamanho do arco é segredo).
+      bussola: mundo && mundo.mapa ? (mundo.mapa.nos || []).filter((n) => n.tipo === "objetivo" && n.estado === "concluido").length + "✓" : "",
+      // Com mapa, sob ele fica só o que falta no objetivo pendente (app/desfecho.py, expor_dica); sem mapa, os marcos.
+      dica: mundo && mundo.mapa && mundo.dicaPendente ? String(mundo.dicaPendente.texto || "") : "",
+      mapa: (mundo && mundo.mapa) || null },
     fim: { texto: fim ? String(fim.texto || "") : "" },
     diario: diarioDaMissao(mundo, { linhaDoTempo, ecos }),
     acao: presenca
@@ -364,7 +369,7 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
     (filhos || []).forEach((f) => n.append(f));
     return n;
   };
-  const antiga = host.children.find((n) => n.classList.contains("mesa"));
+  const antiga = [...host.children].find((n) => n.classList.contains("mesa"));
   if (antiga) antiga.remove();
   host.classList.add("missao-tela", "tela-jogo");
   host.dataset.modo = sala ? "sala" : "solo";
@@ -373,7 +378,7 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
   const bussola = el("button", { type: "button", id: id("missao-bussola"), className: "mp-bussola", hidden: true, attrs: { "aria-label": "Abrir o mapa da missão" } }, [
     svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" }, [svg("circle", { cx: "12", cy: "12", r: "9" }),
       svg("path", { d: "M12 5 L14.5 12 L12 19 L9.5 12 Z" }), svg("path", { d: "M12 5 L14.5 12 L9.5 12 Z", fill: "currentColor" })]),
-    el("span", { className: "mp-bussola-contador", textContent: "0/0" })]);
+    el("span", { className: "mp-bussola-contador", textContent: "0✓" })]);
   const cena = el("section", { id: id("cena"), className: "cena mt-cena", attrs: { "aria-label": "Situação atual" } }, [
     el("p", { id: id("cena-local"), className: "cena-local mt-lugar" }),
     el("p", { id: id("cena-objetivo"), className: "cena-objetivo mt-direcao", tabIndex: 0, attrs: { role: "button", title: "Ver a missão" } }),
@@ -490,12 +495,14 @@ function medidor(el, tipo, rotulo, valor, maximo, extra) {
 function botaoDeOpcao(el, o, travado, motivo) {
   const preso = Boolean(travado) && o.tipo !== "mochila";
   const b = el("button", { type: "button", className: "atalho", title: preso && motivo ? motivo : o.rotulo + (o.nota ? " (" + o.nota + ")" : ""), disabled: preso,
-    dados: { tipo: o.tipo }, attrs: { "aria-label": o.rotulo } }, [el("span", { textContent: o.rotulo }), ...(o.nota ? [el("small", { textContent: o.nota, attrs: { "aria-hidden": "true" } })] : [])]);
+    dados: { tipo: o.tipo }, attrs: { "aria-label": o.aria || o.rotulo } }, [el("span", { textContent: o.rotulo }), ...(o.nota ? [el("small", { textContent: o.nota, attrs: { "aria-hidden": "true" } })] : [])]);
   if (o.generica) b.dataset.generica = "1";
   if (o.custaPe) b.dataset.custaPe = "1";
   if (o.desfecho) b.classList.add("atalho-desfecho");
   if (o.tipo === "encerrar") b.classList.add("atalho-encerrar");
   if (o.tipo === "viagem") b.classList.add("atalho-viagem");
+  // "Seguir" é a primeira escolha, com a seta (o CSS da missão lê o tipo do nó do mapa).
+  if (o.tipo === "viagem" && o.acao) b.dataset.tipo = o.acao.tipo;
   if (o.tipo === "voto") b.setAttribute("aria-pressed", String(Boolean(o.marcado)));
   return b;
 }
@@ -557,6 +564,11 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   listaGolpes.replaceChildren(...(naCena ? botoes : []));
   golpes.hidden = !naCena || !botoes.length;
   listaMissao.replaceChildren(...(naCena ? [] : botoes));
+  // (b) Votação aberta: a pergunta fica junto das opções que viram voto.
+  const votacao = modelo.presenca && modelo.presenca.votacao;
+  if (!naCena && votacao && votacao.pergunta && botoes.some((b) => b.dataset.tipo === "voto")) {
+    listaMissao.prepend(el("p", { className: "mt-pergunta", textContent: votacao.pergunta, dados: { presenca: "votacao" } }));
+  }
   parte(raiz, "mt-opcoes").hidden = modelo.encerrada;
   if (!naCena && !botoes.length && !modelo.encerrada) {
     listaMissao.append(el("p", { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
@@ -595,16 +607,26 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   raiz.eventosDaTela = eventos;
   const bussola = parte(raiz, "mp-bussola");
   bussola.hidden = !modelo.missao.bussola;
-  bussola.querySelector(".mp-bussola-contador").textContent = modelo.missao.bussola || "0/0";
+  bussola.querySelector(".mp-bussola-contador").textContent = modelo.missao.bussola || "0✓";
+  bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + (parseInt(modelo.missao.bussola, 10) || 0) + " objetivo(s) feito(s)");
   parte(raiz, "mp-abrir").hidden = !modelo.missao.temMapa;
   // Missão (futuro)
   parte(raiz, "mt-objetivo").textContent = modelo.missao.objetivo;
   parte(raiz, "mt-painel-local").textContent = modelo.cena.lugar;
   parte(raiz, "mt-npcs").replaceChildren(...(modelo.missao.npcs.length ? modelo.missao.npcs.map((t) => el("li", { textContent: t }))
     : [el("li", { className: "muted", textContent: "Ninguém por perto." })]));
-  parte(raiz, "mt-marcos").replaceChildren(...modelo.missao.marcos.map((m) => el("li", {
-    dados: { feito: String(m.feito), ...(m.pulado ? { pulado: "true" } : {}), ...(m.final ? { final: "true" } : {}) },
-    textContent: m.rotulo + (m.pulado ? ": pulado" : "") + (m.falta ? " · Falta: " + m.falta : "") })));
+  const listaMarcos = parte(raiz, "mt-marcos");
+  if (modelo.missao.temMapa) {
+    listaMarcos.replaceChildren(...(modelo.missao.dica ? [el("li", { className: "marco-dica", textContent: modelo.missao.dica })] : []));
+    listaMarcos.hidden = !modelo.missao.dica;
+  } else {
+    listaMarcos.hidden = false;
+    listaMarcos.replaceChildren(...modelo.missao.marcos.map((m) => el("li", {
+      dados: { feito: String(m.feito), ...(m.pulado ? { pulado: "true" } : {}), ...(m.final ? { final: "true" } : {}) },
+      textContent: m.rotulo + (m.pulado ? ": pulado" : "") + (m.falta ? " · Falta: " + m.falta : "") })));
+  }
+  // O mapa embutido é desenhado por quem tem o mapa da casa (static/mapa.js): eventos.mapa(alvo, dados, botão).
+  if (modelo.missao.mapa && typeof eventos.mapa === "function") eventos.mapa(parte(raiz, "mt-mapa"), modelo.missao.mapa, parte(raiz, "mp-abrir"));
   // Diário (passado)
   // Cada seção enche o seu nó da árvore-modelo; a que não veio fica escondida (pergunta, ecos) ou mostra o vazio.
   const porId = new Map(modelo.diario.map((s) => [s.id, s]));
@@ -637,15 +659,14 @@ function desenharPresenca(raiz, el, p, eventos) {
   const ev = (nome, ...args) => () => { const fn = eventos[nome]; if (typeof fn === "function") fn(...args); };
   const faixa = (j) => {
     // PV temporários e Fúria à vista (bug 7 do playtest de 15/12); o lacre de quem ficou pronto vem da Loja (eventos.selo).
+    // Regra 10: a carta é a folha (a borda dela é a da vez); a barra de vida com borda ficaria caixa dentro de caixa.
     const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · Em Fúria" : "") : "";
     const lacre = j.pronto && p.ativa && typeof eventos.selo === "function" ? eventos.selo(j.selo) : null;
-    const barra = j.vidaMax ? el("div", { className: "barra-vida" }, [el("span")]) : null;
-    if (barra) barra.firstChild.style.width = Math.max(0, Math.min(100, (100 * j.vida) / j.vidaMax)) + "%";
     return el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") + (j.vez ? " vez" : ""), attrs: { role: "listitem" } }, [
       el("p", { className: "grupo-heroi-nome", textContent: j.nome + (j.anfitriao ? " · anfitrião" : "") }),
       el("p", { className: "muted", textContent: [vida, j.frente].filter(Boolean).join(" · ") }),
       el("p", { className: "grupo-selo", textContent: j.convidado ? "Convidado" : (!p.ativa || p.pausa ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }),
-      lacre, barra]);
+      lacre]);
   };
   const naCena = raiz.querySelector(".mt-presenca");
   if (naCena) {

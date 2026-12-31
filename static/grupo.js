@@ -380,6 +380,7 @@
       abrirMochila: () => window.rpgFolhaJogo.abrir("grupo-tab-inventario", tela),
       abrirMissao: () => window.rpgFolhaJogo.abrir("grupo-tab-missao", tela),
       abrirMapa: () => comFerramentas((m) => m.abrirMapa()),
+      mapa: (alvo, dados, botao) => comFerramentas((m) => m.mapaEmbutido(alvo, dados, botao)),
       ativarAba: (id) => window.rpgAtivarAba(id),
       encerrar: () => $("#grupo-encerrar").click(),
       viajar: (o) => escreverNoCampo(o.texto),
@@ -786,6 +787,7 @@
     filaDados = filaDados.then(async () => {
       const mesa = $("#grupo-mesa");
       mesa.dataset.mesaRolando = "";
+      $("#grupo-partida").dataset.mesaRolando = "";  // o mesmo estado da missão solo (#jogo), no componente
       try {
         mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=23");
         // O ritmo (Normal/Rápido) é de quem assiste: vem do perfil deste jogador.
@@ -800,6 +802,7 @@
         console.warn("Mesa de dados não abriu:", erro);
       } finally {
         delete mesa.dataset.mesaRolando;
+        delete $("#grupo-partida").dataset.mesaRolando;
         dadosNaFila -= 1;
         if (!dadosNaFila && mesaAtual && mesaAtual.id === daMesa) renderizar(mesaAtual);
         cena.hidden = false;

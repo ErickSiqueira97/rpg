@@ -267,10 +267,11 @@ export function desenharMochila(corpo, inventario, mochila) {
     // O alvo muda sem redesenhar a mochila: o "Ler" chama sempre a versão mais nova.
     if (mochila && mochila.ler) acoes.ler = (linha) => corpo.lerPergaminho(linha);
     if (inventario && window.rpgInventario) {
-      corpo.replaceChildren(el("section", { className: "inventario" }));
+      // Um corpo que já é a seção da Mochila (a da tela de missão) recebe o desenho direto; os outros, uma seção nova.
+      if (!corpo.classList.contains("inventario")) corpo.replaceChildren(el("section", { className: "inventario" }));
       // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
       // Na partida a troca de equipamento fica fechada (bug 16): o detalhe do item diz por quê, em vez de esconder o botão.
-      window.rpgInventario.renderizar(corpo.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
+      window.rpgInventario.renderizar(corpo.classList.contains("inventario") ? corpo : corpo.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
         avisoTroca: "Na partida, só Usar: o equipamento se troca antes de começar (na tela do herói).",
         acoes });
     } else {

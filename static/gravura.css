@@ -389,7 +389,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 /* =====================================================================
    Aventura (#jogo): a crônica é a página; o painel é a margem do livro.
    ===================================================================== */
-:is(#jogo, #grupo-partida).gravura { color: var(--tinta); font: 400 var(--fs-lg)/1.6 var(--texto); }
+:is(#jogo.gravura, #grupo-partida) { color: var(--tinta); font: 400 var(--fs-lg)/1.6 var(--texto); }
 
 :is(#jogo, #grupo-mesa) .topo {
   display: grid;
