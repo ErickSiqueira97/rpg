@@ -5,12 +5,15 @@ Frente: Conta 3 · branch `caju/cartao374-discord-voz` · base `0ce07663`.
 ## Checkpoint (fonte da verdade)
 
 - [x] 1. Diagnóstico de código (abaixo), com reprodução local do lado do servidor
-- [ ] 2. Bot entra no canal de voz de quem chamou (inclusive Palco), com o canal do `.env` como reserva
-- [ ] 3. Voz caída não descarta áudio em silêncio: espera a reconexão do discord.py, reconecta e avisa no chat
-- [ ] 4. Voz do servidor baixando (`503 voz_baixando`) espera o download em vez de pular a frase em 11 s
-- [ ] 5. `!status` diz a verdade sobre a call; quem não é o dono recebe uma linha em vez de silêncio
-- [ ] 6. Gates: ruff + catraca + testes do bot e vizinhança
-- [ ] 7. Relatório em `comentarios/374-conta3-*.md` com o roteiro de prova em chamada real para o Erick
+- [x] 2. Bot entra no canal de voz de quem chamou (inclusive Palco), com o canal do `.env` como reserva (`ed5cfe14`)
+- [x] 3. Voz caída não descarta áudio em silêncio: espera a reconexão do discord.py, reconecta e avisa no chat (`ed5cfe14`)
+- [x] 4. Voz do servidor baixando (`503 voz_baixando`) espera o download (até ~4 min) em vez de pular a frase em 11 s;
+  o `!narrar` responde em até 20 s mesmo assim (`824b4388`, `ed5cfe14`)
+- [x] 5. `!status` diz a verdade sobre a call; quem não é o dono recebe uma linha em vez de silêncio (`ed5cfe14`)
+- [x] 5b. `Dockerfile` copia o `chamada.py` novo; teste confere que a imagem leva todo módulo importado
+- [x] 6. Gates: `ruff check .` limpo · `scripts/catraca.py` rc=0 · 144 passed (bot ×5, discord fora da partida,
+  vozes do servidor, grupo do Krampus). JS não foi tocado.
+- [x] 7. Relatório em `comentarios/374-conta3-*.md` com o roteiro de prova em chamada real para o Erick
 
 ## Diagnóstico
 
@@ -47,3 +50,8 @@ id e pelo código da sala. A rota é a mesma para qualquer mesa. O Krampus não 
 - O item 5 do diagnóstico não é corrigido neste PR. Mostrar o código ou um botão "Chamar o narrador" na tela da
   missão é tela nova (Regra 10, 3 réguas) e cabe numa decisão do Erick. O caminho que funciona hoje: colar o
   link da sala no `!narrar` **no saguão, antes de Iniciar**.
+
+## Prova em chamada real (do Erick)
+
+O roteiro está no relatório do cartão (`comentarios/374-conta3-*.md`). Pós-merge: redeploy do app `bot-discord` no
+EasyPanel (a imagem precisa do `chamada.py` novo).
