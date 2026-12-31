@@ -8,6 +8,19 @@ em tela cheia). Ressalva do cartão: a auditoria mediu a main de ANTES do Compon
 é conferido contra o componente atual e só o que restou é corrigido. O 212 (combate enxuto) e o 161 (botões da vez)
 têm frente própria: nada deles entra aqui.
 
+## Itens, um a um, contra o componente atual
+
+| Item | Situação na main `f37f6c4a` (com o Componente Master) | Aqui |
+|---|---|---|
+| R24 escolha sem botão na cena | Restou: fora de combate, as saídas da escolha iam para o painel Missão (folha no celular) | As saídas viram botões na Cena (`#golpes`, acima do campo, logo abaixo da narração) e saem da folha |
+| R26 pergunta duas vezes | Restou: a linha "⚖️ Escolha:" entra mesmo quando a prosa do turno já escreveu a pergunta | `turno_etapas.sem_pergunta_repetida`: a linha sai quando a prosa já tem a pergunta |
+| R28 vazio da abertura | Restou: a narração ancorada no pé (item 6 do Erick, 21/12) deixava o papel vazio em cima | A narração começa no topo da coluna; quem vai para o pé é a ação (`margin-top: auto`). Inverte a decisão de 21/12, pelo cartão |
+| R30 combate | Faixa Ação/Bônus/Reação e ações em caixa | Fica com o 212 (PR #805); aqui só a medida |
+| R33 menu ⋯ e mapa | Restou: "Fechar" em texto, rótulo em caixa alta espaçada, sem "Mapa" no ⋯ | × da casa, rótulo em versalete, "Mapa" no ⋯ (solo e mesa, só com mapa) |
+| R34 fileira em caixas; duelo com Mapa/Diário | Restou: os botões da fileira têm contorno; o duelo tinha "Mapa" levando a um quadro vazio | Fileira sem contorno (missão, mesa e duelo); duelo sem Mapa. O Diário do duelo FICA (decisão do bug 18): pergunta ao Erick |
+| R35 narração e registro do duelo | Missão plana desde o 105 (o filete de 3 px de "Sua jogada" é desenho do 105); o duelo seguia com a moldura dupla e as entradas do sistema entre travessões | Registro do duelo plano; a entrada do sistema ganha o frisão numa linha própria, sem travessão colado |
+| R36 legenda e miniatura | Restou a legenda "escolha · tem consequência" (e "voto · …" na mesa) | Balança da casa (⚖︎ carmim) no lugar da legenda; a largura da miniatura é medida pelo checador no CI |
+
 ## Checkpoint
 
 - [x] Componente Master lido (`static/missao-tela.js`, inventário `docs/componente-missao-inventario.md`, fase 375) e
@@ -19,8 +32,8 @@ têm frente própria: nada deles entra aqui.
 - [x] R34, parte do duelo: a faixa do duelo tinha "Mapa" (levava a um quadro vazio "o espaço fica reservado"): saiu.
 - [x] Checador `scripts/ux/checar-378-cena.mjs` no job de telas (grupo ci): mede e fotografa abertura, objetivo,
   escolha, combate e mapa, solo e mesa, nas 3 telas.
-- [ ] Prova visual do CI lida (capturas do job) e os itens R24, R28, R30, R33, R35 fechados contra ela.
-- [ ] R26 e R36: o texto colado não diz o que são; esperando o trecho da auditoria.
+- [x] Texto dos itens R24 a R36 recebido (Erick, 31/12 15:42) e cada um conferido contra o componente (tabela acima).
+- [ ] Prova visual do CI lida (capturas do job "testes de tela (ci)", passo "Cena da missão (378)").
 
 ## Achados e correções
 

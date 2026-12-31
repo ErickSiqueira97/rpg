@@ -540,9 +540,12 @@
     const ligado = (t) => (t && t.ligado ? t.ligado() : false);
     const topo = el("header", { classe: "hud-menu-topo" }, [
       el("div", {}, [el("p", { classe: "hud-menu-sobre", texto: mesa ? "Mesa em grupo" : "Missão" }), el("h2", { id: "hud-menu-titulo", texto: (a.titulo && a.titulo()) || "Missão" })]),
-      itemMenu("Fechar", () => {}, { classe: "hud-menu-fechar" }),
+      // Cartão 378 (R33): o × da casa, como nas outras folhas (era o botão "Fechar", além da alça).
+      itemMenu("×", () => {}, { classe: "hud-menu-fechar fechar-x", "aria-label": "Fechar o menu" }),
     ]);
     const aventura = secao("Aventura", [
+      // Cartão 378 (R33): o mapa em tela cheia também mora no ⋯ (no celular a aba Missão só mostra a miniatura).
+      a.mapa && (!a.mapa.visivel || a.mapa.visivel()) && itemMenu("Mapa", a.mapa.abrir),
       a.ficha && itemMenu("Ficha", a.ficha),
       a.inventario && itemMenu("Mochila", a.inventario),
       a.arvore && itemMenu("Árvore de Habilidades", a.arvore),

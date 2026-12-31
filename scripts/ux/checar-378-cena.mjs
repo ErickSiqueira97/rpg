@@ -71,6 +71,8 @@ function medirCena([raiz, prefixo]) {
     hudBase: hud && vis(hud) ? Math.round(hud.getBoundingClientRect().bottom) : null,
     folhas: caixa(folhas), folhasMoldura: folhas && moldura(folhas),
     folhasRotulos: folhas ? [...folhas.querySelectorAll("button")].filter(vis).map((b) => b.textContent.trim()) : [],
+    folhasCaixas: folhas ? [...folhas.querySelectorAll("button")].filter(vis).filter((b) => { const c = getComputedStyle(b);
+      return borda(b) >= 3 && c.borderTopColor !== "rgba(0, 0, 0, 0)" && c.borderTopColor !== "transparent"; }).map((b) => b.textContent.trim()) : [],
     objetivo: caixa(objetivo), objetivoTexto: objetivo && objetivo.textContent.slice(0, 60),
     moldura: caixa(r.querySelector(".log-moldura")), molduraEstilo: moldura(r.querySelector(".log-moldura")), logEstilo: moldura(log),
     primeiroTexto: caixa(primeiro), acao: caixa(acao), golpes: caixa(golpes),
@@ -128,8 +130,8 @@ for (const [w, h, tag] of TELAS) {
   const abertura = await p.evaluate(medirCena, ["#jogo", ""]);
   await p.screenshot({ path: `${out}/solo-abertura-${tag}.png` });
   medida(`${tag} solo abertura`, abertura);
-  if (celular) ok(abertura.folhasMoldura && abertura.folhasMoldura.borda === 0 && abertura.folhasMoldura.sombra === "none",
-    `${tag} R34: a fileira não tem caixa (borda ${abertura.folhasMoldura && abertura.folhasMoldura.borda}, sombra ${abertura.folhasMoldura && abertura.folhasMoldura.sombra})`);
+  if (celular) ok(abertura.folhasMoldura && abertura.folhasMoldura.borda === 0 && abertura.folhasMoldura.sombra === "none" && !abertura.folhasCaixas.length,
+    `${tag} R34: a fileira não tem caixa (borda ${abertura.folhasMoldura && abertura.folhasMoldura.borda}, sombra ${abertura.folhasMoldura && abertura.folhasMoldura.sombra}, botões em caixa: ${abertura.folhasCaixas.join(", ") || "nenhum"})`);
   ok(abertura.molduraEstilo.borda === 0 && abertura.molduraEstilo.sombra === "none" && abertura.logEstilo.borda === 0,
     `${tag} R35: narração plana (moldura ${JSON.stringify(abertura.molduraEstilo)}, log ${abertura.logEstilo.borda})`);
   ok(!abertura.separadores.length, `${tag} R35: nenhum separador com borda entre as falas (${abertura.separadores.join(", ") || "nenhum"})`);
@@ -155,7 +157,19 @@ for (const [w, h, tag] of TELAS) {
   const escolha = await p.evaluate(medirCena, ["#jogo", ""]);
   await p.screenshot({ path: `${out}/solo-escolha-${tag}.png` });
   medida(`${tag} solo escolha`, escolha);
-  ok(celular ? escolha.naCena.length > 0 : true, `${tag} R24: com uma escolha aberta, a Cena tem um botão que leva a ela (${escolha.naCena.join(" | ") || "nenhum"})`);
+  const naCenaEscolha = await p.evaluate(() => {
+    const golpes = document.querySelector("#golpes"); const log = document.querySelector("#jogo .log-moldura");
+    const noPainel = [...document.querySelectorAll("#atalhos .atalho")].map((b) => b.textContent.trim());
+    const botoes = golpes && golpes.checkVisibility() ? [...golpes.querySelectorAll(".atalho")].filter((b) => b.checkVisibility()) : [];
+    return { rotulos: botoes.map((b) => b.textContent.trim()), noPainel, legenda: botoes.some((b) => b.querySelector("small")),
+      balanca: botoes.every((b) => b.querySelector(".atalho-balanca")?.checkVisibility()),
+      abaixoDaNarracao: botoes.length > 0 && log && botoes[0].getBoundingClientRect().top >= log.getBoundingClientRect().bottom - 1,
+      aVista: botoes.every((b) => b.getBoundingClientRect().bottom <= innerHeight + 1 && b.getBoundingClientRect().height >= 43.5) };
+  });
+  medida(`${tag} solo escolha nos botões`, naCenaEscolha);
+  ok(naCenaEscolha.rotulos.join("|") === "⚖︎Entregar a caixa|⚖︎Guardar a caixa" && !naCenaEscolha.noPainel.some((t) => /caixa/.test(t)) && naCenaEscolha.abaixoDaNarracao && naCenaEscolha.aVista,
+    `${tag} R24: as saídas da escolha são botões na Cena, logo abaixo da narração, à vista, e saem da folha Missão (${naCenaEscolha.rotulos.join(" | ")})`);
+  ok(naCenaEscolha.balanca && !naCenaEscolha.legenda, `${tag} R36: a balança no lugar da legenda "escolha · tem consequência"`);
 
   // ---------------------------------------------------------------- solo: combate
   await p.evaluate(() => { const m = structuredClone(mundoAtual); m.escolhaAberta = null;
@@ -171,9 +185,38 @@ for (const [w, h, tag] of TELAS) {
   ok(combate.golpes && combate.acao && combate.golpes.base <= h + 1, `${tag} R30: os golpes ficam à vista acima do campo (${JSON.stringify(combate.golpes)})`);
   ok(combate.vaza <= 0, `${tag} R30: nada vaza para o lado no combate (${combate.vaza})`);
 
-  // ---------------------------------------------------------------- solo: mapa em tela cheia
+  // ---------------------------------------------------------------- solo: menu ⋯ (R33) e folha Missão (R36)
   await p.evaluate(() => { const m = structuredClone(mundoAtual); m.inimigos = []; m.opcoesCombate = []; atualizarCena(m, ""); });
   await p.waitForTimeout(400);
+  await p.click("#hud-missao .hud-missao-mais");
+  await p.waitForTimeout(500);
+  const menu = await p.evaluate(() => { const d = document.querySelector("#hud-menu");
+    const fechar = d.querySelector(".hud-menu-fechar"); const titulos = [...d.querySelectorAll(".hud-menu-secao-titulo")];
+    return { itens: [...d.querySelectorAll(".hud-menu-item")].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()),
+      fechar: fechar && { texto: fechar.textContent.trim(), aria: fechar.getAttribute("aria-label"), x: fechar.classList.contains("fechar-x") },
+      caixaAlta: titulos.some((t) => getComputedStyle(t).textTransform === "uppercase"), versalete: titulos.every((t) => getComputedStyle(t).fontVariantCaps === "small-caps"),
+      temMapa: Boolean(mapaMissaoAtual) };
+  });
+  await p.screenshot({ path: `${out}/solo-menu-${tag}.png` });
+  medida(`${tag} solo menu`, menu);
+  ok(menu.fechar && menu.fechar.x && menu.fechar.aria === "Fechar o menu" && !menu.itens.includes("Fechar"), `${tag} R33: o menu fecha pelo ×, sem o botão "Fechar"`);
+  ok(!menu.caixaAlta && menu.versalete, `${tag} R33: rótulo de seção em versalete, sem caixa alta`);
+  ok(!menu.temMapa || menu.itens.includes("Mapa"), `${tag} R33: "Mapa" no ⋯ quando a missão tem mapa (${menu.itens.join(" | ")})`);
+  await p.evaluate(() => window.rpgHudMissao.fecharMenu());
+  await p.waitForTimeout(300);
+  if (celular) {
+    await p.click('#jogo .jogo-folhas [data-folha-aba="tab-missao"]');
+    await p.waitForTimeout(800);
+    const folhaMissao = await p.evaluate(() => { const painel = document.querySelector("#painel-missao"); const q = document.querySelector("#missao-mapa .mp-quadro, #missao-mapa");
+      const pr = painel.getBoundingClientRect(); const qr = q && q.checkVisibility() ? q.getBoundingClientRect() : null;
+      return { painel: Math.round(pr.width), mapa: qr && Math.round(qr.width), legendas: [...painel.querySelectorAll(".atalho small")].map((x) => x.textContent) }; });
+    await p.screenshot({ path: `${out}/solo-folha-missao-${tag}.png` });
+    medida(`${tag} solo folha Missão`, folhaMissao);
+    ok(!folhaMissao.mapa || folhaMissao.mapa >= folhaMissao.painel - 2, `${tag} R36: a miniatura do mapa ocupa a largura da folha (${folhaMissao.mapa} de ${folhaMissao.painel})`);
+    await fechar(p, "#jogo");
+  }
+
+  // ---------------------------------------------------------------- solo: mapa em tela cheia
   const temMapa = await p.evaluate(() => Boolean(mapaMissaoAtual));
   if (temMapa) {
     await p.evaluate(() => abrirMapaMissao());
@@ -196,7 +239,7 @@ for (const [w, h, tag] of TELAS) {
   const mesa = await p.evaluate(medirCena, ["#grupo-partida", "grupo-"]);
   await p.screenshot({ path: `${out}/mesa-abertura-${tag}.png` });
   medida(`${tag} mesa abertura`, mesa);
-  if (celular) ok(mesa.folhasMoldura && mesa.folhasMoldura.borda === 0 && mesa.folhasMoldura.sombra === "none", `${tag} R34: a fileira da mesa não tem caixa`);
+  if (celular) ok(mesa.folhasMoldura && mesa.folhasMoldura.borda === 0 && mesa.folhasMoldura.sombra === "none" && !mesa.folhasCaixas.length, `${tag} R34: a fileira da mesa não tem caixa (${mesa.folhasCaixas.join(", ") || "nenhum botão em caixa"})`);
   ok(mesa.molduraEstilo.borda === 0 && mesa.molduraEstilo.sombra === "none" && mesa.logEstilo.borda === 0, `${tag} R35: narração plana na mesa`);
   ok(!mesa.separadores.length, `${tag} R35: nenhum separador com borda entre as falas da mesa (${mesa.separadores.join(", ") || "nenhum"})`);
   if (mesa.objetivo) {

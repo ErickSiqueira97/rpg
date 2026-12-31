@@ -5893,6 +5893,8 @@ function ligarHudSolo() {
     voz: { ligado: () => document.querySelector("#voz-alternar").getAttribute("aria-pressed") === "true", alternar: clicar("#voz-alternar") },
     sons: { ligado: () => !(somMesa && somMesa.mudo), alternar: clicar("#som-alternar") },
     rolagem: rolagemDoMenu(),
+    // Cartão 378 (R33): "Mapa" no ⋯ abre o mapa em tela cheia (só quando a missão tem mapa).
+    mapa: { abrir: () => abrirMapaMissao(), visivel: () => Boolean(mapaMissaoAtual && window.rpgMapa) },
     abandonar: { rotulo: "Abandonar missão", fn: () => abandonarMissao(), visivel: () => !document.querySelector("#abandonar").hidden },
   });
   hudSolo();

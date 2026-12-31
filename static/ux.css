@@ -155,17 +155,16 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 @keyframes hud-mudou { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 70%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @keyframes hud-desceu { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--carmim) 60%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
-/* Narração: a única área que rola. A moldura (a caixa de filetes) acompanha o texto e fica junto da ação
-   (margin-top: auto): o que sobra da coluna é papel liso ACIMA dela, nunca uma caixa vazia gigante (QA do Erick de
-   22/12: na abertura a moldura ocupava a coluna toda com 200–320 px vazios em volta do "O narrador está pensando").
-   Com muito texto ela encolhe até a altura disponível (mínimo 7rem) e o #log rola por dentro. */
-:is(#jogo, #grupo-partida) .log-moldura { flex: 0 1 auto; min-height: 7rem; display: flex; flex-direction: column; margin-top: auto; }
+/* Narração: a única área que rola. A moldura acompanha o texto (sem caixa vazia gigante, QA do Erick de 22/12) e, com
+   muito texto, encolhe até a altura disponível (mínimo 7rem) e o #log rola por dentro.
+   Cartão 378 (Auditoria 108, R28, 31/12): a narração começa no TOPO da coluna, logo abaixo do objetivo; o espaço livre
+   fica embaixo, entre ela e a ação, e os turnos vão ocupando. Antes (item 6 do Erick, 21/12) ela ficava ancorada no
+   pé, junto da ação, e a abertura no 360 deixava ~250 px de papel vazio entre o objetivo e o texto. A ação continua
+   no pé da coluna: quem empurra o espaço agora é ela (margin-top: auto). */
+:is(#jogo, #grupo-partida) .log-moldura { flex: 0 1 auto; min-height: 7rem; display: flex; flex-direction: column; }
 :is(#jogo, #grupo-partida) .log-moldura > :is(#log, #grupo-log) { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
-/* Narração ancorada embaixo (item 6 do Erick, 21/12): com poucos turnos, o texto ficava no topo da
-   moldura e sobrava uma faixa vazia grossa no meio da tela até a área de ação espremida no fundo.
-   Como numa conversa, o texto fica junto da ação; o espaço que sobra fica no topo da moldura. */
 :is(#jogo, #grupo-partida) .log-moldura > :is(#log, #grupo-log) { display: flex; flex-direction: column; }
-:is(#jogo, #grupo-partida) .log-moldura > :is(#log, #grupo-log) > :first-child { margin-top: auto; }
+:is(#jogo, #grupo-partida) .coluna-log > :is(#acao, #grupo-acao) { margin-top: auto; }
 :is(#jogo, #grupo-partida) .cena-combate:not([hidden]) { flex: none; max-height: 30dvh; overflow-y: auto; }
 :is(#jogo, #grupo-partida) .fim-missao { flex: none; }
 
@@ -1366,6 +1365,10 @@ body > .barra-superior .aparencia > summary::before { content: none; display: no
 @media (max-width: 59.99rem) {
   .tela-jogo .jogo-folhas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--espaco-grupo); overflow: visible; padding-top: var(--espaco-compacto); }
   .tela-jogo .jogo-folha-botao { position: relative; min-width: 0; padding: var(--espaco-minimo) var(--espaco-minimo); }
+  /* Cartão 378 (Auditoria 108, R34): a fileira não é uma fila de caixas de contorno escuro; os rótulos ficam soltos no
+     papel, com o alvo de toque inteiro (--toque), e o foco do teclado continua à vista (contorno de foco da casa). */
+  .tela-jogo .jogo-folha-botao { border-color: transparent; background: none; box-shadow: none; color: var(--tinta); }
+  .tela-jogo .jogo-folha-botao:hover { color: var(--carmim); }
   .tela-jogo .jogo-folha-contador:not(:empty) {
     position: absolute; top: -0.5rem; right: -0.3rem; z-index: 1; margin: 0; padding: 0 var(--espaco-compacto); line-height: 1.35;
     box-shadow: 0 0 0 2px var(--papel);

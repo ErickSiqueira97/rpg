@@ -43,3 +43,31 @@ def test_duelo_sem_mapa_na_faixa_nem_na_aba():
     assert "tjMapa" not in tela and "data-tj-mapa" not in tela
     assert "caixaDoMapa" not in tela and "ainda não tem mapa" not in tela
     assert "mapa: null" not in _ler("grupo-ferramentas.js")
+
+
+def test_r26_pergunta_da_escolha_uma_vez_so():
+    from app.turno_etapas import sem_pergunta_repetida
+
+    linha = "⚖️ Escolha: Tico, o aprendiz, implora… Proteger o menino ou contar a verdade?"
+    outra = "🎲 Percepção — sucesso"
+    prosa = ("A porta range. Tico, o aprendiz, implora... proteger o menino ou contar a verdade?")
+    # A narração já escreveu a pergunta (pontuação e caixa à parte): a linha sai, as outras ficam.
+    assert sem_pergunta_repetida([outra, linha], prosa) == [outra]
+    # A narração não fala da escolha: a linha fica, porque é ela que apresenta a pergunta (cartão 159).
+    assert sem_pergunta_repetida([outra, linha], "A porta range e o vento entra.") == [outra, linha]
+    assert sem_pergunta_repetida([linha], "") == [linha]
+
+
+def test_r26_texto_da_cena_sem_a_linha_repetida():
+    from app.turno_etapas import texto_da_cena
+
+    resolved = {"linhas": ["⚖️ Escolha: Entregar a caixa ou guardá-la?"], "mundo": {}}
+    texto, _ = texto_da_cena("O guarda estende a mão. Entregar a caixa ou guardá-la?", "Taro", "taro", {}, resolved)
+    assert texto.count("Entregar a caixa ou guardá-la?") == 1
+
+
+def test_r24_r36_escolha_na_cena_com_a_balanca():
+    componente = _ler("missao-tela.js")
+    assert "escolha · tem consequência" not in componente and "voto · tem consequência" not in componente
+    assert 'consequencia: true, naCena: true' in componente
+    assert 'className: "atalho-balanca", textContent: "⚖︎"' in componente
