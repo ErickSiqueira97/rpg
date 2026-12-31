@@ -26,10 +26,10 @@ para a missão em curso), "Enviar jogada" do duelo × "Agir" da missão (mecâni
 ## Checkpoint
 
 - [x] documento da fase
-- [ ] rótulos trocados (missao-tela.js, recompensa.js, hud-missao.js; comentário do torre.js)
-- [ ] testes/checadores que fixavam o nome antigo seguem o nome novo (`recompensa-animacao.test.mjs`,
+- [x] rótulos trocados (missao-tela.js, recompensa.js, hud-missao.js, app.js; comentário do torre.js) — 591726be
+- [x] testes/checadores que fixavam o nome antigo seguem o nome novo (`recompensa-animacao.test.mjs`,
       `checar-hud-missao.mjs`)
-- [ ] gates: ruff + catraca + JS + pytest da área
+- [x] gates (31/12, pós-reboot): ruff ok · catraca ok · JS 656/656 · pytest da área 39 arquivos + CSP/peso/cota/redundâncias = 542 passed
 - [ ] relatório em comentarios/
 
 ## Notas
