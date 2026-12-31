@@ -19,7 +19,9 @@ Os dois são a IA decidindo o preço; o servidor é o juiz.
 ## Passos
 
 - [x] Mapa e provas (sondas)
-- [ ] Testes de regressão (falham na base)
-- [ ] Correção em `app/engine/acao_tecnicas.py`
-- [ ] Gates: ruff, catraca, JS, pytest da vizinhança
+- [x] Testes de regressão (`tests/test_cartao338_verbos_pe.py`, 24 casos): na base 16 falham ("grátis" / Via trocada), com a correção 24 passam
+- [x] Correção em `app/engine/acao_tecnicas.py` (commit `0cb74ad2`): `_escolher_tecnica` usa só a Via da ficha;
+  `_pagar_tecnica` põe a genérica no mínimo do 1º círculo. Sondas depois: 0 técnicas grátis fora do truque (antes 256)
+- [x] Gates: ruff ok; catraca ok (exit 0); JS 624/624
+- [ ] pytest da vizinhança (356 arquivos, -n 3, fora do tmpfs) — rodando
 - [ ] Push + relatório `conta3-338-resultado.md`
