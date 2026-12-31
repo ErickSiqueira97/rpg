@@ -63,3 +63,17 @@ Decisão do Erick (25/12 13:35): o teto diário do plano grátis sobe de 40 pra 
 - Prova de intermitência (`test_carregamento_…`, `< 1.0 s` por GET): alternando base `d9b51efa` e branch, 6 rodadas cada — base falhou 3 (em `/api/missoes`), branch falhou 5 e passou 1; os tempos medidos por GET na branch ficaram iguais ou menores que na base (`/api/missoes` 0,23–0,38 s na branch contra 0,21–0,89 s na base).
 - Parte 4 pronta para a mesa: publicação pela fila, PR mirando a branch da parte 3; merge só depois do #581. Relatório: `orcamento-p4-resultado.md`.
 - [x] CI do PR #612 (head `effdcbe1`, 26/12, conta 3): vermelho em grupo 1 e 3.13 por **defeito real**. `tests/test_api.py::test_cota_e_plano_pago` contava a abertura como 1º turno do teto de 2 (`assert 200 == 402`). Ficou fora dos 18 arquivos focados. Falha no `effdcbe1` e passa na base `bc48cd80`. Reescrito pela mesma regra (conta só as ações): mais uma ação antes do teto, 5 mensagens em vez de 3, e todas as asserções do teto ficaram. Diagnóstico: `cartao612-diagnostico.md` (orquestração).
+
+## Checkpoint — Parte 5a: válvula 4, avisos (31/12, conta 3, branch `caju/cartao72-avisos-turnos`, da main `0e1d3dd2`)
+
+> Conferência do cartão 72 (lote de 5 da mesa): as partes 1 a 4 estão na main (#566, #578, #581 e #612). A válvula 4
+> não existe na main e não tem branch, nem local nem remota: os prompts das partes 5 e 6 nunca foram lançados. Esta
+> parte faz a metade dos avisos. O custo estimado no cartão e a itemização ficam para a 5b, num PR próprio.
+
+- [ ] Aviso ao cruzar 75% e 90% do teto, uma vez por faixa no dia, no mesmo canal do aviso de "último turno"
+      (`static/hud-missao.js`, `.hud-aviso`), que vale para o solo e para a mesa. Sem teto (Pro, admin), sem aviso.
+- [ ] Chip honesto acima do teto (ressalva da parte 2): o `61/60` continua visível, e o rótulo explica que o
+      limite barra só missão nova e que a aberta vai até o fim.
+- [ ] Aviso da devolução da derrota (ressalva da parte 3): o `turnosDevolvidos` do evento `done` vira uma linha
+      no lance do turno.
+- [ ] Testes JS (regras puras do `cota.js` e do `hud-missao.js`) + gates (JS, ruff, catraca, trava do padrão).
