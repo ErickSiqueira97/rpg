@@ -11,6 +11,9 @@
   editar uma publicada — validar() reprova a versão cuja impressão não bate.
 - A escada e as Runas são as do lote piloto APROVADO pelo Erick em 21/12/2026 (22:39). A ordem é a aprovada: a
   validação confere que ela não contradiz os dados (vida sem cair de um andar para o outro), não reordena nada.
+- Cartão 336 (Torre infinita além do 20): a versão ``infinita-1`` é a mesma escada e os mesmos marcos do piloto, com
+  uma ``Escalada``. Depois do último andar a escada recomeça do 1º, uma volta mais forte, e a subida não tem topo:
+  ela só acaba por queda, recuo ou abandono. Quem começou no ``piloto-1`` continua nele e conclui no 20 (R14).
 """
 
 from __future__ import annotations
@@ -42,24 +45,65 @@ class Marco:
 
 
 @dataclass(frozen=True)
+class Escalada:
+    """Cartão 336: como a escada cresce depois do último andar (a Torre infinita).
+
+    O andar ``n`` além do topo repete o guardião do andar ``(n - 1) % topo + 1`` da escada, na volta
+    ``(n - 1) // topo`` (a 1ª volta é a da escada: 0). A cada volta o guardião soma a vida do guardião do topo
+    (assim a vida nunca cai de um andar para o outro: o 21 já é mais forte que o 20) e ganha ``ca`` de CA e
+    ``ataque`` de bônus de ataque. Dano, reforço do invocador e marcos não escalam: depois do topo não há marco
+    novo (nem Runas novas), só o recorde cresce.
+
+    PROVISÓRIO: a regra mais simples que mantém a escada só subindo. Decisão do Erick (cartão 336, como os
+    andares depois do 20 escalam e se pagam marco)."""
+    ca: int = 1
+    ataque: int = 1
+
+
+@dataclass(frozen=True)
 class Catalogo:
     versao: str
     andares: tuple[Andar, ...]
     marcos: tuple[Marco, ...]
+    infinita: Escalada | None = None  # cartão 336: sem topo, a escada recomeça mais forte
 
     @property
     def topo(self) -> int:
+        """O último andar da escada escrita (20 no piloto). Na Torre infinita a subida passa dele: ver ``ultimo``."""
         return len(self.andares)
 
+    @property
+    def ultimo(self) -> int | None:
+        """O andar que encerra a subida como conclusão; ``None`` na Torre infinita (não há conclusão)."""
+        return None if self.infinita else self.topo
+
+    def existe(self, numero: int) -> bool:
+        """O andar existe nesta escada (na infinita, todo andar a partir do 1º)."""
+        return numero >= 1 and (self.infinita is not None or numero <= self.topo)
+
+    def concluida(self, andar_maximo: int) -> bool:
+        """Vencer ``andar_maximo`` conclui a escada? Nunca na Torre infinita."""
+        return self.ultimo is not None and int(andar_maximo) >= self.ultimo
+
     def andar(self, numero: int) -> Andar | None:
+        """O andar ESCRITO na escada (1 ao topo). Para um andar além do topo, ``origem_do_andar``."""
         return self.andares[numero - 1] if 1 <= numero <= len(self.andares) else None
+
+    def origem_do_andar(self, numero: int) -> tuple[Andar, int] | None:
+        """(andar escrito, volta) de onde sai o guardião do andar ``numero``; volta 0 é a escada escrita."""
+        if not self.existe(numero) or not self.andares:
+            return None
+        volta, indice = divmod(numero - 1, self.topo)
+        return self.andares[indice], volta
 
     def marco(self, numero: int) -> Marco | None:
         return next((m for m in self.marcos if m.andar == numero), None)
 
     def impressao(self) -> str:
-        """Impressão digital do conteúdo (andares e marcos, sem a versão)."""
+        """Impressão digital do conteúdo (andares, marcos e, na infinita, a escalada; sem a versão)."""
         conteudo = {"andares": [asdict(a) for a in self.andares], "marcos": [asdict(m) for m in self.marcos]}
+        if self.infinita is not None:  # o piloto-1 não tem a chave: a impressão publicada dele não muda
+            conteudo["infinita"] = asdict(self.infinita)
         bruto = json.dumps(conteudo, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(bruto.encode("utf-8")).hexdigest()[:16]
 
@@ -100,11 +144,15 @@ PILOTO_1 = Catalogo(
     ),
 )
 
-VERSAO_ATUAL = PILOTO_1.versao
-_CATALOGOS: dict[str, Catalogo] = {c.versao: c for c in (PILOTO_1,)}
+# Cartão 336: a mesma escada e os mesmos marcos do piloto, sem topo. Subida nova começa aqui; a do piloto-1 segue nele.
+INFINITA_1 = Catalogo(versao="infinita-1", andares=PILOTO_1.andares, marcos=PILOTO_1.marcos, infinita=Escalada())
+
+VERSAO_ATUAL = INFINITA_1.versao
+_CATALOGOS: dict[str, Catalogo] = {c.versao: c for c in (PILOTO_1, INFINITA_1)}
 # Uma linha por versão publicada, gravada uma vez e nunca mais mudada (R14). Mudou a escada? Versão nova.
 PUBLICADAS: dict[str, str] = {
     "piloto-1": "766d89973b4ba692",
+    "infinita-1": "2b2a8e774cb4f709",
 }
 
 
@@ -263,4 +311,4 @@ def resumo(versao: str | None = None) -> dict:
     """A versão exposta: o que uma subida grava ao começar e o que o painel pode mostrar."""
     cat = catalogo(versao)
     return {"versao": cat.versao, "impressao": cat.impressao(), "atual": cat.versao == VERSAO_ATUAL,
-            "andares": cat.topo, "intervaloMarco": INTERVALO_MARCO, "marcos": [asdict(m) for m in cat.marcos]}
+            "andares": cat.topo, "infinita": cat.infinita is not None, "intervaloMarco": INTERVALO_MARCO, "marcos": [asdict(m) for m in cat.marcos]}

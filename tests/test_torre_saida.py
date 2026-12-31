@@ -85,8 +85,9 @@ def heroi(store, nome, *, attrs=FORTE, nivel=5, mochila=()):
     return user.id, character.id
 
 
-def subir(store, uid, pid, *, andar_atual=1, andar_maximo=0):
-    s = abrir_subida_solo(store, uid, pid, temporada=T1, now=NOW)
+def subir(store, uid, pid, *, andar_atual=1, andar_maximo=0, versao="piloto-1"):
+    # A escada com topo (conclusão no 20) é a do piloto-1; a infinita-1 (cartão 336) não conclui.
+    s = abrir_subida_solo(store, uid, pid, temporada=T1, now=NOW, versao=versao)
     if andar_atual != 1 or andar_maximo:
         s = store.torre_atualizar_subida(s["id"], revisao=s["revisao"], now=NOW, andar_atual=andar_atual,
                                          andar_maximo=andar_maximo)
