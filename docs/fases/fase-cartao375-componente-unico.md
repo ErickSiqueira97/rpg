@@ -29,9 +29,19 @@ antigo, prints nas 3 telas) e 4 (dados do catálogo contra o contrato) ficam par
     mecânico nos seletores); saiu o CSS da bandeja, da votação em folha, do objetivo/status/sozinho/limite antigos — `615f728c`.
   - [x] 3e. Prova no navegador: `scripts/ux/checar-375-componente.mjs` verde em 360×640, 412×892 e 1366×768 (árvore,
     estilo computado das peças comuns, as mesmas opções, Regra 10, nada vaza, sem erro de JS) — `b079fdc2`.
-  - [ ] 3f. SOLO roteado: `app.js` monta o componente em `#jogo` e desenha por `modeloDaMissao`/`desenharTelaMissao`;
-    apagar `atualizarCena`/`atualizarAtalhos`/`atualizarViagens`/`recursosDoTurno`(app.js) e a marcação de `#jogo .mesa`
-    do `index.html`. Ver "Como rotear o solo" abaixo.
+  - [ ] 3f. SOLO roteado (sessão Sasa de 31/12, madrugada):
+    - [x] 3f-1. `app.js` monta o componente em `#jogo` (`garantirTelaSolo`, import tardio de `missao-tela.js`, prefixo "")
+      ao abrir a missão; saiu o bloco `#jogo .mesa` do `index.html` (a faixa da voz fica solta em `#jogo`, como já era
+      compartilhada); as ligações de topo sobre nós da missão esperam a montagem (`aoMontarSolo`) — `db293712`.
+    - [x] 3f-2. Cena (lugar com Runas, direção, PV/PE/XP, condições nomeadas) e opções (O que fazer agora, golpes, viagens,
+      encerrar, rumo, mochila) do solo saem do componente (`eventosDoSolo`, `extrasDoSolo`); apagados `atualizarAtalhos`,
+      `atualizarViagens`, `linhaDeDirecao` e `etiquetaHud` do `app.js`. O envio segue do `acao.js` (o componente não
+      recebe `enviar` no solo, para não enviar duas vezes) — `3fc80b72`.
+    - [ ] 3f-3. Testes Python que fixavam a marcação antiga do `index.html` ou o código apagado (70 na rodada de 03:20):
+      passar a ler a árvore do componente / o código novo, sem afrouxar. EM ANDAMENTO.
+    - [ ] 3f-4. Painel do solo para dentro do componente (NPCs com Falar, Diário rico: pistas com Ver todas, objetivos
+      da história, guilda, perguntas em aberto; mapa embutido; loja; fim com Recomeçar/gancho/revelação) — hoje o
+      componente desenha a versão simples e o `preencherPainel` do solo redesenha por cima. A mesa ganha o mesmo.
   - [ ] 3g. Torre: FORA (decisão da mesa, 30/12): modo à parte, cartões 299/336.
 - [ ] Etapa 4: dados do catálogo contra o contrato (cartão 358).
 
@@ -81,7 +91,9 @@ antigo, prints nas 3 telas) e 4 (dados do catálogo contra o contrato) ficam par
 O solo ainda usa a marcação do `index.html` + `app.js`, mas a árvore do componente É a do solo (o teste
 "a árvore do componente é a da missão-modelo" confere id por id), e o CSS já serve os dois.
 
-**Gates no último commit:** JS 608/608; checador 3 telas verde; peso da 1ª tela 238,9/240 KB e tardio 9,94/10 KB.
+**Gates no último commit da mesa (b079fdc2):** JS 608/608; checador 3 telas verde; peso da 1ª tela 238,9/240 KB e tardio 9,94/10 KB.
+**Gates em `3fc80b72` (solo roteado):** JS 609/609; checador 3 telas verde (solo e mesa); sonda do fluxo solo (abrir a
+cena, ideia preenche, Agir envia uma vez, abas) sem erro de JS. Python: 70 testes de contrato de marcação a migrar (3f-3).
 
 **Contratos de teste que mudaram (nenhum afrouxado; cada um passou a conferir o componente):**
 - `tests/js/cartao323-rolagem-primeiro`: lê o modelo real que vai para a tela (`desenharPartida`).
