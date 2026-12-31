@@ -179,7 +179,8 @@ function hudDaSubida(s, form) {
 function desenharSubida() {
   const s = estado.subida;
   const cab = el("header", { class: "torre-cab" },
-    txt("h1", "torre-andar", s.luta ? andarDe(s.andar) + " de " + s.topo : andarDe(s.andarMaximo) + " vencido"),
+    // Cartão 336: na Torre infinita não há topo (topo nulo), então o título fica só com o andar.
+    txt("h1", "torre-andar", s.luta ? andarDe(s.andar) + (s.topo ? " de " + s.topo : "") : andarDe(s.andarMaximo) + " vencido"),
     txt("p", "torre-sub", "Torre Infinita · " + s.turnos + (s.turnos === 1 ? " turno" : " turnos")));
   const relato = el("div", { class: "torre-relato", role: "log", "aria-label": "O que aconteceu", "aria-live": "polite" },
     ...(s.relato || []).map((l) => txt("p", "torre-linha", l)));

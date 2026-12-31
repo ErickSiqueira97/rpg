@@ -166,7 +166,8 @@ class TorreService:
         vista = {
             "id": subida["id"], "estado": subida["estado"], "etapa": subida["etapa"],
             "andar": andar if subida["estado"] == "ativa" else int(combate.get("andar") or andar),
-            "andarMaximo": int(subida["andar_maximo"]), "topo": cat.topo, "turnos": int(subida["turnos"]),
+            "andarMaximo": int(subida["andar_maximo"]), "topo": cat.ultimo, "infinita": cat.infinita is not None,
+            "turnos": int(subida["turnos"]),
             "luta": luta,
             "heroi": {"id": personagem_id, "pv": p["pv"], "pvMax": p["pv_max"], "pe": p["pe"], "peMax": p["pe_max"],
                       "consumiveis": self._consumiveis(p.get("consumiveis") or [])},
@@ -197,7 +198,7 @@ class TorreService:
                     "vidaMax": int(g.get("vidaMax") or 0), "ca": g.get("ca"), "invocador": bool(g.get("invocador")),
                     "proximo": False}
         andar = int(subida["andar_atual"])
-        if subida["estado"] != "ativa" or andar > cat.topo:
+        if subida["estado"] != "ativa" or not cat.existe(andar):
             return None
         g = torre_motor.montar_guardiao(andar, cat.versao)
         return {"nome": g["nome"], "andar": andar, "vida": int(g["vidaMax"]), "vidaMax": int(g["vidaMax"]),

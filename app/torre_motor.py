@@ -80,22 +80,40 @@ def montar_guardiao(numero: int, versao: str) -> dict:
     from app.bestiario import afinidades
     from app.story import ficha_do_chefe
 
-    andar = torre_catalogo.catalogo(versao).andar(numero)
+    cat = torre_catalogo.catalogo(versao)
+    escrito = cat.origem_do_andar(numero)
+    andar, volta = escrito if escrito else (None, 0)
     origem = torre_catalogo._origem(andar) if andar else None
     if andar is None or origem is None or not origem[0]:
         raise TorreErro(f"O andar {numero} não existe na escada {versao}")
     (inimigo_id, nome, vida, ca), stats, _invocador = origem
     guardiao = {
         "id": inimigo_id, "nome": nome, "vida": int(vida), "vidaMax": int(vida), "ca": int(ca),
-        "ativo": False, "final": True, **ficha_do_chefe(stats), **afinidades(inimigo_id),
+        # Cartão 336 (iniciativa por andar): o guardião espera o herói DESPERTO. A 1ª ação de cada andar rola a
+        # iniciativa antes dela (``acao_inimigos._iniciativa_antes_da_acao``), e quem tirar mais age primeiro.
+        # Antes ele dormia até o 1º golpe, e o herói abria todo andar com a vantagem de agir antes.
+        "ativo": True, "final": True, **ficha_do_chefe(stats), **afinidades(inimigo_id),
         # Instância da Torre, não o chefe da missão dele (R13).
         "torre": True, "andar": numero, "invocador": bool(andar.invocador),
     }
+    if volta and cat.infinita is not None:
+        _escalar(guardiao, volta, cat)
     if andar.invocador:
         # O reforço que ele chama fica congelado junto. Chamar o reforço é da maquinaria das mesas
         # (grupo_narracao._invocar), fora do motor compartilhado: no solo deste PR ele NÃO é chamado.
         guardiao["reforco"] = _reforco(andar)
     return guardiao
+
+
+def _escalar(guardiao: dict, volta: int, cat: torre_catalogo.Catalogo) -> None:
+    """Cartão 336, a Torre infinita: o guardião de um andar além do topo, ``volta`` voltas mais forte
+    (``torre_catalogo.Escalada``: + a vida do guardião do topo por volta, + CA e + ataque por volta)."""
+    topo = torre_catalogo._origem(cat.andares[-1])
+    vida_do_topo = int(topo[0][2]) if topo and topo[0] else 0
+    escalada = cat.infinita
+    vida = int(guardiao["vidaMax"]) + volta * vida_do_topo
+    guardiao.update(vida=vida, vidaMax=vida, ca=int(guardiao["ca"]) + volta * escalada.ca, volta=volta)
+    guardiao["ataque"] = int(guardiao.get("ataque") or 0) + volta * escalada.ataque
 
 
 def _reforco(andar: torre_catalogo.Andar) -> dict:
@@ -252,7 +270,7 @@ def abrir_andar(store, subida_id: str, *, now: int) -> dict:
     torre_marcos.alcancar(store, subida_id, now=now)  # PR 05: recupera um alcance que a queda do processo perdeu
     cat = _catalogo_da_subida(subida)
     numero = int(subida["andar_atual"])
-    if numero > cat.topo:
+    if not cat.existe(numero):
         raise AcaoRecusada(f"A escada {cat.versao} acaba no andar {cat.topo}")
     participante = _participante(subida)
     anterior = subida.get("combate") or {}
@@ -349,8 +367,9 @@ def agir(store, subida_id: str, personagem_id: str, acao: str, *, now: int) -> d
     # PR 05: vencer um andar de marco o alcança (uma vez por temporada). Pago só na saída do herói.
     marcos = torre_marcos.alcancar(store, subida_id, now=now) if estado == VITORIA else []
     saida = {"estado": estado, "linhas": list(res.get("linhas") or []), "subida": subida, "marcos": marcos}
-    if estado == VITORIA and int(subida["andar_maximo"]) >= _catalogo_da_subida(subida).topo:
-        # PR 06: vencer o topo encerra a escada como conclusão (100% dos marcos, recorde máximo).
+    if estado == VITORIA and _catalogo_da_subida(subida).concluida(int(subida["andar_maximo"])):
+        # PR 06: vencer o topo encerra a escada como conclusão (100% dos marcos, recorde máximo). Na Torre infinita
+        # (cartão 336) não há topo: a subida segue para o próximo andar.
         from app import torre_saida
 
         saida["conclusao"] = torre_saida.concluir(store, subida_id, now=now)
