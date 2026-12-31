@@ -51,7 +51,7 @@ def _pistas(world: dict) -> list[dict]:
 
 
 def _decisoes(world: dict) -> list[dict]:
-    from app.desfecho import foi_pulado, texto_do_pulado
+    from app.desfecho import foi_pulado
     from app.story_progresso import mission_markers
 
     saida = []
