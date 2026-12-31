@@ -76,55 +76,37 @@ function extrairFuncao(codigo, inicio, fim = "\n}\n") {
 }
 
 test("solo (cartão 327): ideia preenche o campo para editar e não envia", async () => {
+  // Cartão 375: o solo desenha as opções pelo componente único com os eventos e extras do app.js (eventosDoSolo,
+  // extrasDoSolo), recortados do arquivo real.
+  const { criarDocumento } = await import("./dom-minimo.mjs");
+  const mt = await import("../../static/missao-tela.js");
   const app = ler("static/app.js");
-  const trecho = extrairFuncao(app, "function atualizarAtalhos(mundo)");
-  const caixa = new Elemento("div");
-  const lista = new Elemento("div");
-  lista.className = "atalhos-lista";
-  caixa.append(lista);
-  const caixaGolpes = new Elemento("div");
-  const listaGolpes = new Elemento("div");
-  listaGolpes.className = "golpes-lista";
-  caixaGolpes.append(listaGolpes);
-  const campo = new Elemento("textarea");
+  const doc = criarDocumento();
+  const host = doc.createElement("section");
+  doc.body.append(host);
+  mt.montarTelaMissao(host, { prefixo: "" });
+  const campo = host.querySelector(".mt-texto");
   campo.value = "rascunho livre";
   const enviados = [];
-  const acoes = [];
   let ocupado = false;
   campo.focus = () => { campo.focado = true; };
   campo.setSelectionRange = (a, b) => { campo.cursor = [a, b]; };
-
-  const doc = {
-    createElement: (tag) => new Elemento(tag),
-    querySelector: (sel) => (sel === "#atalhos" ? caixa : sel === "#golpes" ? caixaGolpes : sel === "#texto" ? campo : null),
-  };
-
   const montar = new Function(
-    "document", "window", "envioDeAcao", "missaoEncerrada", "inimigosEmCombate", "fichaAtual",
-    "rpgPontos", "rpgConfirmar", "rpgDesfecho", "abrirFolha", "pedirRumo", "atualizarAvisoDesfecho",
-    "atualizarViagens", "comArtigo",
-    `${trecho}\nreturn atualizarAtalhos;`,
+    "document", "window", "envioDeAcao", "inimigosEmCombate", "fichaAtual", "rpgConfirmar", "rpgDesfecho", "abrirFolha",
+    "pedirRumo", "desmarcarTecnica", "irParaNoMapa", "abrirMapaMissao", "clicarInicio", "ativarAba", "medidorHud", "nomeCondicao",
+    `${extrairFuncao(app, "function extrasDoSolo(mundo)")}${extrairFuncao(app, "function eventosDoSolo(mundo)")}\nreturn { extrasDoSolo, eventosDoSolo };`,
   );
-  const atualizarAtalhos = montar(
-    doc,
-    {},
+  const solo = montar(
+    { querySelector: (sel) => (sel === "#texto" ? campo : null) }, {},
     {
       enviar: () => { throw new Error("ideia não envia sozinha"); },
       preencher: (texto) => { campo.value = texto; enviados.push({ texto }); },
       ocupado: () => ocupado,
     },
-    () => false,
-    () => [],
-    null,
-    { ideiaRumo: () => null },
-    async () => true,
-    null,
-    (aba) => acoes.push({ aba }),
-    () => acoes.push({ rumo: true }),
-    () => {},
-    () => 0,
-    (i) => i.nome,
+    mt.inimigosEmCombate, null, async () => true, null, () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, undefined, (m, c) => c,
   );
+  const atualizarAtalhos = (mundo) => mt.desenharTelaMissao(host, mt.modeloDaMissao({ mundo, extras: solo.extrasDoSolo(mundo) }), solo.eventosDoSolo(mundo));
+  const caixa = host.querySelector(".mt-opcoes");
 
   atualizarAtalhos({ npcs: [{ nome: "Guardião do Farol", presente: true }] });
   const botoes = caixa.querySelectorAll(".atalho");
@@ -133,31 +115,28 @@ test("solo (cartão 327): ideia preenche o campo para editar e não envia", asyn
   const observar = botoes.find((b) => b.atributos["aria-label"] === "Observar a cena");
   assert.ok(falar && !observar);
 
-  await falar.clicar();
+  falar.click();
   assert.deepEqual(enviados, [{ texto: "Falo com Guardião do Farol." }]);
   assert.equal(campo.value, "Falo com Guardião do Farol.");
   assert.ok(campo.focado, "o foco vai ao campo, pronto para editar");
   assert.deepEqual(campo.cursor, [campo.value.length, campo.value.length], "cursor no fim do texto");
 
   // Com as ideias da cena do servidor (ideiasDaCena), são elas que viram chips; um toque preenche o texto.
-  caixa.querySelector(".atalhos-lista").replaceChildren();
   atualizarAtalhos({ ideiasDaCena: [{ rotulo: "Examinar o poste riscado", nota: "o Mestre decide se há teste",
     texto: "Examino o poste riscado de perto." }] });
   const examinar = caixa.querySelectorAll(".atalho").find((b) => b.atributos["aria-label"] === "Examinar o poste riscado");
   assert.ok(examinar);
-  await examinar.clicar();
+  examinar.click();
   assert.deepEqual(enviados.at(-1), { texto: "Examino o poste riscado de perto." });
   // Sem contexto: nenhuma ideia genérica.
-  caixa.querySelector(".atalhos-lista").replaceChildren();
   atualizarAtalhos({ ideiasDaCena: [] });
   assert.equal(caixa.querySelectorAll(".atalho").length, 0);
 
   // "Tentar de outro jeito" (depois de falhar duas vezes): entra o molde no campo, com o espaço para escrever como.
   // Nada rola nem gasta o turno; o acao.js recusa enviar o molde sem completar (tests/js/acao.test.mjs).
-  caixa.querySelector(".atalhos-lista").replaceChildren();
   atualizarAtalhos({ opcoesRepeticao: [{ id: "outro", rotulo: "Tentar de outro jeito", texto: "Tento de outro jeito: " }] });
   const outro = caixa.querySelectorAll(".atalho").find((b) => b.atributos["aria-label"] === "Tentar de outro jeito");
-  await outro.clicar();
+  outro.click();
   assert.equal(campo.value, "Tento de outro jeito: ");
   assert.equal(enviados.length, 3);
 
@@ -165,8 +144,8 @@ test("solo (cartão 327): ideia preenche o campo para editar e não envia", asyn
   ocupado = true;
   atualizarAtalhos({ npcs: [{ nome: "Guardião do Farol", presente: true }] });
   const botoesOcupados = caixa.querySelectorAll(".atalho");
-  assert.ok(botoesOcupados.every((b) => b.disabled));
-  await botoesOcupados[0].clicar();
+  assert.ok(botoesOcupados.length && botoesOcupados.every((b) => b.disabled));
+  botoesOcupados[0].click();
   assert.equal(enviados.length, 3, "botão desabilitado não preenche");
 
   // Relato do Rizzo (23/12): presente para o motor, mas nunca citado na narração, não vira sugestão.

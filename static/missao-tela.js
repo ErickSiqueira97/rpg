@@ -108,7 +108,8 @@ export function linhaDeDirecao(mundo, { desfecho } = {}) {
 export function lugarDaCena(mundo) {
   if (!mundo) return "";
   const lugar = mundo.local || mundo.lugar || "Lugar desconhecido";
-  const extras = [mundo.quando && mundo.quando !== "depois" ? mundo.quando : "", mundo.procurado ? "procurado " + mundo.procurado + "★" : ""].filter(Boolean);
+  const runas = mundo.runas ? mundo.runas + (Number(mundo.runas) === 1 ? " Runa" : " Runas") : "";
+  const extras = [mundo.quando && mundo.quando !== "depois" ? mundo.quando : "", mundo.procurado ? "procurado " + mundo.procurado + "★" : "", runas].filter(Boolean);
   return lugar + (extras.length ? " · " + extras.join(" · ") : "");
 }
 
@@ -297,7 +298,8 @@ export function heroiDaFicha(detalhamento) {
   const equipados = (det.equipamento && det.equipamento.equipados) || [];
   const arma = equipados.find((item) => item.slot === "arma" || item.slot === "distancia");
   const identidade = det.identidade || {};
-  return { arma: arma ? arma.nome : "", via: identidade.via && identidade.via !== "Nenhuma" ? identidade.via : "", nulo: String(identidade.traco || "") === "Nulo" };
+  return { arma: arma ? arma.nome : "", via: identidade.via && identidade.via !== "Nenhuma" ? identidade.via : "", nulo: String(identidade.traco || "") === "Nulo",
+    inspiracao: Boolean(det.inspiracao && det.inspiracao.disponivel) };
 }
 
 // O modelo inteiro da tela. `presenca` null = solo. Nada do resto depende do modo.
@@ -531,7 +533,7 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
     vidaHud,
     ...(v.peMax ? [med("pe", "PE", v.pe, v.peMax, "")] : []),
     ...(v.xp ? [med("xp", "XP", v.xp.xp, v.xp.proximo, v.xp.nivel ? "até o nível " + v.xp.nivel : "")] : []),
-    ...(v.condicoes.length ? [el("ul", { className: "hud-condicoes", attrs: { "aria-label": "Condições" } }, v.condicoes.map((c) => el("li", { className: "cena-condicao", textContent: c })))] : []),
+    ...(v.condicoes.length ? [el("ul", { className: "hud-condicoes", attrs: { "aria-label": "Condições" } }, v.condicoes.map((c) => el("li", { className: "cena-condicao", textContent: eventos.condicao ? eventos.condicao(c) : c })))] : []),
   ] : []));
   // Chips Ação · Bônus · Reação, junto da ação (hud-missao: sem caixa ao redor).
   const turno = parte(raiz, "mt-turno");
@@ -569,7 +571,10 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   if (!naCena && votacao && votacao.pergunta && botoes.some((b) => b.dataset.tipo === "voto")) {
     listaMissao.prepend(el("p", { className: "mt-pergunta", textContent: votacao.pergunta, dados: { presenca: "votacao" } }));
   }
-  parte(raiz, "mt-opcoes").hidden = modelo.encerrada;
+  // UX5-05 (E7): a que sobra sozinha na última linha ocupa a largura toda; cartão 105: 2 colunas com 3 ou mais.
+  botoes.forEach((b, i) => b.classList.toggle("atalho-sobra", botoes.length % 2 === 1 && i === botoes.length - 1));
+  parte(raiz, "mt-opcoes").classList.toggle("atalhos-duas", !naCena && botoes.length > 2);
+  parte(raiz, "mt-opcoes").hidden = modelo.encerrada || naCena;
   if (!naCena && !botoes.length && !modelo.encerrada) {
     listaMissao.append(el("p", { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
   }
