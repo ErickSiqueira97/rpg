@@ -622,7 +622,15 @@ def teste_do_marco(world: dict, texto: str, intent: dict) -> dict:
         return intent
     verbos = _VERBOS_DA_PERICIA.get(pericia)
     if verbos and re.search(verbos, dobrado) is None:
-        return intent
+        # O chip de viagem já pode ter falhado. Na nova tentativa, cruzar a ponte
+        # pede o mesmo teste que atravessá-la, sem confundir a aproximação com a travessia.
+        travessia = pericia == "atletismo" and re.search(r"\b(?:atravessad|cruzad)", _fold(marco.get("rotulo") or ""))
+        if not travessia or not re.match(
+            r"^(?:eu |nos )?(?:tento |tentamos |vou |vamos )?"
+            r"(?:(?:cruzo|cruzamos|cruzar) (?:a |pela )?|(?:passo|passamos|passar|sigo|seguimos|seguir) pela )"
+            r"(?:ponte|garganta)\b", dobrado,
+        ):
+            return intent
     novo = dict(intent)
     novo.pop("dispensado", None)
     novo.update({"tipo": "pericia", "pericia": pericia, "atributo": SKILLS[pericia], "dificuldade": "medio",
