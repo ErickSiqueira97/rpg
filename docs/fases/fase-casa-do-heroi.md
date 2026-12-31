@@ -54,8 +54,10 @@ aquele trabalho para a main atual em **2 PRs pequenos e empilhados**:
 - [x] `app/factory.py`: 2 linhas (o import e o `rotas_casa.instalar`).
 - [x] Gates locais: `pytest tests/test_casa_heroi.py` com 11 passed na main atual; `ruff check` limpo;
       `scripts/catraca.py` com exit 0.
-- [ ] Vizinhança (economia, loja, bestiário, torre e personagens).
-- [ ] Push e registro do PR (draft).
+- [x] Vizinhança: `test_casa_heroi`, `test_economia`, `test_loja`, `test_saldo_moeda`, `test_bestiario`,
+      `test_bestiario2`, `test_torre_store`, `test_torre_marcos`, `test_limite_personagens`,
+      `test_ajustes_admin_teste`, `test_cartao388_loja` e `test_fase1d_loja`, com 110 passed e 29 skipped.
+- [x] Push da branch por SSH; PR draft pedido ao conector.
 
 ## Checkpoint — PR 2 (telas)
 
