@@ -235,4 +235,4 @@ def test_marco_pulado_aparece_como_pulado_e_na_ordem_do_evento():
     from pathlib import Path
 
     tela = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
-    assert '"pulado: " : "cumprido: "' in tela  # as consequências do turno dizem "Marco pulado"
+    assert '"Marco pulado: " + (marco.objetivo' in tela  # as consequências do turno dizem "Marco pulado" pelo objetivo

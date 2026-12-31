@@ -161,7 +161,7 @@
  "inimigo_final": {
   "id": "rimo_pardo",
   "nome": "Rimo-Pardo",
-  "vida": 12,
+  "vida": 16,
   "ca": 12,
   "ataque": 4,
   "dado": 6,

@@ -51,7 +51,7 @@ def _pistas(world: dict) -> list[dict]:
 
 
 def _decisoes(world: dict) -> list[dict]:
-    from app.desfecho import foi_pulado
+    from app.desfecho import foi_pulado, texto_do_pulado
     from app.story_progresso import mission_markers
 
     saida = []
@@ -139,7 +139,7 @@ def _caminho(world: dict, marco: dict) -> str:
 
 
 def _marcos(world: dict) -> list[dict]:
-    from app.desfecho import foi_pulado
+    from app.desfecho import foi_pulado, texto_do_pulado
     from app.story_progresso import mission_markers
 
     saida = []
@@ -148,9 +148,10 @@ def _marcos(world: dict) -> list[dict]:
         valor = progresso.get(marco.get("id"))
         if not valor or marco.get("tipo") == "final":
             continue
-        estado = "pulado" if foi_pulado(valor) else "cumprido" + _caminho(world, marco)
-        saida.append({"tipo": "marco", "chave": _chave("marco", marco["id"]),
-                      "texto": f"{marco.get('rotulo') or marco['id']} ({estado})"})
+        pulado = foi_pulado(valor)
+        estado = "pulado" if pulado else "cumprido" + _caminho(world, marco)
+        nome = texto_do_pulado(world, marco) if pulado else marco.get("rotulo") or marco["id"]
+        saida.append({"tipo": "marco", "chave": _chave("marco", marco["id"]), "texto": f"{nome} ({estado})"})
     return saida
 
 

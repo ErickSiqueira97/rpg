@@ -149,6 +149,24 @@ def _marcar(world: dict, marco: str, valor) -> None:
     world["progressoConclusao"] = progresso
 
 
+# Cartão 365: as três saídas da Prova 3 viram botões pelo canal de sempre (mundo.decisaoFinal.opcoes, static/desfecho.js).
+# Cada texto casa com o padrão dela em DECISOES (tests/test_cartao365_missoes.py confere).
+SAIDAS = (("Proteger o recruta", "Protejo o recruta preso sob a viga."),
+          ("Pegar o selo", "Pego o selo da Prova e cumpro a missão."),
+          ("Recuar com a informação", "Recuo com a informação de onde a passagem cede."))
+
+
+def decisao_publica(world: dict | None) -> dict | None:
+    """O desfecho da Prova para a tela: só na etapa da decisão, com as três saídas (a Prova fica fora de em_desfecho)."""
+    estado = (world or {}).get("prova")
+    if not isinstance(estado, dict) or estado.get("etapa") != "decisao":
+        return None
+    from app.desfecho import COMO_PADRAO
+
+    return {"ativa": True, "decisao": "Terceira prova: decisão", "como": COMO_PADRAO,
+            "opcoes": [{"rotulo": r, "texto": t} for r, t in SAIDAS], "podeEncerrar": False, "turnos": 0, "falta": []}
+
+
 def _linha_decisao() -> str:
     return ("Prova 3: no corredor do poço, uma viga cede e prende um recruta da Guilda; o selo da Prova brilha "
             "do outro lado. Diga o que faz: proteger o recruta, pegar o selo (cumprir a missão) ou recuar com a "

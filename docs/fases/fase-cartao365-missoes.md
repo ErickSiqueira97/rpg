@@ -8,11 +8,11 @@ Branch `caju/cartao365-missoes` (base `main` bab9e360). Fonte: `plano-nota-91-30
 | # | Item | Estado |
 |---|------|--------|
 | 2 | Cadeado diz o motivo verdadeiro | feito |
-| 1 | 1ª missão 12–15 turnos, chefe não cai num golpe | a fazer |
-| 3 | Marco só quando a ação acontece | a fazer |
-| 4 | Painel de NPCs fiel à cena | a fazer |
-| 5 | 3 saídas da Prova 3 como botões | a fazer |
-| 6 | Objetivos da Prova em ordem | a fazer |
+| 1 | 1ª missão 12–15 turnos, chefe não cai num golpe | feito (falta rodar a vizinhança inteira) |
+| 3 | Marco só quando a ação acontece | feito (falta rodar a vizinhança inteira) |
+| 4 | Painel de NPCs fiel à cena | em andamento |
+| 5 | 3 saídas da Prova 3 como botões | feito |
+| 6 | Objetivos da Prova em ordem | feito |
 
 ## Notas por item
 
@@ -26,3 +26,42 @@ Branch `caju/cartao365-missoes` (base `main` bab9e360). Fonte: `plano-nota-91-30
   e a janela de Detalhes.
 - Testes: `tests/js/carrossel-carta.test.mjs` (caso novo + o fixture do primeiro teste trocado pela combinação
   real do servidor), `tests/js/campanha-bloqueio.test.mjs`.
+
+### Item 3 — marco só quando a ação acontece
+- Causa raiz 1 (motor): `npcs.sincronizar` revela a identidade quando o NPC cai, rende ou é superado, e `_revelar`
+  creditava junto o `marcoAoIdentificar` como cumprido. Vencer o Guardião na luta dava "Causa do farol descoberta"
+  sem nenhuma pista. Agora a queda revela o nome (fato), mas o marco fica **pulado** (`desfecho.CONTORNADO`): a missão
+  segue para a decisão, o Diário diz "pulado" e a XP aplica o corte de passo contornado que já existia
+  (`progressao.CORTE_CONTORNADO`). As pistas (`motivo="pistas"`) e a coerção confessada seguem cumprindo.
+- Causa raiz 2 (texto): o marco pulado era escrito pelo rótulo do resultado em 5 lugares: registro do turno
+  (`static/app.js`), painel Missão (`static/missao-tela.js`), Diário (`app/diario_guilda.py`), instrução
+  ao narrador do fim liberado e `decisaoFinal.contornados` (`app/desfecho.py`). Os cinco agora usam o objetivo
+  (`desfecho.texto_do_pulado` no servidor; `marco.objetivo` de `_marco_publico` na tela).
+- Família do 358: o 358 corrigiu o caso inverso (chegada que não marcava); nada dele ficou para trás aqui.
+- Testes: `tests/test_cartao365_missoes.py` (2 reprovam na base, conferido), `tests/js/missao-tela.test.mjs`;
+  ajustados para a regra nova (estado exato, não afrouxado): `test_contratos_lote1.py` (feira, confronto às cegas),
+  `test_contratos_pedagio.py` (capangas), `test_fim_liberado.py` (texto do registro).
+
+### Item 1 — 1ª missão e chefe de um golpe
+- Causa raiz: o contrato do catálogo (`validar_historias.faixa_de_vida`, repetido em `scripts/gerador/entrada.py`)
+  aceitava no nível 1 um chefe de 4 a 12 PV, abaixo do maior golpe comum do nível (2d6+3 = 15). O Guardião tinha 8 PV,
+  a vida do inimigo **padrão** do rank E (`docs/balanceamento-motor.md`: cai em 1,2 a 1,8 rodadas).
+- Correção na régua: piso = maior golpe sem crítico do nível + 1 (`golpe_maximo`), teto = max(10n+2, 2×piso).
+  A régua pegou 3 chefes no catálogo inteiro, todos do nível 1: Guardião do Farol 8→16, Contrabandista de Sal 11→16,
+  Rimo-Pardo (Longa Geada, do importador) 12→16 (YAML de entrada + JSON gerado).
+- Duração: o Farol continua com 3 marcos; com o chefe de 16 PV (2,5 a 3,5 rodadas no nível 1) e a luta sem
+  creditar a investigação (item 3), atalho pela luta não fecha a missão em 4 turnos com XP cheia. Régua de XP do
+  dia 1–4 intocada (nenhuma constante de `app/progressao.py` mudou).
+
+### Item 5 — 3 saídas da Prova 3 como botões
+- Causa raiz: `desfecho.em_desfecho` exclui a Prova (motor próprio), então `decisaoFinal.opcoes` (os chips de
+  `static/desfecho.js`) nunca vinham; as saídas eram só a frase de `_linha_decisao`.
+- Correção: `prova.decisao_publica` (etapa "decisao") pelo mesmo canal `decisaoFinal`; cada texto casa com o padrão
+  da saída em `DECISOES` (teste confere).
+
+### Item 6 — objetivos da Prova em ordem
+- Causa raiz: o marco `provaChegada` não tinha ponto no mapa da Prova, então a prévia mostrava
+  "Por descobrir. / Fazer a primeira prova / Por descobrir. / Por descobrir." (passo 1 escondido, passo 2 à vista).
+  O verificador nunca pegou porque a Prova fica fora do `CATALOG`.
+- Correção: a Prova entra em `validar_historias` e em `validar_mapas` (mesma regra de todo marco no mapa); o mapa
+  dela ganha o ponto da chegada ("Apresentar-se a Quitéria no salão").

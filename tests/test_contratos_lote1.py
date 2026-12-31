@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from app import pontos
+from app import desfecho, pontos
 from app.catalog import ensure_level_one_marks
 from app.contratos import FEIRA
 from app.engine import npcs
@@ -164,7 +164,8 @@ def test_feira_sem_identificar_so_o_confronto_direto_avanca():
     assert mundo["progressoConclusao"]["destinatarioCerto"] is False
     chefe(mundo)["vida"] = 0
     npcs.sincronizar(mundo)
-    assert ator(mundo)["revelado"] is True and mundo["progressoConclusao"]["destinatarioCerto"] is True
+    # Cartão 365: a queda mostra quem era, mas a investigação não foi feita: o marco fica pulado, não cumprido.
+    assert ator(mundo)["revelado"] is True and desfecho.foi_pulado(mundo["progressoConclusao"]["destinatarioCerto"])
 
 
 def test_feira_desmascarado_diante_dos_feirantes_foge_para_o_viaduto():

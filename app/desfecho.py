@@ -50,6 +50,15 @@ _CONTORNADO_ANTIGO = "contornado pela história"
 def foi_pulado(valor: object) -> bool:
     return valor in (CONTORNADO, _CONTORNADO_ANTIGO)
 
+
+def texto_do_pulado(world: dict, marco: dict) -> str:
+    """Cartão 365: o passo pulado se diz pelo objetivo ("Investigar o farol"), nunca pelo rótulo do resultado
+    ("Causa do farol descoberta"), que conta uma descoberta que não aconteceu (tela, Diário e narrador)."""
+    from app.mapas import objetivo_do_marco
+
+    return objetivo_do_marco(str(world.get("roteiroId") or ""), str(marco.get("id") or ""), "",
+                             world.get("progressoConclusao") or {}, world).rstrip(".")
+
 # Saídas declaradas por rótulo do marco final (os roteiros que se repetem: contratos de rotina).
 OPCOES_POR_ROTULO: dict[str, tuple[str, ...]] = {
     "Destino da carga decidido": ("Entregar a carga a quem contratou", "Devolver a carga ao dono",
@@ -430,7 +439,7 @@ def linhas_narrador(world: dict) -> list[str]:
         return linhas
     marco = marco_final_pendente(world) or {}
     saidas = opcoes(world, marco)
-    contornados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
+    contornados = [texto_do_pulado(world, m) for m in contornaveis(world)]
     if contornados:
         linhas.append("FIM LIBERADO: a história já chegou ao fim por outro caminho. O motor dá por contornados: "
                       + "; ".join(contornados) + ". Não exija mais esses passos, não volte a cenas antigas e não "
@@ -464,7 +473,7 @@ def _linhas_chefe(world: dict) -> list[str]:
     if chefe is None:
         return []
     nome = str(chefe.get("nome") or "o chefe")
-    pulados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
+    pulados = [texto_do_pulado(world, m) for m in contornaveis(world)]
     contorno = (" O motor dá por contornados: " + "; ".join(pulados) + ".") if pulados else ""
     return ["FIM LIBERADO, MAS O CHEFE NÃO SE PULA: a história chegou ao fim por outro caminho." + contorno
             + f" Falta {nome}: ele aparece agora, cara a cara com o protagonista, no lugar onde a cena está. "
@@ -484,6 +493,10 @@ def publico(world: dict | None) -> dict | None:
     """Para a tela: a decisão que falta, os chips e se o botão de encerrar aparece."""
     if not isinstance(world, dict):
         return None
+    if isinstance(world.get("prova"), dict):
+        from app.engine.prova import decisao_publica
+
+        return decisao_publica(world)
     falta = [str(x) for x in world.get("faltaParaEncerrar") or [] if x]
     if not em_desfecho(world):
         dica = str(world.get("dicaDoMarco") or "")
@@ -492,7 +505,7 @@ def publico(world: dict | None) -> dict | None:
         return {"ativa": False, "falta": falta, **({"dica": dica} if dica else {})}
     marco = marco_final_pendente(world) or {}
     como = extras_do_marco(world, marco.get("id", "")).get("como") or COMO_PADRAO
-    contornados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
+    contornados = [texto_do_pulado(world, m) for m in contornaveis(world)]
     return {
         "ativa": True,
         "decisao": marco.get("rotulo") or "",

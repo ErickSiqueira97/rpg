@@ -461,3 +461,13 @@ test("31/12: a mesa em jogo usa o quadro do solo (altura da tela) e a barra de t
   assert.match(barra[1], /overflow-x: auto/);
   assert.match(barra[1], /grid-auto-columns: calc\(\(100% - 5 \* var\(--vao\)\) \/ 6\)/);
 });
+
+// Cartão 365: o passo pulado se diz pelo objetivo ("Investigar o farol: pulado"), nunca pelo rótulo do resultado
+// ("Causa do farol descoberta"), que contava uma descoberta que não aconteceu.
+test("cartão 365: marco pulado mostra o objetivo, não o resultado", () => {
+  const marcos = [{ id: "causa", rotulo: "Causa do farol descoberta", objetivo: "Investigar o farol", tipo: "narrativo" }, MARCOS[2]];
+  const mundo = mundoBase({ marcosConclusao: marcos, progressoConclusao: { causa: "pulado (contornado pela história)" } });
+  const textos = achar(tela(modeloDaMissao({ mundo })), "mt-marcos").children.map((li) => li.textContent);
+  assert.equal(textos[0], "Investigar o farol: pulado");
+  assert.ok(!textos.join(" ").includes("Causa do farol descoberta"));
+});

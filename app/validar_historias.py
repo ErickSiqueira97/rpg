@@ -21,9 +21,16 @@ from app.termos import termos_proibidos
 NIVEL_MAX = 20
 
 
+def golpe_maximo(nivel: int) -> int:
+    """O maior golpe sem crítico de um herói do nível: 2d6 da arma pesada + o atributo (16, 18 no 4, 20 no 8)."""
+    return 12 + (3 if nivel <= 3 else 4 if nivel <= 7 else 5)
+
+
 def faixa_de_vida(nivel: int) -> tuple[int, int]:
-    """Vida aceitável do inimigo final para o nível (antes da escalada, que tem teto no motor)."""
-    return 4 * nivel, 10 * nivel + 2
+    """Vida aceitável do inimigo final para o nível (antes da escalada, que tem teto no motor). Cartão 365: o piso
+    passa do maior golpe do nível, para o chefe nunca cair num golpe só (o Guardião do Farol tinha 8 PV no nível 1)."""
+    vmin = max(4 * nivel, golpe_maximo(nivel) + 1)
+    return vmin, max(10 * nivel + 2, 2 * vmin)
 
 
 def faixa_de_ca(nivel: int) -> tuple[int, int]:
@@ -130,12 +137,13 @@ def validar_saga(saga) -> list[str]:
 
 def validar_historias() -> list[str]:
     """Todos os roteiros, todas as sagas e os mapas. Lista vazia = pronto para publicar."""
+    from app.engine.prova import PROVA
     from app.mapas import validar_mapas
     from app.missions import CATALOG
     from app.sagas import ATOS, SAGAS
 
     erros = []
-    for script in [*CATALOG.values(), *ATOS.values()]:
+    for script in [*CATALOG.values(), *ATOS.values(), PROVA]:
         erros += validar_roteiro(script)
     for saga in SAGAS.values():
         erros += validar_saga(saga)
