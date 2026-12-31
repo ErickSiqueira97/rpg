@@ -23,5 +23,5 @@ Os dois são a IA decidindo o preço; o servidor é o juiz.
 - [x] Correção em `app/engine/acao_tecnicas.py` (commit `0cb74ad2`): `_escolher_tecnica` usa só a Via da ficha;
   `_pagar_tecnica` põe a genérica no mínimo do 1º círculo. Sondas depois: 0 técnicas grátis fora do truque (antes 256)
 - [x] Gates: ruff ok; catraca ok (exit 0); JS 624/624
-- [ ] pytest da vizinhança (356 arquivos, -n 3, fora do tmpfs) — rodando
+- [x] pytest da vizinhança (356 arquivos, -n 3, fora do tmpfs): 6807 passed, 103 skipped, 0 falhas (29 min 29 s); a jornada E→S da Guilda ficou de fora (lenta, não toca técnica)
 - [ ] Push + relatório `conta3-338-resultado.md`
