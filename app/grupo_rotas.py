@@ -14,6 +14,21 @@ from app.grupo_comum import (
 )
 
 
+def _rota_criar_grupo(app, servico: GrupoService, run, read_body) -> None:
+    @app.post("/api/grupos")
+    async def grupos_criar(request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            historia = str(body.get("historiaId") or "")
+            personagem = str(body.get("personagemId") or "")
+            if body.get("solo") is True:
+                return await servico.jogar_solo(user, historia, personagem)
+            convidados = body.get("convidados")
+            return servico.criar(user, historia, personagem, convidados if isinstance(convidados, list) else [])
+        return await run(request, fn)
+
+
 def _rotas_aviso_convite(app, servico: GrupoService, run) -> None:
     """Aviso de convite na tela do amigo: convites ainda não vistos e o "Agora não (5 min)"."""
     @app.get("/api/grupos/convites-novos")
@@ -151,17 +166,7 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
             return servico.listar(user)
         return await run(request, fn)
 
-    @app.post("/api/grupos")
-    async def grupos_criar(request: Request):
-        body = await read_body(request)
-
-        async def fn(user):
-            convidados = body.get("convidados") if isinstance(body.get("convidados"), list) else []
-            if body.get("solo") is True:
-                return await servico.jogar_solo(user, str(body.get("historiaId") or ""), str(body.get("personagemId") or ""))
-            return servico.criar(user, str(body.get("historiaId") or ""), str(body.get("personagemId") or ""), convidados)
-        return await run(request, fn)
-
+    _rota_criar_grupo(app, servico, run, read_body)
     _rotas_aviso_convite(app, servico, run)  # antes de /api/grupos/{grupo_id}, que pegaria "convites-novos"
     _rotas_das_salas(app, servico, run, read_body)  # idem: "salas"
 
