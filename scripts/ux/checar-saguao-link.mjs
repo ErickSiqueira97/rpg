@@ -6,7 +6,8 @@
 //     e já tem o próprio link para chamar mais gente (sem "Gerar novo link", que é do anfitrião);
 //   - o caminho do amigo: o anfitrião toca "Convidar" na lista, o amigo vê o aviso, aceita e cai na sala;
 //   - link de sala que começou e de sala que fechou: aviso claro, sem entrar (o vencido é conferido no pytest);
-//   - a grade de assentos não fabrica buraco: a mesa de 4 numa fileira, e de 2 a 8 lugares com fileiras cheias ou centradas;
+//   - a grade de assentos não fabrica buraco: a mesa de 4 numa fileira, e de 2 a 8 células com fileiras cheias ou centradas;
+//     a mesa de 8 com o anfitrião sozinho mostra 3 assentos e "+5 vagas" (cartão 384, R51);
 //   - nenhuma tela pede código nem nome para entrar ou convidar; nada vaza para o lado; nenhum erro de JavaScript.
 //   A mesa de 4 (o caso do print, "A Caverna dos Cogumelos Cantores") pede rank que herói novo não tem: a tela é conferida
 //   com a resposta do servidor da sala trocada para maxJogadores 4 (o número do servidor é conferido em tests/test_saguao.py).
@@ -130,7 +131,8 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   // Cartão 147: o anfitrião vê o próprio convite no bloco da sala, sem link ainda, e entra pelo mesmo botão dos convidados.
   await esperar(a.p, () => [...document.querySelectorAll("#saguao-meu button")].some((x) => x.textContent === "Entrar com este herói"));
   const convite = await a.p.evaluate(() => [...document.querySelectorAll("#saguao-meu button")].map((x) => x.textContent));
-  ok(convite.includes("Entrar com este herói") && convite.includes("Recusar"), `${tag}: o anfitrião vê o próprio convite no bloco da sala (${convite.join(", ")})`);
+  // Cartão 384 (R52): o anfitrião não recusa a própria sala (fechar é o "Fechar a sala" de sempre).
+  ok(convite.includes("Entrar com este herói") && !convite.includes("Recusar"), `${tag}: o anfitrião vê o próprio convite no bloco da sala, sem "Recusar" (${convite.join(", ")})`);
   // Cartão 332 (print do Erick): com o próprio convite aberto, o anfitrião já copia o link, e o aviso confirma.
   await esperar(a.p, () => Boolean(document.querySelector("#saguao-copiar-link")?.dataset.link));
   await a.p.evaluate(() => navigator.clipboard.writeText(""));
@@ -169,9 +171,16 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   const convites = a.p.locator("#saguao-assentos .vazio button");
   const totalConvites = await convites.count();
   ok(totalConvites === 1, `${tag}: uma única ação de convidar nas vagas (encontradas: ${totalConvites})`);
+  // Cartão 384 (R51): o anfitrião sozinho numa mesa de 8 (mínimo 2) vê o assento dele, as vagas até o mínimo + 1 e
+  // "+5 vagas" numa célula só: 4 células numa fileira cheia. Toda vaga tem a moldura do assento ocupado.
   const real = await grade(a.p, 0);
-  ok(maxJogadores === 8 && real.total === 8 && real.fileiras.join() === "4,4" && real.cheia && real.iguais,
-    `${tag}: a mesa de 8 mostra os 8 assentos em 4×2 (${JSON.stringify(real)})`);
+  ok(maxJogadores === 8 && real.total === 4 && real.fileiras.join() === "4" && real.cheia && real.iguais,
+    `${tag}: a mesa de 8 com o anfitrião sozinho mostra 3 assentos e "+5 vagas" numa fileira (${JSON.stringify(real)})`);
+  const molduras = await a.p.evaluate(() => [...document.querySelectorAll("#saguao-assentos .saguao-assento-botao")].map((e) => {
+    const c = getComputedStyle(e); return { borda: c.borderTopStyle + " " + c.borderTopWidth, texto: e.textContent.trim() }; }));
+  const resto = molduras[molduras.length - 1];
+  ok(molduras.slice(1).every((m) => m.borda === "solid 1px") && /^\+5\s*vagas$/.test(resto.texto),
+    `${tag}: vaga com moldura cheia e "+5 vagas" no fim (${JSON.stringify(molduras)})`);
   for (const n of [2, 3, 4, 5, 6, 7, 8]) {
     const g = await grade(a.p, n);
     ok(g.fileiras.join() === ESPERADO[n].join() && g.centradas && g.iguais, `${tag}: grade de ${n} lugares sem buraco (${g.fileiras.join(" + ")})`);

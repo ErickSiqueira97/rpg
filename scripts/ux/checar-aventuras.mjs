@@ -14,7 +14,7 @@
 //     não aparece; depois dela, a Prova vem primeiro no rank E e é a única aberta;
 //   - sem o cartão dos botões no topo de Aventuras (decisão do Erick, 21/12 22:04): nada de "Fazer a Prova",
 //     Recruta ou reavaliação ali — a Prova é o cartão de missão do rank E e o resto mora em Rankings;
-//   - "Jogar solo" cria a aventura (a Prova, com o herói que já concluiu o Farol); "Abrir mesa" leva ao saguão de 8 assentos, quem entrou com o código joga a rodada e a
+//   - "Jogar solo" cria a aventura (a Prova, com o herói que já concluiu o Farol); "Abrir mesa" leva ao saguão (3 assentos e "+5 vagas" na mesa de 8), quem entrou com o código joga a rodada e a
 //     mesa aparece em Em andamento;
 //   - nenhuma caixa dentro de caixa no painel (regra 10): nenhum elemento com borda nos quatro lados dentro de outro
 //     com borda nos quatro lados, fora o miolo do cartão (componente comum) e os controles (botão, campo, seletor), que
@@ -597,7 +597,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       && document.querySelectorAll("#saguao-assentos > li").length > 0);
     ok(!(await janelaAberta()), `${tag}: abrir a mesa fecha a janela antes do saguão`);
     const linhas = await p.evaluate(() => { const y = {}; document.querySelectorAll("#saguao-assentos > li").forEach((e) => { const t = Math.round(e.getBoundingClientRect().top); y[t] = (y[t] || 0) + 1; }); return Object.values(y); });
-    ok(linhas.reduce((x, y) => x + y, 0) === 8 && new Set(linhas).size === 1, `${tag}: saguão com 8 assentos em linhas cheias (${linhas.join(" + ")})`);
+    // Cartão 384 (R51): o anfitrião sozinho na mesa de 8 vê o assento dele, 2 vagas (até o mínimo + 1) e "+5 vagas".
+    ok(linhas.reduce((x, y) => x + y, 0) === 4 && new Set(linhas).size === 1, `${tag}: saguão com 3 assentos e "+5 vagas" em linha cheia (${linhas.join(" + ")})`);
     const vaza = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     ok(vaza[0] <= vaza[1] + 1, `${tag} saguão: nada vaza para o lado`);
     await p.screenshot({ path: `${out}/saguao-${tag}.png` });
