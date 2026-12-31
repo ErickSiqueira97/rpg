@@ -139,6 +139,13 @@ for (const [w, h, tag] of TELAS) {
 
   // C-12: o toque no objetivo abre a aba Missão.
   if (abertura.objetivo) {
+    // A coluna abre rolada até o fim (a última narração junto do campo); o objetivo é a 1ª linha dela, então o
+    // jogador sobe a coluna para tocar nele. Sobe aqui também, e confere que nada o cobre no ponto do toque.
+    const alvo = await p.evaluate(() => { const c = document.querySelector("#jogo .coluna-log"); c.scrollTop = 0;
+      const o = document.querySelector("#cena-objetivo").getBoundingClientRect(); const e = document.elementFromPoint(o.left + o.width / 2, o.top + o.height / 2);
+      return { y: Math.round(o.top), toca: e ? (e.id || e.className || e.tagName) : null, livre: !!e && (e.id === "cena-objetivo" || !!e.closest("#cena-objetivo")) }; });
+    medida(`${tag} solo objetivo`, alvo);
+    ok(alvo.livre, `${tag} C-12: nada cobre o objetivo com a coluna no alto (${JSON.stringify(alvo)})`);
     await p.click("#cena-objetivo");
     await p.waitForTimeout(500);
     const ab = await abriuMissao(p, "#jogo", "");

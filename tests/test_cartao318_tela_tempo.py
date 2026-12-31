@@ -68,7 +68,9 @@ def test_golpes_moram_na_cena_e_no_maximo_4_a_vista():
     # no máximo 4 à vista, o resto rola dentro da faixa, sem ocupar a narração.
     acao = _bloco(MONTAR, 'const form = el("form"', "const tablist")
     assert 'id: id("golpes")' in acao and 'className: "golpes-lista"' in acao
-    assert "listaGolpes.replaceChildren(...(naCena ? botoes : []));" in DESENHAR
-    assert "golpes.hidden = !naCena || !botoes.length;" in DESENHAR
+    # Cartão 378 (R24): em combate, todas as opções vão para a Cena; fora dele, só a escolha consequente (naCena).
+    assert "const daCena = modelo.opcoes.lista.map((o) => naCena || Boolean(o.naCena));" in DESENHAR
+    assert "listaGolpes.replaceChildren(...naCenaBotoes);" in DESENHAR
+    assert "golpes.hidden = !naCenaBotoes.length;" in DESENHAR
     regra = re.search(r":is\(#jogo, #grupo-partida\) :is\(#golpes, #grupo-golpes\):not\(\[hidden\]\) \{([^}]+)\}", HUD).group(1)
     assert "max-height: calc(4 * var(--toque-fino)" in regra and "overflow: hidden auto" in regra
