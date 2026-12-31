@@ -195,3 +195,7 @@ Gates do merge: JS 617/617 (`node --test tests/js/*.test.mjs`); pytest fora do t
 vizinhança tela/missão/mesa 1.860 ok + 1 corrigido, e os outros 108 que leem `static/` 1.265 ok + 1 corrigido — as duas
 falhas eram testes que conferiam o texto exato de linhas que mudaram (`b("Encerrar para todos"…` e `faltam: aceitos…`);
 passaram a conferir a linha nova, com a mesma cobertura. `ruff check` ok; `catraca.py` exit 0.
+
+**Push pendente (31/12):** o proxy de saída desta sessão derruba o SSH (`Connection reset by 198.19.0.1 port 3128`) e o
+HTTPS não tem credencial. A branch local está pronta; quem tiver saída roda, do worktree `wt-sasa-375rot`:
+`git push ssh HEAD:caju/cartao375-componente-unico` (avanço rápido sobre `09a7b624`, sem force).
