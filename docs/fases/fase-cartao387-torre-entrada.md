@@ -22,11 +22,27 @@ Fonte: `auditoria-108-rodada-nova-30-12.md` (R63, R64; linha F8). Arquivos: `sta
 
 ## Checkpoint
 
-- [x] documento da fase
-- [ ] escada (torre.js + torre.css)
-- [ ] subtítulo sem contradição
-- [ ] gates: ruff + catraca + trava anti-IA (torre.css 0) + testes da área + JS
-- [ ] prova visual 360×640, 412×892, 1366×768 (herói travado e herói com acesso)
-- [ ] relatório em comentarios/
+- [x] documento da fase (branch no remoto; **PR não aberto**: o conector do GitHub negou `create_pull_request`
+      nesta sessão, título e corpo abaixo)
+- [x] escada (torre.js + torre.css)
+- [x] subtítulo sem contradição ("Um guardião por andar, sem topo")
+- [x] gates: ruff ok; catraca ok; trava anti-IA torre.css 0 → 0; pytest (csp, peso do front, design, saguão,
+      torre_*, rankings_torre) 219 passed / 102 skipped; JS 656/656
+- [x] prova visual: `scripts/ux/checar-torre.mjs` no ramo, tudo OK nos 3 tamanhos (sem rolar de lado, sem caixa
+      dentro de caixa, sem erro de JS). Capturas em `orquestracao-claude/387-tmp/cap/` (torre-cadeado-*,
+      torre-entrada-*, torre-fim-*)
+- [x] relatório em comentarios/
 
 ## Notas
+
+- A escada usa só o que `/api/torre` já devolve (`catalogo.andares`, `catalogo.infinita`, `catalogo.marcos`,
+  `herois[].andar`, `ultima.andarMaximo`): nenhuma mudança no servidor.
+- Degraus acesos até o ponto alcançado (subida em curso ou última subida). A silhueta é a genérica do Bestiário.
+- O SVG é `aria-hidden`; o sentido vai na legenda (`figcaption`), que o leitor de tela lê.
+- Divergência do plano: a auditoria sugere "capa da Torre" com arte; sem arte aprovada no repositório, a capa é
+  a escada em traço. A arte fica para gate criativo do Erick.
+
+## PR (pronto para abrir)
+
+Título: `Cartão 387 — Auditoria 108 · F8 Entrada da Torre: a escada e o subtítulo sem topo (R63, R64)`
+Corpo: Escopo + Fora + Checkpoint + Notas acima.
