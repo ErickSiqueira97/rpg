@@ -267,6 +267,30 @@ export function diarioDaMissao(mundo, { linhaDoTempo = [], ecos = [] } = {}) {
   return secoes;
 }
 
+// O fim da missão a partir do mundo (o motor diz como acabou). Na sala, o texto vem da sala (`fim.texto`) e a
+// recompensa de cada herói vem nas mensagens; o resto (status, cerimônia) é o mesmo.
+export function fimDaMissao(mundo) {
+  const status = String((mundo && mundo.objetivoStatus) || "").toLowerCase();
+  // Cartão 106: a Prova concluída vira a cerimônia do rank (recompensa.js e recompensa.css), sem "Missão concluída.".
+  const prova = status === "concluida" && mundo.conviteGuilda ? mundo.conviteGuilda : null;
+  let texto = "Missão encerrada.";
+  if (mundo && mundo.morto) texto = "Seu herói caiu. A crônica desta missão termina aqui.";
+  else if (mundo && mundo.derrota) texto = "Derrota. A missão terminou sem que o objetivo fosse cumprido. Você pode recomeçá-la do início, com a vida cheia.";
+  else if (status === "concluida") texto = prova ? "" : "Missão concluída.";
+  else if (status === "falhou") texto = "A missão falhou. Volte à cidade para preparar a próxima.";
+  else if (status === "abandonada") texto = "Missão abandonada.";
+  // Fase 2, Frente C: com a revelação, as linhas de XP, Runas, Diamantes, itens, nível e eco saem do texto e entram
+  // animadas no cartão; o resto (Chamado do Poço, rank) fica no texto.
+  const recompensa = status === "concluida" && mundo.recompensa ? mundo.recompensa : null;
+  const cobertas = /^(\+\d|▲|Achado|Na mochila|Porque você)/;
+  const ganhos = status === "concluida" ? ((mundo && mundo.ganhosDaConclusao) || []).map(String).filter((l) => !recompensa || !cobertas.test(l)) : [];
+  return { texto, ganhos, recompensa, prova,
+    // Derrota, falha ou abandono: a mesma missão recomeça do zero com a vida cheia; herói morto (brutal) não recomeça.
+    recomecar: !(mundo && mundo.morto) && status !== "concluida",
+    status: (mundo && (mundo.morto || mundo.derrota)) || status === "falhou" ? "ruim" : status === "concluida" ? "bom" : "neutro",
+    gancho: status === "concluida" && !(mundo && mundo.morto) ? (mundo.gancho || null) : null };
+}
+
 export const PISTAS_ULTIMAS = 3;
 
 // Frase da folha do Diário: termina em ponto (o texto do servidor não muda; só a pontuação final da página).
@@ -367,7 +391,9 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
       // Com mapa, sob ele fica só o que falta no objetivo pendente (app/desfecho.py, expor_dica); sem mapa, os marcos.
       dica: mundo && mundo.mapa && mundo.dicaPendente ? String(mundo.dicaPendente.texto || "") : "",
       mapa: (mundo && mundo.mapa) || null },
-    fim: { texto: fim ? String(fim.texto || "") : "" },
+    // Sala: o texto da sala e nada de Recomeçar/revelação (cada herói vê o seu ganho no fim); solo: o do motor.
+    fim: fim ? { texto: String(fim.texto || ""), ganhos: [], recompensa: null, prova: null, recomecar: false, status: "neutro", gancho: null }
+      : fimDaMissao(mundo),
     diario: diarioDaMissao(mundo, { linhaDoTempo, ecos }),
     // "Ver todas" das pistas (o Diário mostra as 3 mais novas primeiro) e os objetivos da história
     // (static/pontos.js, emAberto: { titulo, contagem, itens: [{ texto, estado }] }), nos dois modos.
@@ -431,6 +457,8 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
   const presencaCena = sala ? el("div", { className: "mt-presenca", dados: { presenca: "jogadores" }, attrs: { role: "list", "aria-label": "Quem está na mesa" } }) : null;
   const fim = el("div", { id: id("fim-missao"), className: "fim-missao mt-fim", hidden: true, attrs: { role: "status" } }, [
     el("p", { id: id("fim-missao-texto"), className: "mt-fim-texto" }),
+    // O cartão da revelação da recompensa (static/recompensa.js) mora logo abaixo do texto; vazio, fica escondido.
+    el("section", { id: id("fim-recompensa"), className: "fim-recompensa", hidden: true, attrs: { "aria-live": "polite" } }),
     ...(sala ? [el("div", { className: "grupo-fim-amigos mt-fim-amigos", hidden: true, dados: { presenca: "amigosNoFim" } })] : []),
     el("div", { className: "fim-missao-acoes mt-fim-acoes" }, [
       el("button", { type: "button", id: id("fim-recomecar"), className: "botao-selo", hidden: true, textContent: "Recomeçar a missão" }),
@@ -741,10 +769,32 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   // Fim
   const fim = parte(raiz, "mt-fim");
   fim.hidden = !modelo.encerrada;
-  if (modelo.fim.texto) parte(raiz, "mt-fim-texto").textContent = modelo.fim.texto;
+  if (modelo.encerrada) desenharFim(raiz, el, fim, modelo.fim, eventos);
   // Presença (só a sala): a lista fechada PRESENCA.
   desenharPresenca(raiz, el, modelo.presenca, eventos);
   return raiz;
+}
+
+// O fim: o texto, os ganhos (uma linha cada), o cartão da revelação (eventos.revelar: static/recompensa.js), Recomeçar
+// e o "O que vem depois" (eventos.gancho). `eventos.linha` limpa cada linha de ganho (o solo tira os emojis).
+function desenharFim(raiz, el, fim, f, eventos) {
+  const texto = parte(raiz, "mt-fim-texto");
+  const linha = typeof eventos.linha === "function" ? eventos.linha : (t) => t;
+  texto.replaceChildren(f.texto, ...f.ganhos.flatMap((l) => [el("br"), linha(l)]));
+  fim.dataset.cerimonia = f.prova ? "prova" : "";
+  fim.dataset.status = f.status;
+  const host = parte(fim, "fim-recompensa");
+  host.hidden = !f.recompensa;
+  if (f.recompensa) {
+    const chave = JSON.stringify(f.recompensa);
+    if (host.dataset.chave !== chave) {
+      host.dataset.chave = chave;
+      delete host.dataset.revelado;
+      if (typeof eventos.revelar === "function") eventos.revelar(host, f.recompensa, f.prova);
+    }
+  }
+  parte(raiz, "mt-fim-acoes").querySelector("button").hidden = !f.recomecar;
+  if (typeof eventos.gancho === "function") eventos.gancho(f.gancho);
 }
 
 function desenharPresenca(raiz, el, p, eventos) {

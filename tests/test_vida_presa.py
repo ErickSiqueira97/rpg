@@ -270,8 +270,11 @@ def test_tres_falhas_na_missao_viram_derrota_e_a_tela_oferece_recomecar():
     assert world["derrota"] is True and world["objetivoStatus"] == "falhou"
     static = Path(__file__).resolve().parent.parent / "static"
     assert 'id: id("fim-recomecar")' in (static / "missao-tela.js").read_text(encoding="utf-8")
+    # Cartão 375: o fim sai do componente (fimDaMissao): derrota recomeça; herói morto ou missão concluída, não.
+    tela = (static / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'recomecar: !(mundo && mundo.morto) && status !== "concluida",' in tela
+    assert 'parte(raiz, "mt-fim-acoes").querySelector("button").hidden = !f.recomecar;' in tela
     js = (static / "app.js").read_text(encoding="utf-8")
-    assert 'document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";' in js
     assert "criarMissao(fichaAtual.id, String(mundoAtual.roteiroId" in js
 
 

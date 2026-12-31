@@ -4753,7 +4753,6 @@ function preencherPainel(mundo, resumo, ficha) {
   resumoSagaAtual = resumo || "";
   atualizarEstadoMissao(mundo);
   atualizarCena(mundo, resumo);
-  atualizarFimMissao(mundo);
   // Inventário: desenha o estado oficial; equipar, usar e descartar passam pelas rotas do motor.
   const inventario = ficha && ficha.detalhamento && ficha.detalhamento.inventario;
   const caido = Boolean(mundo) && mundo.vida != null && !missaoEncerrada(mundo) && Number(mundo.vida) <= 0;
@@ -6226,6 +6225,9 @@ function eventosDoSolo(mundo) {
     ativarAba,
     medidor: medidorHud,
     condicao: (c) => nomeCondicao(mundo, c),
+    linha: semEmoji,
+    revelar: revelarRecompensa,
+    gancho: mostrarGancho,
   };
 }
 
@@ -6239,54 +6241,14 @@ aoMontarSolo(() => { document.querySelector("#atalhos").addEventListener("click"
 
 const RECOMPENSA_JS = "/static/recompensa.js?v=6";
 
-function atualizarFimMissao(mundo) {
-  const fim = document.querySelector("#fim-missao");
-  const encerrada = missaoEncerrada(mundo);
-  fim.hidden = !encerrada;
-  document.querySelector("#acao").hidden = encerrada;
-  if (!encerrada) return;
-  const status = String(mundo.objetivoStatus || "").toLowerCase();
-  // Cartão 106: a Prova concluída vira a cerimônia do rank (recompensa.js e recompensa.css), sem "Missão concluída.".
-  const prova = status === "concluida" && mundo.conviteGuilda;
-  fim.dataset.cerimonia = prova ? "prova" : "";
-  let texto = "Missão encerrada.";
-  if (mundo.morto) texto = "Seu herói caiu. A crônica desta missão termina aqui.";
-  else if (mundo.derrota) texto = "Derrota. A missão terminou sem que o objetivo fosse cumprido. Você pode recomeçá-la do início, com a vida cheia.";
-  else if (status === "concluida") texto = prova ? "" : "Missão concluída.";
-  else if (status === "falhou") texto = "A missão falhou. Volte à cidade para preparar a próxima.";
-  else if (status === "abandonada") texto = "Missão abandonada.";
-  // O que a conclusão rendeu (XP, Runas, nível com o ganho de PV, Chamado do Poço), uma linha cada.
-  const p = document.querySelector("#fim-missao-texto");
-  p.textContent = texto;
-  // Fase 2, Frente C: com a revelação (static/recompensa.js), as linhas de XP, Runas, Diamantes, itens, nível e eco
-  // saem do texto e entram animadas no cartão; o resto (Chamado do Poço, rank) fica no texto.
-  const revela = status === "concluida" && mundo.recompensa;
-  const cobertas = /^(\+\d|▲|Achado|Na mochila|Porque você)/;
-  if (status === "concluida") (mundo.ganhosDaConclusao || []).filter((l) => !revela || !cobertas.test(String(l))).forEach((l) => p.append(no("br"), semEmoji(l)));
-  if (revela) {
-    let host = fim.querySelector("#fim-recompensa");
-    if (!host) {
-      host = document.createElement("section");
-      host.id = "fim-recompensa";
-      host.className = "fim-recompensa";
-      host.setAttribute("aria-live", "polite");
-      p.after(host);
-    }
-    if (host.dataset.chave !== JSON.stringify(mundo.recompensa)) {
-      host.dataset.chave = JSON.stringify(mundo.recompensa);
-      delete host.dataset.revelado;
-      // Anime.js Onda 1: a missão marca a primeira revelação (só ela anima); o ajudante baixa em paralelo e o painel
-      // não espera por ele (chegou tarde, a tela fica no estado final).
-      host.dataset.missao = sagaId;
-      prepararAnimacao();
-      carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, mundo.recompensa, prova && { rank: prova.rank, nome: fichaAtual && fichaAtual.nome })).catch(() => {});
-    }
-  }
-  // Derrota (inclusive por 3 falhas contra a morte), falha ou abandono: a mesma missão recomeça do
-  // zero, numa aventura nova com a vida cheia. Herói morto (perfil brutal) não recomeça.
-  document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";
-  fim.dataset.status = mundo.morto || mundo.derrota || status === "falhou" ? "ruim" : status === "concluida" ? "bom" : "neutro";
-  mostrarGancho(status === "concluida" && !mundo.morto ? mundo.gancho : null);
+// Cartão 375: o fim (texto, ganhos, Recomeçar, status, cerimônia, gancho) sai do componente (missao-tela.js,
+// fimDaMissao); o solo só entra com a revelação animada (eventos.revelar), o gancho e a limpeza dos emojis.
+function revelarRecompensa(host, recompensa, prova) {
+  // Anime.js Onda 1: a missão marca a primeira revelação (só ela anima); o ajudante baixa em paralelo e o painel
+  // não espera por ele (chegou tarde, a tela fica no estado final).
+  host.dataset.missao = sagaId;
+  prepararAnimacao();
+  carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, recompensa, prova && { rank: prova.rank, nome: fichaAtual && fichaAtual.nome })).catch(() => {});
 }
 
 const ORDEM_DOS_RANKS = ["E", "D", "C", "B", "A", "S"];
@@ -6476,7 +6438,7 @@ async function mostrarAberturaGravada(tentativas = 8) {
 }
 
 // Fase 2, item 20: crítico do herói com selo e som curtos; subida de nível no meio da missão com momento próprio.
-// A tela de fim tem a revelação dela (atualizarFimMissao), então lá não repete.
+// A tela de fim tem a revelação dela (eventos.revelar do componente), então lá não repete.
 function momentosDoTurno(antes, depois, nivelAntes) {
   const nova = (depois && depois.ultimaRolagem) || null;
   const velha = (antes && antes.ultimaRolagem) || null;

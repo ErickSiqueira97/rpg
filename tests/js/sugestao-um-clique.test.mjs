@@ -94,6 +94,7 @@ test("solo (cartão 327): ideia preenche o campo para editar e não envia", asyn
   const montar = new Function(
     "document", "window", "envioDeAcao", "inimigosEmCombate", "fichaAtual", "rpgConfirmar", "rpgDesfecho", "abrirFolha",
     "pedirRumo", "desmarcarTecnica", "irParaNoMapa", "abrirMapaMissao", "clicarInicio", "ativarAba", "medidorHud", "nomeCondicao",
+    "semEmoji", "revelarRecompensa", "mostrarGancho",
     `${extrairFuncao(app, "function extrasDoSolo(mundo)")}${extrairFuncao(app, "function eventosDoSolo(mundo)")}\nreturn { extrasDoSolo, eventosDoSolo };`,
   );
   const solo = montar(
@@ -104,6 +105,7 @@ test("solo (cartão 327): ideia preenche o campo para editar e não envia", asyn
       ocupado: () => ocupado,
     },
     mt.inimigosEmCombate, null, async () => true, null, () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, undefined, (m, c) => c,
+    (t) => t, () => {}, () => {},
   );
   const atualizarAtalhos = (mundo) => mt.desenharTelaMissao(host, mt.modeloDaMissao({ mundo, extras: solo.extrasDoSolo(mundo) }), solo.eventosDoSolo(mundo));
   const caixa = host.querySelector(".mt-opcoes");

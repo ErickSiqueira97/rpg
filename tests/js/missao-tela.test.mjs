@@ -262,7 +262,7 @@ test("o componente não importa nada por caminho absoluto nem lê #jogo/#grupo-m
 // Os ids da missão-modelo (a marcação do solo que o index.html tinha até a etapa 3 do cartão 375): o app.js, a mesa e
 // os módulos da missão leem por eles. A faixa da voz é uma só no documento e fica fora do componente.
 const IDS_DA_MISSAO_MODELO = ("cena cena-local cena-objetivo missao-bussola ate-aqui ate-aqui-lista cena-estado cena-combate " +
-  "bestiario-novidade log fim-missao fim-missao-texto fim-recomecar fim-voltar fim-gancho fim-gancho-titulo fim-gancho-frase " +
+  "bestiario-novidade log fim-missao fim-missao-texto fim-recompensa fim-recomecar fim-voltar fim-gancho fim-gancho-titulo fim-gancho-frase " +
   "fim-gancho-proximo dicas-primeiro-turno dicas-primeiro-turno-titulo dicas-primeiro-turno-ok tutorial-dica tutorial-dica-titulo " +
   "tutorial-dica-texto tutorial-dica-ok tutorial-dica-pular acao aviso-desfecho acao-dado aviso-caido aviso-caido-abandonar " +
   "acao-aviso golpes tecnicas-cena texto acao-dica comecar coluna-painel tab-missao tab-inventario tab-tecnicas tab-diario " +

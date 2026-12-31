@@ -143,8 +143,9 @@ def test_item03_chefe_vencido_com_passo_aberto_marca_o_passo_como_pulado_antes_d
 
 
 def test_item03_tela_lista_pela_ordem_e_mostra_pulado():
-    app_js = Path("static/app.js").read_text(encoding="utf-8")
-    assert "mundo.marcosOrdem" in app_js and 'item.dataset.pulado = "true"' in app_js and '": pulado"' in app_js
+    # Cartão 375: os marcos do painel saem do componente único (static/missao-tela.js), nos dois modos.
+    tela = Path("static/missao-tela.js").read_text(encoding="utf-8")
+    assert "mundo.marcosOrdem" in tela and '...(m.pulado ? { pulado: "true" } : {})' in tela and '": pulado"' in tela
 
 
 # ---------------------------------------------------------------- item 4: Diamantes com origem (Cartão 128: sem Diamante)
@@ -392,8 +393,10 @@ def test_item12_narracao_sem_palavras_coladas():
 
 
 def test_item12_mapa_e_filtro_de_rank_na_tela():
-    js = Path("static/app.js").read_text(encoding="utf-8")
-    assert 'document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = ""; });' in js
+    # Cartão 375: sem mapa nesta peça, a bússola do componente fica vazia e escondida (nada do "2/3" velho).
+    tela = Path("static/missao-tela.js").read_text(encoding="utf-8")
+    assert 'bussola: mundo && mundo.mapa ? (mundo.mapa.nos || []).filter((n) => n.tipo === "objetivo" && n.estado === "concluido").length + "✓" : "",' in tela
+    assert "bussola.hidden = !modelo.missao.bussola;" in tela
     # Aventuras por rank (20/12): o rank, já normalizado, corta a lista inteira, com o cartão aberto junto.
     aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
     assert "livres.filter((x) => x.rank === rank)" in aventuras and "rank: normalizarRank(m.rank)" in aventuras
