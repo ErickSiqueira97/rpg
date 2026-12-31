@@ -79,6 +79,13 @@ Desenho: `missao34-astra-evolucao.md` (mesa) + Padrão Anti-IA. PR em draft, **s
 
 ## Andamento
 
+- 31/12: o #749 estava 67 commits atrás da main. Branch `claude/cartao122-evolucao` = #749 + merge da main
+  (`1b2580a9`), sem conflito; nenhum código da evolução mudou. Pontos que a mesa confere: (a) as Runas da Forja e
+  das maestrias saem da carteira do **herói** (`_wallet_apply("personagem", ...)`, como no instrutor); se o dono
+  decidir Runas da conta (pendente com o #813), essas 4 chamadas seguem a decisão; (b) o drop da mesa continua depois
+  do `pagar_recompensa` da noite, que o #755 passou para antes da transação do fim, e a chave idempotente por missão
+  segura o refazer da rodada; (c) a trava de rank das bestas segue só como gancho (`pode_adestrar`), porque o
+  adestramento ainda não existe.
 - 30/12: fatias 0–6 entregues; PR #749 segue em draft, sem merge.
 - 30/12: frente aberta; leitura do desenho, do Padrão Anti-IA e do código (carteira, combate, Árvore, respec,
   conclusão de missão).
