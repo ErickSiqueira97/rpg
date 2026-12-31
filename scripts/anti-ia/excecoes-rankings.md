@@ -49,12 +49,12 @@ Stylelint da casa no arquivo: **0 achados**.
 | R1 | fio de desenho | 4 | 3 | `padding` `0.1rem` `0.05rem`, `gap` `2px` |
 | R2 | 1,25rem de componente (com dono) | 1 | 1 | `gap` `1.25rem` |
 | R3 | reserva de layout | 1 | 1 | `padding-bottom` `2.4rem` |
-| R4 | proporção de layout | 2 | 2 | `padding-inline` `7%` `4%` |
-| R5 | token composto | 3 | 3 | `clamp()`/`calc()` só com tokens, `vw` e `env()` |
+| R4 | proporção de layout (retirada no cartão 386) | 0 | 0 | — |
+| R5 | token composto | 2 | 2 | `clamp()`/`calc()` só com tokens, `vw` e `env()` |
 | R6 | círculo | 5 | 5 | `border-radius` `50%` |
 | R7 | mistura só de tokens | 3 | 4 | `fill` com três `color-mix()` só de `var()` e o `stroke` do halo do número do dado com a mistura do corpo |
 | R8 | tinta escura fixa sobre metal fixo | 2 | 2 | `color` `#1b140d` |
-| | **total no override** | **21** | **21** | |
+| | **total no override** | **18** | **18** | |
 
 ### R1 · fio de desenho
 
@@ -82,19 +82,16 @@ Stylelint da casa no arquivo: **0 achados**.
   do avatar, não um passo de espaçamento, e passa de 1,5rem (Padrão §1). Na prévia da vitrine, o mesmo
   papel coube na escala (`1.6rem` → `--espaco-largo`, desvio de 1,6px).
 
-### R4 · proporção de layout
+### R4 · proporção de layout (retirada)
 
-- **Seletores:** `#lobby .rk-ligas .carrossel:not([data-grade]) .carrossel-trilho`, com `padding-inline: 7%`
-  e `4%` (no `@media (max-width: 26rem)`).
-- **Motivo:** é a espiada dos cartões vizinhos no carrossel, medida em fração da largura. Em 360px, o 4%
-  é o que deixa o texto do cartão caber em 220px. Trocar por um passo fixo mudaria a espiada conforme o
-  aparelho.
+- Retirada no cartão 386 (auditoria 108, R58): o carrossel das ligas virou escada vertical, e a espiada
+  dos cartões vizinhos (`padding-inline: 7%` e `4%`) saiu junto.
 
 ### R5 · token composto
 
-- **Seletores:** `#lobby #tela-rankings` (`padding: … clamp(var(--espaco), 3vw, var(--espaco-largo)) …`),
-  `#lobby .rk-ligas .carrossel-bolinhas` no celular (`padding-inline: calc(var(--toque) + var(--espaco-minimo))`,
-  a reserva das setas) e `.rk-vitrine-rodape` (`padding-bottom: calc(var(--espaco-grupo) + env(safe-area-inset-bottom))`).
+- **Seletores:** `#lobby #tela-rankings` (`padding: … clamp(var(--espaco), 3vw, var(--espaco-largo)) …`)
+  e `.rk-vitrine-rodape` (`padding-bottom: calc(var(--espaco-grupo) + env(safe-area-inset-bottom))`). A
+  reserva das setas nos pontos do carrossel das ligas saiu com o carrossel (cartão 386).
 - **Motivo:** só tokens, `vw` e área segura do aparelho (Padrão §1: `var()` dentro de `calc()`). O plugin
   acusa toda função (`ignoreFunctions: false`), por isso cada string fica nomeada.
 

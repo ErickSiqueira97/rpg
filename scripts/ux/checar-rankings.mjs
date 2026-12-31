@@ -1,6 +1,8 @@
 // Painel de Rankings (Fase 1): a aba Rankings em 360×640, 412×892 e 1280×800, claro e escuro. Falha se:
 //   - algo vazar para o lado, ou um rótulo das 5 abas do lobby ficar cortado;
-//   - faltar o carrossel das ligas (7 cartões), Minha posição, as 6 abas ou os 4 recortes;
+//   - faltar a escada das ligas (7 degraus, do Trono ao Recruta), Minha posição, as abas ou os 4 recortes;
+//   - (cartão 386) a escada voltar a ser carrossel, um degrau ficar abaixo da altura de toque ou ganhar caixa
+//     (borda, sombra) dentro do painel, ou as abas e os recortes quebrarem em mais de uma linha;
 //   - houver <select> ou <table> no painel, ou palavra da divisão antiga (Bronze, gemas);
 //   - a minha linha, fora da tela, não ficar presa no pé da lista (e não sumir quando aparece);
 //   - o perfil público ou Minha vitrine não abrirem, ou a prévia da vitrine não mudar ao tocar num banner;
@@ -67,17 +69,24 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
       abasLobby: document.querySelectorAll("#lobby .lobby-abas [role=tab]").length,
       // A aba Torre (Torre Infinita, PR-A da frente do cartão 215) é a 7ª do lobby quando está no ar.
       abasLobbyEsperadas: document.getElementById("tela-tab-torre") ? 7 : 6,
-      ligas: painel.querySelectorAll(".rk-liga-carta").length,
+      ligas: painel.querySelectorAll(".rk-escada .rk-degrau .rk-liga-carta").length,
+      // Cartão 386 (R58/R60): escada do Trono ao Recruta, degraus planos e com altura de toque, sem carrossel.
+      ordem: [...painel.querySelectorAll(".rk-escada .rk-liga-carta")].map((c) => c.dataset.liga).join(","),
+      carrossel: !!painel.querySelector(".rk-ligas .carrossel"),
+      degrauBaixo: [...painel.querySelectorAll(".rk-escada .rk-liga-carta")].map((c) => Math.round(c.getBoundingClientRect().height)).filter((h) => h < 44),
+      degrauEmCaixa: [...painel.querySelectorAll(".rk-escada .rk-liga-carta")].filter((c) => { const e = getComputedStyle(c);
+        return e.boxShadow !== "none" || parseFloat(e.borderTopWidth) > 0 || parseFloat(e.borderRightWidth) > 0; }).length,
+      // R59: abas e recortes numa linha só (o mesmo topo), e a escolhida inteira à vista dentro da faixa.
+      linhasAbas: new Set([...painel.querySelectorAll(".rk-abas [role=tab]")].map((t) => Math.round(t.getBoundingClientRect().top))).size,
+      linhasRecortes: new Set([...painel.querySelectorAll(".rk-recortes .rk-pilula")].map((t) => Math.round(t.getBoundingClientRect().top))).size,
+      abaAtivaVisivel: (() => { const f = painel.querySelector(".rk-abas"), a = f && f.querySelector('[aria-selected="true"]');
+        if (!a) return false; const fr = f.getBoundingClientRect(), ar = a.getBoundingClientRect(); return ar.left >= fr.left - 1 && ar.right <= fr.right + 1; })(),
       minha: !!painel.querySelector(".rk-minha"),
       abas: painel.querySelectorAll(".rk-abas [role=tab]").length,
       recortes: painel.querySelectorAll(".rk-recortes .rk-pilula").length,
       proibido: !!painel.querySelector("select, table") || /Bronze|gemas?\b/i.test(painel.textContent),
       emblemas: [...painel.querySelectorAll(".rk-liga-cabeca img.rk-emblema")].filter((i) => i.complete && i.naturalWidth > 0).length,
-      alturas: [...painel.querySelectorAll(".rk-liga-carta:not([data-liga=trono])")].map((c) => Math.round(c.getBoundingClientRect().height)),
       assentos: painel.querySelectorAll(".rk-liga-trono .rk-assento").length,
-      grade: !!painel.querySelector(".rk-ligas .carrossel[data-grade]"),
-      bolinhas: painel.querySelectorAll(".rk-ligas .carrossel-bolinha").length,
-      setas: [...painel.querySelectorAll(".rk-ligas .carrossel-seta")].filter((s) => { const r = s.getBoundingClientRect(); return r.width >= 40 && r.right <= innerWidth && r.left >= 0; }).length,
       seloVoce: painel.querySelectorAll(".rk-liga-carta[data-atual] .rk-fita-voce").length,
       jogar: !!painel.querySelector(".rk-minha .rk-jogar"), pipsNaMinha: !!painel.querySelector(".rk-minha .rk-pips"),
       minhaSub: painel.querySelector(".rk-minha-sub")?.textContent || "",
@@ -91,15 +100,14 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   ok(m.abasLobby === m.abasLobbyEsperadas && !m.cortados.length, `${tag}: ${m.abasLobby} abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
   ok(!m.rotulosSobrepostos, `${tag}: nenhum rótulo das abas encosta no vizinho (${m.rotulosSobrepostos})`);
   if (w < 768) ok(m.rotulosVisiveis && m.iconeAba >= 30, `${tag}: barra de baixo com ícones maiores (${m.iconeAba} px) e o nome de todas as abas`);
-  ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
+  ok(m.ligas === 7 && m.minha, `${tag}: escada com as 7 ligas e Minha posição`);
+  ok(m.ordem === "trono,lendas,mestre,veterano,guardiao,andarilho,recruta" && !m.carrossel, `${tag}: escada do Trono ao Recruta, sem carrossel (${m.ordem})`);
+  ok(!m.degrauBaixo.length && !m.degrauEmCaixa, `${tag}: degraus planos e com altura de toque (baixos: ${m.degrauBaixo.join(", ") || "nenhum"}; em caixa: ${m.degrauEmCaixa})`);
+  ok(m.linhasAbas === 1 && m.linhasRecortes === 1 && m.abaAtivaVisivel, `${tag}: abas e recortes numa linha só, a aba escolhida à vista (${m.linhasAbas}, ${m.linhasRecortes})`);
   ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);
   ok(m.assentos === 10, `${tag}: o Trono mostra as 10 cadeiras (${m.assentos})`);
   ok(m.seloVoce <= 1, `${tag}: no máximo uma liga marcada como a sua`);
-  if (!m.grade) {
-    ok(m.alturas.every((a) => a >= 150 && a <= 220), `${tag}: cartão da liga entre 150 e 220 px (${m.alturas.join(", ")})`);
-    ok(m.bolinhas === 7 && m.setas === 2, `${tag}: 7 pontos e as 2 setas à vista (${m.bolinhas}, ${m.setas})`);
-  }
-  ok(m.jogar && !m.pipsNaMinha, `${tag}: Minha posição com "Jogar ranqueada" e sem repetir os pips do carrossel`);
+  ok(m.jogar && !m.pipsNaMinha, `${tag}: Minha posição com "Jogar ranqueada" e sem repetir os pips da escada`);
   // Decisão do Erick (21/12, 22:04): o Recruta e a Guilda moram aqui — Minha posição mostra o progresso da
   // liga (posição · Fragmentos x/y) e o bloco da Guilda mostra a situação do herói, sem botão fora de hora.
   ok(/Recruta da Guilda III · 0\/\d+ Fragmentos/.test(m.minhaSub), `${tag}: Minha posição com o progresso da liga ("${m.minhaSub}")`);

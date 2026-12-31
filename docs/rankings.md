@@ -65,7 +65,7 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 ## API
 
 - `GET /api/rankings/temporada`: temporada, os 6 rankings, os mundos e os ranks dos recortes.
-- `GET /api/rankings/ligas`: o carrossel das 7 ligas (jogadores em cada, Fragmentos por divisão, os nomes do Trono, onde você está).
+- `GET /api/rankings/ligas`: a escada das 7 ligas (jogadores em cada, Fragmentos por divisão, os nomes do Trono, onde você está).
 - `GET /api/rankings/{ranking}?recorte=...&limite=100`: lista ordenada e a sua linha (`eu`, com `euForaDoTopo`).
 - `GET /api/rankings/eu`: a sua liga (divisão, "faltam", total, escudos, últimas 5) e a sua posição nos 6.
 - `GET /api/rankings/perfil/{nome}`: perfil público. Nunca atributos, itens nem poderes.
@@ -75,7 +75,7 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 
 ## Telas (Fase 1)
 
-- **Aba Rankings** (7ª aba do lobby): temporada e dias que faltam; carrossel das 7 ligas (abre na sua); Minha posição (divisão, barra de Fragmentos, "faltam", total, posição geral com variação, escudos e as últimas 5 como lascas acesas, apagadas ou rachadas); as 6 abas em pílulas (3×2 no celular); recortes Geral, Mundo, Guilda (folha que sobe) e Amigos; a lista com top 3 em lasca de ouro, prata e cobre, e a sua linha presa no pé quando está fora da tela. No computador, as ligas ficam numa linha e a lista ao lado de Minha posição.
+- **Aba Rankings** (7ª aba do lobby): temporada e dias que faltam; escada das 7 ligas, do Trono ao Recruta, com a sua aberta; Minha posição (divisão, barra de Fragmentos, "faltam", total, posição geral com variação, escudos e as últimas 5 como lascas acesas, apagadas ou rachadas); as abas em pílulas e os recortes Geral, Mundo, Guilda (folha que sobe) e Amigos, cada grupo numa faixa de uma linha que rola para o lado (cartão 386, R59); a lista com top 3 em lasca de ouro, prata e cobre, e a sua linha presa no pé quando está fora da tela. No computador, a escada e Minha posição ficam à esquerda e a lista à direita.
 - **Perfil público** (folha no celular, painel no computador): banner, avatar com moldura, títulos, liga, as 5 placas dos outros rankings, destaques, cosméticos e dados exibidos, histórico (últimas 5, 3 heróis mais jogados, vitórias e derrotas) e o botão de amizade (Adicionar → Convite enviado com desfazer → Amigo; Aceitar ou Recusar quando o convite veio dele).
 - **Minha vitrine**: prévia ao vivo em cima e as peças por encaixe embaixo. O que ainda não é seu aparece velado, com a condição e sem preço; item da Loja que você não tem nem aparece.
 - **Duelos > Ranqueada**: mostra a sua liga (divisão, Fragmentos, escudos) e leva ao painel; a fila de duelo ranqueado continua igual.
@@ -89,6 +89,7 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - Contra farm: o mesmo par de jogadores vale Fragmento 1 vez por dia (dia de Brasília). Os duelos seguintes entre os dois no mesmo dia contam no ranking de Duelos, mas não na liga.
 - A fila pareia pela divisão da liga (Recruta III = 0 até Mestre de Mesa I = 14; Lendas Vivas = 15), com a mesma janela que cresce com a espera. Sem liga, volta a parear pelas gemas.
 - `GET /api/duelos/{id}` traz `liga` no duelo ranqueado encerrado: `{valeu, resultado, fragmentos, escudo, antes, depois}` ou `{valeu: false, motivo}`. A tela do fim do duelo diz o que mudou ("+1 Fragmento. Agora você está em Recruta da Guilda II.").
+- `GET /api/duelos/{id}` traz `ligaEmJogo` no duelo ranqueado em andamento (cartão 386, R56): a sua posição, os Fragmentos e o que a vitória e a derrota fariam, calculados pelo motor da liga sem gravar nada (`{aberta, vale, posicaoNome, fragmentos, fragmentosPorDivisao, escudos, vitoria, derrota, texto}`). Mesmo par no mesmo dia vem com `vale: false`; sem temporada, `{aberta: false, texto}`. A tela do duelo mostra isso numa linha fina sob a rodada, e a rodada não fala mais em "faixa de nível" (cada um luta no nível real da ficha).
 - As gemas (`ranked_gem_awards`) continuam gravadas por trás só para as conquistas antigas ("Brilho de Prata" e afins); a tela não as mostra.
 
 ## Pós-partida (Fase 2)
@@ -108,10 +109,10 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - Acabamento (`scripts/arte/emblemas/finalizar.py`): recorte do fundo (rembg somado à diferença do fundo liso, porque o rembg perdia as asas douradas), escala que cresce a cada liga (o Trono Vazio ocupa o quadro inteiro) e brilho na cor de cada liga.
 - No cliente, `emblema(liga, tamanho)` em `static/rankings.js` escolhe 96 ou 256 (com 2× para telas densas). Só baixam quando o painel abre; a primeira tela não muda.
 
-## Cartão da liga (Rankings com cara de jogo, Fase 2)
+## Escada das ligas (cartão 386, auditoria 108 R58 e R60; antes, carrossel da Fase 2)
 
-- **Celular**: um cartão por vez no carrossel, entre 180 e 220 px de altura: emblema de 96 px à esquerda; à direita o nome, a regra ("3 Fragmentos por divisão"), os pips de Fragmento, "faltam N para <próxima divisão>" e o prêmio da liga. A sua liga tem borda dourada, brilho e a fita "Você está aqui". Setas dos dois lados sempre à vista (a do fim fica apagada, não some) e 7 pontos; os vizinhos aparecem só como emblema, sem texto cortado.
-- **Computador**: as 7 lado a lado, da mesma altura, com o emblema em cima. O "faltam" fica só em Minha posição, logo abaixo.
+- **Celular e computador**: as 7 ligas numa escada vertical, do Trono Vazio (em cima) ao Recruta (embaixo). Cada degrau é uma linha plana do próprio painel, sem caixa, sombra nem fundo, com um filete entre os degraus e pelo menos a altura de toque. Os degraus de fora mostram o emblema pequeno, o nome e a regra ("3 Fragmentos por divisão" ou quantos jogadores estão nela). A sua liga ganha o traço de ouro à esquerda e abre com o emblema maior, os pips de Fragmento, "faltam N para <próxima divisão>", o prêmio e "Você está aqui". O carrossel com 7 pontos de 23 px saiu (alvo pequeno demais).
+- **Computador**: a escada fica na coluna da esquerda, em cima de Minha posição; a lista ocupa a coluna da direita.
 - **Pips**: um segmento por Fragmento da divisão, dourado com brilho quando cheio, e a conta "1/3" do lado. Quando você volta ao painel com Fragmento novo, o pip que chegou acende (o cliente lembra só a última conta que viu, em `localStorage`, por temporada; quem decide o valor é o servidor). Com movimento reduzido, não anima.
 - **Escudos**: 20 px, dourado cheio ou só o contorno.
 - **Trono Vazio**: 10 assentos em arco. Ocupado mostra a inicial e abre o perfil; vazio mostra a silhueta apagada do emblema do Trono.
@@ -122,7 +123,7 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - **Pódio**: os 3 primeiros lado a lado (2º, 1º, 3º), com degrau de prata, ouro e bronze; o 1º mais alto e com retrato maior. Cada um com avatar, emblema da liga, nome e valor. Toque abre o perfil.
 - **Linhas do 4º em diante**: posição, avatar de 36 px com a cor da liga, nome e herói, valor e o chip da liga ("Guardião II", "Lendas · 4", "Trono") numa linha só. ▲▼ só quando a posição mudou (sem "–").
 - **Sua linha presa**: mora junto das linhas do 4º em diante, então nunca cobre o pódio; some quando a linha de verdade está à vista.
-- **Minha posição** (sem repetir o carrossel): o seu número grande (15º) com ▲▼, a divisão e o total da temporada; o mini-duelo com quem está logo acima ("Supere wendel por 2 Fragmentos", toque abre o perfil dele) ou "Você lidera a liga"; as últimas 5 em bolinhas V, D e A; escudos; e o botão "Ir para a fila", que leva à fila em Duelos (lá o botão é "Entrar na fila"). No celular sem emblema (ele já está no cartão).
+- **Minha posição** (sem repetir a escada): o seu número grande (15º) com ▲▼, a divisão e o total da temporada; o mini-duelo com quem está logo acima ("Supere wendel por 2 Fragmentos", toque abre o perfil dele) ou "Você lidera a liga"; as últimas 5 em bolinhas V, D e A; escudos; e o botão "Ir para a fila", que leva à fila em Duelos (lá o botão é "Entrar na fila"). No celular sem emblema (ele já está na escada).
 - **Vazio**: emblema apagado e "Seja o primeiro da liga" com "Ir para a fila" na Liga; nos outros, só o emblema apagado e o recado.
 - **API**: `/api/rankings/eu` traz `rival` (quem está logo acima na Liga, a posição dele e quantos Fragmentos faltam para passar; empate fica com quem chegou antes, por isso +1). As listas dos outros 5 rankings trazem `liga`, `posicaoNome` e `trono` de cada um. O cliente só desenha.
 

@@ -71,7 +71,7 @@
       renderizarDuelo(d, { segurar: true });
       const host = $("#duelo-log .mesa-espera");
       if (host) {
-        host.scrollIntoView({ block: "nearest" });
+        rolarDentroDoLog(host);
         const eu = d.lutadores.find((f) => f.voce);
         const titulo = eu && eu.assento === r.assento ? null : "Rolagem de " + nomeDoAssento(d, r.assento);
         await encenarRolagem(host, r, false, titulo, marcaDaRolagem(d, r), titulo ? nomeDoAssento(d, r.assento) : "");
@@ -79,6 +79,15 @@
     }
     if (dueloAtual && dueloAtual.id === d.id) renderizarDuelo(dueloAtual);
     await apresentarAoVivo(d);
+  }
+
+  // Cartão 386 (R56): ao abrir, a rolagem que ainda não foi vista aparece rolando só a crônica (o log tem rolagem
+  // própria). O scrollIntoView levava a página junto e o cabeçalho do duelo ficava cortado pela borda de cima.
+  function rolarDentroDoLog(alvo) {
+    const log = $("#duelo-log");
+    if (!log || !alvo) return;
+    const topo = alvo.offsetTop - log.offsetTop;
+    if (topo < log.scrollTop || topo + alvo.offsetHeight > log.scrollTop + log.clientHeight) log.scrollTop = Math.max(0, topo - 8);
   }
 
   // Turno do oponente sendo resolvido agora: a jogada aparece assim que ele envia e os dados
@@ -148,12 +157,13 @@
     $("#lobby").hidden = true;
     $("#jogo").hidden = true;
     $("#duelo").hidden = false;
+    window.scrollTo(0, 0);  // cartão 386 (R56): a tela abre no topo, com o cabeçalho inteiro
     cartaoRolagem = null;
     vozChave = undefined;  // ao abrir, a narração que já está na tela não é lida; só as que chegam depois
     faixaDaVoz();
     await apresentarDuelo(d);
     agendarEspera();
-    $("#duelo-log").focus();
+    $("#duelo-log").focus({ preventScroll: true });
   }
 
   // Cada nome é uma peça: o comprido encurta com reticências (gravura.css) sem levar junto o "×" nem o outro nome.
@@ -175,6 +185,7 @@
     const ele = d.lutadores.find((f) => !f.voce) || b;
     renderizarTitulo(a.nome || (a.voce ? "Você" : "Oponente"), b.nome || (b.voce ? "Você" : "Oponente"));
     $("#duelo-meta").textContent = treino() ? metaDoTreino(d) : metaDoDuelo(d);
+    renderizarLigaEmJogo(d);
     // Anime.js Onda 1 (2b): o duelo ranqueado já pede o ajudante (uma vez, sob demanda), para a vitória no pós-partida
     // encontrar o motor pronto; sem ele, o cartão aparece parado no estado final.
     if (d.tipo === "ranqueado" && !treino() && window.rpgPrepararAnimacao) window.rpgPrepararAnimacao();
@@ -196,9 +207,32 @@
   }
 
   function metaDoDuelo(d) {
-    let meta = (d.tipo === "ranqueado" ? "Ranqueado · faixa de nível " + d.faixa : "Amistoso") + " · rodada " + d.rodada;
+    // Cartão 386 (R56): sem "faixa de nível 5" — desde a Fase 1d cada um luta no nível real da ficha, e a faixa
+    // (só da fila) aparecia ao lado de dois heróis de nível 1.
+    let meta = (d.tipo === "ranqueado" ? "Ranqueado" : "Amistoso") + " · rodada " + d.rodada;
     if (d.estado === "encerrado") meta += " · " + (d.voceVenceu ? "Vitória" : d.vencedor ? "Derrota" : "Encerrado") + (d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "");
     return meta;
+  }
+  // Cartão 386 (R56): na ranqueada, a liga e os Fragmentos em jogo ficam à vista durante a partida (antes a tela era
+  // igual à do amistoso). A conta vem pronta do servidor (motor da liga); o que de fato mudou vem no fim do duelo.
+  function renderizarLigaEmJogo(d) {
+    const faixa = $("#duelo-liga");
+    if (!faixa) return;
+    const l = !treino() && d.tipo === "ranqueado" && d.estado === "ativo" ? d.ligaEmJogo : null;
+    faixa.hidden = !l;
+    if (!l) {
+      faixa.replaceChildren();
+      return;
+    }
+    const filhos = [];
+    if (l.aberta) {
+      const conta = l.fragmentosPorDivisao ? l.fragmentos + "/" + l.fragmentosPorDivisao + " Fragmentos"
+        : l.fragmentos + (l.fragmentos === 1 ? " Fragmento" : " Fragmentos");
+      filhos.push(el("strong", { className: "duelo-liga-posicao", textContent: l.posicaoNome + " · " + conta }));
+    }
+    filhos.push(el("span", { className: "duelo-liga-jogo", textContent: l.texto }));
+    faixa.dataset.vale = l.aberta && l.vale ? "true" : "false";
+    faixa.replaceChildren(...filhos);
   }
   function metaDoTreino(d) {
     return "Pátio de Treinamento · rodada " + d.rodada + (d.pausado ? " · pausado" : "") + (d.fim ? " · " + d.fim : "");
@@ -657,9 +691,10 @@
     $("#lobby").hidden = true;
     $("#jogo").hidden = true;
     $("#duelo").hidden = false;
+    window.scrollTo(0, 0);
     cartaoRolagem = null;
     renderizarDuelo(sessao);
-    $("#duelo-log").focus();
+    $("#duelo-log").focus({ preventScroll: true });
     if (sessao.vezDoAdversario) await vezDoInstrutor();
   }
 

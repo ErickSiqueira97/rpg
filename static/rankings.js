@@ -1,5 +1,5 @@
 // Painel de Rankings: a aba Rankings do lobby, o perfil público e "Minha vitrine".
-// Carregado sob demanda por rankings-entrada.js. Usa api() e say() do app.js, rpgCarrossel, rpgRetrato e rpgCosmeticos.
+// Carregado sob demanda por rankings-entrada.js. Usa api() e say() do app.js, rpgRetrato e rpgCosmeticos.
 // O servidor é o juiz: posições, Fragmentos, variação e o que cada um pode exibir vêm de /api/rankings/*.
 // Aqui só se desenha. Regras e textos: docs/rankings.md.
 
@@ -131,7 +131,7 @@ export function valorDaLinha(ranking, l) {
   return plural(l.valor, "vitória", "vitórias");
 }
 
-// ------------------------------------------------------------------ cabeçalho e carrossel das ligas
+// ------------------------------------------------------------------ cabeçalho e escada das ligas
 function cabecalho(temporada, liga) {
   const nota = temporada
     ? temporada.nome + " · " + (temporada.diasRestantes === 1 ? "falta 1 dia" : "faltam " + temporada.diasRestantes + " dias")
@@ -196,14 +196,14 @@ function cartaoLiga(c) {
   return art;
 }
 
-function carrosselLigas(host, ligas) {
-  const cartas = ligas.ligas;
-  const inicio = Math.max(0, cartas.findIndex((c) => c.voceEsta));
-  if (window.rpgCarrossel) {
-    window.rpgCarrossel.montar(host, { rotulo: "Ligas da temporada", inicio, itens: cartas.map((c) => ({ elemento: cartaoLiga(c), titulo: c.nome })) });
-  } else {
-    host.replaceChildren(...cartas.map(cartaoLiga));
-  }
+// Cartão 386 (auditoria 108, R58 e R60): as ligas numa escada vertical, do Trono (em cima) ao Recruta (embaixo). O
+// carrossel tinha 7 pontos de 23 px (alvo pequeno demais) e cada liga era um cartão dentro do painel (quadrado
+// dentro de quadrado). Agora cada degrau é uma linha plana, sem caixa; a sua liga abre com os Fragmentos, o que
+// falta e o prêmio, e as outras ficam no nome e na regra.
+export function escadaLigas(host, ligas) {
+  const degraus = [...(ligas.ligas || [])].reverse().map((c) =>
+    el("li", { className: "rk-degrau", dataset: c.voceEsta ? { atual: "" } : {} }, [cartaoLiga(c)]));
+  host.replaceChildren(el("ol", { className: "rk-escada", ariaLabel: "Ligas da temporada, da mais alta à de entrada" }, degraus));
 }
 
 // ------------------------------------------------------------------ Minha posição
@@ -317,7 +317,7 @@ export function minhaPosicao(eu) {
       el("p", { className: "rk-minha-vazio", textContent: "A Liga Ranqueada começa com a temporada. Até lá, veja onde você está nos outros rankings." }));
     return caixa;
   }
-  // O carrossel já mostra a liga, os pips e quanto falta: aqui fica o que é só seu (posição, rival, escudos, últimas 5).
+  // A escada das ligas já mostra a liga, os pips e quanto falta: aqui fica o que é só seu (posição, rival, escudos, últimas 5).
   const geral = eu.posicoes && eu.posicoes.liga;
   const escudos = el("span", { className: "rk-escudos", ariaLabel: liga.escudos + " de " + liga.maxEscudos + " escudos" });
   for (let i = 0; i < liga.maxEscudos; i++) escudos.append(escudo(i < liga.escudos));
@@ -349,6 +349,16 @@ export function minhaPosicao(eu) {
 }
 
 // ------------------------------------------------------------------ abas, recortes e lista
+// Cartão 386 (R59): as abas e os recortes são faixas de uma linha que rolam para o lado (antes, grade 3+3+1 com
+// "Torre" sozinha na largura toda). Rola só a faixa, nunca a página, até o item escolhido ficar inteiro à vista.
+export function mostrarNaFaixa(faixa, alvo, folga = 8) {
+  if (!faixa || !alvo || typeof faixa.getBoundingClientRect !== "function") return;
+  const f = faixa.getBoundingClientRect();
+  const a = alvo.getBoundingClientRect();
+  if (a.left < f.left) faixa.scrollLeft -= f.left - a.left + folga;
+  else if (a.right > f.right) faixa.scrollLeft += a.right - f.right + folga;
+}
+
 export function abas(catalogo) {
   const itens = abasDoCatalogo(catalogo);
   const lista = el("div", { role: "tablist", className: "rk-abas", ariaLabel: "Rankings" });
@@ -562,7 +572,15 @@ async function desenharLista() {
         : rotuloRecorte(estado.recorte) + " · " + plural(dados.total, "jogador", "jogadores") }),
     ]);
     const caixaAncora = ancora(dados);
-    area.replaceChildren(...[abas(estado.info.rankings), torre ? null : recortes(estado.info), cab, lista(dados, caixaAncora)].filter(Boolean));
+    const faixaAbas = abas(estado.info.rankings);
+    const faixaRecortes = torre ? null : recortes(estado.info);
+    area.replaceChildren(...[faixaAbas, faixaRecortes, cab, lista(dados, caixaAncora)].filter(Boolean));
+    // Cartão 386 (R59): abas e recortes rolam numa linha só; a escolhida entra à vista na própria faixa.
+    const mostrar = () => {
+      mostrarNaFaixa(faixaAbas, faixaAbas.querySelector('[aria-selected="true"]'));
+      if (faixaRecortes) mostrarNaFaixa(faixaRecortes, faixaRecortes.querySelector('[aria-pressed="true"]'));
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(mostrar); else mostrar();
     vigiarMinhaLinha(raiz, caixaAncora, dados);
     // Girar o celular ou mudar de largura muda as barras presas: a faixa da âncora é medida de novo.
     // (No celular o resize também vem da barra do navegador ao rolar: só refaz se a faixa mudou.)
@@ -629,7 +647,7 @@ export async function montar(host) {
   const coluna = el("div", { className: "rk-coluna-liga" }, [cabecalho(info.temporada, eu && eu.liga), host_ligas, lado]);
   const area = el("div", { className: "rk-area-lista" });
   raiz.replaceChildren(coluna, area);
-  carrosselLigas(host_ligas, ligas);
+  escadaLigas(host_ligas, ligas);
   await desenharLista();
 }
 
