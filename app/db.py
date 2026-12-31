@@ -29,6 +29,7 @@ from app.pagamentos_store import PagamentosStoreMixin
 from app.memory_store import MemoryStoreMixin
 from app.missions import mission_by_id
 from app.plans import trial_ends
+from app.prosa_limpa import sem_jargao_do_motor
 from app.story import Character
 from app.torre_store import TorreStoreMixin
 from app.evolucao_store import EvolucaoStoreMixin
@@ -976,8 +977,13 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                 (saga_id,),
             ).fetchall()
         payload = self._saga_fields(row)
+        # Cartão 408: narração e resumo gravados antes do filtro também chegam sem o prompt interno à tela.
+        if payload["resumo"]:
+            payload["resumo"] = sem_jargao_do_motor(payload["resumo"])
         payload["mensagens"] = [
-            {"papel": item["role"], "texto": item["content"], "em": item["created_at"]} for item in messages
+            {"papel": item["role"], "em": item["created_at"],
+             "texto": sem_jargao_do_motor(item["content"]) if item["role"] == "narrator" else item["content"]}
+            for item in messages
         ]
         apresentacao.recuperar(payload["mundo"], [m["content"] for m in messages if m["role"] == "narrator"])
         return payload

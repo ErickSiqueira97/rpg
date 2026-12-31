@@ -11,6 +11,7 @@ from dataclasses import dataclass
 # --- partes em módulos próprios (Fase 3 do plano de melhoria) ---
 from app import pista_texto
 from app.frases import plural
+from app.prosa_limpa import estado_sem_prompt, sem_jargao_do_motor
 from app.story_progresso import (  # noqa: F401 (o resto do jogo importa daqui)
     MARKER_KEYS, PERICIAS_SEM_LUTA, REGRA_INIMIGO_FINAL, _DECISAO_WORDS, _LEGACY_MARKERS, _PALAVRAS_GENERICAS_MARCO, _PEACEFUL_WORDS, _PROVOKE_WORDS, _final_enemy, _fold_text, _venceu_sem_luta, acao_de_chegada, chegada_conta, chegada_pelo_evento, decisao_final_explicita, enemy_engaged, marco_de_chegada, marcos_do_inimigo, marcos_por_evento, markers_satisfied, mission_markers, progresso_do_turno, pronto_para_decidir,
 )
@@ -1793,10 +1794,11 @@ def parse_narration(raw: str) -> ParsedTurn:
     if contaminada(narrative):
         # Rede de segurança: vazia, a prosa reprova em _usable_prose e entra a nova tentativa ou a reserva.
         narrative = ""
-    state = _json_object(_STATE.search(raw).group(1) if _STATE.search(raw) else "")
+    # Cartão 408: o valor que copia o molde do prompt (ou fala do motor) não chega ao Diário nem à Cena.
+    state = estado_sem_prompt(_json_object(_STATE.search(raw).group(1) if _STATE.search(raw) else ""))
     beat = " ".join(str(state.get("beat") or "").split())[:240]
     if not beat:
-        beat = " ".join(narrative.split())[:180]
+        beat = " ".join(sem_jargao_do_motor(narrative).split())[:180]
     return ParsedTurn(narrative=narrative[:6000], beat=beat, patch=state)
 
 
