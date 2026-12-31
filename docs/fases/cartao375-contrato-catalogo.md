@@ -2,19 +2,13 @@
 
 **418 roteiros** · Prova 1 · Missão 42 · Rotina 231 · Saga 96 · Grupo 48
 
-**Roteiros com violações · 1**  |  **Para revisão · 26**. Um roteiro pode aparecer em mais de uma família.
+**Roteiros com violações · 0**  |  **Para revisão · 26**. Um roteiro pode aparecer em mais de uma família.
 
 O verificador aplica `app.validar_historias.validar_roteiro` também às rotinas, à Prova e aos atos de grupo. Confere IDs, ranks, marcos, extras, referências de atores e pontos, além do progresso de `initial_world`. A faixa de vida é a editorial antes da escala de grupo. Um desvio não prova bloqueio em jogo.
 
 As seções de revisão mostram o retorno de `app.desfecho` para decisões sem 3 a 4 opções ou marcos narrativos sem perícia de reserva. Outros caminhos podem resolver a ação. A Prova tem motor próprio. Marcos de escolha, viagem ou NPC bloqueados no início não exigem perícia inferida.
 
 Para atualizar, execute `python -m scripts.checar_catalogo_375 --gravar`. Use `--check` para comparar com o arquivo versionado e `--estrito` para falhar por violações.
-
-## Balanceamento · Roteiros 1 · Ocorrências 1
-
-| Origem | ID | Título | Evidência |
-|---|---|---|---|
-| Grupo | `grupo-contencao-3` | A Grande Contenção · Noite III: O Sino do Relento | Belmiro, o Pastor de Cinzas com vida 14 fora da faixa 16 a 42 do nível 4 |
 
 ## Revisão · Opções geradas · Roteiros 2 · Ocorrências 2
 

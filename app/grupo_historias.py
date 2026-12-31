@@ -154,7 +154,7 @@ CONTENCAO_3 = MissionScript(
     ),
     span="cerca de 10 a 12 rodadas",
     recommended_level=4,
-    final_enemy=("pastor_cinzas", "Belmiro, o Pastor de Cinzas", 14, 11),
+    final_enemy=("pastor_cinzas", "Belmiro, o Pastor de Cinzas", 16, 11),
     markers=(
         ("ponteSegura", "Ponte segura até a lua alta", "narrativo"),
         ("pastorSuperado", "Pastor de Cinzas superado", "inimigo"),
