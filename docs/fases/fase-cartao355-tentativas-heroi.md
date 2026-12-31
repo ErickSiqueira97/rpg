@@ -53,4 +53,4 @@ anterior (5 vs CD 15)"**, sem dado (`repetida`, sem `mesa`). A, rodada 2, "Exami
   desafio deixa de valer em grupo; o avanço com custo do ponto (3 falhas, `falha_repetida`) segue cobrindo o grupo.
 - [x] Gates: ruff limpo, catraca exit 0 (3 itens melhoraram, sem `--gravar` para não disputar `docs/catraca.json`),
   testes focados + vizinhança (grupo, mesa, desafios, intenção, ação, Inspiração): 289 + 308 passaram. Sem JS tocado.
-- [ ] Push + relatório.
+- [x] Push da branch + relatório (`sasa-355-resultado.md`, fora do repo). PR fica com a mesa.
