@@ -166,6 +166,9 @@ test("chips Ação · Bônus · Reação em combate, também na sala (C5)", () =
   assert.deepEqual(chips.map((c) => c.dataset.recurso), ["acao", "bonus", "reacao"]);
   assert.equal(chips[0].dataset.usada, "true");
   assert.match(chips[0].dataset.dica, /Usada em Ataque/);
+  // Nota 91: a dica do Bônus não cita habilidades de outras classes (o Sentinela lia "Fúria, Retomar Fôlego").
+  assert.doesNotMatch(chips[1].dataset.dica, /Fúria|Retomar Fôlego/);
+  assert.match(chips[1].dataset.dica, /poção/);
 });
 
 test("barra de técnicas (348) nos dois modos; some com a missão encerrada", () => {
