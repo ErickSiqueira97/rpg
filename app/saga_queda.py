@@ -522,6 +522,9 @@ ATO_6 = MissionScript(
         ("pesoSuperado", "O Peso que Cai superado", "inimigo"),
         ("destinoDoPeso", "Destino do peso do Poço decidido", "final"),
     ),
+    marcos_extras=(
+        ("pesoCompreendido", {"pericia": "investigacao"}),
+    ),
     ambiente=(("luz", "escuro"), ("cobertura", "parcial")),
     abertura=(
         "Abra o Ato VI na galeria da Boca do Poço, embaixo de Véspera, com uma forma escura do tamanho de uma casa subindo "

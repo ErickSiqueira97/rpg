@@ -144,6 +144,9 @@ ATO_2 = MissionScript(
         ("guardiaoSuperado", "Guardião de Vitral superado", "inimigo"),
         ("destinoDoGrevista", "Destino do grevista disfarçado decidido", "final"),
     ),
+    marcos_extras=(
+        ("subidaIniciada", {"pericia": "atletismo"}),
+    ),
     ambiente=(("luz", "claro"), ("cobertura", "nenhuma")),
     atores=(
         {

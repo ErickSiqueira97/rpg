@@ -75,6 +75,9 @@ ATO_1 = MissionScript(
         ("loboSuperado", "Lobo de Limalha superado", "inimigo"),
         ("destinoDaAcusacao", "Destino da acusação contra Lúcio decidido", "final"),
     ),
+    marcos_extras=(
+        ("casaConhecida", {"pericia": "investigacao"}),
+    ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     atores=(
         {

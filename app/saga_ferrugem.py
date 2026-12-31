@@ -71,6 +71,9 @@ ATO_1 = MissionScript(
         ("espiaoIdentificado", "Quem passa os planos descoberto", "narrativo"),
         ("destinoDoEstandarte", "Destino do porta-estandarte decidido", "final"),
     ),
+    marcos_extras=(
+        ("acampamentoConhecido", {"pericia": "investigacao"}),
+    ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
     atores=(
         {
@@ -152,6 +155,9 @@ ATO_2 = MissionScript(
         ("intendenteIdentificado", "Quem abre o portão por dentro descoberto", "narrativo"),
         ("cavaleiroSuperado", "Cavaleiro de Lingote superado", "inimigo"),
         ("destinoDePedralva", "Destino da cidade de Pedralva decidido", "final"),
+    ),
+    marcos_extras=(
+        ("cercoArmado", {"pericia": "persuasao"}),
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial"), ("ruido", "alto")),
     atores=(
@@ -435,6 +441,9 @@ ATO_5 = MissionScript(
         ("pactoDescoberto", "O pacto de Isolda descoberto", "narrativo"),
         ("carrascoSuperado", "Carrasco da Ferrugem superado", "inimigo"),
         ("destinoDoPacto", "Destino do pacto de Isolda decidido", "final"),
+    ),
+    marcos_extras=(
+        ("banqueteAberto", {"pericia": "persuasao"}),
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     atores=(

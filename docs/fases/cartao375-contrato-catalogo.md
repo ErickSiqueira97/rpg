@@ -2,7 +2,7 @@
 
 **418 roteiros** · Prova 1 · Missão 42 · Rotina 231 · Saga 96 · Grupo 48
 
-**Roteiros com violações · 0**  |  **Para revisão · 26**. Um roteiro pode aparecer em mais de uma família.
+**Roteiros com violações · 0**  |  **Para revisão · 11**. Um roteiro pode aparecer em mais de uma família.
 
 O verificador aplica `app.validar_historias.validar_roteiro` também às rotinas, à Prova e aos atos de grupo. Confere IDs, ranks, marcos, extras, referências de atores e pontos, além do progresso de `initial_world`. A faixa de vida é a editorial antes da escala de grupo. Um desvio não prova bloqueio em jogo.
 
@@ -17,7 +17,7 @@ Para atualizar, execute `python -m scripts.checar_catalogo_375 --gravar`. Use `-
 | Grupo | `grupo-krampus` | Os Sinos da Noite Longa | destinoDoKrampus · opções disponíveis (1) · Tomar a decisão final e encerrar a missão |
 | Grupo | `grupo-lentes-1` | As Seis Lentes do Rasgo · Noite I: A cidade que paga com lembranças | lembrancaPaga · opções disponíveis (1) · Tomar a decisão final e encerrar a missão |
 
-## Revisão · Sem perícia de reserva · Roteiros 25 · Ocorrências 29
+## Revisão · Sem perícia de reserva · Roteiros 10 · Ocorrências 14
 
 | Origem | ID | Título | Evidência |
 |---|---|---|---|
@@ -35,18 +35,3 @@ Para atualizar, execute `python -m scripts.checar_catalogo_375 --gravar`. Use `-
 | Missão | `longa-geada-de-vau-das-candeias` | A Longa Geada de Vau das Candeias | matilhaRepelida · A matilha da bruma repelida |
 | Missão | `minas-do-rei-sem-sombra` | As Minas do Rei Sem Sombra | bocaDaMina · A causa das sombras perdidas localizada |
 | Missão | `minas-do-rei-sem-sombra` | As Minas do Rei Sem Sombra | mineirosSemSombra · Os mineiros sem sombra enfrentados ou demovidos |
-| Saga | `areal-ato-1` | O Herdeiro da Areia Lenta · Ato 1: O feudo envenenado | palacioConhecido · O Palácio de Vidraça conhecido |
-| Saga | `areal-ato-2` | O Herdeiro da Areia Lenta · Ato 2: A noite das areias | fugaComecada · A fuga pelas muralhas começou |
-| Saga | `cicatriz-ato-4` | A Cicatriz do Multiverso · Ato IV: Os outros mundos | mundosVisitados · Outros mundos conhecidos |
-| Saga | `colmeia-ato-2` | A Colmeia de Bronze · Ato 2: O Fundo das Engrenagens | descidaFeita · Descida ao Fundo das Engrenagens feita |
-| Saga | `descida-ato-6` | A Descida das Sete Cobranças · Ato 6: A Boca do Fundo | fomeDaBoca · A fome da Boca do Fundo compreendida |
-| Saga | `fendas-ato-1` | As Fendas do Chamado · Ato 1: O caçador sem rank | postoConhecido · O Posto do Relento conhecido |
-| Saga | `fendas-ato-2` | As Fendas do Chamado · Ato 2: A rua que late | ruaContida · A Rua das Soleiras contida |
-| Saga | `fendas-ato-3` | As Fendas do Chamado · Ato 3: A prova de rank | provaComecada · A prova de rank começada |
-| Saga | `ferrugem-ato-1` | A Coroa de Ferrugem · Ato 1: A Companhia do Fio Rubro | acampamentoConhecido · Acampamento da Companhia conhecido |
-| Saga | `ferrugem-ato-2` | A Coroa de Ferrugem · Ato 2: O cerco de Pedralva | cercoArmado · Cerco de Pedralva armado |
-| Saga | `ferrugem-ato-5` | A Coroa de Ferrugem · Ato 5: O banquete das casas | banqueteAberto · O banquete das casas começou |
-| Saga | `herdeiros-ato-1` | Os Herdeiros do Inverno Parado · Ato 1: A brasa roubada | casaConhecida · A Casa dos Herdeiros conhecida |
-| Saga | `queda-ato-6` | O Dia em que Véspera Caiu · Ato 6: O peso que cai | pesoCompreendido · O que o peso do Poço é de verdade compreendido |
-| Saga | `retrato-ato-2` | A Cidade Sem Retrato · Ato 2: O elevador de tinta | subidaIniciada · Subida pelo elevador de tinta iniciada |
-| Saga | `urdume-ato-5` | O Cerco de Urdume · Ato 5: A noite da Laçada | lacadaVista · A Laçada Maior começou |

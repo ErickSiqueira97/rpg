@@ -438,6 +438,9 @@ ATO_5 = MissionScript(
         ("tearSuperado", "Tear de Guerra superado", "inimigo"),
         ("destinoDaLacada", "Destino da Laçada decidido", "final"),
     ),
+    marcos_extras=(
+        ("lacadaVista", {"pericia": "percepcao"}),
+    ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
     atores=(
         {

@@ -75,6 +75,9 @@ ATO_1 = MissionScript(
         ("rastejadorSuperado", "Rastejador de Fenda superado", "inimigo"),
         ("destinoDaFendaMuda", "Destino da fenda muda decidido", "final"),
     ),
+    marcos_extras=(
+        ("postoConhecido", {"pericia": "investigacao"}),
+    ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
     atores=(
         {
@@ -158,6 +161,9 @@ ATO_2 = MissionScript(
         ("maoDeOtavioVista", "O que Otávio Remate esconde descoberto", "narrativo"),
         ("caoSuperado", "Cão de Limiar superado", "inimigo"),
         ("destinoDoNoDaFenda", "Destino do nó da fenda decidido", "final"),
+    ),
+    marcos_extras=(
+        ("ruaContida", {"pericia": "atletismo"}),
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial"), ("ruido", "alto")),
     atores=(
@@ -243,6 +249,9 @@ ATO_3 = MissionScript(
         ("palmaDeBrigidaVista", "O que a examinadora esconde na palma descoberto", "narrativo"),
         ("otavioSuperado", "Otávio Remate superado", "inimigo"),
         ("destinoDoRank", "Destino do rank e do carimbo decidido", "final"),
+    ),
+    marcos_extras=(
+        ("provaComecada", {"pericia": "atletismo"}),
     ),
     ambiente=(("luz", "claro"), ("cobertura", "nenhuma")),
     atores=(

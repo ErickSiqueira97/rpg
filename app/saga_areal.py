@@ -73,6 +73,9 @@ ATO_1 = MissionScript(
         ("traidorIdentificado", "Quem trai os Alvarenga descoberto", "narrativo"),
         ("destinoDoTraidor", "Destino de Tadeu, o traidor, decidido", "final"),
     ),
+    marcos_extras=(
+        ("palacioConhecido", {"pericia": "investigacao"}),
+    ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     atores=(
         {
@@ -153,6 +156,9 @@ ATO_2 = MissionScript(
         ("guiaIdentificado", "Quem guia os atacantes descoberto", "narrativo"),
         ("capitaoSuperado", "Capitão-Lâmina de Bragante superado", "inimigo"),
         ("destinoDoHerdeiro", "Destino do herdeiro decidido", "final"),
+    ),
+    marcos_extras=(
+        ("fugaComecada", {"pericia": "atletismo"}),
     ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
     atores=(

@@ -367,6 +367,7 @@ ATO_4 = MissionScript(
         ("pactoComCinzario", "Promessa a Cinzário decidida", "final"),
     ),
     marcos_extras=(
+        ("mundosVisitados", {"pericia": "sobrevivencia"}),
         ("pactoComCinzario", {
             "opcoes": ("Prometer a Vesta que voltarei para ajudar Cinzário", "Oferecer a Vesta outra coisa em vez de promessa",
                        "Recusar qualquer promessa a Cinzário"),

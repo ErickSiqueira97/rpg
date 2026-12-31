@@ -508,6 +508,9 @@ ATO_6 = MissionScript(
         ("bocaSuperada", "A Boca do Fundo superada", "inimigo"),
         ("destinoDaBussola", "Destino da Bússola que Mente no fundo decidido", "final"),
     ),
+    marcos_extras=(
+        ("fomeDaBoca", {"pericia": "investigacao"}),
+    ),
     ambiente=(("luz", "escuro"), ("cobertura", "parcial")),
     abertura=(
         "Abra o Ato VI no Fundo do Poço do Avesso, com a garganta de pedra lilás respirando, as bússolas sem conta "

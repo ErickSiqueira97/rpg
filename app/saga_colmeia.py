@@ -136,6 +136,9 @@ ATO_2 = MissionScript(
         ("zangaoSuperado", "Zangão Afinador superado", "inimigo"),
         ("destinoDoMapa", "Destino do mapa do ninho decidido", "final"),
     ),
+    marcos_extras=(
+        ("descidaFeita", {"pericia": "atletismo"}),
+    ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
     atores=(
         {
