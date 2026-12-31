@@ -1,6 +1,6 @@
 # Cartão 272: a Loja na tela cheia (fecho da varredura)
 
-Base `f37f6c4` (#794) · branch `claude/cartao272-loja-tela-cheia` · 31/12/2026
+Base `f37f6c4` (#794) · PR #808 · 31/12/2026
 
 A varredura do cartão 272 virou as fases F1 a F8 do cartão 200 (`docs/fases/fase-cartao200-*.md`), todas na main.
 Ficaram de fora L2 (teto de 1600 px do saguão) e L4 (Visuais em 4 colunas), por decisão do Erick, e o R21, que a F1
