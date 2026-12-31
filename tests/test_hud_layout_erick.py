@@ -63,7 +63,9 @@ def test_item2_linha_do_chamado_sai_e_entra_o_botao_poco():
     hud = _ler("hud-missao.js")
     poco = _funcao(hud, "poco")
     assert 'classe: "jogo-folha-botao jogo-folha-poco"' in poco
-    assert "if (faixa.firstElementChild !== pocoBotao) faixa.prepend(pocoBotao);" in poco
+    assert "posicionarPoco();" in poco
+    assert 'modoAmplo?.matches ? "#jogo .coluna-painel" : "#jogo .jogo-folhas"' in _funcao(hud, "posicionarPoco")
+    assert 'addEventListener("change", posicionarPoco)' in hud
     assert "pocoBotao.hidden = !ativo;" in poco and "chamado && chamado.total" in poco
     assert 'replaceChildren("Poço",' in poco
 
@@ -82,8 +84,7 @@ def test_item2_botao_poco_e_pequeno_e_so_aparece_com_chamado():
     assert ":is(#jogo, #grupo-partida) .jogo-folha-poco[hidden] { display: none !important; }" in css
     # A coluna dele é do tamanho do texto; as quatro abas dividem o resto.
     assert ":is(#jogo, #grupo-partida) .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { grid-template-columns: auto; }" in css
-    # Computador: a fileira só existe com o Poço.
-    assert ":is(#jogo, #grupo-partida) .jogo-folhas > .jogo-folha-botao:not(.jogo-folha-poco) { display: none; }" in css
+    assert "#jogo .coluna-painel > .jogo-folha-poco" in css
 
 
 def test_item3_acao_bonus_reacao_na_linha_do_pe():
@@ -111,7 +112,7 @@ def test_item3_sem_caixa_ao_redor_regra_10():
 
 def test_pins_dos_arquivos_que_mudaram():
     app = _ler("app.js")
-    assert 'HUD_MISSAO_CSS = "/static/hud-missao.css?v=9"' in app
-    assert 'HUD_MISSAO_JS = "/static/hud-missao.js?v=2"' in app
+    assert 'HUD_MISSAO_CSS = "/static/hud-missao.css?v=10"' in app
+    assert 'HUD_MISSAO_JS = "/static/hud-missao.js?v=3"' in app
     html = _ler("index.html")
-    assert '/static/app.js?v=133"' in html and '/static/ux.css?v=32"' in html
+    assert '/static/app.js?v=134"' in html and '/static/ux.css?v=32"' in html

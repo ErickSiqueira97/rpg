@@ -76,7 +76,7 @@ RECONVITE_SEGUNDOS = 60
 # Cartão 296: o acúmulo do Forjado na Luta também; no mundo comum a falha de um dava "forjado +N" ao ataque do outro.
 # Cartão 355: a memória da última ação (o "nada mudou" de app/engine/acao_fontes.acao_repetida) também; no mundo comum
 # o texto de um herói, com a falha de outro, saía como a falha repetida dele, sem dado.
-SO_DO_HEROI = ("concentracao", "_danoConcentracao", "aliadosDaMesa", "forjadoAcumulo",
+SO_DO_HEROI = ("furtivo", "concentracao", "_danoConcentracao", "aliadosDaMesa", "forjadoAcumulo",
                "ultimaAcao", "ultimaSemTeste", "ultimaLinhas", "ultimaResolucao", "ultimaAcaoEscopo")
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
@@ -167,6 +167,8 @@ CREATE INDEX IF NOT EXISTS grupo_mensagens_grupo ON grupo_mensagens(grupo_id, id
 GRUPO_NOTA = """
 MESA EM GRUPO
 - Há vários protagonistas: o GRUPO listado abaixo, cada um com o nome da própria ficha. Narre a rodada inteira: a ação de cada herói, na ordem dada, com o RESULTADO_TRAVADO de cada um, e o que a cena faz em resposta.
+- Continue a partir da última cena sem repetir a abertura. Só atribua fala direta ao herói se ele escreveu essas palavras na própria ação. NPCs podem falar.
+- Quem está escondido ao fim da rodada continua sem ser visto. Um aliado à vista não denuncia automaticamente os demais.
 - Chame cada herói pelo nome. Não decida o que nenhum deles faz depois; termine com a cena aberta para a próxima rodada do grupo.
 - Heróis podem se ajudar, discordar e agir em lugares diferentes da mesma cena. Respeite o que cada um declarou.
 - FRENTES: quando os heróis estão em frentes diferentes, narre em cortes, um parágrafo por frente ("No cais, ..."; "Enquanto isso, nas salinas, ..."). Quem está na mesma frente aparece junto. Inimigos de uma frente só agem nela.
@@ -409,8 +411,39 @@ def _sem_repeticao(texto: str, anteriores: list[str]) -> str:
             return False
         return difflib.SequenceMatcher(None, fa, fb, autojunk=False).ratio() >= 0.75
 
-    novos = [p for p in _paragrafos(texto) if not any(igual(p, a) for a in antigos)]
+    # Às vezes a novidade vem colada ao fim da abertura, no mesmo parágrafo.
+    novos = []
+    for p in _paragrafos(texto):
+        for antigo in antigos:
+            if len(antigo) >= 60 and p.startswith(antigo + " "):
+                p = p[len(antigo):].strip()
+        if p and not any(igual(p, a) for a in antigos):
+            novos.append(p)
     return "\n".join(novos).strip()
+
+
+def _sem_falas_inventadas(texto: str, travados: list[tuple[str, str, str]]) -> str:
+    """Confere citações atribuídas aos jogadores. Uma fala de NPC não depende das ações."""
+    declaracoes: dict[str, list[str]] = {}
+    for nome, acao, _ in travados:
+        declaracoes.setdefault(nome.split(" (na frente")[0].casefold(), []).append(acao.casefold())
+    if not declaracoes:
+        return texto
+    nomes = "|".join(re.escape(n) for n in sorted(declaracoes, key=len, reverse=True))
+    fala = re.compile(
+        rf'(?:^|(?<=[.!?]) +)(?P<nome>{nomes})\s+(?:diz|disse|grita|gritou|responde|respondeu|sussurra|sussurrou|pergunta|perguntou)'
+        r'\s*[:,]\s*["“](?P<fala>[^"”\n]+)["”][.!?]?', re.I | re.M,
+    )
+
+    def declarada(m: re.Match) -> bool:
+        frase = m["fala"].casefold().strip(" .!?…")
+        return any(frase in acao for acao in declaracoes.get(m["nome"].casefold(), ()))
+
+    # Só corte uma sentença autônoma. Preserve a ação seguinte, mesmo no mesmo parágrafo.
+    def conferir(m: re.Match) -> str:
+        return m[0] if declarada(m) else ""
+
+    return "\n".join(_paragrafos(fala.sub(conferir, texto)))
 
 
 def _narracao_de_reserva(travados: list[tuple[str, str, str]], resolvidos: list[dict], antes: dict) -> str:

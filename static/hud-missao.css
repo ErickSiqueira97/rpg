@@ -224,15 +224,15 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 
 /* ---------------------------------------------------------------- botão "Poço" na fileira da missão */
 /* Pequeno, no começo da fileira (o lugar do antigo Mapa): a coluna dele é do tamanho do texto, as outras quatro dividem
-   o resto. No computador a fileira não existe (abas no painel ao lado): ela aparece só com o Poço, alinhado à esquerda. */
+   o resto. No computador a fileira não existe (abas no painel ao lado): o Poço fica junto das abas. */
 :is(#jogo, #grupo-partida) .jogo-folha-poco[hidden] { display: none !important; }
 :is(#jogo, #grupo-partida) .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { grid-template-columns: auto; }
 :is(#jogo, #grupo-partida) .jogo-folha-poco { padding-inline: var(--espaco-compacto); }
 .jogo-folha-poco-num { font-variant-numeric: tabular-nums lining-nums; }
 @media (min-width: 60rem) {
-  :is(#jogo, #grupo-partida) .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { display: flex; flex: none; margin: 0 0 var(--espaco-compacto); }
-  :is(#jogo, #grupo-partida) .jogo-folhas > .jogo-folha-botao:not(.jogo-folha-poco) { display: none; }
-  :is(#jogo, #grupo-partida) .jogo-folha-poco { min-height: var(--toque); margin: 0; padding: 0 var(--espaco); }
+  #jogo .coluna-painel > .jogo-folha-poco {
+    width: 100%; min-height: var(--toque); margin: 0 0 var(--espaco-compacto); padding: 0 var(--espaco);
+  }
 }
 /* A folha do Poço usa o card do Chamado da aba Técnicas (.tec-chamado, gravura.css e ux.css); só o respiro da lista. */
 .folha-chamado .tec-chamado { margin: 0 0 var(--espaco-grupo); }

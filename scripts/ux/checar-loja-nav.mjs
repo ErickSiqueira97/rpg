@@ -102,7 +102,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
     await p.screenshot({ path: `${out}/loja-${nome}-${tag}.png` });
     const presas = m.tocaveis.filter((t) => !t.ok);
     ok(!m.modal && m.modo === "tela" && m.marcada, `${tag} ${nome}: Loja como tela do lobby, sem modal, aba Loja marcada (modal=${m.modal}, modo=${m.modo}, marcada=${m.marcada})`);
-    ok(m.visivel && m.n === 6 && presas.length === 0, `${tag} ${nome}: barra de navegação à vista e as ${m.n} abas tocáveis` + (presas.length ? " → cobertas: " + presas.map((t) => `${t.id} (${t.alvo})`).join(", ") : ""));
+    ok(m.visivel && m.n === 7 && presas.length === 0, `${tag} ${nome}: barra de navegação à vista e as ${m.n} abas tocáveis` + (presas.length ? " → cobertas: " + presas.map((t) => `${t.id} (${t.alvo})`).join(", ") : ""));
     ok(!m.xVisivel, `${tag} ${nome}: sem o X (a barra já leva para fora)`);
     ok(!m.moldura.borda && !m.moldura.sombra && !m.moldura.fundo, `${tag} ${nome}: plano, sem moldura/sombra/fundo próprio (${JSON.stringify(m.moldura)})`);
     ok(Math.abs(m.loja.left - reguaHerois.left) <= 1 && Math.abs(m.loja.right - reguaHerois.right) <= 1,

@@ -75,3 +75,22 @@ test("fechar o mapa reaberto antes de o voltar anterior chegar não volta duas v
   assert.equal(aberto(), 0);
   assert.equal(passo(), 0, "o histórico volta à página, não passa dela");
 });
+
+test("341: mudar a cena atualiza título, lugar e nomes acessíveis sem reabrir o mapa", async () => {
+  const { tela, passo, aberto } = carregar();
+  const mapa = tela.window.rpgMapa;
+  mapa.abrir({ dados: dados() });
+  await tarefa();
+  const dialogo = tela.document.body.querySelector("dialog");
+  const novo = { ...dados(), titulo: "A passagem", lugar: "Garganta Branca" };
+  const inst = mapa.atualizarTelaCheia(novo);
+  assert.equal(dialogo.querySelector(".mp-tela-titulo").textContent, novo.titulo);
+  assert.equal(dialogo.querySelector(".mp-tela-lugar").textContent, novo.lugar);
+  assert.equal(dialogo.getAttribute("aria-label"), "Mapa: A passagem");
+  assert.equal(inst.svg.getAttribute("aria-label"), "Mapa: A passagem, Garganta Branca");
+  assert.equal(aberto(), 1);
+  assert.equal(passo(), 1);
+  mapa.fechar();
+  await tarefa();
+  assert.equal(mapa.atualizarTelaCheia(novo), null);
+});

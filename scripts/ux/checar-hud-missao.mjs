@@ -290,11 +290,11 @@ for (const v of VISTAS) {
       semBorda: itens.every((i) => getComputedStyle(i).borderTopWidth === "0px") && getComputedStyle(document.querySelector("#acao .hud-pe-linha")).borderTopWidth === "0px",
       naCaixa: [...document.querySelectorAll("#cena-combate .turno-recurso")].filter((e) => e.checkVisibility()).length,
       caixa: document.querySelector("#cena-combate").checkVisibility(), linhaChamado: !!document.querySelector("#cena-estado .hud-chamado"),
-      alvoAbaixoDosBotoes: !poco || !poco.checkVisibility() || ctx.top >= poco.getBoundingClientRect().bottom - 1, hudBase: h.bottom };
+      pocoNoPainel: !!poco?.closest(".coluna-painel"), alvoAbaixoDosBotoes: !poco || !poco.checkVisibility() || ctx.top >= poco.getBoundingClientRect().bottom - 1, hudBase: h.bottom };
   });
   ok(arranjo.poco && arranjo.primeiro && /^Poço/.test(arranjo.texto) && arranjo.cabe && (v.w >= 960 ? arranjo.soPoco : arranjo.menor) && !arranjo.linhaChamado,
     `${tag} 27/12: botão «${arranjo.texto}» no começo da fileira${v.w >= 960 ? " (sozinho no computador)" : ", sem crescer"}; a linha "Chamado do Poço" saiu`);
-  ok(arranjo.alvoAbaixoDosBotoes, `${tag} 27/12: o alvo fica embaixo da fileira de botões`);
+  ok(v.w >= 960 ? arranjo.pocoNoPainel : arranjo.alvoAbaixoDosBotoes, `${tag}: Poço no painel do computador ou acima do alvo no celular`);
   ok(arranjo.mesmaLinha && arranjo.semBorda && arranjo.naCaixa === 0 && arranjo.chips.join("|") === "Açãousada|Bônuslivre|Reaçãolivre",
     `${tag} 27/12: Ação/Bônus/Reação na linha do PE, sem caixa (${arranjo.chips.join(" · ")}; na caixa do combate: ${arranjo.naCaixa})`);
   await p.click("#jogo .jogo-folha-poco");

@@ -81,6 +81,8 @@ _PREVISTAS: dict[str, str] = {
     **{f"cidade-sem-retrato:{n}": f"cidade-sem-retrato-{n}.webp" for n in range(1, 7)},
     # Fase C4: as 5 sagas novas, capa e atos (scripts/arte/banners_d4.py).
     **{s: f"{s}.webp" for s in _SAGAS_C4},
+    # A capa usa o Arquivo e o relógio do primeiro ato, em vez do barco semelhante ao Corvo-Marinho.
+    "seis-eras-de-vespera": "seis-eras-de-vespera-1.webp",
     **{f"{s}:{n}": f"{s}-{n}.webp" for s in _SAGAS_C4 for n in range(1, 7)},
     # Referências F4: As Fendas do Chamado, capa e atos (pinturas pendentes, assunto separado).
     "fendas-do-chamado": "fendas-do-chamado.webp",

@@ -169,7 +169,7 @@
   let telaModulo = null;
   let mt = null;
   async function garantirTela() {
-    telaModulo = telaModulo || import("/static/missao-tela.js?v=1");
+    telaModulo = telaModulo || import("/static/missao-tela.js?v=2");
     mt = await telaModulo;
     const host = $("#grupo-partida");
     if (!host.querySelector(".mesa")) {
@@ -253,6 +253,7 @@
     // Cartão 323: com dado na fila (ou chegando nesta resposta), o PV e o resultado esperam o dado (vistaDaRodada).
     if (!dadosNaFila && !rolagemChegando(d)) mesaNaTela = d;
     d = vistaDaRodada(d, mesaNaTela);
+    if (mesaVista?.id !== d.id || mesaVista?.ato?.numero !== d.ato?.numero) pistasTodasAbertas = false;
     mesaVista = d;
     marcarHomonimos(d.jogadores);
     // Bug 15 (15/12): o aviso do saguão ("Você entrou na sala…") sai quando a partida começa.
@@ -951,6 +952,16 @@
     const habilitado = Boolean(mesaAtual) && estadoDoPronto(mesaAtual).habilitado;
     const agir = $("#grupo-partida .mt-agir");
     if (agir) agir.disabled = sim || !habilitado;
+    // O painel pode ter sido recriado durante o POST. Só solte o bloqueio temporário.
+    $("#grupo-partida").querySelectorAll(".atalho").forEach((b) => {
+      if (sim && !b.disabled && b.dataset.tipo !== "mochila") {
+        b.dataset.aguardaEnvio = "1";
+        b.disabled = true;
+      } else if (!sim && b.dataset.aguardaEnvio) {
+        delete b.dataset.aguardaEnvio;
+        b.disabled = false;
+      }
+    });
   }
   async function enviarAcao(texto, pronto, doCampo) {
     if (!mesaAtual || enviandoAcao) return;

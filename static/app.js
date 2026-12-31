@@ -25,7 +25,7 @@ let fichaAtual = null;
 let fichaAventuraId = "";
 let fichaAventuraMundo = null;
 let mundoAtual = null;
-let pistasTodasAbertas = false; // Diário: "Ver todas" as pistas achadas
+let sagaComPistasAbertas = null; // Diário: "Ver todas" as pistas achadas
 let resumoSagaAtual = "";
 let jogadorId = "";
 let ultimoTextoQuero = "";
@@ -1783,8 +1783,8 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=9";
-const HUD_MISSAO_JS = "/static/hud-missao.js?v=2";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=10";
+const HUD_MISSAO_JS = "/static/hud-missao.js?v=3";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
   hudMissaoCarregando = hudMissaoCarregando || new Promise((pronto, falhou) => {
@@ -2684,7 +2684,7 @@ async function cargaDoHeroi(nome, buscar) {
 
 function painelAventuras() {
   prepararAnimacao(); // em paralelo com o módulo: a cascata das cartas já encontra o Anime.js na primeira abertura
-  return import("/static/aventuras.js?v=8").then((m) => { modAventuras = m; m.atualizar(); return m; });
+  return import("/static/aventuras.js?v=9").then((m) => { modAventuras = m; m.atualizar(); return m; });
 }
 
 // vista: jogar, andamento, historico ou todas. alvo (opcional): o conteúdo que abre, já no rank dele.
@@ -2693,7 +2693,7 @@ function irParaAventuras(alvo, vista) {
   ativarAba("aventuras-vista-" + (vista || "jogar"));
   atualizarPainel();
   irParaTela("aventuras");
-  painelAventuras().then((m) => { if (alvo) m.abrirConteudo(alvo); }).catch((e) => say(e.message));
+  painelAventuras().then((m) => { if (alvo) return m.abrirConteudo(alvo); }).catch((e) => say(e.message));
 }
 
 // Só redesenha com o painel já baixado.
@@ -4494,7 +4494,7 @@ function marcarRetomarPerguntado(id) {
 let telaSoloModulo = null;
 let telaSolo = null;
 async function garantirTelaSolo() {
-  telaSoloModulo = telaSoloModulo || import("/static/missao-tela.js?v=1");
+  telaSoloModulo = telaSoloModulo || import("/static/missao-tela.js?v=2");
   const mt = await telaSoloModulo;
   if (jogoEl.querySelector(".mesa")) return mt;
   mt.montarTelaMissao(jogoEl, { prefixo: "" });
@@ -5792,7 +5792,7 @@ function atualizarCena(mundo, resumo) {
   telaSolo.desenharTelaMissao(jogoEl, telaSolo.modeloDaMissao({ mundo, desfecho: window.rpgDesfecho || null,
     heroi: telaSolo.heroiDaFicha(fichaAtual && fichaAtual.detalhamento), extras: extrasDoSolo(mundo), xp: progresso,
     // Diário: "Ver todas" as pistas, objetivos da história e a linha do tempo do motor (static/pontos.js).
-    pistasTodas: pistasTodasAbertas, abertos: rpgPontos.emAberto(mundo), resumo,
+    pistasTodas: sagaComPistasAbertas === sagaId, abertos: rpgPontos.emAberto(mundo), resumo,
     linhaDoTempo: rpgPontos.linhaDoTempo(mundo) || linhasDoDiario(resumo, mundo.pistas || []) }), eventosDoSolo(mundo));
   // Os chips Ação · Bônus · Reação do solo ficam na linha do PE (hud-missao.js, hud.turno), não repetidos acima do campo.
   if (window.rpgHudMissao) jogoEl.querySelector(".mt-turno").hidden = true;
@@ -6174,7 +6174,7 @@ function eventosDoSolo(mundo) {
       campo.setSelectionRange(campo.value.length, campo.value.length);
     },
     verPistas: () => {
-      pistasTodasAbertas = !pistasTodasAbertas;
+      sagaComPistasAbertas = sagaComPistasAbertas === sagaId ? null : sagaId;
       if (mundoAtual) atualizarCena(mundoAtual, resumoSagaAtual);
     },
     // Navio: "Seguir viagem" passa um dia; os pontos do mapa viajam como o card do mapa.
