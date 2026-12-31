@@ -219,3 +219,18 @@ async def test_reconexao_que_falha_avisa_quem_chama():
     call = Call(conectada=False, reconecta=False)
     assert await garantir_na_call(call.conectado, call.reconectar, call.esperar) is False
     assert call.reconexoes == 1
+
+
+def test_imagem_do_bot_leva_todos_os_modulos_que_ele_importa():
+    """A imagem do EasyPanel copia os .py um a um: um módulo novo fora do COPY derruba o bot no boot."""
+    pasta = Path(__file__).resolve().parents[1] / "bot-discord"
+    locais = {p.stem for p in pasta.glob("*.py")}
+    importados = set()
+    for nome in ("bot", "jogo", "narracao", "chamada", "comandos", "frases"):
+        for linha in (pasta / f"{nome}.py").read_text().splitlines():
+            partes = linha.split()
+            if partes[:1] in (["import"], ["from"]) and len(partes) > 1 and partes[1] in locais:
+                importados.add(partes[1])
+    copiados = next(linha for linha in (pasta / "Dockerfile").read_text().splitlines() if linha.startswith("COPY bot.py"))
+    assert "chamada" in importados
+    assert all(f"{m}.py" in copiados.split() for m in importados | {"bot"})
