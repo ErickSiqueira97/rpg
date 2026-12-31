@@ -390,12 +390,15 @@ body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
 /* Cartão 375 (correção de 31/12): a mesa em jogo usa o MESMO quadro do solo (ux.css, body:has(#jogo…)): app na altura
    da tela, só a coluna da cena rola e a ação fica presa embaixo. Sem isto a página crescia com a narração e o campo,
    o Agir e a barra de técnicas caíam abaixo da dobra. Anula também a reserva e a sombra da barra fixa antiga da
-   mesa (gravura.css e ux.css, max-width 700px), que hoje mora dentro do componente. */
+   mesa (gravura.css e ux.css, max-width 700px), que hoje mora dentro do componente, e o respiro de pé da página
+   (ux.css, #grupo-mesa padding-bottom no computador). */
 body:has(#grupo-mesa[data-em-jogo]:not([hidden]) #grupo-partida:not([hidden])) {
   height: var(--vv-altura, 100dvh); overflow: hidden; display: flex; flex-direction: column; padding-top: 0; padding-bottom: 0;
 }
 body:has(#grupo-mesa[data-em-jogo]:not([hidden]) #grupo-partida:not([hidden])) > #principal,
 #grupo-mesa[data-em-jogo]:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* margin-inline: auto (ux.css) num flex em coluna encolheria a mesa à largura do conteúdo. */
+#grupo-mesa[data-em-jogo]:not([hidden]) { padding-bottom: 0; width: 100%; }
 #grupo-partida #grupo-acao { border-top: 0; box-shadow: none; background-image: none; }
 /* A capitular da primeira cena, a mesma do solo (gravura.css, .lance:first-child .prosa .narrador): a crônica da mesa
    tem marcação própria (.grupo-msg), então a regra do solo não a alcança. */

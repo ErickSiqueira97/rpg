@@ -47,8 +47,11 @@ def test_hud_do_heroi_logo_abaixo_do_objetivo_como_na_missao():
     assert '<div id="grupo-partida" hidden></div>' in mesa and 'id="grupo-sair"' in mesa
     tela = _ler("missao-tela.js")
     coluna = tela[tela.index('const coluna = el("div", { className: "coluna-log" }'):]
-    assert coluna.index("cena, ...(presencaCena") < coluna.index('id: id("cena-estado")') < coluna.index('id: id("log")')
-    # O que a mesa já tinha e funciona fica: frentes, ação, Marcar pronto (o mesmo botão do Agir), sair.
+    assert coluna.index("[folhas, cena,") < coluna.index('id: id("cena-estado")') < coluna.index('id: id("log")')
+    # Erick, 31/12: a presença (heróis na mesa) mora no painel Missão, nunca na coluna da Cena.
+    painel = tela[tela.index("paineis[0].append("):tela.index("paineis[1].append(")]
+    assert 'className: "mt-presenca"' in painel and "mt-presenca" not in coluna[:coluna.index("fim, dicas, tutorial, form")]
+    # O que a mesa já tinha e funciona fica: frentes, ação, o Agir (o mesmo botão do solo), sair.
     for pedaco in ('className: "grupo-frente"', 'id: id("texto")', 'className: "mt-agir"', 'b(p.solo ? "Encerrar partida" : "Encerrar para todos", ev("encerrarParaTodos")'):
         assert pedaco in tela, pedaco
     # Cartão 146: o botão da call saiu do meio da partida.
