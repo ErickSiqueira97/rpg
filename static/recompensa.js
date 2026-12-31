@@ -136,7 +136,7 @@
           if (botao) botao.click();
         }).catch(() => {});
       });
-      const lobby = el("button", "rec-cerimonia-lobby", "Voltar ao lobby");
+      const lobby = el("button", "rec-cerimonia-lobby", "Voltar ao início");
       lobby.type = "button";
       lobby.addEventListener("click", voltar);
       acoes.append(ir, lobby);

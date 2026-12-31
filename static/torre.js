@@ -2,7 +2,7 @@
 // O servidor é o juiz: a tela só mostra o que /api/torre devolve e manda as escolhas reais do motor
 // (agir, seguir, descansar, recuar). Nada aqui calcula PV, marco ou recorde.
 // O HUD é o mesmo da missão (hud-missao.js, modo "torre"): PV e XP no topo, PE junto da ação, o guardião na faixa
-// do alvo. Voltar à Guilda não encerra: a subida fica salva entre andares e no meio da luta.
+// do alvo. Voltar ao início não encerra: a subida fica salva entre andares e no meio da luta.
 const ESTILO = "/static/torre.css?v=1";
 const ATAQUE = "Ataco o guardião";
 

@@ -136,7 +136,7 @@ try {
       ok((await p.locator("#torre .torre-escolha button", { hasText: "Descansar" }).count()) === 0, tag + ": descanso vale uma vez por intervalo");
     } else ok(false, tag + ": sem botão Descansar no 1º intervalo");
 
-    // Voltar à Guilda não encerra: a aba mostra Continuar e a subida volta no mesmo andar.
+    // Voltar ao início não encerra: a aba mostra Continuar e a subida volta no mesmo andar.
     await p.locator("#hud-missao .hud-missao-voltar").click();
     await p.waitForSelector("#lobby:not([hidden]) #tela-torre .torre-porta button", { timeout: 45000 });
     const continuar = await p.locator("#tela-torre .torre-porta button").textContent();

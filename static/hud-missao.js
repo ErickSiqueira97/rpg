@@ -131,7 +131,7 @@
 
   function montar() {
     if (hud) return hud;
-    const voltar = el("button", { type: "button", classe: "hud-missao-voltar", "aria-label": "Voltar à Guilda (a missão fica salva)" },
+    const voltar = el("button", { type: "button", classe: "hud-missao-voltar", "aria-label": "Voltar ao início (a missão fica salva)" },
       [svg("0 0 24 24", [["m14.5 5.5-6.5 6.5 6.5 6.5"]])]);
     voltar.addEventListener("click", () => { const a = acoes(); if (a.voltar) a.voltar(); });
     const barras = el("button", { type: "button", classe: "hud-barras" }, [
@@ -570,7 +570,7 @@
       // Cartão 105: Rápida ou Longa, as duas opções do desenho; o toque troca e guarda no perfil.
       a.rolagem && itemMenu("Rolagem: " + a.rolagem.nome(), a.rolagem.alternar),
       itemMenu("Ajuda", ajuda),
-      a.guilda && itemMenu("Voltar à Guilda", a.guilda),
+      a.guilda && itemMenu("Voltar ao início", a.guilda),
     ]);
     const sair = a.abandonar && (!a.abandonar.visivel || a.abandonar.visivel())
       ? el("div", { classe: "hud-menu-perigo" }, [itemMenu(a.abandonar.rotulo || "Abandonar missão", a.abandonar.fn, { classe: "hud-menu-item hud-menu-abandonar" })])
@@ -628,9 +628,9 @@
         : "Em combate, o alvo, quem age agora e os próximos ficam logo abaixo de Missão · Mochila · Árvore · Diário. Os PE, a ação, o bônus e a reação da rodada ficam numa linha junto das ações."),
       // Cartão 285: na missão solo o ⋯ não repete a linha Missão · Mochila · Árvore · Diário; a mesa segue com a seção Aventura.
       ...(modoAtivo() === "mesa"
-        ? [p("O ⋯ guarda a ficha, a Mochila, a Árvore, o diário e as preferências. Voltar à Guilda não abandona: a missão fica salva.")]
+        ? [p("O ⋯ guarda a ficha, a Mochila, a Árvore, o diário e as preferências. Voltar ao início não abandona: a missão fica salva.")]
         : [p("Missão, Mochila, Árvore e Diário ficam na linha logo abaixo; a ficha do herói abre pela aba Missão. Com o Chamado do Poço ativo, o botão Poço, no começo da linha, mostra os objetivos de hoje."),
-          p("O ⋯ guarda as preferências, a voz e os sons. Voltar à Guilda não abandona: a missão fica salva.")]),
+          p("O ⋯ guarda as preferências, a voz e os sons. Voltar ao início não abandona: a missão fica salva.")]),
     ] });
   }
 

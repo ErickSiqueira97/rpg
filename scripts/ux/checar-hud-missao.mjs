@@ -346,7 +346,7 @@ for (const v of VISTAS) {
   await p.screenshot({ path: `${out}/solo-menu-${tag}.png` });
   // Cartão 285 (Erick, 26/12): na missão solo o ⋯ não repete a faixa Missão · Mochila · Árvore · Diário (sem seção
   // Aventura); fica só o Sistema e o Abandonar.
-  ok(menu.secoes.length === 1 && /^Sistema:Preferências,Voz do narrador,Sons,Rolagem,Ajuda,Voltar à Guilda$/.test(menu.secoes[0]),
+  ok(menu.secoes.length === 1 && /^Sistema:Preferências,Voz do narrador,Sons,Rolagem,Ajuda,Voltar ao início$/.test(menu.secoes[0]),
     `${tag} HUD-17/285: ${menu.secoes.join(" | ")}`);
   ok(menu.abandonar && menu.abandonar.separado && menu.abandonar.texto === "Abandonar missão" && (([r, g, bb]) => r > g * 1.4 && r > bb * 1.4)(menu.abandonar.cor.match(/\d+/g).map(Number)) && menu.expandido === "true",
     `${tag} HUD-17: «${menu.abandonar && menu.abandonar.texto}» separado, em ${menu.abandonar && menu.abandonar.cor}; ⋯ aria-expanded=true`);

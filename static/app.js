@@ -6319,7 +6319,7 @@ async function carregarPerguntasEmAberto(ficha, encerrada) {
   document.querySelector("#painel-perguntas-titulo").hidden = !perguntas.length;
 }
 
-// Busca o mundo gravado e mostra a tela de fim (Derrota: Recomeçar / Voltar à cidade).
+// Busca o mundo gravado e mostra a tela de fim (Derrota: Recomeçar / Voltar ao início).
 async function mostrarFimDoServidor() {
   if (!sagaId) return;
   try {
@@ -6577,7 +6577,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         atualizarTutorial({ teveDado: Boolean(contexto.placarDoTeste) });
         await carregarSagas();
         // Missão encerrada: Runas, Diamantes, rank, cadeados e etapas já mudaram no servidor. A cidade, o quadro de
-        // missões e o HUD se atualizam agora, sem esperar o "Voltar à cidade" (playtest de 15/12).
+        // missões e o HUD se atualizam agora, sem esperar o "Voltar ao início" (playtest de 15/12).
         if (missaoEncerrada(mundoAtual)) {
           missoesHeroi = null; // o quadro (cadeados da Prova, concluídas) é pedido de novo
           carregarCidade().catch(() => {});
@@ -6611,7 +6611,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         // Os dados já rolaram para outra frase: devolve a ação travada ao campo.
         if (data.codigo === "rolagem_pendente" && data.acao) document.querySelector("#texto").value = data.acao;
         // O servidor diz que a missão já acabou (Derrota, morte ou fim): mostra a tela de fim com
-        // Recomeçar / Voltar à cidade em vez de deixar o jogador preso num erro.
+        // Recomeçar / Voltar ao início em vez de deixar o jogador preso num erro.
         if (data.codigo === "derrotado" || data.codigo === "missao_encerrada") await mostrarFimDoServidor();
         settled = true;
         resultado = { ok: false, mensagem: data.mensagem || "Não foi possível narrar.", codigo: data.codigo || "", emAndamento: Boolean(data.emAndamento) };
