@@ -311,6 +311,7 @@
     $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
     // A anfitriã encerra a campanha em jogo para todos, pausada ou não (Bambu, cartões 140/11). Sozinho, vale o
     // "Encerrar a partida" do aviso de quem sobrou.
+    $("#grupo-encerrar").textContent = d.solo ? "Encerrar partida" : "Encerrar para todos";
     $("#grupo-encerrar").hidden = !(d.estado === "ativo" && d.anfitriao && !d.narrando && !(d.sozinho && !d.sozinhoDecidido));
     if (d.estado !== "lobby") desenharPartida(d);
     // Liga Ranqueada: a noite ranqueada fechou e você ainda não viu o resultado (o pós-partida abre por cima).
@@ -374,7 +375,10 @@
     return {
       preencher: escreverNoCampo,
       enviar: (texto) => { if (mesaAtual) enviarAcao(texto, !mesaAtual.minhaAcao.pronto, true); },
-      digitou: () => { $("#grupo-texto").dataset.sujo = "1"; },
+      digitou: () => {
+        $("#grupo-texto").dataset.sujo = "1";
+        $('#grupo-tecnicas-cena [aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+      },
       votar: (opcao) => acao(async () => aplicar(await post("/votar", { opcao }))),
       encerrarVotacao: () => acao(async () => aplicar(await post("/encerrar-votacao"))),
       abrirMochila: () => window.rpgFolhaJogo.abrir("grupo-tab-inventario", tela),
@@ -994,7 +998,7 @@
     acao(async () => {
       if (escolha === "encerrar") {
         const ok = await rpgConfirmar({
-          titulo: "Encerrar a " + que(mesaAtual) + "?",
+          titulo: mesaAtual.solo ? "Encerrar a partida?" : "Encerrar a " + que(mesaAtual) + "?",
           texto: "Ela termina aqui, sem recompensa desta parte. Seu herói, a ficha e os itens continuam.",
           confirmar: "Encerrar",
           cancelar: "Continuar jogando",

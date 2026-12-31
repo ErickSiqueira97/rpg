@@ -179,7 +179,8 @@ def test_tela_da_sala_fechada_esconde_a_lista_e_avisa_por_audiencia():
     js = (STATIC / "grupo.js").read_text(encoding="utf-8")
     # Cartão 375: a partida é o componente único. Sala fechada: a presença não lista ninguém "Na mesa" e o fim aparece.
     tela = (STATIC / "missao-tela.js").read_text(encoding="utf-8")
-    assert 'jogadores: d.estado === "cancelado" ? [] : (d.jogadores || []).map(' in tela
+    # #773: na partida solo (motor de mesas) a lista também some.
+    assert 'jogadores: d.estado === "cancelado" || d.solo ? [] : (d.jogadores || []).map(' in tela
     assert '$("#grupo-partida").hidden = d.estado === "lobby";' in js
     assert "const encerrada = missaoEncerrada(mundo) || Boolean(fim);" in tela and "fim: fim ? { texto: fim } : null" in js
     aviso = js[js.index("function avisoSalaFechada(d)"):js.index("function fimAmigos(d)")]

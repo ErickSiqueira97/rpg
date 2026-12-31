@@ -43,6 +43,7 @@ export const PRESENCA = Object.freeze([
   "sair",           // (a) Sair da mesa
   "avisos",         // (a) troca de anfitrião, quem está sem turnos hoje
   "amigosNoFim",    // (a) "Jogaram com você" no fim
+  "solo",           // (a) campanha/evento solo pelo motor de mesas (#773): sem lista nem "Faltam", Agir e "Encerrar partida"
   "ativa",          // (a) a rodada está aberta (no fim, cada herói está só "Na mesa")
   "narrando",       // (b) a rodada fechou com todos e o mestre narra: o Pronto espera a cena
 ]);
@@ -327,11 +328,12 @@ export function presencaDaSala(d, { pronto, nomeDe } = {}) {
   const falta = (j) => !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0);
   return {
     // Sala fechada: ninguém está "Na mesa"; só o fim aparece (regra do Erick, 21/12).
-    jogadores: d.estado === "cancelado" ? [] : (d.jogadores || []).map((j) => ({ nome: nome(j), voce: Boolean(j.voce), anfitriao: Boolean(j.anfitriao),
+    jogadores: d.estado === "cancelado" || d.solo ? [] : (d.jogadores || []).map((j) => ({ nome: nome(j), voce: Boolean(j.voce), anfitriao: Boolean(j.anfitriao),
       convidado: j.estado === "convidado", pronto: Boolean(j.pronto), vez: ativa && j.estado === "aceito" && falta(j), selo: j.selo || "",
       vida: j.vida, vidaMax: j.vidaMax, vidaTemp: Number(j.vidaTemp || 0), furia: Boolean(j.furia), frente: j.frenteNome || "" })),
-    faltam: aceitos.filter(falta).map((j) => (j.voce ? "você" : nome(j).replace(/^Um herói$/, "um herói"))),
-    pronto: { marcado: Boolean(d.minhaAcao && d.minhaAcao.pronto), ...(pronto || { rotulo: d.minhaAcao && d.minhaAcao.pronto ? "Desmarcar pronto" : "Marcar pronto", habilitado: ativa, motivo: "" }) },
+    faltam: d.solo ? [] : aceitos.filter(falta).map((j) => (j.voce ? "você" : nome(j).replace(/^Um herói$/, "um herói"))),
+    pronto: { marcado: Boolean(d.minhaAcao && d.minhaAcao.pronto), ...(pronto || { rotulo: d.minhaAcao && d.minhaAcao.pronto ? "Desmarcar pronto" : "Marcar pronto", habilitado: ativa, motivo: "" }),
+      ...(d.solo && !(d.minhaAcao && d.minhaAcao.pronto) && !d.narrando ? { rotulo: "Agir" } : {}) },
     votacao: d.estado === "ativo" && !d.pausa ? d.votacao || null : null,
     podeRerrolar: Boolean(d.podeRerrolar),
     ordemPorAssento: aceitos.map((j) => (j.voce ? "Você" : nome(j))),
@@ -348,6 +350,7 @@ export function presencaDaSala(d, { pronto, nomeDe } = {}) {
       semTurnos(d)].filter(Boolean),
     narrando: d.narrando ? (pronto && pronto.motivo) || "O mestre está narrando." : "",
     amigosNoFim: d.estado === "encerrado",
+    solo: Boolean(d.solo),
   };
 }
 
@@ -844,7 +847,7 @@ function desenharPresenca(raiz, el, p, eventos) {
     const votos = v && v.faltam && v.faltam.length ? "Votação: faltam " + v.faltam.length + " de " + (v.faltam.length + (v.votaram || []).length) + "." : "";
     const rodada = p.pausa ? "A partida está pausada. Tudo ficou salvo: a mesma rodada, as fichas e o mapa."
       : p.sozinho ? "Os outros jogadores saíram. Você pode encerrar a partida aqui ou continuar sozinho: a mesa segue a cada ação sua."
-        : p.narrando || (p.faltam.length ? "Faltam " + p.faltam.length + " de " + p.jogadores.filter((j) => !j.convidado).length + ": " + p.faltam.join(", ") + "." : "Todos prontos.");
+        : p.narrando || (p.solo ? "" : p.faltam.length ? "Faltam " + p.faltam.length + " de " + p.jogadores.filter((j) => !j.convidado).length + ": " + p.faltam.join(", ") + "." : "Todos prontos.");
     faltam.textContent = [...p.avisos, rodada, votos].filter(Boolean).join(" ");
   }
   const botoes = raiz.querySelector(".mt-sala-botoes");
@@ -859,7 +862,7 @@ function desenharPresenca(raiz, el, p, eventos) {
       b("Encerrar a votação", ev("encerrarVotacao"), Boolean(p.votacao && p.votacao.podeEncerrar && p.votacao.faltam && p.votacao.faltam.length)),
       b("Pausar", ev("pausar"), p.encerrarParaTodos && !p.pausa && !p.sozinho),
       // "Sair da mesa" mora só no ⋯ do HUD (o mesmo lugar do Abandonar do solo), com a confirmação de sempre.
-      b("Encerrar para todos", ev("encerrarParaTodos"), p.encerrarParaTodos && !p.sozinho)].filter(Boolean));
+      b(p.solo ? "Encerrar partida" : "Encerrar para todos", ev("encerrarParaTodos"), p.encerrarParaTodos && !p.sozinho)].filter(Boolean));
   }
   const amigos = raiz.querySelector(".mt-fim-amigos");
   if (amigos) amigos.hidden = !p.amigosNoFim || !amigos.childNodes.length;

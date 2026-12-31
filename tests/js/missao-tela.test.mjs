@@ -123,6 +123,18 @@ test("a sala mostra a presença: faixa de jogadores, Faltam e o botão Pronto no
   assert.ok(achar(host, "mt-sala-botoes").textContent.includes("Narrar agora"));
 });
 
+test("#773: a partida solo pelo motor de mesas fala como o solo (sem lista nem Faltam, Agir, Encerrar partida)", () => {
+  const d = sala({ solo: true, jogadores: [{ nome: "Tainá", estado: "aceito", voce: true, anfitriao: true, pronto: false, vida: 14, vidaMax: 20 }] });
+  const host = tela(modeloDaMissao({ mundo: mundoBase(), presenca: presencaDaSala(d) }), {}, { ehSala: true });
+  assert.equal(achar(host, "mt-presenca").children.length, 0);
+  assert.doesNotMatch(achar(host, "mt-faltam").textContent, /Faltam|Todos prontos/);
+  assert.equal(achar(host, "mt-agir").textContent, "Agir");
+  assert.ok(achar(host, "mt-sala-botoes").textContent.includes("Encerrar partida"));
+  assert.ok(!achar(host, "mt-sala-botoes").textContent.includes("Encerrar para todos"));
+  // Marcado (o mestre narrando), o botão volta a dizer o estado do pronto.
+  assert.equal(presencaDaSala({ ...d, narrando: true, minhaAcao: { texto: "x", pronto: true } }).pronto.rotulo, "Desmarcar pronto");
+});
+
 test("o solo não tem nenhum nó de presença", () => {
   const host = tela(modeloDaMissao({ mundo: mundoBase() }));
   assert.equal(host.querySelectorAll("[data-presenca]").length, 0);
