@@ -131,7 +131,9 @@ export function vitaisDaCena(mundo, { xp } = {}) {
 
 const DICAS_DO_TURNO = {
   acao: { nome: "Ação", dica: "Sua ação principal da rodada: atacar, técnica, teste ou fugir." },
-  bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego)." },
+  // Nota 91: a dica citava Fúria e Retomar Fôlego (do Furioso e do Espadachim) para qualquer classe, e o Sentinela
+  // lia habilidades que não tem. A poção na luta é ação bônus para todo herói (app/engine/pocao_texto.py).
+  bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: beber uma poção na luta ou uma habilidade de bônus da sua classe)." },
   reacao: { nome: "Reação", dica: "Dispara sozinha no turno do inimigo, uma por rodada." },
 };
 
@@ -513,7 +515,7 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
     el("div", { className: "acao-campo" }, [
       el("label", { htmlFor: id("texto"), className: "visually-hidden", textContent: "Sua ação" }), campo,
       el("p", { id: id("acao-dica"), className: "acao-dica visually-hidden" }, [el("span", { className: "acao-dica-teclas", textContent: "Enter envia · Shift+Enter quebra a linha. " }),
-        "Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O Mestre decide se há teste, rola os dados e conta o que aconteceu."]),
+        "Escreva como numa conversa (ex.: “Pergunto ao guarda o que ele viu”). O Mestre decide se há teste, rola os dados e conta o que aconteceu."]),
       // (b) Na sala o mesmo botão diz Agir e, depois de agir, Desmarcar pronto: o rótulo é da presença, o lugar e o envio não.
       el("button", { type: "submit", className: "mt-agir", textContent: "Agir", dados: { rotuloEnvio: "" } }),
     ]),

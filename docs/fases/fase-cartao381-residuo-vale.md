@@ -117,7 +117,8 @@ plural fixo". Branch `claude/cartao381-residuo-do-vale`, PR #804.
 | `eras-ato-4` | Decidir o destino do último Fio-Mestre | Escolher em que mãos fica o último Fio-Mestre |
 | `eras-ato-5` | Decidir o destino do sacrifício | Tomar uma posição sobre o sacrifício |
 | `eras-ato-6` | Decidir o destino dos Fios-Mestres | Dizer a última palavra sobre os Fios-Mestres |
-| `farol-de-vespera` | Decidir o destino da caixa | Escolher o que fazer com a caixa |
+| `farol-de-vespera` | Decidir o destino do que você carrega (antes do Guardião, do #782) | Escolher o que fazer com o que você carrega |
+| `farol-de-vespera` | Decidir o destino da caixa (depois do Guardião) | Escolher o que fazer com a caixa |
 | `fendas-ato-1` | Decidir o destino da fenda muda | Resolver o que será da fenda muda |
 | `fendas-ato-2` | Decidir o destino do nó da fenda | Escolher o que fazer com o nó da fenda |
 | `fendas-ato-3` | Decidir o destino do rank | Pesar o que vale o rank |

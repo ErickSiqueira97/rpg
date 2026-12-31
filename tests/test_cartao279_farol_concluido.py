@@ -94,8 +94,9 @@ def test_diario_do_1o_turno_nao_conta_o_que_o_mapa_cobre(script):
 def test_diario_do_farol_no_1o_turno():
     diario = _diario(mundo_publico(initial_world(_heroi(), STARTER)))
     assert (diario["causaDescoberta"]["texto"], diario["causaDescoberta"]["onde"]) == ("Investigar o farol", "Escadaria do farol")
+    # Cartão 131 (Sol): antes da revelação, a tarefa neutra é um gancho; nem o título do Guardião nem a caixa.
     assert [(diario[c]["texto"], diario[c]["onde"], diario[c]["como"]) for c in ("guardiaoDerrotado", "escolhaFinal")] == [
-        ("Passar pelo Guardião", "", ""), ("Escolher o que fazer com a caixa", "", "")]
+        ("Passar pela figura da lanterna azul", "", ""), ("Escolher o que fazer com o que você carrega", "", "")]
     assert not any(s in json.dumps(list(diario.values()), ensure_ascii=False) for s in SPOILERS_DO_DIARIO)
 
 

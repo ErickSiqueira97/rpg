@@ -4526,7 +4526,14 @@ async function abrirSaga(id, opcoes = {}) {
       sagaId = anterior;  // desistiu de abandonar: segue para a mesa normalmente
     }
   }
-  if (sagaId !== saga.id) Object.keys(hudAnterior).forEach((chave) => delete hudAnterior[chave]);
+  if (sagaId !== saga.id) {
+    Object.keys(hudAnterior).forEach((chave) => delete hudAnterior[chave]);
+    // Nota 91 (auditoria jogada de 30/12): o aviso "Guardião do Farol no bestiário: vencida" seguia aberto na Prova da
+    // Guilda. O aviso é da luta que acabou; missão nova abre sem ele e sem luta em curso.
+    const avisoBestiario = document.querySelector("#bestiario-novidade");
+    if (avisoBestiario) { avisoBestiario.hidden = true; avisoBestiario.replaceChildren(); }
+    combateEmCurso = false;
+  }
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
   fichaAtual = (await carregando(api("/api/personagens"))).find((item) => item.id === saga.personagemId) || null;
@@ -6053,7 +6060,9 @@ function blocoIniciativa(mundo) {
 // Cartão 212: estado em palavra e dica no toque/hover (regras de app/engine/turno.py).
 const DICAS_DO_TURNO = {
   acao: { nome: "Ação", dica: "Sua ação principal da rodada: atacar, técnica, teste ou fugir." },
-  bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego)." },
+  // Nota 91: a dica citava Fúria e Retomar Fôlego (do Furioso e do Espadachim) para qualquer classe, e o Sentinela
+  // lia habilidades que não tem. A poção na luta é ação bônus para todo herói (app/engine/pocao_texto.py).
+  bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: beber uma poção na luta ou uma habilidade de bônus da sua classe)." },
   reacao: { nome: "Reação", dica: "Dispara sozinha no turno do inimigo, uma por rodada." },
 };
 function recursosDoTurno(mundo) {

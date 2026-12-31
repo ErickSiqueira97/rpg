@@ -34,20 +34,25 @@
       "subtitulo": "Galeria da lanterna",
       "x": 640,
       "y": 230,
-      "pendente": "Passar pelo Guardião",
+      "pendente": "Passar pela figura da lanterna azul",
       "apelidos": [
         "lanterna"
-      ]
+      ],
+      "pendenteRevelado": "Passar pelo Guardião",
+      "revelaQuando": "causaDescoberta",
+      "faltaPendente": "passar pela figura da lanterna azul"
     },
     {
       "marco": "escolhaFinal",
       "subtitulo": "Topo do farol",
       "x": 840,
       "y": 120,
-      "pendente": "Escolher o que fazer com a caixa",
+      "pendente": "Escolher o que fazer com o que você carrega",
       "apelidos": [
         "torre"
-      ]
+      ],
+      "pendenteRevelado": "Escolher o que fazer com a caixa",
+      "revelaQuando": "guardiaoDerrotado"
     }
   ]
 }
