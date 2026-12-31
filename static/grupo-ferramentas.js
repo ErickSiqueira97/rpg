@@ -271,6 +271,17 @@ export function atualizar(d) {
   const inimigos = typeof window.inimigosEmCombate === "function" ? window.inimigosEmCombate(mundo) : [];
   const alvo = inimigos.length && typeof window.comArtigo === "function" ? window.comArtigo(inimigos[0]) : "";
   const ativo = d.estado === "ativo";
+  const campo = $("#grupo-texto");
+  const anterior = $("#grupo-tecnicas-cena");
+  // A atualização periódica da mesa não deve perder a rolagem das técnicas no celular.
+  const chave = JSON.stringify([d.id, meuHeroi(d), ativo, mundo.pe, alvo, d.rodadaGeral]);
+  let barra = null;
+  if (anterior.dataset.chave !== chave || !anterior.childElementCount) {
+    barra = anterior.cloneNode(false);
+    barra.dataset.chave = chave;
+    anterior.replaceWith(barra);
+  }
+  const envio = { preencher: escreverAcao, ocupado: () => campo.disabled || enviando?.() };
   atualizarPainel(tela, {
     prefixo: "grupo",
     vitais: { vida: mundo.vida, vidaMax: mundo.vidaMax, vidaTemp: mundo.vidaTemp, pe: mundo.pe, peMax: mundo.peMax, ca: ((det.estatisticas || []).find((e) => e.id === "ca") || {}).valor },
@@ -281,7 +292,7 @@ export function atualizar(d) {
     inventario: det.inventario,
     mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null,
       ler: ativo ? (linha) => escreverAcao(window.rpgInventario.textoDeLeitura(linha, alvo)) : null, aviso: ativo ? "" : "A partida acabou." },
-    tecnicas: { personagemId: meuHeroi(d), partida: "grupo:" + d.id, pe: mundo.pe, alvo, escrever: escreverAcao, bloqueado: !ativo },
+    tecnicas: { barra, campo, envio, personagemId: meuHeroi(d), partida: "grupo:" + d.id, pe: mundo.pe, alvo, escrever: escreverAcao, bloqueado: !ativo },
     diario: diarioDaMesa(mundo),
   });
 }

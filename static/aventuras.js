@@ -251,9 +251,9 @@ function daCampanha(c) {
   return { id: c.id, titulo: c.titulo, rank: normalizarRank(c.rank), nivel: c.nivel, banner: c.banner, antes: c.lugar,
     liberada: c.liberada !== false, faltam: c.faltam || [], rankMinimo: c.rankMinimo, texto: c.objetivo, recompensa: c.recompensa,
     eventoNoAr: c.eventoNoAr, sigla: c.sigla || null, // campanha de evento (a mesa do Krampus): o losango mostra ES, como na missão solo
-    fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : "",
+    fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? "Solo ou em grupo de " + c.jogadores.min + " a " + c.jogadores.max + " jogadores" : "",
       c.avisoNivel], // cartão 324: a régua de nível dos atos de saga vale para a campanha e a mesa do evento
-    mapas: mapasDaCampanha[chaveMapas(c.id)] || null, iniciar: null, mesa: c.id, refaz: true,
+    mapas: mapasDaCampanha[chaveMapas(c.id)] || null, iniciar: c.id, campanhaSolo: true, mesa: c.id, refaz: true,
     etapas: (c.listaAtos || []).map((a) => ({ titulo: a.titulo, estado: "", resumo: a.resumo })) };
 }
 
@@ -357,7 +357,7 @@ function acaoDaPartida(p) {
   if (p.mesa) {
     const m = p.mesa;
     if (conviteDeOutro(m)) return null;
-    return { texto: !p.aberta ? "Rever" : m.estado === "lobby" ? "Ir para a sala" : p.urgente ? "Sua ação" : "Entrar na mesa", aoClicar: () => irAMesa(m.id) };
+    return { texto: !p.aberta ? "Rever" : m.solo ? "Continuar" : m.estado === "lobby" ? "Ir para a sala" : p.urgente ? "Sua ação" : "Entrar na mesa", aoClicar: () => irAMesa(m.id) };
   }
   const s = p.solo;
   if (!p.aberta) return { texto: "Rever", aoClicar: () => Promise.resolve(abrirSaga(s.id)).then(saindo) };
@@ -394,7 +394,7 @@ function seloDaPartida(p) {
 
 // Começar a narração gasta 1 turno com narrador: confere o deck e os turnos do dia e pergunta antes. Um clique basta: o botão
 // mostra que está preparando e não aceita o segundo.
-async function iniciar(roteiroId, b) {
+async function iniciar(roteiroId, b, campanhaSolo) {
   if (b.dataset.ocupado === "true" || !(await conferirDeck(cidadePersonagemId))) return;
   if (window.rpgCota.esgotado(cotaTurnosHoje)) {
     await rpgConfirmar({ titulo: "Turnos de hoje acabaram", texto: window.rpgCota.textoEsgotado(cotaTurnosHoje), confirmar: "Entendi", soAviso: true });
@@ -402,7 +402,7 @@ async function iniciar(roteiroId, b) {
   }
   const ok = await rpgConfirmar({
     titulo: "Começar agora?",
-    texto: "Isso gasta 1 turno com narrador: o mestre narra a abertura da aventura." + restamTurnosHoje(),
+    texto: campanhaSolo ? "Você vai jogar sozinho com o herói selecionado." : "Isso gasta 1 turno com narrador: o mestre narra a abertura da aventura." + restamTurnosHoje(),
     confirmar: "Começar a aventura",
     cancelar: "Agora não",
   });
@@ -412,8 +412,17 @@ async function iniciar(roteiroId, b) {
   b.setAttribute("aria-busy", "true");
   b.textContent = "Preparando a aventura…";
   try {
+    if (campanhaSolo) {
+      const d = await api("/api/grupos", { method: "POST", body: JSON.stringify({
+        historiaId: roteiroId, personagemId: cidadePersonagemId, solo: true,
+      }) });
+      await irAMesa(d.id);
+      return;
+    }
     await criarMissao(cidadePersonagemId, roteiroId);
     saindo();
+  } catch (erro) {
+    erroDaMesa(erro.message);
   } finally {
     b.dataset.ocupado = "false";
     b.removeAttribute("aria-busy");
@@ -568,7 +577,7 @@ function blocoDaAcao(item, vista) {
   if (daPartida && !refazer) {
     principal = botao("botao-selo", daPartida.texto, daPartida.aoClicar);
   } else if ((!p || refazer) && item.status !== "bloqueada" && item.iniciar && comHeroi && (item.status !== "concluida" || item.refaz)) {
-    principal = botao("botao-selo", item.status === "concluida" ? "Jogar de novo" : "Iniciar", () => iniciar(item.iniciar, principal));
+    principal = botao("botao-selo", item.status === "concluida" ? "Jogar de novo" : "Jogar solo", () => iniciar(item.iniciar, principal, item.campanhaSolo));
     principal.dataset.gastaTurno = "";
     travarSemTurnos(principal);
   }
@@ -592,7 +601,7 @@ function blocoDaAcao(item, vista) {
 // Uma linha por partida: só quando o botão de cima não dá conta (mais de uma, ou convite). A linha se chama pelo que ela é
 // (mesa em grupo ou partida solo) quando o nome seria o mesmo do topo da janela (cartão 194).
 function linhaDaPartida(p, titulo) {
-  const nome = p.titulo !== titulo ? p.titulo : p.mesa ? "Mesa em grupo" : "Partida solo";
+  const nome = p.titulo !== titulo ? p.titulo : p.mesa && !p.mesa.solo ? "Mesa em grupo" : "Partida solo";
   const sair = podeAbandonar(p) ? botao("botao-contorno", rotuloSair(p), () => abandonar(p)) : null;
   if (sair) sair.setAttribute("aria-label", rotuloSair(p) + ": " + nome);
   if (p.mesa) {

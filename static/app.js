@@ -1779,7 +1779,7 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=8";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=9";
 const HUD_MISSAO_JS = "/static/hud-missao.js?v=2";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
@@ -2680,7 +2680,7 @@ async function cargaDoHeroi(nome, buscar) {
 
 function painelAventuras() {
   prepararAnimacao(); // em paralelo com o módulo: a cascata das cartas já encontra o Anime.js na primeira abertura
-  return import("/static/aventuras.js?v=7").then((m) => { modAventuras = m; m.atualizar(); return m; });
+  return import("/static/aventuras.js?v=8").then((m) => { modAventuras = m; m.atualizar(); return m; });
 }
 
 // vista: jogar, andamento, historico ou todas. alvo (opcional): o conteúdo que abre, já no rank dele.
@@ -5565,7 +5565,7 @@ lojaDialog.addEventListener("close", () => {
 });
 // Fase 1d: "Ficha" abre a ficha privada do herói (a mesma da missão); o perfil público fica no Rankings.
 document.querySelector("#hub-perfil").addEventListener("click", () => {
-  if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=8").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
+  if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=9").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
 });
 document.querySelectorAll("[role=tablist]").forEach((list) => {
   list.addEventListener("keydown", (event) => {

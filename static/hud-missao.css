@@ -374,7 +374,7 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
   width: 100%; min-height: 48px; font: 400 var(--fs-md)/1.2 var(--texto); letter-spacing: 0; text-transform: none; font-variant: normal;
 }
 #grupo-mesa[data-em-jogo] #grupo-atalhos .atalho small { display: none; }
-#grupo-acao:not(:has(.atalho[data-custa-pe])) > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
+#grupo-acao:not(:has(.atalho[data-custa-pe], #grupo-tecnicas-cena [data-custa-pe])) > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
 @media (min-width: 60rem) {
   #grupo-mesa[data-em-jogo] #grupo-atalhos:has(.atalho ~ .atalho ~ .atalho):not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -409,31 +409,42 @@ body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
 #grupo-mesa[data-em-jogo] #grupo-acao > .acao-botoes > button { min-height: 44px; padding: 0 var(--espaco); white-space: nowrap; font-size: var(--fs-sm); }
 
 /* Cartão 348: só as técnicas rolam na faixa acima de Agir. */
-#jogo #tecnicas-cena:not(:empty) {
+:is(#jogo #tecnicas-cena, #grupo-mesa #grupo-tecnicas-cena):not(:empty) {
   --vao: clamp(0px, (100% - 6 * var(--toque)) / 5, var(--espaco-grupo));
   display: grid; grid-auto-flow: column; gap: var(--vao);
   grid-auto-columns: calc((100% - 5 * var(--vao)) / 6);
   max-width: 26rem; overflow-x: auto; scroll-snap-type: x mandatory;
   margin-bottom: var(--espaco-compacto); scrollbar-width: thin;
 }
+@media (min-width: 60rem) {
+  :is(#jogo #tecnicas-cena, #grupo-mesa #grupo-tecnicas-cena):not(:empty) {
+    grid-auto-flow: row; grid-template-columns: repeat(auto-fill, 3.75rem);
+    gap: var(--espaco-grupo); max-width: none; overflow: visible; scroll-snap-type: none;
+  }
+}
 #jogo #acao:has(#tecnicas-cena:not(:empty)) #golpes [data-generica],
 #jogo #acao:has(#acao-dado:not([hidden])) #tecnicas-cena,
 #jogo[data-mesa-rolando] #tecnicas-cena:not(:empty) { display: none; }
-#jogo #tecnicas-cena .golpe-tecnica {
+:is(#jogo #tecnicas-cena, #grupo-mesa #grupo-tecnicas-cena) .golpe-tecnica {
   display: grid; place-items: center; scroll-snap-align: start; margin: 0;
   min-width: 0; min-height: var(--toque); aspect-ratio: 1; padding: 0;
   color: var(--tinta); background: transparent; border: 1px solid transparent;
 }
-#jogo .golpe-tecnica :is(.arv-carta-arte, img, svg) {
+:is(#jogo, #grupo-mesa) .golpe-tecnica :is(.arv-carta-arte, img, svg) {
   display: block; width: 100%; height: 100%; min-width: 0; min-height: 0;
 }
-#jogo .golpe-tecnica :is(.arv-miolo, .arv-moldura) { fill: none; stroke: currentColor; stroke-width: 2; }
-#jogo #tecnicas-cena .golpe-tecnica[aria-pressed="true"] {
+:is(#jogo, #grupo-mesa) .golpe-tecnica :is(.arv-miolo, .arv-moldura) { fill: none; stroke: currentColor; stroke-width: 2; }
+:is(#jogo #tecnicas-cena, #grupo-mesa #grupo-tecnicas-cena) .golpe-tecnica[aria-pressed="true"] {
   border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim);
   background: color-mix(in srgb, var(--carmim) 12%, var(--papel));
 }
-#jogo #tecnicas-cena .golpe-tecnica:disabled { opacity: 0.55; }
+:is(#jogo #tecnicas-cena, #grupo-mesa #grupo-tecnicas-cena) .golpe-tecnica:disabled { opacity: 0.55; }
 /* Só cresce quando o texto realmente ocupa a segunda linha. */
 #jogo #acao:has(.golpe-tecnica[aria-pressed="true"]) #texto {
   field-sizing: content; height: auto; max-height: calc(2lh + 2 * var(--espaco-grupo)); overflow-y: auto;
 }
+
+#grupo-mesa[data-em-jogo] #grupo-acao[data-solo] > #grupo-texto { grid-column: 1; min-width: 0; }
+#grupo-mesa[data-em-jogo] #grupo-acao[data-solo] > .acao-botoes { order: 1; }
+#grupo-acao[data-solo] #grupo-status,
+#grupo-acao #grupo-atalhos:has(.atalhos-vazio):has(~ #grupo-tecnicas-cena:not(:empty)) { display: none; }

@@ -157,6 +157,8 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
 
         async def fn(user):
             convidados = body.get("convidados") if isinstance(body.get("convidados"), list) else []
+            if body.get("solo") is True:
+                return await servico.jogar_solo(user, str(body.get("historiaId") or ""), str(body.get("personagemId") or ""))
             return servico.criar(user, str(body.get("historiaId") or ""), str(body.get("personagemId") or ""), convidados)
         return await run(request, fn)
 
