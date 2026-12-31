@@ -127,11 +127,19 @@ def _nome_do_alvo(challenge: dict, teste: object) -> str:
     return f"{nome} ({teste})" if nome else str(teste)
 
 
+def _alvo_da_chave(key: str) -> str:
+    """O alvo de ``[escopo|]alvo|perícia`` (alvo e perícia não têm "|")."""
+    partes = key.rsplit("|", 2)
+    return partes[-2] if len(partes) >= 2 else key
+
+
 def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict | None]:
     # Atletismo e Acrobacia no mesmo obstáculo são o mesmo desafio (app/engine/testes.py).
     skill = testes.grupo_pericia(str(intent.get("pericia") or intent.get("atributo") or "teste"))
     target = _challenge_target(intent, action)
-    key = f"{target}|{skill}"
+    escopo = testes.escopo_da_tentativa(world)
+    prefixo = f"{escopo}|" if escopo else ""
+    key = f"{prefixo}{target}|{skill}"
     challenges = como_dict(world.get("desafios"))
     if key in challenges:
         return key, challenges[key]
@@ -139,8 +147,9 @@ def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict
     # mesma ação, ou alvo com palavra em comum, no mesmo grupo de perícia, é o mesmo obstáculo.
     last = world.get("ultimaRolagem") or {}
     last_key = str(last.get("desafio") or "")
-    if last.get("resultado") == "falha" and last_key in challenges and last_key.endswith("|" + skill):
-        last_target = last_key.split("|", 1)[0]
+    if last.get("resultado") == "falha" and last_key in challenges and last_key.endswith("|" + skill) \
+            and last_key.count("|") == key.count("|") and last_key.startswith(prefixo):
+        last_target = _alvo_da_chave(last_key)
         same_action = _fold(str(world.get("ultimaAcao") or "")).strip() == _fold(action).strip()
         # Cartão 330: um nome contém o outro ("muro" / "muro alto"); só uma palavra em comum ("escada farol" /
         # "parede farol") é outro obstáculo, e a resposta "mesma abordagem" não tinha relação com a ação.
@@ -174,7 +183,7 @@ def _challenge_record(world: dict, key: str, intent: dict, action: str, label: s
         return  # ir até lá ou só olhar não resolve o obstáculo: a ação de verdade ainda rola (app/marco_acao.py)
     challenges = dict(world.get("desafios") or {}) if isinstance(world.get("desafios"), dict) else {}
     entry = dict(challenges.get(key) or {})
-    entry.setdefault("alvo", key.split("|", 1)[0])
+    entry.setdefault("alvo", _alvo_da_chave(key))
     entry.setdefault("nome", " ".join(str(intent.get("alvo") or "").split()))
     entry.setdefault("cd", int(roll["cd"]))
     entry["teste"] = label
@@ -353,9 +362,17 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     return {"linhas": lines, "rolagem": roll, "mundo": world, "sheet": sheet}
 
 
+def _chave_influencia(world: dict, intent: dict) -> str:
+    target_key = _fold(str(intent.get("alvo") or "npc")) or "npc"
+    if world.get("heroiChave"):
+        # Cartão 355: na mesa o mundo é comum; a espera de 24 h é de quem falhou, não do grupo todo.
+        return f"{world['heroiChave']}|{target_key}"
+    return target_key
+
+
 def _check(character, world, sheet, intent, seed, mode, profile, action, now: int = 0) -> dict:
     is_influence = intent.get("intencao") == "influenciar" or intent.get("pericia") in SOCIAL
-    target_key = _fold(str(intent.get("alvo") or "npc")) or "npc"
+    target_key = _chave_influencia(world, intent)
     if is_influence:
         cooldowns = dict(world.get("influenciarBloqueado") or {})
         last_fail = cooldowns.get(target_key)
