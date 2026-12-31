@@ -66,6 +66,7 @@ class TelaDaMesa:
         dados = json.loads(grupo["dados_json"] or "{}")
         total = len(campanha.atos) if campanha else 1
         return {
+            "solo": bool(dados.get("solo")),
             "id": grupo["id"], "historiaId": grupo["script_id"],
             # Fase 4.2+4.4: "campanha" (história feita para grupo) ou "missao" (qualquer missão aberta como mesa).
             "tipo": "missao" if e_missao(campanha) else "campanha",

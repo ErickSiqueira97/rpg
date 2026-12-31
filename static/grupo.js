@@ -366,10 +366,14 @@
     // Saguão (sala de espera) x rodada x fim
     const lobby = $("#grupo-preparo");
     const form = $("#grupo-acao");
+    form.toggleAttribute("data-solo", Boolean(d.solo));
+    $("#grupo-encerrar").textContent = d.solo ? "Encerrar partida" : "Encerrar para todos";
+    $("#grupo-texto").placeholder = d.solo ? "O que você faz?" : "Escreva sua ação em até 1.500 caracteres.";
+    $("#grupo-dica").textContent = d.solo ? "Enter envia · Shift+Enter quebra a linha." : "Enter marca pronto · Shift+Enter quebra a linha. Dá para desmarcar e mudar até todos ficarem prontos.";
     lobby.hidden = d.estado !== "lobby";
     form.hidden = d.estado !== "ativo" || Boolean(d.pausa);
     // Sala fechada: ninguém está "Na mesa"; só o painel do fim aparece (regra do Erick, 21/12).
-    $("#grupo-jogadores").hidden = d.estado === "lobby" || d.estado === "cancelado";
+    $("#grupo-jogadores").hidden = d.solo || d.estado === "lobby" || d.estado === "cancelado";
     $("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
     $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
@@ -406,7 +410,7 @@
       texto.disabled = pronto || Boolean(limite);
       const estadoPronto = estadoDoPronto(d);
       $("#grupo-pronto").disabled = !estadoPronto.habilitado;
-      $("#grupo-pronto").textContent = estadoPronto.rotulo;
+      $("#grupo-pronto").textContent = d.solo && !pronto && !d.narrando ? "Agir" : estadoPronto.rotulo;
       $("#grupo-pronto").title = estadoPronto.motivo;
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
       const faltam = d.jogadores.filter(falta).map((j) => quem(j.nome, false, j.usuario));
@@ -779,7 +783,7 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=8").then((m) => {
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=9").then((m) => {
       m.ligar({
         mesa: () => mesaAtual,
         acao,
@@ -979,7 +983,10 @@
       travarAcao(false);
     }
   }
-  $("#grupo-texto").addEventListener("input", () => { $("#grupo-texto").dataset.sujo = "1"; });
+  $("#grupo-texto").addEventListener("input", () => {
+    $("#grupo-texto").dataset.sujo = "1";
+    $('#grupo-tecnicas-cena [aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+  });
   // Trocar de frente vale na hora (sem marcar pronto): os outros veem onde você está.
   $("#grupo-frente").addEventListener("change", () => acao(async () => {
     if (!mesaAtual) return;
@@ -1016,7 +1023,7 @@
   $("#grupo-sozinho-continuar").addEventListener("click", () => acao(async () => aplicar(await post("/sozinho", { escolha: "continuar" }))));
   $("#grupo-sozinho-encerrar").addEventListener("click", () => acao(async () => {
     const ok = await rpgConfirmar({
-      titulo: "Encerrar a " + que(mesaAtual) + "?",
+      titulo: mesaAtual.solo ? "Encerrar a partida?" : "Encerrar a " + que(mesaAtual) + "?",
       texto: "Ela termina aqui, sem recompensa desta parte. Seu herói, a ficha e os itens continuam.",
       confirmar: "Encerrar",
       cancelar: "Continuar jogando",
@@ -1049,9 +1056,9 @@
     const liga = mesaAtual.ranqueado && mesaAtual.ranqueado.ligado;
     const ok = await rpgConfirmar({
       titulo: "Encerrar a " + que(mesaAtual) + " para todos?",
-      texto: "Ela termina aqui para a mesa inteira, sem recompensa desta parte. Os heróis, as fichas e os itens continuam."
+      texto: mesaAtual.solo ? "Você não receberá a recompensa desta parte." : "Ela termina aqui para a mesa inteira, sem recompensa desta parte. Os heróis, as fichas e os itens continuam."
         + (liga ? " Como a noite vale pela Liga Ranqueada, encerrar no meio tira 1 Fragmento de você." : ""),
-      confirmar: "Encerrar para todos",
+      confirmar: mesaAtual.solo ? "Encerrar partida" : "Encerrar para todos",
       cancelar: "Continuar jogando",
     });
     if (ok) aplicar(await post("/encerrar", {}));
