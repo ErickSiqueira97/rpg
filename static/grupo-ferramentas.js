@@ -107,8 +107,13 @@ export function tecnicas(d, barra, campo) {
   if (!d || !meuHeroi(d)) return;
   const mundo = d.meuMundo || {};
   const ativo = d.estado === "ativo";
-  return desenharTecnicas($("#grupo-painel-tecnicas"), { personagemId: meuHeroi(d), partida: "grupo:" + d.id, pe: mundo.pe, alvo: alvoDe(mundo),
-    escrever: escreverAcao, bloqueado: !ativo, barra, campo, envio: { preencher: escreverAcao, ocupado: () => Boolean(enviando && enviando()) } });
+  const alvo = alvoDe(mundo);
+  // #773: a atualização periódica da mesa não deve perder a rolagem das técnicas no celular.
+  const chave = JSON.stringify([d.id, meuHeroi(d), ativo, mundo.pe, alvo, d.rodadaGeral]);
+  if (barra && barra.dataset.chave === chave && barra.childElementCount) barra = null;
+  else if (barra) barra.dataset.chave = chave;
+  return desenharTecnicas($("#grupo-painel-tecnicas"), { personagemId: meuHeroi(d), partida: "grupo:" + d.id, pe: mundo.pe, alvo,
+    escrever: escreverAcao, bloqueado: !ativo, barra, campo, envio: { preencher: escreverAcao, ocupado: () => Boolean((campo && campo.disabled) || (enviando && enviando())) } });
 }
 
 export function atualizar(d) {

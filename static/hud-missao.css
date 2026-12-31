@@ -358,6 +358,13 @@ body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
   max-width: 26rem; overflow-x: auto; scroll-snap-type: x mandatory;
   margin-bottom: var(--espaco-compacto); scrollbar-width: thin;
 }
+/* #773: no computador as técnicas quebram em linhas, sem rolagem lateral. */
+@media (min-width: 60rem) {
+  :is(#jogo, #grupo-partida) :is(#tecnicas-cena, #grupo-tecnicas-cena):not(:empty) {
+    grid-auto-flow: row; grid-template-columns: repeat(auto-fill, 3.75rem);
+    gap: var(--espaco-grupo); max-width: none; overflow: visible; scroll-snap-type: none;
+  }
+}
 :is(#jogo, #grupo-partida) :is(#acao, #grupo-acao):has(:is(#tecnicas-cena, #grupo-tecnicas-cena):not(:empty)) :is(#golpes, #grupo-golpes) [data-generica],
 :is(#jogo, #grupo-partida) :is(#acao, #grupo-acao):has(:is(#acao-dado, #grupo-acao-dado):not([hidden])) :is(#tecnicas-cena, #grupo-tecnicas-cena),
 :is(#jogo, #grupo-partida)[data-mesa-rolando] :is(#tecnicas-cena, #grupo-tecnicas-cena):not(:empty) { display: none; }

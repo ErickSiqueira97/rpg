@@ -758,7 +758,7 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=8").then((m) => {
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=9").then((m) => {
       m.ligar({
         mesa: () => mesaAtual,
         acao,
@@ -1030,9 +1030,9 @@
     const liga = mesaAtual.ranqueado && mesaAtual.ranqueado.ligado;
     const ok = await rpgConfirmar({
       titulo: "Encerrar a " + que(mesaAtual) + " para todos?",
-      texto: "Ela termina aqui para a mesa inteira, sem recompensa desta parte. Os heróis, as fichas e os itens continuam."
+      texto: mesaAtual.solo ? "Você não receberá a recompensa desta parte." : "Ela termina aqui para a mesa inteira, sem recompensa desta parte. Os heróis, as fichas e os itens continuam."
         + (liga ? " Como a noite vale pela Liga Ranqueada, encerrar no meio tira 1 Fragmento de você." : ""),
-      confirmar: "Encerrar para todos",
+      confirmar: mesaAtual.solo ? "Encerrar partida" : "Encerrar para todos",
       cancelar: "Continuar jogando",
     });
     if (ok) aplicar(await post("/encerrar", {}));

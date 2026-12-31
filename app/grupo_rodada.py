@@ -215,7 +215,21 @@ class RodadaDaMesa:
         return mundo
 
     # ------------------------------------------------------------------ começar
-    async def iniciar(self, user, grupo_id: str) -> dict:
+    async def jogar_solo(self, user, historia_id: str, personagem_id: str) -> dict:
+        from app.grupo_historias import HISTORIAS
+
+        if historia_id not in HISTORIAS:
+            raise GrupoErro(400, "historia", "Use a entrada solo da missão.")
+        gid = self.criar(user, historia_id, personagem_id, [])["id"]
+        try:
+            self.aceitar(user, gid, personagem_id)
+            return await self.iniciar(user, gid, solo=True)
+        except Exception:
+            if self._grupo(gid)["state"] == "lobby":
+                self.sair(user, gid)
+            raise
+
+    async def iniciar(self, user, grupo_id: str, *, solo: bool = False) -> dict:
         self._expirar(grupo_id)
         grupo = self._grupo(grupo_id)
         if grupo["host_user_id"] != user.id:
@@ -227,12 +241,15 @@ class RodadaDaMesa:
         if all(m["user_id"] != user.id for m in aceitos):  # cartão 147: sem o anfitrião dentro, a partida não começa
             raise GrupoErro(409, "anfitriao_fora", f"Entre na mesa com o seu herói antes de começar a {self._que(grupo)}.")
         campanha = self._campanha(grupo)
-        if len(aceitos) < max(MIN_JOGADORES, campanha.minimo):
+        if not solo and len(aceitos) < max(MIN_JOGADORES, campanha.minimo):
             raise GrupoErro(400, "poucos", f"Precisa de pelo menos {max(MIN_JOGADORES, campanha.minimo)} jogadores que aceitaram.")
         fichas = {m["user_id"]: self._personagem(m["user_id"], m["character_id"]) for m in aceitos}
         ordem = [m["user_id"] for m in aceitos]
         # Os links de cada pronto seguem com a mesa em jogo: o !narrar do Discord aceita qualquer um (cartão 147, parte 2).
         dados = {"rodadaInicioAto": 1, "escolhas": {}, "invocados": 0, "links": self._dados(grupo).get("links") or {}}
+        if solo:
+            dados["sozinho"] = user.id
+            dados["solo"] = True
         if any(a.ecos for a in campanha.atos):
             dados["ecos"] = self._preparar_ecos(fichas, ordem)
         mundo = self._montar_ato(campanha, 0, fichas, ordem, dados)

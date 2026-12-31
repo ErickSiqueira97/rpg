@@ -73,7 +73,7 @@ def test_atos_em_algarismos_arabicos():
 def test_botoes_do_cartao_numa_linha_so():
     # Rótulos de uma palavra ou duas, para o par caber numa linha em 360 px; "Abandonar" ocupa a linha de baixo.
     assert "#lobby .carta-acoes > .carta-abandonar { flex-basis: 100%; }" in CSS
-    assert '"Jogar de novo" : "Iniciar"' in AVENTURAS
+    assert '"Jogar de novo" : "Jogar solo"' in AVENTURAS
     assert '"Abrir mesa"' in AVENTURAS and '"Abrir esta sala",' not in AVENTURAS + GRUPO
 
 

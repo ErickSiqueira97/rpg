@@ -14,7 +14,7 @@
 //     não aparece; depois dela, a Prova vem primeiro no rank E e é a única aberta;
 //   - sem o cartão dos botões no topo de Aventuras (decisão do Erick, 21/12 22:04): nada de "Fazer a Prova",
 //     Recruta ou reavaliação ali — a Prova é o cartão de missão do rank E e o resto mora em Rankings;
-//   - "Iniciar" cria a aventura (a Prova, com o herói que já concluiu o Farol); "Abrir mesa" leva ao saguão de 8 assentos, quem entrou com o código joga a rodada e a
+//   - "Jogar solo" cria a aventura (a Prova, com o herói que já concluiu o Farol); "Abrir mesa" leva ao saguão de 8 assentos, quem entrou com o código joga a rodada e a
 //     mesa aparece em Em andamento;
 //   - nenhuma caixa dentro de caixa no painel (regra 10): nenhum elemento com borda nos quatro lados dentro de outro
 //     com borda nos quatro lados, fora o miolo do cartão (componente comum) e os controles (botão, campo, seletor), que
@@ -588,7 +588,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const acao = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect();
       const a = r("#prep-iniciar"), b = r("#prep-mesa"); return { vis: document.querySelector("#prep-mesa").checkVisibility(), dif: Math.abs(a.height - b.height) + Math.abs(a.top - b.top), alvo: b.height }; });
     ok(acao.vis && acao.alvo >= 36 && acao.dif <= 2, `${tag}: "Abrir mesa" ao lado do botão principal, da mesma altura (${acao.alvo}px)`);
-    ok(await p.evaluate(() => ["#prep-iniciar", "#prep-mesa"].every((s) => document.querySelector(s)?.closest("#aventura-janela[open] .aventura-janela-rodape"))), `${tag}: "Iniciar" e "Abrir mesa" moram no rodapé da janela`);
+    ok(await p.evaluate(() => ["#prep-iniciar", "#prep-mesa"].every((s) => document.querySelector(s)?.closest("#aventura-janela[open] .aventura-janela-rodape"))), `${tag}: "Jogar solo" e "Abrir mesa" moram no rodapé da janela`);
     await p.evaluate(() => document.querySelector("#prep-mesa").click());
     await esperar(p, () => Boolean(document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')) || document.querySelector("#grupo-preparo")?.checkVisibility());
     await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click());
@@ -657,7 +657,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await ctx.close();
 }
 // Depois da primeira missão: a Prova entra no rank E, em primeiro e como única aberta, e o caminho da Guilda leva até ela.
-// "Iniciar" a partir de Aventuras (só numa largura, porque cria uma aventura).
+// "Jogar solo" a partir de Aventuras (só numa largura, porque cria uma aventura).
 for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
   const tag = `${w}x${h} depois do Farol`;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
@@ -681,7 +681,7 @@ for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
   // Com o detalhe em janela (#327), quem guarda o conteúdo aberto é a própria janela (dataset.conteudo do dialog),
   // não um data-aberto no cartão da lista: a prova lê a janela, com a mesma força de antes.
   const alvo = await p.evaluate(() => [document.querySelector("#aventura-janela[open]")?.dataset.conteudo, document.querySelector("#prep-iniciar")?.textContent]);
-  ok(alvo[0] === PROVA && alvo[1] === "Iniciar", `${tag}: o caminho da Guilda abre a Prova, pronta para iniciar (${alvo.join(", ")})`);
+  ok(alvo[0] === PROVA && alvo[1] === "Jogar solo", `${tag}: o caminho da Guilda abre a Prova, pronta para iniciar (${alvo.join(", ")})`);
   await p.screenshot({ path: `${out}/prova-${w}x${h}.png` });
   if (w === 412) {
     const antes = await contarSagas(veterano.token);
@@ -693,7 +693,7 @@ for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
     await p.waitForFunction(() => document.querySelector("#jogo")?.checkVisibility(), null, { timeout: PRAZO }).catch(() => {}); // máquina lenta: espera a mesa, não um tempo fixo
     const lista = await api("/api/sagas", null, veterano.token), sagas = Array.isArray(lista) ? lista : lista.sagas || [];
     ok(sagas.length === antes + 1 && sagas.some((x) => x.roteiroId === PROVA) && await p.evaluate(() => document.querySelector("#jogo")?.checkVisibility()),
-      `${tag}: "Iniciar" em Aventuras cria a aventura (${antes} → ${sagas.length}) e abre a mesa`);
+      `${tag}: "Jogar solo" em Aventuras cria a aventura (${antes} → ${sagas.length}) e abre a mesa`);
   }
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros[0] + ")" : ""}`);
   await ctx.close();
@@ -774,7 +774,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     && Boolean(document.querySelector(s)), cartao);
   const volta = await ver(), iniciar = await p.evaluate(() => document.querySelector("#aventura-janela[open] #prep-iniciar")?.textContent);
   await p.keyboard.press("Escape"); await esperar(p, SEM_JANELA);
-  ok(some && naLista === 0 && !/Etapas/.test(volta?.numeros) && !volta.selo && iniciar === "Iniciar", `${tag}: sai de Em andamento e volta para Para jogar do começo (${volta?.numeros}, ${iniciar})`);
+  ok(some && naLista === 0 && !/Etapas/.test(volta?.numeros) && !volta.selo && iniciar === "Jogar solo", `${tag}: sai de Em andamento e volta para Para jogar do começo (${volta?.numeros}, ${iniciar})`);
   // A sala de espera aberta por engano: o mesmo botão fecha a sala.
   await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: nilo.id, convidados: [] }, conta.token);
   await p.evaluate(() => rpgGrupo.carregar()); await abrir("andamento");
