@@ -119,7 +119,10 @@ def test_todo_marco_tem_objetivo_legivel_antes_de_cumprir():
             objetivo = objetivo_do_marco(script.id, chave, rotulo)
             assert objetivo and objetivo != rotulo, (script.id, chave)
             assert not objetivo.startswith("A cumprir"), (script.id, chave)  # todos têm texto próprio
-    assert objetivo_do_marco("farol-de-vespera", "guardiaoDerrotado", "Guardião superado") == "Passar pelo Guardião"
+    # Cartão 131: sem a causa descoberta, o gancho; com ela, o título.
+    assert objetivo_do_marco("farol-de-vespera", "guardiaoDerrotado", "Guardião superado") == "Passar pela figura da lanterna azul"
+    assert objetivo_do_marco("farol-de-vespera", "guardiaoDerrotado", "Guardião superado",
+                             {"causaDescoberta": True}) == "Passar pelo Guardião"
     assert objetivo_do_marco("x", "y", "Algo feito") == "Por descobrir."  # fallback
 
 
