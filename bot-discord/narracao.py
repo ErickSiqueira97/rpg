@@ -42,6 +42,11 @@ log = logging.getLogger("bot-narrador")
 FRASE_DE_CHEGADA = "O narrador chegou à mesa."
 TENTATIVAS = 3
 ESPERAS = (3.0, 8.0)  # entre a 1ª e a 2ª tentativa, e entre a 2ª e a 3ª
+# Cartão 374: o modelo da voz baixando no servidor (``503 voz_baixando``, o Kokoro frio depois de um deploy) leva
+# minutos, não segundos. As 3 tentativas em ~11 s pulavam toda narração desse tempo: a call ficava muda. Esse erro
+# espera o download (até BAIXANDO_MAX esperas de ESPERA_BAIXANDO, ~4 min) sem gastar as tentativas dos outros.
+ESPERA_BAIXANDO = 15.0
+BAIXANDO_MAX = 16
 # Sínteses do bot ao mesmo tempo: o servidor faz no máximo 2 com o Kokoro (RPG_VOZ_SIMULTANEAS, app/voz_servidor.py);
 # acima disso o pedido só espera lá dentro, na fila do servidor, e ainda gasta o tempo-limite da voz.
 PARALELAS = 2
@@ -51,10 +56,11 @@ class JogoErro(Exception):
     """Falha ao falar com o jogo. ``passageiro``: vale tentar de novo (tempo esgotado, rede, 5xx, voz baixando);
     falso para o que não muda sozinho (400 de frase inválida, 429 de cota, 404 de mesa)."""
 
-    def __init__(self, mensagem: str, status: int = 0, passageiro: bool = False):
+    def __init__(self, mensagem: str, status: int = 0, passageiro: bool = False, codigo: str = ""):
         super().__init__(mensagem)
         self.status = status
         self.passageiro = passageiro
+        self.codigo = codigo  # o "codigo" do erro do jogo (``voz_baixando``, ``voz_limite``...), quando veio
 
 
 class Jogo(Protocol):
@@ -83,21 +89,31 @@ class Narracao:
         """Uma frase → MP3, esperando o tempo da voz fria e tentando de novo no erro passageiro. Desiste na hora
         se o bot foi calado no meio (``!calar``) ou se o erro não muda sozinho. Ocupa uma das ``PARALELAS`` vagas
         só durante o pedido (a espera entre tentativas não segura vaga). ``so_narrando``: nem pede a voz se o bot
-        já foi calado quando a vaga abriu (a frase de uma narração que esperava a vez)."""
-        for tentativa in range(TENTATIVAS):
+        já foi calado quando a vaga abriu (a frase de uma narração que esperava a vez). A voz baixando no servidor
+        (cartão 374) espera o download, com teto, em vez de gastar as tentativas."""
+        tentativa = baixando = 0
+        while True:
             try:
                 async with self.vagas:
-                    if (tentativa or so_narrando) and not self.narrando:
+                    if (tentativa or baixando or so_narrando) and not self.narrando:
                         raise JogoErro("o narrador foi calado")
                     return await self.jogo.falar(frase)
             except JogoErro as erro:
-                if not erro.passageiro or tentativa == TENTATIVAS - 1:
-                    raise
-                log.warning("voz do jogo falhou (tentativa %d de %d), tento de novo: %s", tentativa + 1, TENTATIVAS, erro)
-            await self.esperar(ESPERAS[min(tentativa, len(ESPERAS) - 1)])
+                if erro.codigo == "voz_baixando" and baixando < BAIXANDO_MAX:
+                    baixando += 1
+                    if baixando == 1:
+                        log.warning("a voz do jogo está baixando no servidor: espero o download (%s)", erro)
+                    espera = ESPERA_BAIXANDO
+                else:
+                    if not erro.passageiro or tentativa >= TENTATIVAS - 1:
+                        raise
+                    log.warning("voz do jogo falhou (tentativa %d de %d), tento de novo: %s", tentativa + 1,
+                                TENTATIVAS, erro)
+                    espera = ESPERAS[min(tentativa, len(ESPERAS) - 1)]
+                    tentativa += 1
+            await self.esperar(espera)
             if not self.narrando:
                 raise JogoErro("o narrador foi calado")
-        raise AssertionError("inalcançável")
 
     def _enfileirar(self, mp3: bytes) -> bool:
         if not self.narrando:

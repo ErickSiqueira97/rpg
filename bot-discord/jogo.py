@@ -7,6 +7,7 @@ cabeçalho X-Chave-Bot — o mesmo valor do RPG_BOT_SEGREDO no servidor e do JOG
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import time
 from urllib.parse import parse_qs, quote, urlsplit
@@ -33,6 +34,15 @@ def codigo_da_sala(texto: str) -> str:
         if valores:
             return valores[0].strip()
     return texto
+
+
+def _codigo_do_erro(corpo: str) -> str:
+    """O ``codigo`` do erro do jogo (``{"codigo": "voz_baixando", ...}``); vazio se o corpo não é esse JSON."""
+    try:
+        dados = json.loads(corpo)
+    except ValueError:
+        return ""
+    return str(dados.get("codigo") or "") if isinstance(dados, dict) else ""
 
 
 class ClienteJogo:
@@ -106,7 +116,7 @@ class ClienteJogo:
                 if resposta.status != 200:
                     detalhe = await resposta.text()
                     raise JogoErro(f"voz respondeu {resposta.status}: {detalhe[:200]}", status=resposta.status,
-                                   passageiro=resposta.status >= 500)
+                                   passageiro=resposta.status >= 500, codigo=_codigo_do_erro(detalhe))
                 audio = await resposta.read()
                 # O tempo desta etapa diz onde a latência mora: com a pré-síntese do servidor é o cache (ms);
                 # sem ela, é a síntese do Kokoro em CPU na hora (a etapa dominante dos ~3 s medidos em 25/12).

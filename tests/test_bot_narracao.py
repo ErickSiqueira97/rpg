@@ -46,7 +46,8 @@ class JogoPeloApp:
         corpo = {"motor": "edge", "voz": "pt-BR-AntonioNeural", "texto": texto, "velocidade": 1.0, "tom": 1}
         resposta = await self.client.post("/api/bot/voz/falar", headers=CHAVE, json=corpo)
         if resposta.status_code != 200:
-            raise JogoErro(f"voz respondeu {resposta.status_code}", resposta.status_code, resposta.status_code >= 500)
+            raise JogoErro(f"voz respondeu {resposta.status_code}", resposta.status_code, resposta.status_code >= 500,
+                           codigo=resposta.json().get("codigo") or "")  # o que o jogo.py lê do corpo (cartão 374)
         return resposta.content
 
 
