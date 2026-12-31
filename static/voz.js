@@ -212,8 +212,9 @@ export const VOZ_DAS_FALAS = {
 const ORDINAIS_GOLPE = ["Primeiro", "Segundo", "Terceiro", "Quarto", "Quinto", "Sexto"];
 
 function desfechoDaRolagem(r, natural) {
-  if (r.critico === true || natural === 20) return "Vinte natural! É um crítico!";
-  if (natural === 1) return "Um no dado… Falha crítica.";
+  // Cartão 396: o natural só ganha a frase quando concorda com o resultado do servidor.
+  if (r.critico === true || (natural === 20 && r.resultado !== "falha")) return "Vinte natural! É um crítico!";
+  if (natural === 1 && r.resultado !== "sucesso") return "Um no dado… Falha crítica.";
   if (r.resultado === "sucesso") return "Sucesso!";
   if (r.resultado === "acerto") return "Acerto!";
   if (r.resultado === "crítico") return "É um crítico!";

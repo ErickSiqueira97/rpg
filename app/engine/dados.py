@@ -283,6 +283,10 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         # contra 20, sem a soma de bônus que não conta (reteste do Bambu, 22/12: "17 vs CD 13 — Falha").
         resumo.update({"total": (rolagem or {}).get("usado"), "cd": 20, "alvo": "20 natural", "soNatural": True,
                        "modificadores": []})
+    if resumo is not None and (rolagem or {}).get("comCusto"):
+        # Cartão 396: a 3ª falha seguida passa com custo (cartão 312) e a rolagem guarda "sucesso" para o mundo andar,
+        # mas o dado falhou (7 vs CD 15 saía "Sucesso" na mesa). A mesa mostra o veredito do dado e o custo.
+        resumo.update({"resultado": "falha", "comCusto": True})
     return resumo
 
 
