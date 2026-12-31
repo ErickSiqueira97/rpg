@@ -142,6 +142,9 @@ class Mesa2D {
     this.animacao = opcoes.animacao || "padrao";
     this.raiz = document.createElement("div");
     this.raiz.className = "mesa-2d";
+    // Cartão 367: enquanto gira, o dado 2D troca de número a cada 60 ms ao acaso; o leitor de tela lia esses números
+    // como se fossem o resultado. O número que vale sai na lista do cartão (ou no texto da subida de nível).
+    this.raiz.setAttribute("aria-hidden", "true");
     container.appendChild(this.raiz);
     this.timer = 0;
   }

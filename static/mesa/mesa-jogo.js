@@ -224,6 +224,8 @@ export const RITMOS = {
 };
 // Cartão 105: o toque que pula mostra o resultado assente por 400 ms antes de o palco fechar.
 export const PULO_MOSTRA = 400;
+// Cartão 367: quanto a região viva da rolagem fica no cartão depois do fim da cena (ms), para o leitor terminar a frase.
+export const AVISO_FICA = 8000;
 export function ritmoValido(r) {
   return r === "rapido" ? "rapido" : "normal";
 }
@@ -406,6 +408,18 @@ function placarNo(placar, soma, extra) {
   return topo;
 }
 
+// Cartão 367 (Nota 91, Telas): a frase que o leitor de tela ouve para cada resultado. O placar na tela é uma fila de
+// números soltos ("17", "17 + 5 = 22", "contra a defesa 15", "Acerto") e o destaque é só para o olho; aqui vira uma
+// frase com quem rolou, o dado, a conta, contra o quê e o veredito. Os números são os do motor, sem conta nova.
+export function fraseDoPlacar(quem, placar, soma = "", extras = []) {
+  if (!placar) return "";
+  const partes = [placar.d20 || `d20 ${placar.face ?? placar.numero}`];
+  const aoLado = somaAoLado(placar, soma);
+  if (aoLado) partes.push(aoLado);
+  for (const p of [placar.contra, placar.veredito, placar.dano, placar.psiquico, ...extras]) if (p) partes.push(p);
+  return (quem ? `${quem}: ` : "") + partes.join(", ") + ".";
+}
+
 let mesasCriadas = 0;
 
 // Fase 0: a animação nunca prende o jogador (playtest de 19/12: travou 2× e só saiu com "Pular").
@@ -446,6 +460,13 @@ export const VIBRACAO_CRITICO = [40, 30, 80];
 
 function movimentoReduzido() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+const focoAtual = () => (typeof document !== "undefined" ? document.activeElement : null);
+// Foco perdido: em ninguém, no corpo da página ou num nó que já saiu do DOM (o palco da tela cheia, o Lançar).
+function focoPerdido() {
+  const ativo = focoAtual();
+  return !ativo || ativo === document.body || ativo.isConnected === false;
 }
 
 // opcoes.pausas: { passo, veredito, destaque } em ms (testes); opcoes.sinal: AbortSignal que
@@ -536,8 +557,15 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   // O resumo do motor (o seu número) entra na lista na hora em que aconteceu.
   const resumo = no("p", "mesa-jogo-resumo");
   resumo.hidden = true;
-  resumo.setAttribute("role", "status");
-  caixa.append(titulo, barra, faixa, area, controles, lista);
+  // Cartão 367: o resultado chega ao leitor de tela por uma região viva só, que nasce vazia com a caixa. Antes cada
+  // item da lista nascia já com role=status e com o texto dentro, e região viva que entra pronta no DOM não é lida
+  // (o ataque do inimigo nem tinha papel). Cada resultado entra como uma frase nova, na ordem em que aconteceu.
+  const aviso = no("div", "mesa-jogo-aviso");
+  aviso.setAttribute("role", "status");
+  aviso.setAttribute("aria-live", "polite");
+  aviso.setAttribute("aria-atomic", "false");
+  const anunciar = (frase) => { if (frase) aviso.append(no("p", "", frase)); };
+  caixa.append(titulo, barra, faixa, area, controles, lista, aviso);
   host.append(caixa);
   margemDoHud(caixa);
   caixa.scrollIntoView({ block: "nearest" });
@@ -678,6 +706,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     if (placar) resumo.replaceChildren(placarNo(placar, soma), ...(detalhe ? [no("span", "mesa-placar-conta", detalhe)] : []));
     else resumo.textContent = linhas.join(" · ");
     resumo.hidden = false;
+    const quem = rotulo || titulo.textContent;
+    anunciar(placar ? fraseDoPlacar(quem, placar, soma, detalhe ? [detalhe] : []) : `${quem}: ${linhas.join(", ")}.`);
     const item = no("li", "mesa-jogo-placar-item");
     item.dataset.quem = "jogador";
     // Cartão 330: o título do cartão já diz "Teste de Atletismo"; repetir o rótulo logo abaixo duplicava a linha.
@@ -702,6 +732,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     p.dataset.lado = "inimigo";
     p.append(no("span", "mesa-placar-quem", ataque.rotulo), placarNo(placar, placar.soma));
     for (const d of danos) p.append(no("span", "mesa-placar-conta", `Dano: ${d.formula} → ${d.resultado}`));
+    anunciar(fraseDoPlacar(ataque.rotulo, placar, placar.soma, danos.map((d) => `dano: ${d.resultado}`)));
     const item = no("li", "mesa-jogo-placar-item");
     item.dataset.quem = "inimigo";
     item.append(p);
@@ -717,8 +748,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     if (!ini || !ini.veredito || vereditoMostrado) return false;
     vereditoMostrado = true;
     const item = no("li", "mesa-jogo-veredito", ini.veredito);
-    item.setAttribute("role", "status");
     lista.append(item);
+    anunciar(ini.veredito);
     if (ini.explicacao && deveExplicarIniciativa(opcoes.armazem)) {
       lista.append(no("li", "mesa-jogo-explica", ini.explicacao));
       contarExplicacao(opcoes.armazem);
@@ -733,6 +764,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     else if (g.danoConta || g.pv) item.textContent = `${g.rotulo}: ${linhaDoDano(g)}`;
     else item.textContent = textoDoGrupo(g);
     lista.append(item);
+    anunciar(item.textContent + ".");
   };
 
   // Cartão 270: enquanto a mesa abre, a faixa, a mesa e o Lançar não aparecem no cartão (seria a mesa dentro da caixa da
@@ -874,11 +906,20 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     // O cartão fica com o título da ação de quem rolou primeiro ("Seu ataque"), não com o da
     // última etapa (o ataque do inimigo que veio depois); cada dado segue rotulado na lista.
     titulo.textContent = opcoes.titulo || pedido.grupos[0].rotulo;
+    // Cartão 367: o foco estava no Lançar (que some no clique) ou no Pular (que sai com a barra). Sem isto ele caía no
+    // começo da página e quem joga pelo teclado ou pelo leitor de tela perdia o lugar. Volta para o cartão da
+    // rolagem, onde está o resultado. Se o foco estava em outro lugar (o campo de ação, no lance que rola sozinho),
+    // fica onde está.
+    const focoNaCena = caixa.contains && caixa.contains(focoAtual());
     barra.remove();
     faixa.remove();
     area.remove();
     controles.remove();
     caixa.classList.add("mesa-jogo-fim");
+    if (focoNaCena || focoPerdido()) caixa.focus({ preventScroll: true });
+    // A lista do cartão já diz tudo o que a região viva leu: passada a leitura, ela sai, para a crônica não ler duas vezes.
+    const saida = setTimeout(() => aviso.remove(), AVISO_FICA);
+    if (saida && saida.unref) saida.unref();
   }
   return caixa;
 }
