@@ -21,6 +21,10 @@
    "pedra": 0.374,
    "gemas": 0.429
   },
+  "energia_barreira": {
+   "pedra": 0.37,
+   "gemas": 0.39
+  },
   "energia_explosao": {
    "pedra": 0.355,
    "gemas": 0.402
