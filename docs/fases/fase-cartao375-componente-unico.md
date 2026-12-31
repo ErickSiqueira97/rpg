@@ -37,16 +37,18 @@ antigo, prints nas 3 telas) e 4 (dados do catálogo contra o contrato) ficam par
       encerrar, rumo, mochila) do solo saem do componente (`eventosDoSolo`, `extrasDoSolo`); apagados `atualizarAtalhos`,
       `atualizarViagens`, `linhaDeDirecao` e `etiquetaHud` do `app.js`. O envio segue do `acao.js` (o componente não
       recebe `enviar` no solo, para não enviar duas vezes) — `3fc80b72`.
-    - [ ] 3f-3. Testes Python que fixavam a marcação antiga do `index.html` ou o código apagado (57 na rodada de 31/12
+    - [x] 3f-3. Testes Python que fixavam a marcação antiga do `index.html` ou o código apagado (57 na rodada de 31/12
       06:30, em 35 arquivos; lista em "3f-3: falhas"): passar a ler a árvore do componente / o código novo, sem afrouxar.
-      EM ANDAMENTO (feito: `test_aventura_tela`).
+      FEITO (`35073306`…`82fd1866`, `0899dccd`): os 172 arquivos de teste que leem `static/` passam (1.863 ok, 3 pulados,
+      rodada de 31/12 após a retomada do OOM), nenhum afrouxado.
     - [~] 3f-4. Painel do solo dentro do componente — `04826c27`: NPCs (chip, Falar → `eventos.falar`), pistas (3 últimas
       + Ver todas → `eventos.verPistas`), objetivos da história (`abertos`), pergunta do gancho, Vida do painel, "Você
       está em", marcos com a regra da missão-modelo (desfecho `faltaDoMarco`, objetivo, dica, legado), mapa embutido
       (`eventos.mapa`/`eventos.semMapa`) e o espaço reservado sem mapa — nos dois modos. Saíram `preencherVitais`,
       `MARCOS_*`, `itemDaDica` e o desenho de NPCs/pistas/diário do `preencherPainel`. FICA no solo (por hook, módulos
-      da casa): Mochila (`rpgInventario`), Árvore, Diário da Guilda, perguntas em aberto (fetch), Ficha; o fim com a
-      revelação da recompensa (`atualizarFimMissao` + `recompensa.js`) ainda escreve por cima do fim do componente.
+      da casa): Mochila (`rpgInventario`), Árvore, Diário da Guilda, perguntas em aberto (fetch), Ficha; o fim mora no
+      componente desde `0899dccd` (`fimDaMissao`: texto, ganhos, Recomeçar, status, cerimônia da Prova, gancho;
+      a revelação animada entra por `eventos.revelar` = `revelarRecompensa` do `app.js`); saiu `atualizarFimMissao`.
   - [ ] 3g. Torre: FORA (decisão da mesa, 30/12): modo à parte, cartões 299/336.
 - [ ] Etapa 4: dados do catálogo contra o contrato (cartão 358).
 
@@ -140,3 +142,9 @@ fase1d_celular, design_d3, cota_um_pv, correcoes_teste_manual, conclusao_escolha
 combate_alvo_unico, cidade, cartao328_leitura, cartao271_chips_gasto, bestiario2, ajustes_tutorial, ajustes_turno_v98,
 ajustes_origem_admin_cd_marcos. Padrão da migração: `id="x"` do `index.html` → `id: id("x")` no `montarTelaMissao`;
 código apagado do `app.js` → o equivalente em `static/missao-tela.js`.
+
+## Retomada de 31/12 (~03:45, depois do OOM da sessão anterior)
+
+- O diff não commitado (fim no componente) foi revisado, ligado ao solo e commitado em `0899dccd`
+  (JS 614/614; testes da vizinhança do fim 86 ok).
+- 3f-3 fechado: todos os testes Python que leem `static/` verdes (4 lotes `-n 3`).
