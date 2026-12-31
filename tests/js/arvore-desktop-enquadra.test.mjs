@@ -24,6 +24,7 @@ const selos = () => Object.fromEntries(Array.from({ length: 11 }, (_, i) => {
 const teia = (w, h) => {
   const t = Object.create(Teia.prototype);
   t.tamanho = () => ({ w, h });
+  t.o = { modo: "progredir" }; // o padrão de montar(): a teia do hub (a da missão, modo "usar", tem regra própria — cartão 202)
   t.dados = { mundo: { raio: RAIO_MUNDO, medalhao: 74 }, nos: [] };
   t.selosDasVias = selos();
   t.cam = { k: 1, x: 0, y: 0 };
