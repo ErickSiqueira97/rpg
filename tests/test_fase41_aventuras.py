@@ -68,7 +68,9 @@ def test_detalhe_abre_numa_janela_sobre_a_lista():
     assert "aventura-bloco" not in MOD + UX + HTML and "data-aberto" not in MOD + UX
     desenho = MOD.split("function desenhar() {")[1].split("\n}\n")[0]
     # Só cartões na lista; abrir ou fechar não entra na foto do desenho nem na do cartão (não redesenha nada).
-    assert "lista.map((x) => cartaoGuardado(x, vista, novos))" in desenho and "detalhe(" not in desenho
+    # Cartão 379 (R17): a lista passa pelo juntarTrancadas (as trancadas pelo mesmo motivo viram um bloco); o resto
+    # segue cartão guardado, e o detalhe continua só na janela.
+    assert "juntarTrancadas(lista, (x) => cartaoGuardado(x, vista, novos))" in desenho and "detalhe(" not in desenho
     assert "aberto" not in desenho.split("const foto = ")[1].split(";")[0]
     assert "aberto" not in MOD.split("function cartaoGuardado(")[1].split("\n}\n")[0]
     abrir = MOD.split("function abrirDetalhe(id) {")[1].split("\n}\n")[0]

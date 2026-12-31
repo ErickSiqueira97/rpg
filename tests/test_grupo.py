@@ -179,7 +179,9 @@ def test_tela_tem_a_mesa_em_aventuras_e_o_botao_do_discord():
     carregar = js.split("async function carregar()")[1].split("\n  }\n")[0]
     assert "discord" not in carregar.lower()
     aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
-    assert '$("#aventuras-mesas").hidden = vista !== "andamento";' in aventuras and "rpgGrupo.linha(p.mesa)" in aventuras
+    # Cartão 379 (R22): a dica "De 2 a 8 heróis…" mora em Salas, não no fim de Em andamento.
+    assert '$("#aventuras-mesas").hidden = true;' in aventuras and '$("#aventuras-mesas").hidden = salas === null;' in aventuras
+    assert "rpgGrupo.linha(p.mesa)" in aventuras
     assert "discordUrl" in js and "innerHTML" not in js and "jogarPedido" in js
 
 
