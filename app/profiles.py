@@ -200,6 +200,8 @@ class ProfileService:
                 "id": c.id, "nome": c.name, "arquetipo": c.archetype,
                 "nivel": int((c.sheet or {}).get("nivel") or 1),
                 "racaId": (c.sheet or {}).get("racaId"), "classeId": (c.sheet or {}).get("classeId"),
+                # Cartão 383: o corpo escolhido decide qual das duas gravuras da raça o perfil mostra.
+                "corpo": (c.sheet or {}).get("corpo"),
                 "retrato": (c.sheet or {}).get("retrato"),
             }
             for c in self.store.list_characters(user["id"])
@@ -282,6 +284,7 @@ class ProfileService:
             "nivel": int(sheet.get("nivel") or 1),
             "racaId": sheet.get("racaId"),
             "classeId": sheet.get("classeId"),
+            "corpo": sheet.get("corpo"),
             "subclasse": sheet.get("subclasse"),
             "retrato": sheet.get("retrato"),
             # Guilda: rank e Crônica (as escolhas que a Guilda registrou) são públicos, como o resto do perfil.

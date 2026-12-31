@@ -84,6 +84,27 @@
     if (window.rpgFolha) rpgFolha.abrir({ titulo: a.titulo, subtitulo: RARIDADES[a.raridade] || a.raridade, corpo, classe: "folha-medalha" });
   }
 
+  // O herói principal da conta: o de nível mais alto; no empate, o mais novo (a mesma regra de app/amigos.py).
+  function heroiPrincipal(personagens) {
+    return (personagens || []).reduce((melhor, c) => (!melhor || (c.nivel || 1) >= (melhor.nivel || 1) ? c : melhor), null);
+  }
+
+  // Raça e corpo escolhem a gravura certa; sem foto nem gravura, o capuz (nunca o estudo) fora da Ficha.
+  function identidade(c) {
+    return { nome: c.nome, racaId: c.racaId, corpo: c.corpo, classeId: c.classeId, semEstudo: true };
+  }
+
+  // O nome do herói fica escrito no cabeçalho: o retrato pequeno não tem a placa da carta.
+  function linhaDoHeroi(c) {
+    let linha = $("#perfil-heroi");
+    if (!linha) {
+      linha = el("p", { id: "perfil-heroi", className: "perfil-heroi" });
+      $("#perfil-nome").after(linha);
+    }
+    linha.textContent = c ? c.nome + " · nível " + (c.nivel || 1) : "";
+    linha.hidden = !c;
+  }
+
   async function perfil(usuario) {
     try {
       const p = await api(usuario ? "/api/perfil/" + encodeURIComponent(usuario) : "/api/perfil");
@@ -92,10 +113,12 @@
       $("#perfil-nome").textContent = p.usuario;
       $("#perfil-titulo").textContent = p.titulo || "Sem título";
       $("#perfil-bio").textContent = p.bio || (p.voce ? "Escreva uma bio em Editar perfil." : "");
-      const primeiro = (p.personagens || [])[0];
+      // Cartão 383: o rosto e o nome do perfil são os do herói principal, o mesmo dos Rankings e dos Amigos.
+      const principal = heroiPrincipal(p.personagens);
       const fig = $("#perfil-retrato");
-      if (window.rpgRetrato && primeiro) rpgRetrato.mostrar(fig, primeiro.retrato || null, { nome: primeiro.nome, racaId: primeiro.racaId, classeId: primeiro.classeId });
+      if (window.rpgRetrato && principal) rpgRetrato.mostrar(fig, principal.retrato || null, identidade(principal));
       else fig.replaceChildren();
+      linhaDoHeroi(principal);
       const e = p.estatisticas;
       numeros($("#perfil-estatisticas"), [
         ["missao", "Missões", e.missoesConcluidas],
@@ -196,7 +219,7 @@
       $("#pp-conceito").textContent = c.conceito || "";
       $("#pp-dono").textContent = "Jogador: " + c.dono;
       $("#pp-dono").onclick = () => { $("#personagem-perfil-dialog").close(); perfil(c.dono); };
-      if (window.rpgRetrato) rpgRetrato.mostrar($("#pp-retrato"), c.retrato || null, { nome: c.nome, racaId: c.racaId, classeId: c.classeId });
+      if (window.rpgRetrato) rpgRetrato.mostrar($("#pp-retrato"), c.retrato || null, identidade(c));
       registroDoHeroi($("#pp-estatisticas"), c);
       const cronica = (c.guilda && c.guilda.cronica) || [];
       $("#pp-cronica").replaceChildren(...cronica.map((texto) => el("li", { textContent: texto })));

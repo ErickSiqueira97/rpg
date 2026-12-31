@@ -197,6 +197,11 @@
     };
   }
 
+  // O jogador escolheu o "Estudo" da galeria (id "neutro"): é a foto dele, então o capuz não toma o lugar (cartão 383).
+  function estudoEscolhido(retrato) {
+    return Boolean(retrato && retrato.tipo === "galeria" && retrato.id === "neutro");
+  }
+
   // Galeria: "raca:<id>" desenha a gravura da raça (se houver); o resto, o estudo neutro.
   function desenhar(galeriaId, legenda, ctx) {
     var o = opcoesDe({ nome: legenda, ...ctx });
@@ -221,7 +226,7 @@
     }
     // Sem upload: a gravura da raça do herói; sem gravura, o estudo de proporção.
     var raca = racaDe(retrato, contexto);
-    var reserva = contexto && contexto.semEstudo ? capuz : estudo;
+    var reserva = contexto && contexto.semEstudo && !estudoEscolhido(retrato) ? capuz : estudo;
     alvo.appendChild(carta(raca ? imagemRaca(raca, o.compacto, reserva) : reserva, o));
   }
 
@@ -231,7 +236,8 @@
     var o = opcoesDe(ctx);
     if (retrato && retrato.tipo === "upload" && retrato.url) return carta(imagem(retrato.url), o);
     var raca = racaDe(retrato, ctx);
-    return carta(raca ? imagemRaca(raca, false, capuz) : capuz, o);
+    var reserva = estudoEscolhido(retrato) ? estudo : capuz;
+    return carta(raca ? imagemRaca(raca, false, reserva) : reserva, o);
   }
 
   // Há imagem de verdade (a foto do jogador ou a gravura da raça)? Quem só tem o estudo de proporção
@@ -422,7 +428,8 @@
     var fig = document.createElement("figure");
     fig.className = "retrato retrato-pequeno avatar-rosto";
     var h = heroi || {};
-    mostrar(fig, h.retrato || null, { nome: h.nome || "", racaId: h.racaId || "", corpo: h.corpo || "" });
+    // semEstudo (cartão 383): o herói de outro jogador sem foto nem gravura vira o capuz, como na vitrine.
+    mostrar(fig, h.retrato || null, { nome: h.nome || "", racaId: h.racaId || "", corpo: h.corpo || "", semEstudo: Boolean(h.semEstudo) });
     caixa.appendChild(fig);
     if (status) {
       var ponto = document.createElement("span");

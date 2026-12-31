@@ -104,7 +104,8 @@ def _nomes_de_classe() -> dict[str, str]:
 
 
 def _herois(store, ids: set[str]) -> dict[str, dict]:
-    """Quem é cada herói, pela ficha atual: nome, conta, classe, Via, nível e faixa (rank da Guilda pelo nível)."""
+    """Quem é cada herói, pela ficha atual: nome, conta, classe, Via, nível, faixa (rank da Guilda pelo nível) e o
+    retrato (raça, corpo e a foto ou galeria da ficha)."""
     if not ids:
         return {}
     from app.engine.sheet import class_id_for
@@ -122,7 +123,10 @@ def _herois(store, ids: set[str]) -> dict[str, dict]:
         saida[str(r["id"])] = {"id": str(r["id"]), "nome": r["name"], "usuario": r["username"],
                                "classeId": classe, "classe": nomes["classes"].get(classe, classe),
                                "viaId": via, "via": nomes["vias"].get(via, via), "nivel": nivel,
-                               "faixa": rank_por_nivel(nivel)}
+                               "faixa": rank_por_nivel(nivel),
+                               # Cartão 383: o avatar da linha é o deste herói (raça, corpo e a foto da ficha).
+                               "racaId": str(sheet.get("racaId") or ""), "corpo": str(sheet.get("corpo") or ""),
+                               "retrato": sheet.get("retrato")}
     return saida
 
 

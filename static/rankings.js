@@ -97,8 +97,9 @@ function variacao(linha) {
     ariaLabel: (subiu ? "subiu " : "caiu ") + plural(Math.abs(v), "posição", "posições") + " desde ontem" });
 }
 
+// Cartão 383: nos Rankings, o herói sem foto nem gravura é o capuz da vitrine, nunca o estudo de proporção.
 function avatar(heroi, moldura, liga) {
-  const caixa = window.rpgRetrato && window.rpgRetrato.avatar ? window.rpgRetrato.avatar(heroi) : el("span", { className: "avatar" });
+  const caixa = window.rpgRetrato && window.rpgRetrato.avatar ? window.rpgRetrato.avatar({ ...heroi, semEstudo: true }) : el("span", { className: "avatar" });
   caixa.classList.add("rk-avatar");
   caixa.dataset.moldura = moldura || "simples";
   if (liga) caixa.dataset.liga = liga;
@@ -405,9 +406,16 @@ function folha(titulo, opcoes) {
   window.rpgFolha.abrir({ titulo, subtitulo: "Escolha o recorte do ranking", corpo: [lista], classe: "rk-folha" });
 }
 
+// O que o leitor de tela ouve na linha e no pódio (cartão 383). Na Torre o recorde é do herói: ele vem primeiro, com a
+// conta entre parênteses, porque é o perfil da conta que o toque abre.
+export function rotuloDaLinha(ranking, l) {
+  const quem = ranking === "torre" && l.heroi ? l.heroi + " (" + l.usuario + ")" : l.usuario;
+  return l.posicao + "º, " + quem + ", " + valorDaLinha(ranking, l) + ". Ver perfil";
+}
+
 export function linha(ranking, l) {
   const li = el("li", { className: "rk-linha" + (l.voce ? " rk-linha-voce" : ""), dataset: { posicao: String(l.posicao) } });
-  const botao = el("button", { type: "button", className: "rk-linha-botao", ariaLabel: l.posicao + "º, " + l.usuario + ", " + valorDaLinha(ranking, l) + ". Ver perfil" });
+  const botao = el("button", { type: "button", className: "rk-linha-botao", ariaLabel: rotuloDaLinha(ranking, l) });
   const pos = el("span", { className: "rk-pos" }, [el("span", { className: "rk-pos-num", textContent: String(l.posicao) }), variacao(l)]);
   // Cartão 188: o herói só vira 2ª linha quando diz algo novo ("liga_beta / Beta" e "quati / Quati" eram espelho).
   // Torre (cartão 215): o recorde é do herói, então a 2ª linha diz sempre quem subiu, o nível e a Via (ou a classe).
@@ -434,7 +442,7 @@ export function podio(ranking, linhas) {
   const ol = el("ol", { className: "rk-podio", ariaLabel: "Pódio" });
   top.forEach((l) => {
     const ligaId = l.trono ? "trono" : l.liga;
-    const b = el("button", { type: "button", className: "rk-podio-botao", ariaLabel: l.posicao + "º, " + l.usuario + ", " + valorDaLinha(ranking, l) + ". Ver perfil" }, [
+    const b = el("button", { type: "button", className: "rk-podio-botao", ariaLabel: rotuloDaLinha(ranking, l) }, [
       el("span", { className: "rk-podio-retrato" }, [
         avatar({ nome: l.heroi || l.usuario, racaId: l.raca, corpo: l.corpo, retrato: l.foto }, l.moldura, ligaId),
         ligaId ? emblema(ligaId, "pequeno", "rk-podio-emblema") : null,

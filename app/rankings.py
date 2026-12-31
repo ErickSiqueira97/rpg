@@ -357,7 +357,10 @@ class RankingService:
             linhas.append({"posicao": r["posicao"], "usuario": h.get("usuario") or "", "heroi": h.get("nome") or "",
                            "voce": bool(h.get("usuario")) and h.get("usuario") == user.username, "valor": r["andar"],
                            "andar": r["andar"], "turnos": r["turnos"], "classe": h.get("classe") or "",
-                           "via": h.get("via") or "", "nivel": h.get("nivel"), "variacao": None, "novo": False})
+                           "via": h.get("via") or "", "nivel": h.get("nivel"), "variacao": None, "novo": False,
+                           # Cartão 383: a Torre é por herói, então o avatar é o dele (não a vitrine da conta).
+                           "raca": h.get("racaId") or "", "corpo": h.get("corpo") or "",
+                           "foto": foto_valida(h.get("retrato"))})
         eu = next((l for l in linhas if l["voce"]), None)
         return {"ranking": "torre", "nome": NOMES["torre"], "recorte": "geral", "temporada": self.liga.temporada(),
                 "total": q["total"], "linhas": linhas, "eu": eu, "euForaDoTopo": False}
