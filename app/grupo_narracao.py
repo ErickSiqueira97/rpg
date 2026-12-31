@@ -165,9 +165,10 @@ class NarracaoDaMesa:
             mundo_antes = json.loads(json.dumps(mundo))
             ecos = []
             resolvidos_rodada: list[dict] = []
-            # Orçamento da rodada esperando a IA, como no solo (NARRADOR_ORCAMENTO_SEGUNDOS): os árbitros dividem
-            # um prazo e a narração tem outro. Estourou ou todos os provedores falharam: o motor resolve e a cena
-            # sai pela narração de reserva, em vez de a rodada inteira cair com "tente de novo".
+            # Orçamento da rodada esperando a IA, como no solo (NARRADOR_ORCAMENTO_SEGUNDOS): um prazo só para os
+            # árbitros e a narração (cartão 158: com a narração num prazo novo, o narrador que perdia o fio prendia
+            # a mesa ~2 orçamentos com o Agir travado). Estourou ou todos os provedores falharam: o motor resolve e a
+            # cena sai pela narração de reserva, em vez de a rodada inteira cair com "tente de novo".
             orcamento = max(1.0, float(self.settings.narrador_orcamento_segundos))
             prazo = time.monotonic() + orcamento
             async with self._vaga():
@@ -253,7 +254,7 @@ class NarracaoDaMesa:
                 # Uma chamada de narração por rodada; o uso dela diz quem narrou (provedor, modelo, fallback).
                 uso_token = USO_DO_TURNO.set([])
                 try:
-                    bruto, modelo_ia, reserva = await self._cena_da_rodada(rota, narracao, orcamento, travados,
+                    bruto, modelo_ia, reserva = await self._cena_da_rodada(rota, narracao, prazo, travados,
                                                                            resolvidos_rodada, mundo_antes)
                     dados["ia"] = {**resumo_da_ia(USO_DO_TURNO.get(), modelo_ia, rota, reserva=reserva), "rodada": rodada}
                     sem_ia = reserva
@@ -411,12 +412,13 @@ class NarracaoDaMesa:
         except (GateFull, GateTimeout) as exc:
             raise GrupoErro(429, "ocupado", mensagem_ocupado(self.settings.queue_wait_seconds)) from exc
 
-    async def _cena_da_rodada(self, rota: str, narracao: list[dict], orcamento: float, travados: list,
+    async def _cena_da_rodada(self, rota: str, narracao: list[dict], prazo: float, travados: list,
                               resolvidos: list[dict], mundo_antes: dict) -> tuple[str, str, bool]:
-        """A narração da rodada (prosa, com prazo e teto). Sem resposta depois que os dados já rolaram, a rodada
-        fecha com o que o motor resolveu (narração de reserva, como no solo); na abertura, a falha sobe."""
+        """A narração da rodada (prosa, com teto), dentro do prazo da rodada (o que os árbitros deixaram). Sem
+        resposta depois que os dados já rolaram, a rodada fecha com o que o motor resolveu (narração de reserva,
+        como no solo); na abertura, a falha sobe."""
         try:
-            bruto, modelo, *_ = await self.narrator._gather(rota, narracao, expect="prose", prazo=time.monotonic() + orcamento,
+            bruto, modelo, *_ = await self.narrator._gather(rota, narracao, expect="prose", prazo=prazo,
                                                             max_tokens=_teto_narracao(self.settings))
             return bruto, modelo, False
         except NarratorUnavailable as exc:
