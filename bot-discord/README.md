@@ -112,8 +112,12 @@ E no chat de texto do servidor do Discord:
   O código da sala é o do link do saguão (botão **Copiar link**: `.../?sala=<código>`); dá para colar o
   link inteiro. Vale com a sala esperando gente ou com a partida já rolando, enquanto o link vale (24 h);
   ao ligar, o bot passa a seguir a mesa pelo id interno, então a narração não para quando o link vence;
+  **A call é a de quem deu o `!narrar`** (canal de voz ou Palco; no Palco o bot sobe para falar, e sem a
+  permissão "Silenciar membros" ele pede a palavra). Fora de call, ele usa o canal do `.env`
+  (`DISCORD_CANAL_VOZ_ID`). Se a voz cair, a frase espera a call voltar e ele entra de novo. Se não der,
+  ele avisa no chat: "Caí da call..." (cartão 374);
 - `!calar` — para de narrar, limpa a fila e sai da call;
-- `!status` — diz o que ele está fazendo.
+- `!status` — diz o que ele está fazendo, em que call está e se a voz caiu.
 
 Dá para digitar com espaço depois da exclamação (`! narrar CODIGO`) e com qualquer capitalização
 (`!Narrar`, `!NARRAR`). Um comando com `!` que o bot não conhece (`!narra`, `!narrar2`) ganha uma linha
