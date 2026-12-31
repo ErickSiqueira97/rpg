@@ -21,13 +21,20 @@ O 365 troca o TEXTO do cadeado (`rpgCarrossel.motivoDaTrava`). Esta frente agrup
 `motivoDaTrava` quando existir (senão o `textoDaTrava` de hoje): depois do merge do 365 o bloco diz o motivo verdadeiro
 sem outra mudança. Nenhuma linha do 365 é tocada aqui.
 
+## Notas de desenho
+
+- R17: o bloco não lista os títulos (o título trancado fica sob a névoa, cartão 131). Uma trancada sozinha no motivo segue como carta.
+- R19: o contador urgente da mesa (`data-contador="grupo"`) continua no DOM (o agregado da aba Aventuras lê dele), mas não aparece na aba: o número de Em andamento fica em destaque quando uma mesa espera você.
+- R20: a sala acha a aventura no catálogo do herói (`item.mesa === s.historiaId`); sem o item (catálogo de outro rank), o cartão sai sem capa e com o Entrar, como antes. O servidor segue conferindo o rank ao sentar.
+- R22: "herói · data" nos dois; na mesa, "Taro e mais 1 · data".
+
 ## Checkpoint
 
 - [x] documento da fase
-- [ ] R18 grade só em Para jogar
-- [ ] R19 seletor igual e um número só
-- [ ] R17 trancadas agrupadas
-- [ ] R20 cartão da sala
-- [ ] R22 subtítulo único e dica em Salas
-- [ ] testes/checadores
+- [x] R18 grade só em Para jogar
+- [x] R19 seletor igual e um número só
+- [x] R17 trancadas agrupadas
+- [x] R20 cartão da sala
+- [x] R22 subtítulo único e dica em Salas
+- [~] testes/checadores: `checar-aventuras.mjs` adaptado (Histórico sem grade, 4 abas iguais, bloco das trancadas contado por `data-conteudos`, espera pelo painel fora de Para jogar); falta rodar
 - [ ] gates · mapa · relatório
