@@ -37,3 +37,9 @@ Fora do escopo: cartão 350 (dois "Copiar link").
   A correção dá o grão às abas e preenche a linha com o Poço.
 - Para caber o Poço ao lado das 4 abas no painel mínimo (960–1120 px), as abas ficam mais compactas só quando o
   Poço está ativo.
+
+## Correção do CI (PR #776)
+
+- [x] `padrão anti-IA` vermelho: `static/hud-missao.css:244` `padding-inline: 0.125rem` fora do token (stylelint
+      25 → 26). Virou `0` (neutro da régua): as abas do painel mínimo só ganham espaço. Checador: 25 → 25, "igual".
+- [x] `portão do CI` vermelho era consequência: agrega o `needs` e só o `padrao` tinha falhado (demais 13 verdes/pulados).
