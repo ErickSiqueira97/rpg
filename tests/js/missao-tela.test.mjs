@@ -1,0 +1,256 @@
+// Cartão 375: o componente ÚNICO da tela de missão (static/missao-tela.js). Solo e sala renderizam pelo mesmo
+// componente; a sala só acrescenta a presença (lista fechada PRESENCA). A prova central: com o mesmo mundo, a árvore
+// do solo e a da sala são IDÊNTICAS depois de tirar os nós de presença.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { criarDocumento, Elemento } from "./dom-minimo.mjs";
+import {
+  PRESENCA, conferirContrato, desenharTelaMissao, linhaDeDirecao, modeloDaMissao, montarTelaMissao, opcoesDaCena,
+  presencaDaSala, recursosDoTurno,
+} from "../../static/missao-tela.js";
+
+const MARCOS = [
+  { id: "pista", rotulo: "Achar a pista do moinho", tipo: "pista" },
+  { id: "guarda", rotulo: "Vencer o guarda da ponte", tipo: "inimigo" },
+  { id: "decisao", rotulo: "Decidir o destino da caixa de cartas", tipo: "final" },
+];
+
+function mundoBase(extra = {}) {
+  return {
+    objetivo: "Levar a caixa de cartas ao moinho", objetivoStatus: "ativa", local: "Ponte do Vau",
+    vida: 14, vidaMax: 20, pe: 3, peMax: 5, condicoes: [],
+    marcosConclusao: MARCOS, progressoConclusao: { pista: true }, marcosOrdem: [{ id: "pista" }],
+    npcs: [{ nome: "Maíra", papel: "moleira", presente: true }], pistas: ["O selo da caixa é do conde."],
+    ideiasDaCena: [{ rotulo: "Falar com Maíra", nota: "conversa", texto: "Falo com Maíra." }],
+    ...extra,
+  };
+}
+
+function mundoEmCombate(extra = {}) {
+  return mundoBase({
+    inimigos: [{ nome: "Guarda da Ponte", vida: 9, vidaMax: 12, ca: 13, ativo: true }],
+    opcoesCombate: [{ id: "atacar", rotulo: "Atacar" }, { id: "tecnica", rotulo: "Técnica", texto: "Uso uma técnica." }, { id: "pocao", rotulo: "Beber poção" }],
+    turno: { acao: { usada: true, em: "Ataque" }, bonus: { usada: false }, reacao: { usada: false } },
+    ...extra,
+  });
+}
+
+function sala(extra = {}) {
+  return {
+    estado: "ativo", rodada: 3, anfitriao: true, narrando: false,
+    minhaAcao: { texto: "", pronto: false },
+    jogadores: [
+      { nome: "Tainá", estado: "aceito", voce: true, anfitriao: true, pronto: false, vida: 14, vidaMax: 20 },
+      { nome: "Ravi", estado: "aceito", pronto: true, vida: 18, vidaMax: 18 },
+    ],
+    ...extra,
+  };
+}
+
+function tela(modelo, eventos = {}, { ehSala = false } = {}) {
+  const doc = criarDocumento();
+  const host = doc.createElement("section");
+  doc.body.append(host);
+  montarTelaMissao(host, { prefixo: "mt", sala: ehSala });
+  desenharTelaMissao(host, modelo, eventos);
+  return host;
+}
+
+// Serializa a árvore sem os nós de presença: tag, classes, dados, atributos, hidden, disabled e texto. O único nó
+// fora deles que a presença toca é o rótulo do botão de envio (Agir × Marcar pronto, classe b): ele marca isso em
+// data-rotulo-envio e só o TEXTO dele sai da comparação (lugar, classe e envio continuam conferidos).
+function arvore(no) {
+  if (!(no instanceof Elemento)) return { texto: no.textContent };
+  if (no.dataset.presenca !== undefined) return null;
+  const dados = { ...no.dataset };
+  return {
+    tag: no.tagName, classe: no.className, dados, attrs: { ...no.atributos }, hidden: Boolean(no.hidden),
+    disabled: Boolean(no.disabled), texto: no.dataset.rotuloEnvio !== undefined ? "" : no._texto, filhos: no.childNodes.map(arvore).filter(Boolean),
+  };
+}
+
+const achar = (raiz, classe) => raiz.querySelector("." + classe);
+
+test("o mesmo mundo dá a MESMA tela no solo e na sala, tirando só a presença (fora de combate)", () => {
+  const mundo = mundoBase();
+  const p = presencaDaSala(sala());
+  const solo = tela(modeloDaMissao({ mundo }));
+  const grupo = tela(modeloDaMissao({ mundo, presenca: p }), {}, { ehSala: true });
+  assert.equal(achar(grupo, "mt-agir").textContent, "Marcar pronto");
+  assert.equal(solo.dataset.modo, "solo");
+  assert.equal(grupo.dataset.modo, "sala");
+  assert.deepEqual(arvore(grupo.firstChild), arvore(solo.firstChild));
+});
+
+test("o mesmo mundo dá a MESMA tela no solo e na sala também em combate (chips, golpes e barra)", () => {
+  const mundo = mundoEmCombate();
+  const p = presencaDaSala(sala());
+  const tecnicas = (barra) => barra.replaceChildren(Object.assign(barra.ownerDocument.createElement("button"), { className: "golpe-tecnica" }));
+  const solo = tela(modeloDaMissao({ mundo }), { tecnicas });
+  const grupo = tela(modeloDaMissao({ mundo, presenca: p }), { tecnicas }, { ehSala: true });
+  assert.deepEqual(arvore(grupo.firstChild), arvore(solo.firstChild));
+});
+
+test("a comparação não é vazia: qualquer diferença fora da presença derruba a igualdade", () => {
+  const p = presencaDaSala(sala());
+  const solo = tela(modeloDaMissao({ mundo: mundoEmCombate() }));
+  const semChips = tela(modeloDaMissao({ mundo: mundoEmCombate({ turno: null }), presenca: p }), {}, { ehSala: true });
+  assert.notDeepEqual(arvore(semChips.firstChild), arvore(solo.firstChild));
+  const outraDirecao = tela(modeloDaMissao({ mundo: mundoBase({ dicaPendente: { texto: "Falta a ponte." } }), presenca: p }), {}, { ehSala: true });
+  assert.notDeepEqual(arvore(outraDirecao.firstChild), arvore(tela(modeloDaMissao({ mundo: mundoBase() })).firstChild));
+});
+
+test("a camada de presença só tem chaves da lista fechada", () => {
+  const p = presencaDaSala(sala({ votacao: { opcoes: [], meuVoto: null }, frentes: [{ id: "cais", nome: "Cais" }], pausa: null }));
+  for (const chave of Object.keys(p)) {
+    assert.ok(PRESENCA.includes(chave) || chave === "podeRerrolar", "chave fora da lista fechada: " + chave);
+  }
+});
+
+test("a sala mostra a presença: faixa de jogadores, Faltam e o botão Pronto no lugar do Agir", () => {
+  const d = sala();
+  const host = tela(modeloDaMissao({ mundo: mundoBase(), presenca: presencaDaSala(d) }), {}, { ehSala: true });
+  const faixa = achar(host, "mt-presenca");
+  assert.equal(faixa.hidden, false);
+  assert.equal(faixa.children.length, 2);
+  assert.match(faixa.children[1].textContent, /Ravi.*Pronto/);
+  assert.match(achar(host, "mt-faltam").textContent, /Faltam 1 de 2: você\./);
+  assert.equal(achar(host, "mt-agir").textContent, "Marcar pronto");
+  assert.ok(achar(host, "mt-sala-botoes").textContent.includes("Narrar agora"));
+});
+
+test("o solo não tem nenhum nó de presença", () => {
+  const host = tela(modeloDaMissao({ mundo: mundoBase() }));
+  assert.equal(host.querySelectorAll("[data-presenca]").length, 0);
+  assert.equal(achar(host, "mt-agir").textContent, "Agir");
+});
+
+test("linha de direção (318): o que falta tem prioridade; sem pendência, o objetivo com o status", () => {
+  assert.deepEqual(linhaDeDirecao(mundoBase()), { tipo: "objetivo", texto: "Objetivo: Levar a caixa de cartas ao moinho" });
+  assert.deepEqual(linhaDeDirecao(mundoBase({ dicaPendente: { texto: "Falta vencer o guarda. Ele está na ponte." } })),
+    { tipo: "falta", texto: "Falta vencer o guarda." });
+  const desfecho = { aviso: () => "Falta uma decisão para encerrar a missão.", ideias: () => [] };
+  assert.equal(linhaDeDirecao(mundoBase(), { desfecho }).texto, "Falta uma decisão para encerrar a missão.");
+  assert.equal(linhaDeDirecao(mundoBase({ objetivoStatus: "concluida" }), { desfecho }).texto, "Objetivo cumprido: Levar a caixa de cartas ao moinho");
+});
+
+test("a sala também ganha a linha de direção (C1 do inventário: antes era o objetivo cru)", () => {
+  const mundo = mundoBase({ dicaPendente: { texto: "Falta vencer o guarda." } });
+  const host = tela(modeloDaMissao({ mundo, presenca: presencaDaSala(sala()) }), {}, { ehSala: true });
+  assert.equal(achar(host, "mt-direcao").textContent, "Falta vencer o guarda.");
+  assert.equal(achar(host, "mt-direcao").dataset.tipo, "falta");
+});
+
+test("chips Ação · Bônus · Reação em combate, também na sala (C5)", () => {
+  assert.deepEqual(recursosDoTurno(mundoBase({ turno: { acao: { usada: true } } })), [], "fora de combate não há chips");
+  const host = tela(modeloDaMissao({ mundo: mundoEmCombate(), presenca: presencaDaSala(sala()) }), {}, { ehSala: true });
+  const chips = host.querySelectorAll(".turno-recurso");
+  assert.deepEqual(chips.map((c) => c.dataset.recurso), ["acao", "bonus", "reacao"]);
+  assert.equal(chips[0].dataset.usada, "true");
+  assert.match(chips[0].dataset.dica, /Usada em Ataque/);
+});
+
+test("barra de técnicas (348) nos dois modos; some com a missão encerrada", () => {
+  for (const ehSala of [false, true]) {
+    const chamadas = [];
+    const presenca = ehSala ? presencaDaSala(sala()) : null;
+    tela(modeloDaMissao({ mundo: mundoEmCombate(), presenca }), { tecnicas: (barra, campo) => chamadas.push([barra.className, campo.className]) }, { ehSala });
+    assert.deepEqual(chamadas, [["mt-tecnicas", "mt-texto"]], ehSala ? "sala" : "solo");
+    const fechada = [];
+    tela(modeloDaMissao({ mundo: mundoBase({ objetivoStatus: "concluida" }), presenca }), { tecnicas: () => fechada.push(1) }, { ehSala });
+    assert.deepEqual(fechada, []);
+  }
+});
+
+test("318: em combate as opções são golpes na Cena; fora dele, 'O que fazer agora' no painel Missão", () => {
+  const combate = tela(modeloDaMissao({ mundo: mundoEmCombate(), heroi: { arma: "a lança", via: "Brasa" } }));
+  const golpes = achar(combate, "mt-golpes");
+  assert.equal(golpes.hidden, false);
+  assert.deepEqual(golpes.querySelectorAll(".atalho").map((b) => b.getAttribute("aria-label")), ["Atacar", "Técnica de Brasa", "Beber poção"]);
+  assert.equal(achar(combate, "mt-opcoes").querySelectorAll(".atalho").length, 0);
+  const calma = tela(modeloDaMissao({ mundo: mundoBase() }));
+  assert.equal(achar(calma, "mt-golpes").hidden, true);
+  assert.deepEqual(achar(calma, "mt-opcoes").querySelectorAll(".atalho").map((b) => b.getAttribute("aria-label")), ["Falar com Maíra"]);
+});
+
+test("327: ideia é rascunho nos dois modos — o toque preenche o campo e não envia", () => {
+  for (const ehSala of [false, true]) {
+    const eventos = { preenchido: [], enviado: [] };
+    const host = tela(modeloDaMissao({ mundo: mundoEmCombate(), presenca: ehSala ? presencaDaSala(sala()) : null }),
+      { preencher: (t) => eventos.preenchido.push(t), enviar: (t) => eventos.enviado.push(t) }, { ehSala });
+    achar(host, "mt-golpes").querySelector(".atalho").click();
+    assert.deepEqual(eventos.preenchido, ["Ataco o Guarda da Ponte com os punhos."]);
+    assert.deepEqual(eventos.enviado, []);
+  }
+});
+
+test("Agir (solo) e Pronto (sala) enviam o campo pelo mesmo formulário", () => {
+  for (const ehSala of [false, true]) {
+    const enviados = [];
+    const host = tela(modeloDaMissao({ mundo: mundoBase(), presenca: ehSala ? presencaDaSala(sala()) : null }), { enviar: (t) => enviados.push(t) }, { ehSala });
+    host.querySelector(".mt-texto").value = "Abro a caixa.";
+    achar(host, "mt-acao").dispatch("submit");
+    assert.deepEqual(enviados, ["Abro a caixa."]);
+  }
+});
+
+test("a poção abre a Mochila sem preencher nada", () => {
+  const ev = { mochila: 0, preenchido: [] };
+  const host = tela(modeloDaMissao({ mundo: mundoEmCombate() }), { abrirMochila: () => { ev.mochila += 1; }, preencher: (t) => ev.preenchido.push(t) });
+  achar(host, "mt-golpes").querySelectorAll(".atalho")[2].click();
+  assert.deepEqual(ev, { mochila: 1, preenchido: [] });
+});
+
+test("escolha consequente: chips no solo; na sala vira voto (classe b), com as mesmas opções", () => {
+  const escolha = { opcoes: [{ id: "a", rotulo: "Entregar ao conde", texto: "Entrego a caixa ao conde." }, { id: "b", rotulo: "Queimar as cartas", texto: "Queimo as cartas." }] };
+  const solo = opcoesDaCena(mundoBase({ escolhaAberta: escolha }));
+  assert.deepEqual(solo.opcoes.map((o) => [o.tipo, o.rotulo]), [["rascunho", "Entregar ao conde"], ["rascunho", "Queimar as cartas"]]);
+  const votos = [];
+  const p = presencaDaSala(sala({ votacao: { opcoes: escolha.opcoes, meuVoto: "b", votaram: [], faltam: [] } }));
+  const host = tela(modeloDaMissao({ mundo: mundoBase({ escolhaAberta: escolha }), presenca: p }), { votar: (id) => votos.push(id) }, { ehSala: true });
+  const botoes = achar(host, "mt-opcoes").querySelectorAll(".atalho");
+  assert.deepEqual(botoes.map((b) => [b.dataset.tipo, b.getAttribute("aria-label"), b.getAttribute("aria-pressed")]),
+    [["voto", "Entregar ao conde", "false"], ["voto", "Queimar as cartas", "true"]]);
+  botoes[0].click();
+  assert.deepEqual(votos, ["a"]);
+});
+
+test("marcos: feitos primeiro, pulado diz pulado e o 'falta' da sala entra no marco aberto", () => {
+  const mundo = mundoBase({ progressoConclusao: { pista: true, guarda: "pulado: fugiu" } });
+  const host = tela(modeloDaMissao({ mundo, faltas: [{ rotulo: "Decidir o destino da caixa de cartas", falta: "escolher com quem a caixa fica" }] }));
+  const itens = achar(host, "mt-marcos").children;
+  assert.deepEqual(itens.map((li) => li.textContent), [
+    "Achar a pista do moinho", "Vencer o guarda da ponte: pulado", "Decidir o destino da caixa de cartas · Falta: escolher com quem a caixa fica"]);
+  assert.equal(itens[2].dataset.final, "true");
+});
+
+test("Diário igual nos dois modos: pessoas, pistas e linha do tempo", () => {
+  const modelo = modeloDaMissao({ mundo: mundoBase({ pergunta: "Quem selou a caixa?" }), linhaDoTempo: ["Você chegou à ponte."] });
+  assert.deepEqual(modelo.diario.map((s) => s.id), ["pergunta", "pessoas", "pistas", "linha"]);
+  const host = tela(modelo);
+  const texto = achar(host, "mt-painel-diario").textContent;
+  for (const trecho of ["Maíra · moleira · na cena", "O selo da caixa é do conde.", "Você chegou à ponte."]) assert.ok(texto.includes(trecho), trecho);
+});
+
+test("missão encerrada: vida cheia ao sair, sem formulário e com o fim à vista", () => {
+  const host = tela(modeloDaMissao({ mundo: mundoBase({ objetivoStatus: "concluida", vida: 2 }) }));
+  assert.equal(achar(host, "mt-acao").hidden, true);
+  assert.equal(achar(host, "mt-fim").hidden, false);
+  assert.match(achar(host, "mt-estado").textContent, /20\/20 · vida cheia ao sair/);
+});
+
+test("contrato (espelho do 359): um marco final, ele por último", () => {
+  assert.deepEqual(conferirContrato(mundoBase()), []);
+  assert.deepEqual(conferirContrato(mundoBase({ marcosConclusao: [] })), ["sem marcos de conclusão"]);
+  assert.deepEqual(conferirContrato(mundoBase({ marcosConclusao: [MARCOS[2], MARCOS[0]] })), ["o marco final não é o último"]);
+  assert.deepEqual(conferirContrato(mundoBase({ marcosConclusao: MARCOS.slice(0, 2) })), ["precisa de exatamente um marco final"]);
+  assert.deepEqual(conferirContrato(mundoBase({ objetivo: "" })), ["sem objetivo"]);
+});
+
+test("o componente não importa nada por caminho absoluto nem lê #jogo/#grupo-mesa", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const fonte = await readFile(new URL("../../static/missao-tela.js", import.meta.url), "utf8");
+  assert.doesNotMatch(fonte, /^\s*import /m);
+  assert.doesNotMatch(fonte, /querySelector\(["'`]#/);
+  assert.doesNotMatch(fonte, /window\./);
+});

@@ -338,7 +338,8 @@ export function montarTelaMissao(host, { prefixo = "mt", sala = false } = {}) {
     el("div", { className: "acao-campo" }, [
       el("label", { htmlFor: id("texto"), className: "visually-hidden", textContent: "Sua ação" }), campo,
       el("p", { id: id("dica"), className: "acao-dica visually-hidden", textContent: "Enter envia · Shift+Enter quebra a linha. Escreva como numa conversa; o Mestre decide se há teste." }),
-      el("button", { type: "submit", className: "mt-agir", textContent: "Agir" }),
+      // (b) Na sala o mesmo botão diz Marcar pronto / Desmarcar: o rótulo é da presença, o lugar e o envio não.
+      el("button", { type: "submit", className: "mt-agir", textContent: "Agir", dados: { rotuloEnvio: "" } }),
     ]),
     ...(sala ? [el("p", { className: "grupo-status mt-faltam", dados: { presenca: "faltam" }, attrs: { role: "status", "aria-live": "polite" } }),
       el("div", { className: "acao-botoes mt-sala-botoes", dados: { presenca: "narrarAgora" } })] : []),
