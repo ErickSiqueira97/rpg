@@ -82,4 +82,4 @@ def test_tela_de_derrota_aparece_quando_o_servidor_diz_que_acabou():
     assert "async function mostrarFimDoServidor()" in js
     corpo = js.split("async function mostrarFimDoServidor()", 1)[1].split("\n}\n", 1)[0]
     assert "preencherPainel(" in corpo  # preencherPainel -> atualizarFimMissao mostra Recomeçar / Voltar
-    assert 'id="fim-recomecar"' in (Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'id: id("fim-recomecar")' in (Path(__file__).resolve().parent.parent / "static" / "missao-tela.js").read_text(encoding="utf-8")

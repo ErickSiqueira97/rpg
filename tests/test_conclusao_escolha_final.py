@@ -232,9 +232,10 @@ def test_como_padrao_aponta_onde_as_saidas_estao():
     painel Missão, sob "O que fazer agora", acima da lista de marcos; a frase padrão aponta para lá."""
     from pathlib import Path
 
-    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(encoding="utf-8")
-    assert f'id="atalhos-rotulo">{desfecho.TITULO_DAS_SAIDAS}<' in html
+    # Cartão 375: o painel Missão nasce do componente único (static/missao-tela.js).
+    html = (Path(__file__).resolve().parents[1] / "static" / "missao-tela.js").read_text(encoding="utf-8")
+    assert f'id: id("atalhos-rotulo"), textContent: "{desfecho.TITULO_DAS_SAIDAS}" }}' in html
     assert desfecho.TITULO_DAS_SAIDAS in desfecho.COMO_PADRAO
     assert "abaixo" not in desfecho.COMO_PADRAO
     # O título vem antes da lista de marcos, onde o "Falta: … — <como>" aparece.
-    assert html.index('id="atalhos-rotulo"') < html.index('id="painel-marcos"')
+    assert html.index('id: id("atalhos-rotulo")') < html.index('id: id("painel-marcos")')

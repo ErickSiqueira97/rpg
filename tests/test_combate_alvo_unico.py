@@ -73,10 +73,10 @@ def test_caixinhas_do_turno_dizem_o_estado_em_palavra_e_o_que_sao():
     gravura = _ler("gravura.css")
     assert "turno-recurso::after" not in gravura and "turno-recurso:focus" not in gravura
     css = _ler("hud-missao.css")
-    balao = re.search(r"#jogo \.turno-recurso::after \{([^}]+)\}", css).group(1)
+    balao = re.search(r":is\(#jogo, #grupo-partida\) \.turno-recurso::after \{([^}]+)\}", css).group(1)
     assert "content: attr(data-dica)" in balao and "position: absolute" in balao
     # O chip não pode ser posicionado: o balão se ancora na .coluna-log e escapa do overflow do #cena-combate.
-    assert "#jogo .turno-recurso { position: relative" not in css + gravura
+    assert ".turno-recurso { position: relative" not in css + gravura
     assert ":is(#jogo, #grupo-partida) .turno-recurso:focus::after { display: block; }" in css
     # Mexeu no hud-missao.css, sobe o pin (cache de 1 ano): o v=3 é o de antes do cartão 212.
     assert 'HUD_MISSAO_CSS = "/static/hud-missao.css?v=3"' not in app
