@@ -134,3 +134,33 @@ async def test_turno_real_anota_o_fio_no_mundo_e_no_diario(tmp_path):
         gravado = diario_guilda.ler(store, character_id=personagem["id"], saga_id=nova["id"], world=mundo_novo)
         assert esperada in [e["texto"] for e in gravado]
     app.state.store.close()
+
+
+# --------------------------------------------------------------------------- mesa em grupo
+from tests.test_grande_contencao import _comecar, gravar, mesa, rodada  # noqa: E402,F401
+from tests.test_grande_contencao import mundo as mundo_da_mesa  # noqa: E402
+
+
+def test_na_mesa_a_linha_diz_o_nome_do_heroi():
+    escolha = {"tipo": "furto", "vitima": "Ilário", "estado": "confirmada"}
+    consequencia = {"origem_reacao": "guarda_vespera:perseguir"}
+    assert (echo_fio.linha(escolha, consequencia, quem="Rizzo")
+            == "Porque Rizzo furtou Ilário, a Guarda de Véspera pôs Rizzo na lista de procurados.")
+
+
+@pytest.mark.asyncio
+async def test_mesa_registra_a_consequencia_tardia_de_cada_heroi(mesa):  # noqa: F811
+    client, p, app = mesa
+    gid, _ = await _comecar(client, p)
+    w, _, _ = mundo_da_mesa(app, gid)
+    w["grupo"]["herois"][p["teemo"]["uid"]]["local"] = "cais"
+    w["npcs"] = [{"nome": "Pescadora", "local": "cais"}, {"nome": "Lia", "local": "salinas"}]
+    gravar(app, gid, w)
+    await rodada(client, p, gid, texto="Ajudo a segurar a frente")
+    await rodada(client, p, gid)
+    fim = await rodada(client, p, gid)
+    sistema = [m["texto"] for m in fim["mensagens"] if m["papel"] == "sistema"]
+    for nome in ("Rizzo", "Teemo"):
+        linha = f"Porque {nome} ajudou alguém, o povo de Véspera acolhe {nome} com gratidão."
+        assert sistema.count(linha) == 1
+    assert not any(t.startswith("Porque Sasa") for t in sistema)  # ninguém viu a ajuda de Sasa

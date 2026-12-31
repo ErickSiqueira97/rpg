@@ -11,6 +11,8 @@ As linhas ficam em ``world["ecosTardios"]`` (protegido da IA). Dali vão ao fech
 
 from __future__ import annotations
 
+import re
+
 CAMPO = "ecosTardios"
 TETO = 6
 
@@ -43,7 +45,7 @@ TENTATIVAS = {"ataque": "tentou atacar", "ameaca": "tentou ameaçar", "mentira":
 EFEITOS = {
     "guarda_vespera:investigar": "a Guarda de Véspera passou a investigar o caso",
     "guarda_vespera:perseguir": "a Guarda de Véspera pôs você na lista de procurados",
-    "guarda_vespera:reconhecer": "a Guarda de Véspera reconhece o seu nome",
+    "guarda_vespera:reconhecer": "a Guarda de Véspera reconhece você",
     "fiel_da_balanca:oferecer_recompensa_por_informacao": "a Fiel da Balança oferece recompensa por informações",
     "fiel_da_balanca:ameacar": "a Fiel da Balança mandou avisar que você vai pagar pelo prejuízo",
     "fiel_da_balanca:oferecer_negocio": "a Fiel da Balança quer fazer negócio com você",
@@ -75,10 +77,14 @@ def _efeito(consequencia: dict) -> str:
     return texto[:1].lower() + texto[1:]
 
 
-def linha(escolha: dict, consequencia: dict, *, missao: str = "") -> str:
-    """ "Porque você furtou Mercador Ilário em «O Sal de Véspera», a Guarda de Véspera pôs você na lista…". """
+def linha(escolha: dict, consequencia: dict, *, missao: str = "", quem: str = "") -> str:
+    """ "Porque você furtou Mercador Ilário em «O Sal de Véspera», a Guarda de Véspera pôs você na lista…".
+    Na mesa, ``quem`` é o nome do herói (a linha vai ao registro de todos): "Porque Lia furtou…, … pôs Lia na lista…"."""
     onde = f" em «{missao}»" if missao else ""
-    return f"Porque você {ato(escolha)}{onde}, {_efeito(consequencia)}."
+    efeito = _efeito(consequencia)
+    if quem:
+        efeito = re.sub(r"\bvocê\b", quem, efeito)
+    return f"Porque {quem or 'você'} {ato(escolha)}{onde}, {efeito}."
 
 
 def _titulo(store, escolha: dict, saga_id: str, user_id: str) -> str:
@@ -89,7 +95,8 @@ def _titulo(store, escolha: dict, saga_id: str, user_id: str) -> str:
     return store.saga_title(user_id, origem)
 
 
-def anotar(store, world: dict, *, user_id: str, character_id: str, saga_id: str, consequencias: list[dict]) -> list[str]:
+def anotar(store, world: dict, *, user_id: str, character_id: str, saga_id: str, consequencias: list[dict],
+           quem: str = "") -> list[str]:
     """Grava em ``world`` as linhas das consequências novas deste turno que têm escolha de origem. Devolve as novas."""
     novas: list[str] = []
     ja = {str(e.get("texto")) for e in world.get(CAMPO) or [] if isinstance(e, dict)}
@@ -103,7 +110,7 @@ def anotar(store, world: dict, *, user_id: str, character_id: str, saga_id: str,
         escolha = achadas[-1]
         # Duas missões com o mesmo ato no mesmo turno: o ato é o mesmo, mas a missão de origem fica sem nome.
         unica = len({e.get("sagaId") for e in achadas}) == 1
-        texto = linha(escolha, consequencia, missao=_titulo(store, escolha, saga_id, user_id) if unica else "")
+        texto = linha(escolha, consequencia, missao=_titulo(store, escolha, saga_id, user_id) if unica else "", quem=quem)
         if texto in ja:
             continue
         ja.add(texto)
