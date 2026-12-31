@@ -29,7 +29,7 @@ BASTIAO_1 = MissionScript(
     place="Bastião Cinzento e a aldeia de Pedra Cinza, na borda do Cinzário",
     objective=(
         "Preparar o Bastião Cinzento para o cerco, juntar os aldeões que ficam para lutar, descobrir quem vendeu o "
-        "forte e decidir o destino do mapa da cisterna."
+        "forte e escolher com quem fica o mapa da cisterna."
     ),
     beats=(
         _PREMISSA + " O grupo chega ao forte no fim da tarde. A guarnição tem doze soldados cansados e uma aldeia inteira com medo.",
@@ -82,7 +82,7 @@ BASTIAO_2 = MissionScript(
     kind="missao",
     title="O Cerco do Bastião Cinzento · Noite II: A brecha",
     place="Bastião Cinzento sob o cerco, na borda do Cinzário",
-    objective="Segurar o primeiro assalto da Horda de Cinza, fechar a brecha no muro e decidir o destino dos prisioneiros da horda.",
+    objective="Segurar o primeiro assalto da Horda de Cinza, fechar a brecha no muro e escolher o que fazer com os prisioneiros da horda.",
     beats=(
         _PREMISSA + " Segunda noite: a horda chega. Escadas de cinza sobem a muralha e um Aríete Vivo, feito de mortos de cinza grudados, avança contra o portão.",
         "As frentes acontecem ao mesmo tempo: a Muralha Norte, o Portão do Bastião, a Aldeia de Pedra Cinza e a Cisterna Velha. O que o grupo decidiu sobre o mapa muda onde a horda bate mais forte.",
@@ -110,8 +110,8 @@ BASTIAO_3 = MissionScript(
     title="O Cerco do Bastião Cinzento · Noite III: Até o amanhecer",
     place="Bastião Cinzento na última noite do cerco, na borda do Cinzário",
     objective=(
-        "Segurar o Bastião até o terceiro amanhecer, chegar ao Alferes Queimado e decidir o destino do estandarte "
-        "da horda."
+        "Segurar o Bastião até o terceiro amanhecer, chegar ao Alferes Queimado e dizer a última palavra sobre o "
+        "estandarte da horda."
     ),
     beats=(
         _PREMISSA + " Terceira noite: o socorro chega ao amanhecer, se ainda houver forte. A horda inteira sobe, e o Alferes Queimado vem na frente com o estandarte de pano queimado.",

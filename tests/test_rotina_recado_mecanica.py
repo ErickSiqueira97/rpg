@@ -348,4 +348,4 @@ def test_mapa_do_recado_igual():
     mapa = R.mapa("rotina-recado-avesso-s")
     assert [o["marco"] for o in mapa["objetivos"]] == ["destinatarioAchado", "perseguidorVencido", "destinoDoRecado"]
     assert [o["pendente"] for o in mapa["objetivos"]] == ["Achar o destinatário", "Escapar do perseguidor",
-                                                          "Decidir o destino do recado"]
+                                                          "Escolher o que fazer com o recado"]

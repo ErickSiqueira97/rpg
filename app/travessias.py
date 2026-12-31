@@ -25,7 +25,7 @@ LIVRO = MissionScript(
     place="Corvo-Marinho, de Véspera às Salinas do Relento",
     objective=(
         "Fazer a primeira travessia do Corvo-Marinho reerguido até as Salinas do Relento, descobrir o que o "
-        "contrabandista Vasco Ferrolho escondeu no porão e decidir o destino do livro de contas dele."
+        "contrabandista Vasco Ferrolho escondeu no porão e escolher com quem fica o livro de contas dele."
     ),
     beats=(
         "A Capitã Benedita Brisa reergueu o Corvo-Marinho depois do naufrágio e contrata o protagonista para a primeira "
@@ -65,7 +65,7 @@ FRUTO = MissionScript(
     place="Corvo-Marinho, das Salinas do Relento a Cinzário",
     objective=(
         "Levar até a Margem de Cinzário a caixa de frutos do Avesso que o Corvo-Marinho carrega, descobrir por que "
-        "o Colecionador Ulisses Brasão os quer tanto e decidir o destino dos frutos."
+        "o Colecionador Ulisses Brasão os quer tanto e escolher com quem ficam os frutos."
     ),
     beats=(
         "Nas Salinas do Relento, uma mulher de luto entrega à Capitã Benedita uma caixa de madeira escura: doze frutos "
@@ -111,7 +111,7 @@ IMEDIATO = MissionScript(
     place="Corvo-Marinho, de Cinzário às Docas do Metrônomo",
     objective=(
         "Levar o Corvo-Marinho até as Docas do Metrônomo pela rota longa, enfrentar Bertoldo Quilha, o velho imediato "
-        "da Capitã Benedita que virou chefe de saqueadores, e decidir o destino dele."
+        "da Capitã Benedita que virou chefe de saqueadores, e tomar uma posição sobre a dívida dele."
     ),
     beats=(
         "A Capitã Benedita precisa levar remédio de ferrugem às Docas do Metrônomo. A rota longa passa pela água de "

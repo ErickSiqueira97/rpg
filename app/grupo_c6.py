@@ -27,7 +27,7 @@ RE_1 = MissionScript(
     kind="missao",
     title="O Resgate da Ré · Noite I: A cidadela fechada",
     place="Cidadela do Juízo, no alto de Véspera",
-    objective="Entrar na Cidadela do Juízo, descobrir quem pôs fogo no armazém e decidir o destino dos livros de contas.",
+    objective="Entrar na Cidadela do Juízo, descobrir quem pôs fogo no armazém e escolher com quem ficam os livros de contas.",
     beats=(
         _PREMISSA_RE + " O grupo chega aos muros da Cidadela à noite. A guarda dobrou e os sinos de alarme estão prontos.",
         "As frentes acontecem ao mesmo tempo: o Muro dos Escrivães, o Arquivo Selado, o Pátio das Sentenças e as Celas de Baixo, onde Iolanda está presa.",
@@ -79,7 +79,7 @@ RE_2 = MissionScript(
     kind="missao",
     title="O Resgate da Ré · Noite II: A Porta Sem Volta",
     place="Cidadela do Juízo, diante da Porta Sem Volta",
-    objective="Chegar a Iolanda antes que a Porta Sem Volta feche, enfrentar o Juiz-Mor e decidir o destino do Juiz-Mor.",
+    objective="Chegar a Iolanda antes que a Porta Sem Volta feche, enfrentar o Juiz-Mor e julgá-lo.",
     beats=(
         _PREMISSA_RE + " Segunda noite: a Cidadela sabe que o grupo entrou. Iolanda está sendo levada pela ponte até a Porta Sem Volta, que fecha ao último toque do sino.",
         "As frentes acontecem ao mesmo tempo: a Ponte das Correntes, a Torre do Sino, o Salão do Tribunal e a Porta Sem Volta.",
@@ -144,7 +144,7 @@ HORAS_1 = MissionScript(
     kind="missao",
     title="A Escadaria das Doze Horas · Noite I: Da primeira à sexta hora",
     place="Escadaria das Doze Horas, no Poço do Avesso",
-    objective="Subir os seis primeiros patamares antes que o ponteiro chegue à sexta hora, descobrir quem são os guardiões e decidir o destino do guardião da sexta hora.",
+    objective="Subir os seis primeiros patamares antes que o ponteiro chegue à sexta hora, descobrir quem são os guardiões e resolver o que será do guardião da sexta hora.",
     beats=(
         _PREMISSA_HORAS + " O grupo chega ao primeiro patamar quando o ponteiro gigante marca a primeira hora.",
         "As frentes acontecem ao mesmo tempo: os patamares sobem em pares, e cada herói enfrenta um guardião diferente. Só quando um patamar é vencido o seguinte se abre.",
@@ -196,7 +196,7 @@ HORAS_2 = MissionScript(
     kind="missao",
     title="A Escadaria das Doze Horas · Noite II: Até a meia-noite",
     place="Escadaria das Doze Horas, perto da meia-noite",
-    objective="Chegar ao décimo segundo patamar antes da meia-noite, enfrentar a Senhora da Última Hora e decidir o destino da escadaria.",
+    objective="Chegar ao décimo segundo patamar antes da meia-noite, enfrentar a Senhora da Última Hora e escolher o futuro da escadaria.",
     beats=(
         _PREMISSA_HORAS + " Segunda noite: o ponteiro marca a sétima hora, e os seis últimos patamares se abrem todos ao mesmo tempo.",
         "As frentes acontecem ao mesmo tempo: a Sétima e a Oitava Hora, a Nona e a Décima, a Décima Primeira e o Patamar da Meia-Noite.",

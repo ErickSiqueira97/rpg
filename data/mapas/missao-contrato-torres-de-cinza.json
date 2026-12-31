@@ -35,8 +35,8 @@
       "subtitulo": "Portão das Torres",
       "x": 860,
       "y": 160,
-      "pendente": "Decidir o destino de quem comanda o cerco",
-      "pendenteRevelado": "Decidir o destino do Marechal",
+      "pendente": "Julgar quem comanda o cerco",
+      "pendenteRevelado": "Julgar o Marechal",
       "revelaQuando": "marechalSuperado"
     }
   ]

@@ -37,7 +37,7 @@ ESTALAGEM = MissionScript(
     place="Estalagem do Pavio Baixo, no Cinzário",
     objective=(
         "Descobrir por que os hóspedes da Estalagem do Pavio Baixo acordam sem o próprio nome, achar quem risca os "
-        "nomes no livro de hóspedes e decidir o destino do livro."
+        "nomes no livro de hóspedes e escolher com quem fica o livro."
     ),
     beats=(
         "Uma tropeira de Véspera, Graça Lamparina, paga para o protagonista achar o marido, que pernoitou na Estalagem do Pavio Baixo, no caminho de cinza do Cinzário, e nunca voltou. Na estalagem, um homem que é o retrato dele serve mesas, sorri para Graça e não sabe quem ela é.",
@@ -97,7 +97,7 @@ CORREIO = MissionScript(
     place="Posto de Correio da Rua do Sino Torto, no Metrônomo",
     objective=(
         "Cumprir o contrato contra a fera que ronda o Posto de Correio da Rua do Sino Torto, descobrir por que a rua "
-        "muda um pouco a cada manhã e decidir o destino das cartas mandadas ao passado."
+        "muda um pouco a cada manhã e escolher o que fazer com as cartas mandadas ao passado."
     ),
     beats=(
         "A Guilda paga pela cabeça de uma fera que invade o Posto de Correio da Rua do Sino Torto toda madrugada e come as cartas da mala. Na rua, a padaria virou chapelaria de um dia para o outro, e os moradores juram que sempre foi assim.",
@@ -216,8 +216,8 @@ TORNEIO = MissionScript(
     title="O torneio da taça rachada",
     place="Arena do Fundo Rasgado, no Rasgo",
     objective=(
-        "Lutar no torneio da Arena do Fundo Rasgado, descobrir o que acontece com os ecos que perdem e decidir o "
-        "destino da taça rachada."
+        "Lutar no torneio da Arena do Fundo Rasgado, descobrir o que acontece com os ecos que perdem e escolher com quem "
+        "fica a taça rachada."
     ),
     beats=(
         "Um convite lacrado chama o protagonista para o torneio da Arena do Fundo Rasgado, num pedaço de mundo que o Rasgo arrancou e deixou boiando. Cada lutador recebe um patrono e luta ao lado de um eco: um campeão de outro tempo que o Rasgo devolveu sem memória. O prêmio é a taça rachada, que realiza um desejo.",
@@ -278,7 +278,7 @@ MURALHA = MissionScript(
     place="Cidade Murada de Brumal, no Avesso",
     objective=(
         "Segurar a muralha de Brumal contra os gigantes de névoa que saem da fenda toda noite, descobrir o que o "
-        "porão do conselho esconde e decidir o destino da cidade."
+        "porão do conselho esconde e escolher o futuro da cidade."
     ),
     beats=(
         "Brumal é a última cidade de pé num canto do Avesso, cercada por uma muralha de pedra branca. Toda noite, gigantes de névoa saem de uma fenda no vale e batem na muralha até o sol nascer. O Conselho dos Sete Selos chama o protagonista para comandar a defesa da noite mais longa do ano.",

@@ -14,7 +14,7 @@ nivel: 2
 duracao: "cerca de 10 a 12 turnos"
 objetivo: >-
   Descobrir o que canta na gruta ao pé de Brejo Claro, trazer de volta os aldeões atraídos pelo canto e
-  decidir o destino da Madre Esporácia e do fungo que sustenta a gruta.
+  resolver o que será da Madre Esporácia e do fungo que sustenta a gruta.
 
 # ---------------------------------------------------------------- molde unificado (Missão × Trilha)
 modos: [solo, mesa]

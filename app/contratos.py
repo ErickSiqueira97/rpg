@@ -40,7 +40,7 @@ HORTO = MissionScript(
     kind="missao",
     title="Os coelhos-de-tinta do Horto Borrado",
     place="Horto Borrado, Aquarela",
-    objective="Descobrir o que está fazendo os coelhos-de-tinta devorarem o Horto Borrado e decidir o destino do ninho.",
+    objective="Descobrir o que está fazendo os coelhos-de-tinta devorarem o Horto Borrado e resolver o que será do ninho.",
     beats=(
         _ENTREGA + " O pedido é de Dalva Gamboge, horticultora de Aquarela: os canteiros de cor estão sendo roídos.",
         "No Horto Borrado, as flores perderam a cor em faixas. Coelhos feitos de tinta escorrida saltam entre os "
@@ -333,7 +333,7 @@ ESTRADA = MissionScript(
     kind="missao",
     title="Os salteadores da Estrada de Brasa",
     place="Estrada de Brasa, Cinzário",
-    objective="Acabar com os assaltos na Estrada de Brasa e decidir o destino do bando de salteadores.",
+    objective="Acabar com os assaltos na Estrada de Brasa e julgar o bando de salteadores.",
     beats=(
         _ENTREGA + " Vesta Rescaldo, bibliotecária de Cinzário, manda dizer que as caravanas de livros estão "
         "sendo roubadas na Estrada de Brasa.",
@@ -584,7 +584,7 @@ VALE = MissionScript(
     kind="missao",
     title="A fera do Vale Desbotado",
     place="Vale Desbotado, Aquarela",
-    objective="Caçar a fera que está desbotando o Vale de Aquarela e decidir o destino do que ela carrega.",
+    objective="Caçar a fera que está desbotando o Vale de Aquarela e escolher o que fazer com o que ela carrega.",
     beats=(
         _ENTREGA + " Os aquarelistas do Vale pedem ajuda: um rebanho inteiro ficou cinza numa noite, e as aldeias "
         "estão perdendo a cor de casa em casa.",
@@ -651,7 +651,7 @@ TORRES = MissionScript(
     kind="missao",
     title="O cerco às Torres de Cinza",
     place="Torres de Cinza, Cinzário",
-    objective="Quebrar o cerco às Torres de Cinza, a última cidade de pé em Cinzário, e decidir o destino de quem o comanda.",
+    objective="Quebrar o cerco às Torres de Cinza, a última cidade de pé em Cinzário, e julgar quem o comanda.",
     beats=(
         _ENTREGA + " As Torres de Cinza, onde vivem os sobreviventes de Cinzário, estão cercadas há nove dias. O "
         "contrato é de rank B: a cidade inteira depende dele.",
@@ -684,7 +684,7 @@ FENDA = MissionScript(
     kind="missao",
     title="A ninhada da Fenda Rubra",
     place="Fenda Rubra, no Rasgo",
-    objective="Entrar na Fenda Rubra, onde um dragão jovem fez ninho num rasgo do Véu, e decidir o destino da ninhada.",
+    objective="Entrar na Fenda Rubra, onde um dragão jovem fez ninho num rasgo do Véu, e escolher o que fazer com a ninhada.",
     beats=(
         _ENTREGA + " A Fenda Rubra é um rasgo do Véu que não fechou. Um dragão jovem fez ninho lá dentro, e as "
         "aldeias perto da Fenda já perderam três celeiros para o fogo. Contrato de rank A.",
@@ -753,7 +753,7 @@ CADERNO = MissionScript(
     kind="missao",
     title="O caderno de cinzas",
     place="Arquivo Queimado, Cinzário",
-    objective="Descobrir quem está apagando os moradores do Cinzário com um caderno de cinzas e decidir o destino do caderno.",
+    objective="Descobrir quem está apagando os moradores do Cinzário com um caderno de cinzas e pesar o que fazer com o caderno.",
     beats=(
         _ENTREGA + " No Cinzário, gente some de um dia para o outro, e quem fica não lembra que ela existiu. Só a "
         "Guilda guarda os nomes no livro de contratos. Contrato de rank B.",
@@ -824,7 +824,7 @@ ESTALAGEM = MissionScript(
     kind="missao",
     title="A estalagem dos sem-nome",
     place="Estalagem das Mil Chaves, Aquarela",
-    objective="Recuperar os nomes de quem se perdeu na Estalagem das Mil Chaves e decidir o destino da estalagem.",
+    objective="Recuperar os nomes de quem se perdeu na Estalagem das Mil Chaves e escolher o futuro da estalagem.",
     beats=(
         _ENTREGA + " Viajantes entram na Estalagem das Mil Chaves, na estrada da Aquarela, e não saem. Os poucos "
         "que voltam não sabem dizer como se chamam. Contrato de rank A.",
@@ -894,7 +894,7 @@ PEDAGIO = MissionScript(
     kind="missao",
     title="O pedágio da Vila Seca",
     place="Vila Seca, Gume",
-    objective="Descobrir para onde vai o ferro que o Senhor Bráulio cobra da Vila Seca e decidir o destino do pedágio.",
+    objective="Descobrir para onde vai o ferro que o Senhor Bráulio cobra da Vila Seca e tomar uma posição sobre o pedágio.",
     beats=(
         _ENTREGA + " A Vila Seca, na serra do Gume, paga pedágio em ferro ao Senhor Bráulio Pedágio desde que ele "
         "tomou a única ponte da estrada. A vila já derreteu panelas e enxadas para pagar, e o ferro some. "

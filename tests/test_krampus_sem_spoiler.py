@@ -20,7 +20,7 @@ PROIBIDO = ("forjaram a corrente", "desfaz", "couraça", "Saco")
 NEUTRO_CORRENTE = "Chegar à orla do Círculo de Correntes"
 PROFUNDO_CORRENTE = "Descobrir que atos da vila forjaram a corrente e desfazê-los"
 NEUTRO_DESTINO = "A Pedra do Sino, no fim da noite"
-PROFUNDO_DESTINO = "Decidir o destino do Krampus e do sino"
+PROFUNDO_DESTINO = "Resolver o que será do Krampus e do sino"
 
 
 def _mundo(locais=("vila", "vila", "circulo")) -> dict:

@@ -47,11 +47,11 @@
       "subtitulo": "Topo do farol",
       "x": 840,
       "y": 120,
-      "pendente": "Decidir o destino do que você carrega",
+      "pendente": "Escolher o que fazer com o que você carrega",
       "apelidos": [
         "torre"
       ],
-      "pendenteRevelado": "Decidir o destino da caixa",
+      "pendenteRevelado": "Escolher o que fazer com a caixa",
       "revelaQuando": "guardiaoDerrotado"
     }
   ]

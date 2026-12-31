@@ -32,7 +32,7 @@ from tests.test_farol_conclusao_bambu import NarradorDoBambu, d20_em_15  # noqa:
 FAROL = "farol-de-vespera"
 NEUTRO = ["Investigar o farol", "Por descobrir.", "Por descobrir."]
 # O que o 279 viu: o chefe pelo passo e as opções da caixa (o "como" da decisão final), e os lugares sob a névoa.
-SPOILERS = ("Passar pelo Guardião", "Decidir o destino da caixa", "Galeria da lanterna", "Topo do farol",
+SPOILERS = ("Passar pelo Guardião", "Escolher o que fazer com a caixa", "Galeria da lanterna", "Topo do farol",
             "esconda, abra ou use")
 # No Diário, a tarefa neutra do passo fica (como no marco guardado); o lugar e o como, não.
 SPOILERS_DO_DIARIO = ("Galeria da lanterna", "Topo do farol", "esconda, abra ou use")
@@ -96,7 +96,7 @@ def test_diario_do_farol_no_1o_turno():
     assert (diario["causaDescoberta"]["texto"], diario["causaDescoberta"]["onde"]) == ("Investigar o farol", "Escadaria do farol")
     # Cartão 131 (Sol): antes da revelação, a tarefa neutra é um gancho; nem o título do Guardião nem a caixa.
     assert [(diario[c]["texto"], diario[c]["onde"], diario[c]["como"]) for c in ("guardiaoDerrotado", "escolhaFinal")] == [
-        ("Passar pela figura da lanterna azul", "", ""), ("Decidir o destino do que você carrega", "", "")]
+        ("Passar pela figura da lanterna azul", "", ""), ("Escolher o que fazer com o que você carrega", "", "")]
     assert not any(s in json.dumps(list(diario.values()), ensure_ascii=False) for s in SPOILERS_DO_DIARIO)
 
 
@@ -159,7 +159,7 @@ async def test_farol_antes_e_depois_de_concluir(tmp_path, d20_em_15):
         # Guardião superado: a decisão é a vez, e as opções da caixa entram no Diário e nos chips (o fluxo normal).
         diario = _diario(mundo)
         assert (diario["escolhaFinal"]["texto"], diario["escolhaFinal"]["onde"], diario["escolhaFinal"]["como"]) == (
-            "Decidir o destino da caixa", "Topo do farol", OPCOES)
+            "Escolher o que fazer com a caixa", "Topo do farol", OPCOES)
         assert "Entregar a caixa a quem a espera" in [o["rotulo"] for o in (mundo.get("decisaoFinal") or {}).get("opcoes") or []]
 
         mundo = await agir({"texto": "Entrego a caixa a Elói Varela."})

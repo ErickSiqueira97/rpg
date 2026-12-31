@@ -15,8 +15,8 @@ CRIPTA = MissionScript(
     title="A Cripta de Khorval",
     place="Pedrasul, a vila de mineração de ferro",
     objective=(
-        "Descobrir a origem dos tremores sob Pedrasul, achar os mineiros sumidos e decidir o destino "
-        "do Martelo de Khorval."
+        "Descobrir a origem dos tremores sob Pedrasul, achar os mineiros sumidos e escolher em que mãos "
+        "fica o Martelo de Khorval."
     ),
     beats=(
         "Pedrasul, vila de mineração de ferro, treme há três noites. Três mineiros sumiram perto do velho moinho, "

@@ -19,6 +19,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from app.frases import plural
+
 TINTA_MAX = 3
 APRENDE_MAX = 4  # o enxame aprende no máximo quatro tipos de dano (nunca vira imune a tudo)
 ESCALA_VIDA_MAX = 30
@@ -95,7 +97,7 @@ def preparar_ato(world: dict, campanha: dict | None, mundo: dict) -> list[str]:
     for lembranca in contadores.get("lembrancasApagadas") or []:
         notas.append(f"O protagonista não lembra mais de {lembranca}: a tinta levou. Não devolva essa lembrança.")
     if mundo.get("zonaOuvida") and int(contadores.get("planosOuvidos") or 0):
-        notas.append(f"O Ouvinte já ouviu {int(contadores['planosOuvidos'])} plano(s) do protagonista e se preparou.")
+        notas.append(f"O Ouvinte já ouviu {plural(int(contadores['planosOuvidos']), 'plano', 'planos')} do protagonista e se preparou.")
     return notas
 
 
