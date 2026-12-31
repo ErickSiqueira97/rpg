@@ -220,17 +220,35 @@ export function opcoesDaCena(mundo, { desfecho, heroi = {}, extras = [], presenc
 
 // Marcos de conclusão no painel Missão: os feitos na ordem em que aconteceram (marcosOrdem), os que faltam na do
 // roteiro; pulado diz "pulado" (fail-forward, cartão 312). A mesa manda o "falta" já calculado por marco.
-export function marcosDaMissao(mundo, faltas = null) {
+// Save antigo (sem marcosConclusao): os três marcos do farol pelo nome legado.
+const MARCOS_LEGADOS = { causa_descoberta: ["causaDescoberta", "Causa do farol descoberta", "Investigar o farol"],
+  guardiao_derrotado: ["guardiaoDerrotado", "Guardião superado", "Passar pelo Guardião"], escolha_final: ["escolhaFinal", "Escolha final", "Decidir o destino da caixa"] };
+
+// O texto de cada marco é o da missão-modelo (solo): feito no passado (com o "como", se o motor guardou), pulado diz
+// "pulado", o aberto diz o que falta (desfecho: "Falta: rótulo — como"; sala: o "falta" do marco) ou o objetivo.
+export function marcosDaMissao(mundo, faltas = null, desfecho = null) {
   const progresso = (mundo && mundo.progressoConclusao) || {};
   const ordem = ((mundo && mundo.marcosOrdem) || []).map((m) => m.id);
   const pos = (m) => (progresso[m.id] && ordem.includes(m.id) ? ordem.indexOf(m.id) : (progresso[m.id] ? ordem.length : ordem.length + 1));
   const porRotulo = new Map((faltas || []).map((f) => [f.rotulo, f]));
-  return ((mundo && mundo.marcosConclusao) || []).slice().sort((a, b) => pos(a) - pos(b)).map((m) => {
-    const feito = Boolean(progresso[m.id]);
-    const extra = porRotulo.get(m.rotulo) || {};
-    return { id: m.id, rotulo: m.rotulo || m.id, final: m.tipo === "final", feito,
-      pulado: feito && typeof progresso[m.id] === "string" && progresso[m.id].startsWith("pulado"),
-      falta: feito ? "" : String(extra.falta || "") };
+  const lista = mundo && mundo.marcosConclusao && mundo.marcosConclusao.length ? mundo.marcosConclusao
+    : ((mundo && mundo.marcosConclusaoRequeridos) || []).filter((c) => MARCOS_LEGADOS[c]).map((c) => {
+      const [id, rotulo, objetivo] = MARCOS_LEGADOS[c];
+      return { id, rotulo, objetivo };
+    });
+  const dica = mundo && mundo.dicaPendente;
+  return lista.slice().sort((a, b) => pos(a) - pos(b)).map((m) => {
+    const valor = progresso[m.id];
+    const feito = Boolean(valor);
+    const rotulo = m.rotulo || m.id;
+    const pulado = feito && typeof valor === "string" && valor.startsWith("pulado");
+    const faltaDoDesfecho = !feito && desfecho && typeof desfecho.faltaDoMarco === "function" ? desfecho.faltaDoMarco(mundo, m) : "";
+    const daSala = feito ? "" : String((porRotulo.get(m.rotulo) || {}).falta || "");
+    let texto = pulado ? rotulo + ": pulado"
+      : feito ? rotulo + (typeof valor === "string" && valor ? ": " + valor : "")
+        : faltaDoDesfecho || (daSala ? rotulo + " · Falta: " + daSala : m.objetivo || "A cumprir: " + rotulo);
+    if (!feito && !faltaDoDesfecho && !daSala && dica && dica.marco === m.id) texto += ". " + dica.texto;
+    return { id: m.id, rotulo, final: m.tipo === "final", feito, pulado, falta: daSala, texto };
   });
 }
 
@@ -238,13 +256,30 @@ export function marcosDaMissao(mundo, faltas = null) {
 export function diarioDaMissao(mundo, { linhaDoTempo = [], ecos = [] } = {}) {
   const npcs = ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && n.conhecido !== false && (n.apresentado !== false || n.recorrente));
   const secoes = [];
-  if (mundo && mundo.pergunta) secoes.push({ id: "pergunta", titulo: "A pergunta desta história", itens: [String(mundo.pergunta)] });
+  // A grande pergunta da história: a da sala vem em `pergunta`, a do solo no gancho (app/ganchos.py).
+  const pergunta = mundo && (mundo.pergunta || (mundo.gancho && mundo.gancho.pergunta));
+  if (pergunta) secoes.push({ id: "pergunta", titulo: "A pergunta desta história", itens: [String(pergunta)] });
   secoes.push({ id: "pessoas", titulo: "Pessoas", vazio: "Ninguém conhecido ainda.",
     itens: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false || n.apresentado === false ? "" : " · na cena")) });
   secoes.push({ id: "pistas", titulo: "Pistas achadas", vazio: "Nenhuma pista ainda.", itens: ((mundo && mundo.pistas) || []).map(String) });
   if (ecos.length) secoes.push({ id: "ecos", titulo: "Seus Ecos", itens: ecos.map((e) => "Eco de " + e.nome + ": " + e.como) });
   secoes.push({ id: "linha", titulo: "Linha do tempo", vazio: "O diário ainda está em branco.", itens: linhaDoTempo.map(String) });
   return secoes;
+}
+
+export const PISTAS_ULTIMAS = 3;
+
+// Frase da folha do Diário: termina em ponto (o texto do servidor não muda; só a pontuação final da página).
+export function frase(texto) {
+  const t = String(texto || "").trim();
+  return !t || /[.!?…]$/.test(t) ? t : t + ".";
+}
+
+export function npcsDoPainel(mundo) {
+  return ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && (n.apresentado !== false || n.recorrente)).map((n) => {
+    const fora = n.presente === false;
+    return { nome: String(n.nome), notas: String(n.notas || ""), fora, falar: !fora && n.apresentado !== false };
+  });
 }
 
 // Quem está sem turnos hoje: a rodada segue sem a ação dessa pessoa.
@@ -304,11 +339,11 @@ export function heroiDaFicha(detalhamento) {
 
 // O modelo inteiro da tela. `presenca` null = solo. Nada do resto depende do modo.
 export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}, extras = [], xp = null, faltas = null,
-  linhaDoTempo = [], ecos = [], presenca = null, fim = null } = {}) {
+  linhaDoTempo = [], ecos = [], presenca = null, fim = null, pistasTodas = false, abertos = null } = {}) {
   // `fim` ({ texto }) vem de quem sabe que a partida acabou (o motor no solo, a sala encerrada ou fechada na mesa).
   const encerrada = missaoEncerrada(mundo) || Boolean(fim);
   const { lugar, opcoes } = encerrada ? { lugar: "missao", opcoes: [] } : opcoesDaCena(mundo, { desfecho, heroi, extras, presenca });
-  const marcos = marcosDaMissao(mundo, faltas);
+  const marcos = marcosDaMissao(mundo, faltas, desfecho);
   return {
     titulo,
     encerrada,
@@ -323,8 +358,10 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
     },
     opcoes: { lugar, lista: opcoes },
     missao: { objetivo: String((mundo && mundo.objetivo) || ""), marcos, temMapa: Boolean(mundo && mundo.mapa),
-      // Quem está na cena agora (o Diário guarda todos os conhecidos).
-      npcs: ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false).map((n) => n.nome + (n.papel ? " · " + n.papel : "")),
+      local: mundo && mundo.local ? "Você está em: " + mundo.local : "",
+      // NPCs do painel: quem a narração já apresentou (o recorrente de outro ato aparece, sem Falar); fora de cena fica
+      // apagado e sem Falar. A marca "presente" é do motor (a mesma lista de presentes que o narrador recebe).
+      npcs: npcsDoPainel(mundo),
       // A bússola da Cena conta os objetivos feitos no mapa, sem o total (Missão 31, D1: o tamanho do arco é segredo).
       bussola: mundo && mundo.mapa ? (mundo.mapa.nos || []).filter((n) => n.tipo === "objetivo" && n.estado === "concluido").length + "✓" : "",
       // Com mapa, sob ele fica só o que falta no objetivo pendente (app/desfecho.py, expor_dica); sem mapa, os marcos.
@@ -332,6 +369,10 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
       mapa: (mundo && mundo.mapa) || null },
     fim: { texto: fim ? String(fim.texto || "") : "" },
     diario: diarioDaMissao(mundo, { linhaDoTempo, ecos }),
+    // "Ver todas" das pistas (o Diário mostra as 3 mais novas primeiro) e os objetivos da história
+    // (static/pontos.js, emAberto: { titulo, contagem, itens: [{ texto, estado }] }), nos dois modos.
+    pistasTodas: Boolean(pistasTodas),
+    abertos: abertos || { titulo: "", contagem: "", itens: [] },
     acao: presenca
       ? { rotulo: presenca.pronto.rotulo, habilitado: !encerrada && presenca.pronto.habilitado && !presenca.pausa, motivo: presenca.pronto.motivo || "", pronto: true }
       : { rotulo: "Agir", habilitado: !encerrada, motivo: "", pronto: false },
@@ -459,9 +500,9 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
     el("p", { id: id("painel-pergunta"), className: "painel-pergunta", hidden: true, dados: { secao: "pergunta" } }),
     el("h3", { textContent: "Pessoas" }), folhaDiario("painel-pessoas", { dados: { secao: "pessoas" } }),
     el("h3", { textContent: "Pistas achadas" }), folhaDiario("painel-pistas", { dados: { secao: "pistas" } }),
-    el("button", { type: "button", id: id("painel-pistas-todas"), className: "botao-link", hidden: true, textContent: "Ver todas" }),
+    el("button", { type: "button", id: id("painel-pistas-todas"), className: "botao-link mt-pistas-todas", hidden: true, textContent: "Ver todas" }),
     el("p", { id: id("painel-pistas-vazio"), className: "muted", dados: { secaoVazio: "pistas" }, textContent: "Nenhuma pista ainda." }),
-    el("h3", { id: id("painel-abertos-titulo"), hidden: true }), folhaDiario("painel-abertos", { hidden: true }),
+    el("h3", { id: id("painel-abertos-titulo"), className: "mt-abertos-titulo", hidden: true }), folhaDiario("painel-abertos", { hidden: true, className: "diario-folha mt-abertos" }),
     el("div", { id: id("painel-guilda"), hidden: true }),
     el("h3", { id: id("painel-perguntas-titulo"), hidden: true, textContent: "Perguntas em aberto" }), folhaDiario("painel-perguntas", { hidden: true }),
     el("h3", { id: id("painel-ecos-titulo"), hidden: true, dados: { secaoTitulo: "ecos" }, textContent: "Seus Ecos" }), folhaDiario("painel-ecos", { hidden: true, dados: { secao: "ecos" } }),
@@ -607,19 +648,35 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
     parte(raiz, "mp-bussola").addEventListener("click", () => ev("abrirMapa"));
     parte(raiz, "mp-abrir").addEventListener("click", () => ev("abrirMapa"));
     parte(raiz, "mt-fim-voltar").addEventListener("click", () => ev("voltar"));
+    parte(raiz, "mt-pistas-todas").addEventListener("click", () => ev("verPistas"));
     raiz.querySelectorAll('.coluna-painel [role="tab"]').forEach((tab) => tab.addEventListener("click", () => ev("ativarAba", tab.id)));
   }
   raiz.eventosDaTela = eventos;
   const bussola = parte(raiz, "mp-bussola");
   bussola.hidden = !modelo.missao.bussola;
   bussola.querySelector(".mp-bussola-contador").textContent = modelo.missao.bussola || "0✓";
-  bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + (parseInt(modelo.missao.bussola, 10) || 0) + " objetivo(s) feito(s)");
+  const feitos = parseInt(modelo.missao.bussola, 10) || 0;
+  bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + feitos + (feitos === 1 ? " objetivo feito" : " objetivos feitos"));
   parte(raiz, "mp-abrir").hidden = !modelo.missao.temMapa;
   // Missão (futuro)
   parte(raiz, "mt-objetivo").textContent = modelo.missao.objetivo;
-  parte(raiz, "mt-painel-local").textContent = modelo.cena.lugar;
-  parte(raiz, "mt-npcs").replaceChildren(...(modelo.missao.npcs.length ? modelo.missao.npcs.map((t) => el("li", { textContent: t }))
-    : [el("li", { className: "muted", textContent: "Ninguém por perto." })]));
+  parte(raiz, "mt-painel-local").textContent = modelo.missao.local;
+  // Vida (e PE) no topo do painel Missão, com a barra.
+  const vitais = parte(raiz, "vitais");
+  if (v) {
+    const cheio = el("span");
+    cheio.style.width = Math.max(0, Math.min(100, (v.vida / v.vidaMax) * 100)) + "%";
+    vitais.replaceChildren(el("p", { textContent: "Vida " + v.vida + "/" + v.vidaMax + (v.vidaTemp ? " (+" + v.vidaTemp + " temp.)" : "") + (v.peMax ? " · PE " + v.pe + "/" + v.peMax : "") }),
+      el("div", { className: "barra-vida", attrs: { role: "meter", "aria-label": "Vida", "aria-valuemin": "0", "aria-valuemax": String(v.vidaMax), "aria-valuenow": String(v.vida) } }, [cheio]));
+  } else vitais.replaceChildren();
+  // NPCs: chip com a inicial, o nome e Falar (rascunho "Falo com X: ", cartão 327), igual nos dois modos.
+  parte(raiz, "mt-npcs").replaceChildren(...(modelo.missao.npcs.length ? modelo.missao.npcs.map((n) => {
+    const falar = n.falar ? el("button", { type: "button", className: "npc-falar", textContent: "Falar", attrs: { "aria-label": "Falar com " + n.nome } }) : null;
+    if (falar) falar.addEventListener("click", () => { if (eventos.falar) eventos.falar(n.nome); else if (eventos.preencher) eventos.preencher("Falo com " + n.nome + ": "); });
+    return el("li", { className: "npc-chip", dados: { presente: String(!n.fora) } }, [
+      el("span", { className: "npc-avatar", textContent: n.nome.trim().charAt(0).toUpperCase(), attrs: { "aria-hidden": "true" } }),
+      el("span", { className: "npc-nome", textContent: n.nome + (n.fora ? " (fora de cena)" : ""), ...(n.notas ? { title: n.notas } : {}) }), falar]);
+  }) : [el("li", { className: "muted", textContent: "Nenhum NPC conhecido ainda. Quem você encontrar na história aparece aqui: explore e converse com quem estiver na cena." })]));
   const listaMarcos = parte(raiz, "mt-marcos");
   if (modelo.missao.temMapa) {
     listaMarcos.replaceChildren(...(modelo.missao.dica ? [el("li", { className: "marco-dica", textContent: modelo.missao.dica })] : []));
@@ -628,17 +685,34 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
     listaMarcos.hidden = false;
     listaMarcos.replaceChildren(...modelo.missao.marcos.map((m) => el("li", {
       dados: { feito: String(m.feito), ...(m.pulado ? { pulado: "true" } : {}), ...(m.final ? { final: "true" } : {}) },
-      textContent: m.rotulo + (m.pulado ? ": pulado" : "") + (m.falta ? " · Falta: " + m.falta : "") })));
+      textContent: m.texto })));
   }
   // O mapa embutido é desenhado por quem tem o mapa da casa (static/mapa.js): eventos.mapa(alvo, dados, botão).
-  if (modelo.missao.mapa && typeof eventos.mapa === "function") eventos.mapa(parte(raiz, "mt-mapa"), modelo.missao.mapa, parte(raiz, "mp-abrir"));
+  // Sem mapa, o espaço fica reservado e diz isso (decisão do Erick, plano de 15/12); eventos.semMapa limpa o anterior.
+  const alvoMapa = parte(raiz, "mt-mapa");
+  if (modelo.missao.mapa) {
+    if (alvoMapa.dataset.reservado) { delete alvoMapa.dataset.reservado; delete alvoMapa.dataset.modo; alvoMapa.replaceChildren(); }
+    if (typeof eventos.mapa === "function") eventos.mapa(alvoMapa, modelo.missao.mapa, parte(raiz, "mp-abrir"));
+  } else {
+    if (typeof eventos.semMapa === "function") eventos.semMapa(alvoMapa);
+    if (!alvoMapa.dataset.reservado) {
+      alvoMapa.replaceChildren(el("p", { className: "tj-mapa-titulo", textContent: "Mapa" }),
+        el("p", { className: "muted", textContent: "Esta missão ainda não tem mapa. O espaço fica reservado para ele." }));
+      alvoMapa.dataset.reservado = "true";
+      delete alvoMapa.dataset.modo;
+    }
+  }
   // Diário (passado)
   // Cada seção enche o seu nó da árvore-modelo; a que não veio fica escondida (pergunta, ecos) ou mostra o vazio.
   const porId = new Map(modelo.diario.map((s) => [s.id, s]));
   raiz.querySelectorAll(".mt-painel-diario [data-secao]").forEach((folha) => {
     const s = porId.get(folha.dataset.secao);
-    const itens = s ? s.itens : [];
+    let itens = s ? s.itens : [];
+    // Pistas: as mais novas primeiro; sem "Ver todas", só as últimas.
+    if (folha.dataset.secao === "pistas") itens = modelo.pistasTodas ? itens.slice().reverse() : itens.slice(-PISTAS_ULTIMAS).reverse();
     if (folha.dataset.secao === "pergunta") folha.textContent = itens.join(" ");
+    else if (folha.dataset.secao === "linha") folha.replaceChildren(...itens.map((t, i) => el("p", { textContent: frase(t), dados: { passo: String(i + 1) } })));
+    else if (folha.dataset.secao === "pistas") folha.replaceChildren(...itens.map((t) => el("p", { textContent: frase(t) })));
     else folha.replaceChildren(...itens.map((t) => el("p", { textContent: t })));
     const opcional = ["pergunta", "ecos"].includes(folha.dataset.secao);
     if (opcional) folha.hidden = !itens.length;
@@ -648,6 +722,22 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
     if (vazio) vazio.hidden = Boolean(itens.length);
     if (!opcional && !itens.length && s && s.vazio && !vazio) folha.replaceChildren(el("p", { className: "muted", textContent: s.vazio }));
   });
+  const pistas = porId.get("pistas");
+  const totalPistas = pistas ? pistas.itens.length : 0;
+  const verTodas = parte(raiz, "mt-pistas-todas");
+  verTodas.hidden = totalPistas <= PISTAS_ULTIMAS && !modelo.pistasTodas;
+  verTodas.textContent = modelo.pistasTodas ? "Ver só as últimas" : "Ver todas (" + totalPistas + ")";
+  // Objetivos da história: o ✓ entra no começo da frase, como registro no livro (sem coluna de marcador).
+  const abertos = modelo.abertos;
+  const listaAbertos = parte(raiz, "mt-abertos");
+  listaAbertos.replaceChildren(...abertos.itens.map((p) => el("p", { dados: { estado: p.estado } }, [
+    ...(p.estado === "feito" ? [el("span", { className: "diario-feito", textContent: "✓ ", attrs: { "aria-hidden": "true" } }), el("span", { className: "visually-hidden", textContent: "Cumprido: " })] : []),
+    p.texto])));
+  listaAbertos.hidden = !abertos.itens.length;
+  const tituloAbertos = parte(raiz, "mt-abertos-titulo");
+  // O espaço vai no texto (cartão 293): só a margem deixava "Objetivos da história3 feitos" para quem lê o texto.
+  tituloAbertos.replaceChildren(abertos.titulo, ...(abertos.contagem ? [" ", el("span", { className: "diario-feitos", textContent: abertos.contagem })] : []));
+  tituloAbertos.hidden = !abertos.titulo;
   // Fim
   const fim = parte(raiz, "mt-fim");
   fim.hidden = !modelo.encerrada;

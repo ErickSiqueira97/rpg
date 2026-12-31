@@ -4754,51 +4754,6 @@ function preencherPainel(mundo, resumo, ficha) {
   atualizarEstadoMissao(mundo);
   atualizarCena(mundo, resumo);
   atualizarFimMissao(mundo);
-  const npcs = document.querySelector("#npcs");
-  npcs.replaceChildren();
-  (mundo.npcs || []).forEach((npc) => {
-    if (!npc || !npc.nome) return;
-    // Quem a narração ainda não apresentou não aparece aqui; o recorrente (de outro ato) aparece, sem "Falar".
-    if (npc.apresentado === false && !npc.recorrente) return;
-    // Chip com a inicial (avatar), o nome e "Falar". A marca "presente" vem do motor (a mesma lista de
-    // presentes que o narrador recebe): quem está fora de cena aparece apagado e sem "Falar".
-    const item = document.createElement("li");
-    item.className = "npc-chip";
-    const fora = npc.presente === false;
-    item.dataset.presente = fora ? "false" : "true";
-    const avatar = document.createElement("span");
-    avatar.className = "npc-avatar";
-    avatar.setAttribute("aria-hidden", "true");
-    avatar.textContent = npc.nome.trim().charAt(0).toUpperCase();
-    const nome = document.createElement("span");
-    nome.className = "npc-nome";
-    nome.textContent = npc.nome + (fora ? " (fora de cena)" : "");
-    if (npc.notas) nome.title = npc.notas;
-    item.append(avatar, nome);
-    if (!fora && npc.apresentado !== false) {
-      const falar = document.createElement("button");
-      falar.type = "button";
-      falar.className = "npc-falar";
-      falar.textContent = "Falar";
-      falar.setAttribute("aria-label", "Falar com " + npc.nome);
-      falar.addEventListener("click", () => {
-        fecharFolha();
-        const campo = document.querySelector("#texto");
-        envioDeAcao.preencher("Falo com " + npc.nome + ": ");
-        campo.focus();
-        campo.setSelectionRange(campo.value.length, campo.value.length);
-      });
-      item.append(falar);
-    }
-    npcs.append(item);
-  });
-  if (!npcs.childElementCount) {
-    const item = document.createElement("li");
-    item.className = "muted";
-    item.textContent = "Nenhum NPC conhecido ainda. Quem você encontrar na história aparece aqui: explore e converse com quem estiver na cena.";
-    npcs.append(item);
-  }
-  preencherVitais(mundo);
   // Inventário: desenha o estado oficial; equipar, usar e descartar passam pelas rotas do motor.
   const inventario = ficha && ficha.detalhamento && ficha.detalhamento.inventario;
   const caido = Boolean(mundo) && mundo.vida != null && !missaoEncerrada(mundo) && Number(mundo.vida) <= 0;
@@ -4829,173 +4784,10 @@ function preencherPainel(mundo, resumo, ficha) {
     });
   }
   desenharTecnicasDaMissao(mundo, ficha);
-  // Diário: "Pistas achadas" (as 3 últimas + "ver todas") e os objetivos da história (static/pontos.js).
-  const pistas = document.querySelector("#painel-pistas");
-  pistas.replaceChildren();
-  const diarioPistas = rpgPontos.pistasDoDiario(mundo, pistasTodasAbertas);
-  diarioPistas.visiveis.forEach((texto) => pistas.append(paragrafoDoDiario(texto)));
-  const verTodas = document.querySelector("#painel-pistas-todas");
-  verTodas.hidden = !diarioPistas.escondidas && !pistasTodasAbertas;
-  verTodas.textContent = pistasTodasAbertas ? "Ver só as últimas" : "Ver todas (" + diarioPistas.total + ")";
-  document.querySelector("#painel-pistas-vazio").hidden = pistas.childElementCount > 0;
-  const abertos = rpgPontos.emAberto(mundo);
-  const abertosLista = document.querySelector("#painel-abertos");
-  abertosLista.replaceChildren();
-  // Objetivo cumprido: o ✓ entra no começo da frase, como registro no livro (sem coluna de marcador).
-  abertos.itens.forEach((p) => {
-    const paragrafo = document.createElement("p");
-    paragrafo.dataset.estado = p.estado;
-    if (p.estado === "feito") {
-      const marca = Object.assign(document.createElement("span"), { className: "diario-feito", textContent: "✓ " });
-      marca.setAttribute("aria-hidden", "true");
-      paragrafo.append(marca, Object.assign(document.createElement("span"), { className: "visually-hidden", textContent: "Cumprido: " }));
-    }
-    paragrafo.append(p.texto);
-    abertosLista.append(paragrafo);
-  });
-  const tituloAbertos = document.querySelector("#painel-abertos-titulo");
-  tituloAbertos.textContent = abertos.titulo;
-  // O espaço vai no texto (cartão 293): só a margem deixava "Objetivos da história3 feitos" para quem lê o texto.
-  if (abertos.contagem) tituloAbertos.append(" ", Object.assign(document.createElement("span"), { className: "diario-feitos", textContent: abertos.contagem }));
-  tituloAbertos.hidden = !abertos.titulo;
-  abertosLista.hidden = !abertos.itens.length;
   desenharDiarioDaGuilda(mundo.diarioGuilda || []);
-  // A grande pergunta desta história (app/ganchos.py) e as perguntas que outras histórias deixaram.
-  const pergunta = (mundo.gancho && mundo.gancho.pergunta) || "";
-  document.querySelector("#painel-pergunta").textContent = pergunta;
-  document.querySelector("#painel-pergunta").hidden = !pergunta;
-  document.querySelector("#painel-pergunta-titulo").hidden = !pergunta;
   carregarPerguntasEmAberto(ficha || fichaAtual, missaoEncerrada(mundo));
-  const diario = document.querySelector("#diario");
-  diario.replaceChildren();
-  (rpgPontos.linhaDoTempo(mundo) || linhasDoDiario(resumo, mundo.pistas || [])).forEach((linha, indice) => {
-    const paragrafo = paragrafoDoDiario(linha);
-    paragrafo.dataset.passo = String(indice + 1);
-    diario.append(paragrafo);
-  });
-  document.querySelector("#diario-vazio").hidden = diario.childElementCount > 0;
   if (!ficha) return;
   preencherFichaAventura(ficha, mundo);
-}
-
-const MARCOS_ROTULOS = {
-  causaDescoberta: "Causa do farol descoberta",
-  guardiaoDerrotado: "Guardião superado",
-  escolhaFinal: "Escolha final",
-};
-// Antes de cumprir (missões antigas, sem o campo "objetivo" vindo do servidor).
-const MARCOS_OBJETIVOS = {
-  causaDescoberta: "Investigar o farol",
-  guardiaoDerrotado: "Passar pelo Guardião",
-  escolhaFinal: "Decidir o destino da caixa",
-};
-
-function preencherVitais(mundo) {
-  const vitais = document.querySelector("#painel-vitais");
-  vitais.replaceChildren();
-  const vida = Number(mundo.vida || 0);
-  const vidaMax = Math.max(1, Number(mundo.vidaMax || 1));
-  const linha = document.createElement("p");
-  const pe = mundo.peMax ? " · PE " + (mundo.pe ?? mundo.energia ?? 0) + "/" + mundo.peMax : "";
-  const temp = mundo.vidaTemp ? " (+" + mundo.vidaTemp + " temp.)" : "";
-  linha.textContent = "Vida " + vida + "/" + vidaMax + temp + pe;
-  const barra = document.createElement("div");
-  barra.className = "barra-vida";
-  barra.setAttribute("role", "meter");
-  barra.setAttribute("aria-label", "Vida");
-  barra.setAttribute("aria-valuemin", "0");
-  barra.setAttribute("aria-valuemax", String(vidaMax));
-  barra.setAttribute("aria-valuenow", String(vida));
-  const cheio = document.createElement("span");
-  cheio.style.width = Math.max(0, Math.min(100, (vida / vidaMax) * 100)) + "%";
-  barra.append(cheio);
-  vitais.append(linha, barra);
-  document.querySelector("#painel-local").textContent = mundo.local ? "Você está em: " + mundo.local : "";
-  const marcos = document.querySelector("#painel-marcos");
-  marcos.replaceChildren();
-  const alvoMapa = document.querySelector("#missao-mapa");
-  const bussola = document.querySelector("#missao-bussola");
-  mapaMissaoAtual = mundo.mapa || null;
-  if (mundo.mapa && window.rpgMapa) {
-    // Bússola (celular): os objetivos feitos, sem o total (Missão 31, D1: o tamanho do arco é segredo).
-    const feitos = mundo.mapa.nos.filter((n) => n.tipo === "objetivo" && n.estado === "concluido").length;
-    bussola.querySelector(".mp-bussola-contador").textContent = feitos + "✓";
-    document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = feitos + "✓"; });
-    bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + feitos + (feitos === 1 ? " objetivo feito" : " objetivos feitos"));
-    bussola.hidden = false;
-    rpgMapa.atualizarTelaCheia(mundo.mapa);
-    // Celular: miniatura só de leitura (não briga com a rolagem da página) e "Abrir mapa" em tela cheia.
-    // Computador: o mapa interativo aqui; quem abre a tela cheia é o botão de expandir dos controles do
-    // próprio mapa (onTelaCheia) — um caminho só, sem o botão solto embaixo repetindo a mesma coisa.
-    const celular = window.matchMedia && matchMedia("(max-width: 40rem)").matches;
-    document.querySelector("#missao-mapa-tela").textContent = "Abrir mapa";
-    const modo = celular ? "leitura" : "interativo";
-    document.querySelector("#missao-mapa-tela").hidden = !celular;
-    if (alvoMapa.dataset.reservado) { delete alvoMapa.dataset.reservado; delete alvoMapa.dataset.modo; alvoMapa.replaceChildren(); }
-    if (alvoMapa.dataset.modo !== modo || !rpgMapa.atualizar(alvoMapa, mundo.mapa)) {
-      rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, somenteLeitura: celular, onAcao: irParaNoMapa, onTelaCheia: abrirMapaMissao, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
-      alvoMapa.dataset.modo = modo;
-    }
-    // Sob o mapa, só o que falta no objetivo pendente (app/desfecho.py, expor_dica).
-    if (mundo.dicaPendente) marcos.append(itemDaDica(mundo.dicaPendente));
-    marcos.hidden = !mundo.dicaPendente;
-    return;
-  }
-  if (window.rpgMapa) rpgMapa.destruir(alvoMapa);
-  // O mapa não some: o espaço fica reservado e diz isso (decisão do Erick, plano de 15/12).
-  if (!alvoMapa.dataset.reservado) {
-    const titulo = document.createElement("p");
-    titulo.className = "tj-mapa-titulo";
-    titulo.textContent = "Mapa";
-    const nota = document.createElement("p");
-    nota.className = "muted";
-    nota.textContent = "Esta missão ainda não tem mapa. O espaço fica reservado para ele.";
-    alvoMapa.replaceChildren(titulo, nota);
-    // Fase 2, item 12: sem mapa nesta peça, nada do mapa da peça anterior fica na tela (o "2/3" velho).
-    document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = ""; });
-    alvoMapa.dataset.reservado = "true";
-    delete alvoMapa.dataset.modo;
-  }
-  document.querySelector("#missao-mapa-tela").hidden = true;
-  bussola.hidden = true;
-  marcos.hidden = false;
-  const progresso = mundo.progressoConclusao || {};
-  const legado = { causa_descoberta: "causaDescoberta", guardiao_derrotado: "guardiaoDerrotado", escolha_final: "escolhaFinal" };
-  const lista = (mundo.marcosConclusao && mundo.marcosConclusao.length)
-    ? mundo.marcosConclusao
-    : (mundo.marcosConclusaoRequeridos || []).filter((marco) => legado[marco]).map((marco) => ({ id: legado[marco], rotulo: MARCOS_ROTULOS[legado[marco]] }));
-  // Fase 2, item 3: os feitos na ordem do evento (marcosOrdem, gravada pelo motor); os que faltam, na do roteiro.
-  const ordem = (mundo.marcosOrdem || []).map((m) => m.id);
-  const posicao = (m) => (progresso[m.id] && ordem.includes(m.id)) ? ordem.indexOf(m.id) : (progresso[m.id] ? ordem.length : ordem.length + 1);
-  lista.slice().sort((a, b) => posicao(a) - posicao(b)).forEach((marco) => {
-    const chave = marco.id;
-    const item = document.createElement("li");
-    const feito = Boolean(progresso[chave]);
-    const pulado = feito && typeof progresso[chave] === "string" && progresso[chave].indexOf("pulado") === 0;
-    item.dataset.feito = feito ? "true" : "false";
-    if (pulado) {
-      item.dataset.pulado = "true";
-      item.textContent = (marco.rotulo || MARCOS_ROTULOS[chave] || chave) + ": pulado";
-      marcos.append(item);
-      return;
-    }
-    // Cumprido: o resultado no passado (com a marca de feito). Antes: o objetivo, com a caixa vazia.
-    const rotuloFeito = marco.rotulo || MARCOS_ROTULOS[chave] || chave;
-    // Desfecho ou recusa do motor: "Falta: <rótulo> — <como>" (static/desfecho.js).
-    const falta = !feito && window.rpgDesfecho ? rpgDesfecho.faltaDoMarco(mundo, marco) : "";
-    item.textContent = feito
-      ? rotuloFeito + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "")
-      : (falta || marco.objetivo || MARCOS_OBJETIVOS[chave] || "A cumprir: " + rotuloFeito);
-    marcos.append(item);
-    if (!falta && mundo.dicaPendente && mundo.dicaPendente.marco === chave) item.textContent += ". " + mundo.dicaPendente.texto;
-  });
-}
-
-function itemDaDica(dica) {
-  const item = document.createElement("li");
-  item.dataset.feito = "false";
-  item.textContent = dica.texto;
-  return item;
 }
 
 function rotuloEstado(estado) {
@@ -6000,11 +5792,15 @@ function estadoDoInimigo(vida, maximo) {
 
 function atualizarCena(mundo, resumo) {
   if (!mundo || !telaSolo) return;
+  mapaMissaoAtual = mundo.mapa || null;
   // Cartão 375: Cena (lugar, direção, PV/PE/XP e condições), opções ("O que fazer agora" e os golpes em combate) e o que
   // mais o componente único desenha saem de static/missao-tela.js, o mesmo da mesa em grupo.
   const progresso = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.progresso) || null;
   telaSolo.desenharTelaMissao(jogoEl, telaSolo.modeloDaMissao({ mundo, desfecho: window.rpgDesfecho || null,
-    heroi: telaSolo.heroiDaFicha(fichaAtual && fichaAtual.detalhamento), extras: extrasDoSolo(mundo), xp: progresso }), eventosDoSolo(mundo));
+    heroi: telaSolo.heroiDaFicha(fichaAtual && fichaAtual.detalhamento), extras: extrasDoSolo(mundo), xp: progresso,
+    // Diário: "Ver todas" as pistas, objetivos da história e a linha do tempo do motor (static/pontos.js).
+    pistasTodas: pistasTodasAbertas, abertos: rpgPontos.emAberto(mundo),
+    linhaDoTempo: rpgPontos.linhaDoTempo(mundo) || linhasDoDiario(resumo, mundo.pistas || []) }), eventosDoSolo(mundo));
   // Os chips Ação · Bônus · Reação do solo ficam na linha do PE (hud-missao.js, hud.turno), não repetidos acima do campo.
   if (window.rpgHudMissao) jogoEl.querySelector(".mt-turno").hidden = true;
   atualizarAvisoDesfecho(mundo);
@@ -6397,10 +6193,35 @@ function eventosDoSolo(mundo) {
       envioDeAcao.enviar({ texto: rpgDesfecho.TEXTO_ENCERRAR, encerrar: true });
     },
     rumo: () => pedirRumo(),
+    falar: (nome) => {
+      fecharFolha();
+      envioDeAcao.preencher("Falo com " + nome + ": ");
+      campo.focus();
+      campo.setSelectionRange(campo.value.length, campo.value.length);
+    },
+    verPistas: () => {
+      pistasTodasAbertas = !pistasTodasAbertas;
+      if (mundoAtual) atualizarCena(mundoAtual, resumoSagaAtual);
+    },
     // Navio: "Seguir viagem" passa um dia; os pontos do mapa viajam como o card do mapa.
     viajar: (o) => (o.acao && o.acao.tipo === "navio" ? envioDeAcao.enviar({ texto: o.texto }) : irParaNoMapa(o.acao)),
     ocupado: () => envioDeAcao.ocupado(),
     abrirMapa: abrirMapaMissao,
+    // Mapa embutido na aba Missão. Celular: miniatura só de leitura (não briga com a rolagem) e "Abrir mapa" em tela
+    // cheia. Computador: o mapa interativo; a tela cheia abre pelo botão de expandir do próprio mapa (onTelaCheia).
+    mapa: (alvo, dados, botao) => {
+      if (!window.rpgMapa) return;
+      rpgMapa.atualizarTelaCheia(dados);
+      const celular = window.matchMedia && matchMedia("(max-width: 40rem)").matches;
+      const modo = celular ? "leitura" : "interativo";
+      botao.textContent = "Abrir mapa";
+      botao.hidden = !celular;
+      if (alvo.dataset.modo !== modo || !rpgMapa.atualizar(alvo, dados)) {
+        rpgMapa.montar({ alvo, dados, somenteLeitura: celular, onAcao: irParaNoMapa, onTelaCheia: abrirMapaMissao, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
+        alvo.dataset.modo = modo;
+      }
+    },
+    semMapa: (alvo) => { if (window.rpgMapa && !alvo.dataset.reservado) rpgMapa.destruir(alvo); },
     voltar: clicarInicio,
     ativarAba,
     medidor: medidorHud,
@@ -6913,11 +6734,6 @@ aoMontarSolo(() => { document.querySelector("#comecar").addEventListener("click"
 }); });
 // Microfone no campo (cartão 211): o ditado.js só baixa se o navegador sabe ouvir; sem a API, o botão nem existe.
 aoMontarSolo(() => { if (window.SpeechRecognition || window.webkitSpeechRecognition) import("/static/ditado.js?v=1").then((m) => m.montar(envioDeAcao.mostrar)).catch(() => {}); });
-
-aoMontarSolo(() => { document.querySelector("#painel-pistas-todas").addEventListener("click", () => {
-  pistasTodasAbertas = !pistasTodasAbertas;
-  if (mundoAtual) preencherPainel(mundoAtual, resumoSagaAtual, fichaAtual);
-}); });
 
 aoMontarSolo(() => { document.querySelector("#aviso-caido-abandonar").addEventListener("click", () => {
   document.querySelector("#abandonar").click();

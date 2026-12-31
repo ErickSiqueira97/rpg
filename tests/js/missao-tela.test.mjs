@@ -295,3 +295,62 @@ test("a árvore do componente é a da missão-modelo: todo id da tela do solo ex
     assert.deepEqual(faltam, [], (ehSala ? "sala" : "solo") + " sem: " + faltam.join(", "));
   }
 });
+
+// 3f-4: o painel do solo (NPCs com Falar, "Ver todas" das pistas, objetivos da história) mora no componente, nos dois modos.
+test("NPCs do painel: chip com a inicial, Falar só para quem está na cena, recorrente sem Falar", () => {
+  const npcs = [{ nome: "Maíra", presente: true, notas: "moleira" }, { nome: "Conde", presente: false },
+    { nome: "Oculto", apresentado: false }, { nome: "Velho Bento", apresentado: false, recorrente: true }];
+  const falados = [];
+  for (const ehSala of [false, true]) {
+    const host = tela(modeloDaMissao({ mundo: mundoBase({ npcs }) }), { falar: (n) => falados.push(n) }, { ehSala });
+    const chips = host.querySelectorAll(".npc-chip");
+    assert.deepEqual(chips.map((c) => c.querySelector(".npc-nome").textContent), ["Maíra", "Conde (fora de cena)", "Velho Bento"]);
+    assert.deepEqual(chips.map((c) => Boolean(c.querySelector(".npc-falar"))), [true, false, false]);
+    assert.equal(chips[0].querySelector(".npc-avatar").textContent, "M");
+    chips[0].querySelector(".npc-falar").click();
+  }
+  assert.deepEqual(falados, ["Maíra", "Maíra"]);
+});
+
+test("pistas: as 3 mais novas primeiro, com ponto final; Ver todas mostra o resto", () => {
+  const mundo = mundoBase({ pistas: ["p1", "p2", "p3", "p4", "p5"] });
+  let host = tela(modeloDaMissao({ mundo }));
+  assert.deepEqual(host.querySelector('.mt-painel-diario [data-secao="pistas"]').childNodes.map((p) => p.textContent), ["p5.", "p4.", "p3."]);
+  const ver = host.querySelector(".mt-pistas-todas");
+  assert.equal(ver.hidden, false);
+  assert.equal(ver.textContent, "Ver todas (5)");
+  let pedidos = 0;
+  host = tela(modeloDaMissao({ mundo, pistasTodas: true }), { verPistas: () => { pedidos += 1; } });
+  assert.equal(host.querySelector('.mt-painel-diario [data-secao="pistas"]').childNodes.length, 5);
+  assert.equal(host.querySelector(".mt-pistas-todas").textContent, "Ver só as últimas");
+  host.querySelector(".mt-pistas-todas").click();
+  assert.equal(pedidos, 1);
+  assert.equal(tela(modeloDaMissao({ mundo: mundoBase({ pistas: ["só uma"] }) })).querySelector(".mt-pistas-todas").hidden, true);
+});
+
+test("a pergunta do gancho do solo entra no Diário como a da sala", () => {
+  const modelo = modeloDaMissao({ mundo: mundoBase({ gancho: { pergunta: "Quem selou a caixa?" } }) });
+  assert.deepEqual(modelo.diario[0], { id: "pergunta", titulo: "A pergunta desta história", itens: ["Quem selou a caixa?"] });
+});
+
+test("marcos com a regra da missão-modelo: o 'Falta' do desfecho, o objetivo do aberto e a dica do marco", () => {
+  const desfecho = { faltaDoMarco: (m, marco) => (marco.tipo === "final" ? "Falta: " + marco.rotulo + " — escolha" : "") };
+  const mundo = mundoBase({ progressoConclusao: { pista: "seguiu a pista" }, dicaPendente: { marco: "guarda", texto: "Ele vigia a ponte" },
+    marcosConclusao: [MARCOS[0], { ...MARCOS[1], objetivo: "Passar pelo guarda" }, MARCOS[2]] });
+  const itens = achar(tela(modeloDaMissao({ mundo, desfecho })), "mt-marcos").children.map((li) => li.textContent);
+  assert.deepEqual(itens, ["Achar a pista do moinho: seguiu a pista", "Passar pelo guarda. Ele vigia a ponte",
+    "Falta: Decidir o destino da caixa de cartas — escolha"]);
+});
+
+test("sem mapa o espaço fica reservado (nos dois modos) e o painel mostra a Vida com a barra e o lugar", () => {
+  for (const ehSala of [false, true]) {
+    const host = tela(modeloDaMissao({ mundo: mundoBase() }), {}, { ehSala });
+    const mapa = achar(host, "mt-mapa");
+    assert.equal(mapa.dataset.reservado, "true");
+    assert.equal(mapa.childNodes[0].textContent, "Mapa");
+    const vitais = achar(host, "vitais");
+    assert.equal(vitais.childNodes[0].textContent, "Vida 14/20 · PE 3/5");
+    assert.equal(vitais.querySelector(".barra-vida").getAttribute("aria-valuenow"), "14");
+    assert.equal(achar(host, "mt-painel-local").textContent, "Você está em: Ponte do Vau");
+  }
+});
