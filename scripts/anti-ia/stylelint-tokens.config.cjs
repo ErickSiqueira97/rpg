@@ -346,14 +346,10 @@ const excecoesRankings = [
   {
     "padding-bottom": ["2.4rem"],
   },
-  // § R4 proporção de layout: a espiada dos cartões vizinhos no carrossel das ligas é % da largura.
-  {
-    "padding-inline": ["7%", "4%"],
-  },
+  // § R4 (retirada no cartão 386): a espiada do carrossel das ligas saiu com o carrossel (escada vertical).
   // § R5 token composto (Padrão §1: var() dentro de calc()/clamp()): só tokens, vw e área segura.
   {
     padding: ["clamp(var(--espaco), 3vw, var(--espaco-largo))"],
-    "padding-inline": ["calc(var(--toque) + var(--espaco-minimo))"],
     "padding-bottom": ["calc(var(--espaco-grupo) + env(safe-area-inset-bottom))"],
   },
   // § R6 círculo (Padrão §1: border-radius 50%): cadeira do Trono, bolinhas V/D, avatar, foto, recorte.

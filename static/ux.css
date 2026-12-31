@@ -2674,6 +2674,11 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 :is(#jogo, #grupo-partida) .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }
 #duelo .topo > .ao-vivo { grid-column: 4; }
 #duelo .topo > #duelo-ficha { grid-column: 5; }
+/* Cartão 386 (R56): a liga e os Fragmentos em jogo na ranqueada, uma linha fina sob a rodada, sem caixa. */
+#duelo .topo > #duelo-liga { grid-column: 1 / -1; grid-row: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--espaco-grupo);
+  margin: 0; font: 400 var(--fs-sm)/1.35 var(--texto); color: var(--tinta-suave); text-align: center; text-wrap: pretty; }
+#duelo .topo > #duelo-liga[hidden] { display: none; }
+#duelo .duelo-liga-posicao { font-weight: 600; color: var(--ouro-texto, var(--tinta)); }
 /* Mesa espelho (22/12): o "ao vivo" e a rodada da mesa moram na linha fina sob o título, no lugar do
    subtítulo do plano da missão (mesmo tamanho e respiro, sem caixa). */
 #grupo-mesa .topo > .grupo-meta-linha { display: flex; align-items: center; gap: 0 var(--espaco-grupo); min-width: 0; }

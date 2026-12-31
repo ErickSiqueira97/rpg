@@ -231,8 +231,7 @@ class LigaService:
             return {uid: "A liga ainda não começou." for uid in lutadores}
         if len(lutadores) != 2 or vencedor not in lutadores:
             return {}
-        par = ":".join(sorted(lutadores))
-        chave = f"duelo:{par}:{self._dia(now)}"
+        chave = self.chave_do_duelo(lutadores, now)
         motivos = {}
         for uid, personagem in lutadores.items():
             if self.ja_valeu_hoje(uid, chave):
@@ -241,6 +240,10 @@ class LigaService:
             self.registrar_sem_lock(temporada["id"], uid, "vitoria" if uid == vencedor else "derrota", origem="duelo",
                                     origem_id=f"duelo:{duelo_id}", now=now, chave_dia=chave, personagem_id=personagem)
         return motivos
+
+    def chave_do_duelo(self, user_ids, now: int) -> str:
+        """A chave contra farm do duelo ranqueado: o mesmo par de jogadores vale Fragmento 1 vez por dia."""
+        return f"duelo:{':'.join(sorted(user_ids))}:{self._dia(now)}"
 
     # ------------------------------------------------------------------ mesa em grupo
     def _dia(self, now: int) -> str:

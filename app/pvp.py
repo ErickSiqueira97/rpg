@@ -500,6 +500,34 @@ class DuelService:
                                                                        if not duel["winner_user_id"] else "")
         return {"valeu": False, "motivo": motivo, "texto": motivo}
 
+    def _liga_em_jogo(self, duel, user_id: str) -> dict | None:
+        """Cartão 386 (R56): o que o duelo ranqueado em andamento põe em jogo na liga para você. Sem isso a ranqueada
+        parecia um amistoso. A conta é a do motor da liga (vitória e derrota simuladas), sem gravar nada."""
+        if duel["kind"] != "ranqueado" or duel["state"] != "ativo" or self.liga is None:
+            return None
+        from app.engine import liga as motor
+        from app.liga import LigaService, cartao
+
+        now = self.now()
+        temporada = self.liga.temporada(now)
+        if temporada is None:
+            return {"aberta": False, "texto": "A liga ainda não começou: este duelo conta só no ranking de Duelos."}
+        estado = self.liga.estado(user_id, temporada)
+        no_trono = False
+        if int(estado["liga"]) >= motor.LENDAS:
+            no_trono = user_id in {j["userId"] for j in LigaService.trono(LigaService.ordenar(self.liga.jogadores(temporada["id"])))}
+        c = cartao(estado, no_trono=no_trono)
+        base = {"aberta": True, "liga": "trono" if no_trono else c["liga"], "posicaoNome": c["posicaoNome"],
+                "fragmentos": c["fragmentos"], "fragmentosPorDivisao": c["fragmentosPorDivisao"], "escudos": c["escudos"]}
+        ids = [r["user_id"] for r in self.db.execute("SELECT user_id FROM duel_participants WHERE duel_id = ?", (duel["id"],))]
+        if self.liga.ja_valeu_hoje(user_id, self.liga.chave_do_duelo(ids, now)):
+            return {**base, "vale": False,
+                    "texto": "Vocês já fizeram um duelo ranqueado valendo Fragmento hoje: este não mexe na liga."}
+        vitoria = _em_jogo_vitoria(motor.aplicar(estado, "vitoria", now)[1])
+        derrota = _em_jogo_derrota(motor.aplicar(estado, "derrota", now)[1])
+        return {**base, "vale": True, "vitoria": vitoria, "derrota": derrota,
+                "texto": f"Vitória: {vitoria}. Derrota: {derrota}."}
+
     def _start(self, duel_id: str, now: int) -> None:
         """Os dois aceitaram: monta as fichas, rola iniciativa (5e) e abre o primeiro turno."""
         parts = self.db.execute("SELECT * FROM duel_participants WHERE duel_id = ? ORDER BY seat", (duel_id,)).fetchall()
@@ -685,7 +713,7 @@ class DuelService:
                 (duel_id, entry["user_id"], seat, entry["character_id"], json.dumps(snapshot, ensure_ascii=False), now),
             )
             self.db.execute("DELETE FROM ranked_queue WHERE user_id = ?", (entry["user_id"],))
-        self._message(duel_id, None, "sistema", f"Duelo ranqueado encontrado (faixa de nível {a['bracket']}).", now)
+        self._message(duel_id, None, "sistema", "Duelo ranqueado encontrado. Os dois lutam no nível real da ficha.", now)
         self._start(duel_id, now)
         return duel_id
 
@@ -788,6 +816,7 @@ class DuelService:
             "atualizado": duel["updated_at"],
             "ultimaRolagem": state.get("ultimaRolagem"),
             "liga": self._liga_do_duelo(duel, state, user_id),
+            "ligaEmJogo": self._liga_em_jogo(duel, user_id),
         }
 
     def list(self, user) -> list[dict]:
@@ -1130,6 +1159,34 @@ def _ficha_com_inspiracao(snapshot: dict, resolved: dict) -> dict | None:
     if not mudou:
         return None
     return {**snapshot, "sheet": {**atual, **mudou}}
+
+
+def _em_jogo_vitoria(evento: dict) -> str:
+    """O que a vitória daria, em linguagem de tela (cartão 386, R56)."""
+    from app.engine import liga as motor
+
+    frase = f"+{evento['delta']} Fragmento"
+    if evento.get("subiu"):
+        frase += f" e você sobe para {motor.nome_da_posicao(evento['depois'])}"
+    return frase
+
+
+def _em_jogo_derrota(evento: dict) -> str:
+    """O que a derrota custaria: Recruta e chegada protegidas, escudo que segura, Fragmento que sai (cartão 386)."""
+    from app.engine import liga as motor
+
+    if evento.get("protecao") == "recruta":
+        return "o Recruta não perde Fragmento"
+    if evento.get("escudo") in ("usou", "usou_e_ganhou"):
+        return "um escudo segura o Fragmento"
+    if evento["delta"] < 0:
+        frase = f"−{-evento['delta']} Fragmento"
+        if evento.get("caiu"):
+            frase += f" e você desce para {motor.nome_da_posicao(evento['depois'])}"
+        return frase
+    if evento.get("protecao") == "chegada":
+        return "quem acabou de chegar à liga não perde Fragmento"
+    return "nenhum Fragmento perdido"
 
 
 def _texto_liga(partida: dict) -> str:
