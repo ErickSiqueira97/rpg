@@ -4555,6 +4555,9 @@ async function abrirSaga(id, opcoes = {}) {
   document.querySelector("#dicas-primeiro-turno").hidden = !saga.dicasPrimeiroTurno;
   // O campo volta com o rascunho desta missão. Sem rascunho, e com dados já rolados para a última ação
   // (o jogo fechou no meio), ela volta ao campo, pronta para enviar.
+  // Cartão 224: a rede caiu depois de o servidor gravar a jogada (o "done" se perdeu): ela já está no registro e não
+  // volta ao campo como se faltasse enviar.
+  if (window.rpgConexao) rpgConexao.reconciliar(localStorage, saga.id, saga.mundo, "rascunhoAcao:" + saga.id);
   envioDeAcao.restaurarRascunho(saga.retomar && saga.retomar.acaoPendente);
   fecharFolha();
   tutorialAtual = tutorialComVistasLocais(saga.tutorial || null);
@@ -6325,10 +6328,12 @@ aoMontarSolo(() => { document.querySelector("#fim-recomecar").addEventListener("
 
 // Id do envio: reenviar a mesma frase depois de uma falha usa o mesmo id, e o servidor devolve o
 // turno já gravado em vez de jogar outro (o dano nunca vale duas vezes). Depois do "done", id novo.
+// Cartão 224: o id também fica no aparelho (static/conexao.js), então vale depois de a página recarregar na queda.
 let envioSemConfirmacao = null;
 function idDoEnvio(texto) {
   if (!envioSemConfirmacao || envioSemConfirmacao.texto !== texto || envioSemConfirmacao.saga !== sagaId) {
-    const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    const gerar = () => ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+    const id = window.rpgConexao ? rpgConexao.idDoEnvio(localStorage, sagaId, texto, gerar) : gerar();
     envioSemConfirmacao = { texto, saga: sagaId, id };
   }
   return envioSemConfirmacao.id;
@@ -6341,6 +6346,7 @@ async function enviarTurno(payload) {
     say("Abra ou crie uma saga.");
     return { ok: false, mensagem: "Abra ou crie uma saga." };
   }
+  const sagaDoTurno = sagaId;
   if (payload.texto && !payload.abertura) payload = { ...payload, idTurno: idDoEnvio(payload.texto) };
   if (payload.texto) ultimaAcaoSolo = payload.texto;
   logEl.querySelectorAll(".erro-chat").forEach((node) => node.remove());
@@ -6374,6 +6380,7 @@ async function enviarTurno(payload) {
     });
     const resultado = await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
     if (resultado.ok) envioSemConfirmacao = null;
+    if (resultado.ok && window.rpgConexao) rpgConexao.confirmarEnvio(localStorage, sagaDoTurno);
     if (payload.abertura && !resultado.ok && (resultado.codigo === "ja_comecou" || resultado.emAndamento)) {
       // A abertura é gravada uma vez por cena: se outra aba, um refresh ou a reconexão já a pediu,
       // nada é regerado; o log mostra a abertura gravada (sem repetir) assim que ela existir.
@@ -6384,7 +6391,10 @@ async function enviarTurno(payload) {
   } catch (error) {
     const interrompido = error.name === "TimeoutError" || error.name === "AbortError";
     if (playerNode) playerNode.remove();
-    const mensagem = interrompido ? "A narração demorou demais e foi interrompida. Sua jogada continua no campo: tente de novo." : error.message;
+    // Cartão 224: a rede caiu (antes da resposta ou no meio do stream). O jogador lê o que houve, não "Failed to fetch".
+    const caiu = !interrompido && window.rpgConexao && rpgConexao.ehQuedaDeRede(error);
+    const mensagem = interrompido ? "A narração demorou demais e foi interrompida. Sua jogada continua no campo: tente de novo."
+      : caiu ? rpgConexao.MENSAGEM_QUEDA : error.message;
     const codigo = (error.data && error.data.codigo) || "";
     // A1: recusa pelo termo aparece uma vez, no aviso da ação (com o botão de aceite), não também no registro.
     if (codigo === "termo") {
@@ -6744,12 +6754,31 @@ function abrirComCarregamento() {
   };
   if (window.rpgCarregando) window.rpgCarregando.abertura(abrindo, { aoEstourar: estourou });
   abrindo.then(() => { if (aviso && statusEl.textContent === aviso) say(""); }, () => {});
-  abrindo.catch(() => {
-    token = "";
-    localStorage.removeItem("sessao");
-    if (lobbyEl.hidden && jogoEl.hidden) authEl.hidden = false;
-    say("Entre de novo.");
-  });
+  abrindo.catch(falhouAbertura);
+}
+
+// Cartão 224: só a sessão vencida (401) desloga. Rede caída ou servidor fora deixam a sessão (o cookie continua
+// valendo): o login aparece para quem quiser entrar na mão, e o jogo tenta abrir de novo sozinho quando a conexão
+// voltar, a aba voltar a ficar visível ou passarem 30 s. Antes, qualquer falha na abertura apagava a sessão.
+let cancelarNovaAbertura = null;
+function falhouAbertura(erro) {
+  if (lobbyEl.hidden && jogoEl.hidden) authEl.hidden = false;
+  if (window.rpgConexao && !rpgConexao.sessaoVencida(erro)) {
+    say(rpgConexao.SEM_CONEXAO_NA_ABERTURA);
+    if (cancelarNovaAbertura) cancelarNovaAbertura();
+    cancelarNovaAbertura = rpgConexao.quandoVoltar(window, () => {
+      cancelarNovaAbertura = null;
+      if (!token || !lobbyEl.hidden || !jogoEl.hidden) return; // entrou na mão ou saiu da conta enquanto esperava
+      // Digitando no login: não some com o formulário debaixo dos dedos; tenta de novo depois.
+      if (authEl.contains(document.activeElement) && document.activeElement !== document.body) return falhouAbertura(erro);
+      migrarSessaoAntiga().catch(() => {}).then(() => abrirJogo())
+        .then(() => { if (statusEl.textContent === rpgConexao.SEM_CONEXAO_NA_ABERTURA) say(""); }, falhouAbertura);
+    });
+    return;
+  }
+  token = "";
+  localStorage.removeItem("sessao");
+  say("Entre de novo.");
 }
 if (token) abrirComCarregamento();
 else if (window.rpgCarregando) window.rpgCarregando.esconder();
