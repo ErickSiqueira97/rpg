@@ -197,3 +197,13 @@ async def test_pagina_principal_nao_fica_presa_no_cache(mesa):
     client, _p, _clock, _app = mesa
     page = await client.get("/")
     assert page.headers["cache-control"] == "no-cache"
+
+
+@pytest.mark.asyncio
+async def test_placar_recebe_a_variante_da_gravura_de_cada_ficha(mesa):
+    client, p, _clock, _app = mesa
+    for nome, corpo in [("rizzo", "masculino"), ("sasa", "feminino")]:
+        r = await client.post(f"/api/personagens/{p[nome]['c']}/corpo", headers=p[nome]["h"], json={"corpo": corpo})
+        assert r.status_code == 200
+    _, duelo = await _duelo_aceito(client, p)
+    assert {f["nome"]: f["corpo"] for f in duelo["lutadores"]} == {"Rizzo": "masculino", "Sasa": "feminino"}
