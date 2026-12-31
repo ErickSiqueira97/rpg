@@ -7,7 +7,11 @@ const statusEl = document.querySelector("#status");
 const authEl = document.querySelector("#auth");
 const lobbyEl = document.querySelector("#lobby");
 const jogoEl = document.querySelector("#jogo");
-const logEl = document.querySelector("#log");
+// Cartão 375: a tela da missão solo é o componente único (static/missao-tela.js), montado em #jogo quando a primeira
+// missão abre (fora da primeira tela). O que se liga aos nós dela espera a montagem: aoMontarSolo(fn).
+let logEl = null;
+const ligacoesDoSolo = [];
+function aoMontarSolo(fn) { ligacoesDoSolo.push(fn); }
 const fichaDialog = document.querySelector("#ficha-dialog");
 const asiEl = document.querySelector("#asi");
 // Sessão em cookie HttpOnly: o navegador manda o cookie sozinho e o JS nunca vê o token. Aqui fica só a
@@ -2775,8 +2779,8 @@ function abrirMapaMissao() {
   // Abre enquadrado (a carta inteira); o anel dourado mostra onde você está.
   rpgMapa.abrir({ dados: mapaMissaoAtual, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
 }
-document.querySelector("#missao-bussola").addEventListener("click", abrirMapaMissao);
-document.querySelector("#missao-mapa-tela").addEventListener("click", abrirMapaMissao);
+aoMontarSolo(() => { document.querySelector("#missao-bussola").addEventListener("click", abrirMapaMissao); });
+aoMontarSolo(() => { document.querySelector("#missao-mapa-tela").addEventListener("click", abrirMapaMissao); });
 
 // Mapa da missão: "Ir para cá" num ponto já visitado vira a ação "Volto para ..." (o motor troca a cena).
 // "Seguir para cá" no próximo objetivo manda "Sigo para ..." pelo caminho normal: o narrador conta a
@@ -4279,7 +4283,7 @@ document.querySelector("#arena").addEventListener("click", () => {
   lutar("/api/arena").catch((error) => say(error.message));
 });
 
-document.querySelector("#comprar").addEventListener("click", async () => {
+aoMontarSolo(() => { document.querySelector("#comprar").addEventListener("click", async () => {
   if (!sagaId) return;
   try {
     const chave = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
@@ -4296,7 +4300,7 @@ document.querySelector("#comprar").addEventListener("click", async () => {
   } catch (error) {
     avisarItem(error.message, "erro");
   }
-});
+}); });
 
 document.querySelector("#subir").addEventListener("click", async () => {
   // A melhoria é do herói EXIBIDO no diálogo (na mesa em grupo e no duelo, não é o fichaAtual solo).
@@ -4401,12 +4405,12 @@ function paragrafo(className, text) {
   return el;
 }
 
-document.querySelector("#dicas-primeiro-turno-ok").addEventListener("click", () => {
+aoMontarSolo(() => { document.querySelector("#dicas-primeiro-turno-ok").addEventListener("click", () => {
   const caixa = document.querySelector("#dicas-primeiro-turno");
   caixa.hidden = true;
   document.querySelector("#texto").focus({ preventScroll: true });
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicasPrimeiroTurnoVistas: true }) }).catch(() => {});
-});
+}); });
 
 // Tutorial da primeira missão (static/tutorial.js + app/tutorial.py): uma dica curta por vez, na hora
 // em que o assunto acontece (dado e CD, PV, técnica, poção, contra a morte, sair). Não volta depois de vista.
@@ -4433,7 +4437,7 @@ function atualizarTutorial(contexto = {}) {
   document.querySelector("#tutorial-dica-titulo").textContent = dica.titulo;
   document.querySelector("#tutorial-dica-texto").textContent = dica.texto;
 }
-document.querySelector("#tutorial-dica-ok").addEventListener("click", () => {
+aoMontarSolo(() => { document.querySelector("#tutorial-dica-ok").addEventListener("click", () => {
   const id = dicaNaTela;
   document.querySelector("#tutorial-dica").hidden = true;
   if (!id) return;
@@ -4444,13 +4448,13 @@ document.querySelector("#tutorial-dica-ok").addEventListener("click", () => {
     localStorage.setItem(CHAVE_DICAS_VISTAS, JSON.stringify([...new Set([...locais, id])]));
   } catch (_e) { /* sem armazenamento local: fica só a do servidor */ }
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicaVista: id }) }).catch(() => {});
-});
-document.querySelector("#tutorial-dica-pular").addEventListener("click", () => {
+}); });
+aoMontarSolo(() => { document.querySelector("#tutorial-dica-pular").addEventListener("click", () => {
   document.querySelector("#tutorial-dica").hidden = true;
   document.querySelector("#dicas-primeiro-turno").hidden = true;
   tutorialAtual = rpgTutorial.pular(tutorialAtual);
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicasPuladas: true }) }).catch(() => {});
-});
+}); });
 
 // Voltar a uma missão salva (fechou o jogo ou foi ao Início sem Abandonar): mostra o estado do herói e
 // pergunta Continuar ou Abandonar. Esc, fechar ou diálogo indisponível = fica no saguão (nada se perde).
@@ -4487,9 +4491,26 @@ function marcarRetomarPerguntado(id) {
   try { sessionStorage.setItem("retomarVisto:" + id, "1"); } catch (_e) { /* sem sessionStorage: pergunta de novo */ }
 }
 
+// Cartão 375: monta (uma vez) o componente único da tela de missão em #jogo, com os ids do solo (prefixo ""), e liga
+// o que esperava por ele (aoMontarSolo).
+let telaSoloModulo = null;
+async function garantirTelaSolo() {
+  telaSoloModulo = telaSoloModulo || import("/static/missao-tela.js?v=1");
+  const mt = await telaSoloModulo;
+  if (jogoEl.querySelector(".mesa")) return mt;
+  mt.montarTelaMissao(jogoEl, { prefixo: "" });
+  logEl = document.querySelector("#log");
+  ligarAbas(jogoEl.querySelector(".mesa"));
+  ligarTeclasDasAbas(jogoEl.querySelector(".mesa"));
+  ligacoesDoSolo.splice(0).forEach((fn) => fn());
+  return mt;
+}
+
 async function abrirSaga(id, opcoes = {}) {
   carregarHudMissao().catch(() => {});  // o HUD da missão baixa junto com a saga (fora da primeira tela)
+  const tela = garantirTelaSolo();
   const saga = await carregando(api("/api/sagas/" + id));
+  await tela;
   if (opcoes.retomando && saga.retomar && saga.retomar.turnos > 0 && !retomarJaPerguntado(saga.id)) {
     const escolha = await perguntarRetomar(saga.retomar);
     marcarRetomarPerguntado(saga.id);
@@ -4671,11 +4692,12 @@ document.addEventListener("click", (evento) => {
 window.rpgFolhaJogo = { abrir: abrirFolha, fechar: fecharFolha };
 window.rpgAtivarAba = ativarAba;
 // Altura da barra de ação: o cartão de dicas flutua logo acima dela, sem empurrar o "Agir".
-if (window.ResizeObserver) {
+aoMontarSolo(() => {
+  if (!window.ResizeObserver) return;
   new ResizeObserver(([entrada]) => {
     document.querySelector("#jogo .coluna-log").style.setProperty("--acao-altura", Math.round(entrada.target.offsetHeight) + "px");
   }).observe(document.querySelector("#acao"));
-}
+});
 // Reteste 10/12 · 02: o campo de ação fica sempre inteiro na tela do celular. Quando a coluna da cena não cabe
 // (combate, 2 linhas de sugestões, tela baixa), ela rola como um todo e a ação fica presa embaixo (ux.css); aqui
 // a coluna vai até o fim, para a última narração ficar logo acima do campo. Com o teclado aberto, a aventura
@@ -4688,13 +4710,13 @@ function colunaAteOFim() {
   if (coluna.querySelector("[data-cerimonia=prova]")) return;
   if (coluna.scrollHeight > coluna.clientHeight + 1) coluna.scrollTop = coluna.scrollHeight;
 }
-if (window.ResizeObserver) {
-  const observar = new ResizeObserver(() => colunaAteOFim());
-  ["#jogo .coluna-log", "#cena-combate", "#acao", "#log"].forEach((sel) => { const el = document.querySelector(sel); if (el) observar.observe(el); });
-}
-if (window.MutationObserver && document.querySelector("#log")) {
-  new MutationObserver(() => colunaAteOFim()).observe(document.querySelector("#log"), { childList: true });
-}
+aoMontarSolo(() => {
+  if (window.ResizeObserver) {
+    const observar = new ResizeObserver(() => colunaAteOFim());
+    ["#jogo .coluna-log", "#cena-combate", "#acao", "#log"].forEach((sel) => { const el = document.querySelector(sel); if (el) observar.observe(el); });
+  }
+  if (window.MutationObserver) new MutationObserver(() => colunaAteOFim()).observe(logEl, { childList: true });
+});
 let alturaSemTeclado = window.innerHeight;
 function acompanharTeclado() {
   const vv = window.visualViewport;
@@ -5347,11 +5369,11 @@ document.querySelector("#abrir-ficha-aventura").addEventListener("click", () => 
   if (fichaAtual) document.querySelector("#ficha-aventura").showModal();
 });
 // Cartão 285: a Ficha saiu do ⋯ e mora na aba Missão (no celular, a folha fecha e a ficha abre por cima da cena).
-document.querySelector("#missao-ficha").addEventListener("click", () => {
+aoMontarSolo(() => { document.querySelector("#missao-ficha").addEventListener("click", () => {
   if (!fichaAtual) return;
   fecharFolha();
   document.querySelector("#ficha-aventura").showModal();
-});
+}); });
 document.querySelector("#fechar-ficha-aventura").addEventListener("click", () => {
   document.querySelector("#ficha-aventura").close();
 });
@@ -5473,9 +5495,10 @@ document.addEventListener("keydown", (evento) => {
 document.addEventListener("arvore-fechar", () => fecharArvoreCheia(true));
 window.rpgArvoreCheia = { fechar: () => fecharArvoreCheia(true), aberta: () => Boolean(arvoreCheia) };
 
-document.querySelectorAll("[role=tab]").forEach((tab) => {
-  tab.addEventListener("click", () => ativarAba(tab.id));
-});
+function ligarAbas(raiz) {
+  raiz.querySelectorAll("[role=tab]").forEach((tab) => tab.addEventListener("click", () => ativarAba(tab.id)));
+}
+ligarAbas(document);
 
 // Técnicas no celular é uma tela própria (sem a lista de heróis em cima): ao abrir, começa do topo,
 // com a mão à vista. "Voltar" devolve à aba de onde veio.
@@ -5567,7 +5590,7 @@ lojaDialog.addEventListener("close", () => {
 document.querySelector("#hub-perfil").addEventListener("click", () => {
   if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=8").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
 });
-document.querySelectorAll("[role=tablist]").forEach((list) => {
+function ligarTeclasDasAbas(raiz) { raiz.querySelectorAll("[role=tablist]").forEach((list) => {
   list.addEventListener("keydown", (event) => {
     const tabs = [...list.querySelectorAll("[role=tab]")];
     const index = tabs.indexOf(document.activeElement);
@@ -5583,7 +5606,8 @@ document.querySelectorAll("[role=tablist]").forEach((list) => {
       next.click();
     }
   });
-});
+}); }
+ligarTeclasDasAbas(document);
 
 // =====================================================================
 // Aventura: cena, lances (jogada → resultado do motor → narração → consequências).
@@ -6556,10 +6580,10 @@ function atualizarAtalhos(mundo) {
 // Cartão 318: as escolhas moram no painel Missão; no celular ele é a folha de baixo. Escolher fecha a folha para a cena
 // (a narração do que acontece) voltar à vista. A poção abre a Mochila no lugar e não fecha.
 // Na captura: o clique da escolha desabilita as outras (envio em curso) antes de chegar aqui pela bolha.
-document.querySelector("#atalhos").addEventListener("click", (evento) => {
+aoMontarSolo(() => { document.querySelector("#atalhos").addEventListener("click", (evento) => {
   const botao = evento.target.closest(".atalho");
   if (botao && !botao.dataset.abreMochila) fecharFolha();
-}, true);
+}, true); });
 
 // Chips de viagem, na mesma faixa das ideias: os pontos do mapa com "Ir para cá" (já visitados) e
 // "Seguir para cá" (o próximo objetivo). Um toque viaja, como no card do mapa. Em combate, nenhum.
@@ -6736,8 +6760,8 @@ async function mostrarFimDoServidor() {
   }
 }
 
-document.querySelector("#fim-voltar").addEventListener("click", () => document.querySelector("#inicio").click());
-document.querySelector("#fim-recomecar").addEventListener("click", async (evento) => {
+aoMontarSolo(() => { document.querySelector("#fim-voltar").addEventListener("click", () => document.querySelector("#inicio").click()); });
+aoMontarSolo(() => { document.querySelector("#fim-recomecar").addEventListener("click", async (evento) => {
   const botao = evento.currentTarget;
   if (!fichaAtual || !mundoAtual) return;
   botao.disabled = true;
@@ -6748,7 +6772,7 @@ document.querySelector("#fim-recomecar").addEventListener("click", async (evento
   } finally {
     botao.disabled = false;
   }
-});
+}); });
 
 // Id do envio: reenviar a mesma frase depois de uma falha usa o mesmo id, e o servidor devolve o
 // turno já gravado em vez de jogar outro (o dano nunca vale duas vezes). Depois do "done", id novo.
@@ -7082,8 +7106,9 @@ function textoObjetivo(data) {
 function desmarcarTecnica() {
   document.querySelector('#tecnicas-cena [aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
 }
-document.querySelector("#texto").addEventListener("input", desmarcarTecnica);
-const envioDeAcao = rpgCriarEnvioDeAcao({
+aoMontarSolo(() => { document.querySelector("#texto").addEventListener("input", desmarcarTecnica); });
+let envioDeAcao = null;
+aoMontarSolo(() => { envioDeAcao = rpgCriarEnvioDeAcao({
   form: document.querySelector("#acao"),
   campo: document.querySelector("#texto"),
   botao: document.querySelector("#acao button[type=submit]"),
@@ -7099,22 +7124,22 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
   // Rascunho do campo por missão: sobrevive a sair pelo Início, voltar e recarregar a página.
   chaveRascunho: () => (sagaId ? "rascunhoAcao:" + sagaId : ""),
   armazenamento: localStorage,
-});
+}); });
 
-document.querySelector("#comecar").addEventListener("click", () => {
+aoMontarSolo(() => { document.querySelector("#comecar").addEventListener("click", () => {
   envioDeAcao.enviar({ abertura: true });
-});
+}); });
 // Microfone no campo (cartão 211): o ditado.js só baixa se o navegador sabe ouvir; sem a API, o botão nem existe.
-if (window.SpeechRecognition || window.webkitSpeechRecognition) import("/static/ditado.js?v=1").then((m) => m.montar(envioDeAcao.mostrar)).catch(() => {});
+aoMontarSolo(() => { if (window.SpeechRecognition || window.webkitSpeechRecognition) import("/static/ditado.js?v=1").then((m) => m.montar(envioDeAcao.mostrar)).catch(() => {}); });
 
-document.querySelector("#painel-pistas-todas").addEventListener("click", () => {
+aoMontarSolo(() => { document.querySelector("#painel-pistas-todas").addEventListener("click", () => {
   pistasTodasAbertas = !pistasTodasAbertas;
   if (mundoAtual) preencherPainel(mundoAtual, resumoSagaAtual, fichaAtual);
-});
+}); });
 
-document.querySelector("#aviso-caido-abandonar").addEventListener("click", () => {
+aoMontarSolo(() => { document.querySelector("#aviso-caido-abandonar").addEventListener("click", () => {
   document.querySelector("#abandonar").click();
-});
+}); });
 
 document.querySelector("#abandonar").addEventListener("click", () => {
   const menu = document.querySelector("#jogo .jogo-menu");
@@ -7190,14 +7215,14 @@ else if (window.rpgCarregando) window.rpgCarregando.esconder();
 
 // Altura do HUD preso no alto da missão (Vida/PE/XP): a mesa de dados usa como scroll-margin-top
 // para não parar embaixo dele no celular (gravura.css, "Mesa de dados na missão").
-(() => {
+aoMontarSolo(() => {
   const hud = document.querySelector("#cena-estado");
   const jogo = document.querySelector("#jogo");
   if (!hud || !jogo || !("ResizeObserver" in window)) return;
   new ResizeObserver(() => {
     jogo.style.setProperty("--hud-altura", hud.offsetHeight + "px");
   }).observe(hud);
-})();
+});
 
 // Presença ("jogando agora" no painel ADM): um sinal leve a cada 30 s enquanto a aba está aberta e
 // visível. Manda só a tela atual e, numa aventura, o id dela. Aba escondida ou fechada: não manda nada,

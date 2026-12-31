@@ -259,14 +259,32 @@ test("o componente não importa nada por caminho absoluto nem lê #jogo/#grupo-m
   assert.doesNotMatch(fonte, /window\./);
 });
 
-test("a árvore do componente é a da missão-modelo: todo id da tela do solo existe nele, e na sala com o prefixo", async () => {
+// Os ids da missão-modelo (a marcação do solo que o index.html tinha até a etapa 3 do cartão 375): o app.js, a mesa e
+// os módulos da missão leem por eles. A faixa da voz é uma só no documento e fica fora do componente.
+const IDS_DA_MISSAO_MODELO = ("cena cena-local cena-objetivo missao-bussola ate-aqui ate-aqui-lista cena-estado cena-combate " +
+  "bestiario-novidade log fim-missao fim-missao-texto fim-recomecar fim-voltar fim-gancho fim-gancho-titulo fim-gancho-frase " +
+  "fim-gancho-proximo dicas-primeiro-turno dicas-primeiro-turno-titulo dicas-primeiro-turno-ok tutorial-dica tutorial-dica-titulo " +
+  "tutorial-dica-texto tutorial-dica-ok tutorial-dica-pular acao aviso-desfecho acao-dado aviso-caido aviso-caido-abandonar " +
+  "acao-aviso golpes tecnicas-cena texto acao-dica comecar coluna-painel tab-missao tab-inventario tab-tecnicas tab-diario " +
+  "painel-missao painel-vitais atalhos-rotulo atalhos missao-ficha objetivo painel-local mundo missao-mapa missao-mapa-tela " +
+  "painel-marcos loja-contexto loja-item comprar npcs painel-inventario inventario-missao painel-tecnicas painel-diario " +
+  "painel-pergunta-titulo painel-pergunta painel-pistas painel-pistas-todas painel-pistas-vazio painel-abertos-titulo " +
+  "painel-abertos painel-guilda painel-perguntas-titulo painel-perguntas diario diario-vazio").split(" ");
+
+test("o index.html não tem mais a marcação da missão: o solo e a mesa nascem do componente", async () => {
   const { readFile } = await import("node:fs/promises");
   const html = await readFile(new URL("../../static/index.html", import.meta.url), "utf8");
   const jogo = html.slice(html.indexOf('<section id="jogo"'), html.indexOf('<section id="grupo-mesa"'));
-  const bloco = jogo.slice(jogo.indexOf('<div class="mesa">'));
-  // A faixa da voz é uma só no documento (a sala a move para o seu formulário): fica fora do componente.
-  const ids = [...bloco.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]).filter((i) => !i.startsWith("voz-"));
-  assert.ok(ids.length > 60, "a tela do solo tem os ids da missão-modelo");
+  assert.doesNotMatch(jogo, /class="mesa"/);
+  const sobrando = IDS_DA_MISSAO_MODELO.filter((i) => html.includes(' id="' + i + '"') || html.includes(' id="grupo-' + i + '"'));
+  assert.deepEqual(sobrando, [], "caminho antigo ainda no index.html");
+  const app = await readFile(new URL("../../static/app.js", import.meta.url), "utf8");
+  assert.match(app, /import\("\/static\/missao-tela\.js\?v=\d+"\)/);
+  assert.match(app, /montarTelaMissao\(jogoEl, \{ prefixo: "" \}\)/);
+});
+
+test("a árvore do componente é a da missão-modelo: todo id da tela do solo existe nele, e na sala com o prefixo", async () => {
+  const ids = IDS_DA_MISSAO_MODELO;
   for (const [prefixo, ehSala] of [["", false], ["grupo-", true]]) {
     const doc = criarDocumento();
     const host = doc.createElement("section");
