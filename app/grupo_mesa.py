@@ -445,7 +445,7 @@ class TelaDaMesa:
                           (SELECT COUNT(*) FROM grupo_membros m WHERE m.grupo_id = g.id AND m.state = 'aceito') AS jogando,
                           (SELECT MAX(a.updated_at) FROM grupo_acoes a WHERE a.grupo_id = g.id) AS ultima_acao
                    FROM grupos g WHERE g.state = 'ativo'""").fetchall()
-            mexidas = []
+            encerradas = []
             for g in paradas:
                 if g["id"] in self._ocupado:
                     continue  # o mestre está narrando agora
@@ -453,12 +453,14 @@ class TelaDaMesa:
                 dados = json.loads(g["dados_json"] or "{}")
                 if int(g["jogando"] or 0) == 0:
                     self._encerrar_sem_lock(g["id"], g["round"], "abandonada", f"Todos deixaram a mesa. A {self._que(g)} foi encerrada.", now)
+                    encerradas.append((g["id"], int(g["round"])))
                 elif dados.get(CAMPO_PAUSA) or now - ultima < CAMPANHA_INATIVA_SEGUNDOS:
                     continue
                 else:
+                    # Cartão 353: a pausa por inatividade guarda a ação pendente (pronta e paga). Na retomada, a
+                    # rodada segue dela (seguir_rodada_pendente); antes, o pronto zerava aqui e a ação se perdia.
                     self._pausar_campanha_sem_lock(g, dados, "inativa", None, now)
-                mexidas.append((g["id"], int(g["round"])))
-        for gid, rodada in mexidas:
+        for gid, rodada in encerradas:
             self._devolver_prontos(gid, rodada)
 
     def _pausar_campanha_sem_lock(self, grupo, dados: dict, motivo: str, quem: str | None, now: int) -> None:

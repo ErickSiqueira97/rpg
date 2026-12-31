@@ -91,7 +91,9 @@ def _rotas_da_pausa(app, servico: GrupoService, run) -> None:
     @app.post("/api/grupos/{grupo_id}/retomar")
     async def grupos_retomar(grupo_id: str, request: Request):
         async def fn(user):
-            return servico.retomar(user, grupo_id)
+            servico.retomar(user, grupo_id)
+            await servico.seguir_rodada_pendente(grupo_id)  # cartão 353: a ação guardada na pausa não se perde
+            return servico.ver(user, grupo_id)
         return await run(request, fn)
 
 
