@@ -469,16 +469,27 @@
   // Pedido do Erick (27/12): a faixa larga "Chamado do Poço 1/3" vira um botão pequeno no começo da fileira Missão ·
   // Mochila · Árvore · Diário (o lugar do antigo Mapa), só com chamado ativo. O toque abre o card do Chamado que a aba
   // Técnicas já mostrava (rpgChamado.card, os mesmos dados do servidor), na folha de detalhe da casa.
+  // Cartão 340 (Erick, 30/12): no computador a fileira não existe (as abas moram no painel ao lado); o Poço ficava
+  // sozinho no topo da Cena. Lá ele mora no painel, logo antes das abas (o CSS o põe na mesma linha, à direita),
+  // fora do role="tablist" (as setas do teclado só passam pelas abas). No celular, segue no começo da fileira.
+  const pocoLargo = window.matchMedia ? window.matchMedia("(min-width: 60rem)") : null;
   let pocoBotao = null;
   let pocoHeroi = "";
+  function lugarDoPoco() {
+    const faixa = document.querySelector("#jogo .jogo-folhas");
+    const abas = pocoLargo && pocoLargo.matches ? document.querySelector("#coluna-painel > [role=tablist]") : null;
+    if (abas) { if (abas.previousElementSibling !== pocoBotao) abas.before(pocoBotao); }
+    else if (faixa && faixa.firstElementChild !== pocoBotao) faixa.prepend(pocoBotao);
+  }
   function poco(chamado, heroi) {
     const faixa = document.querySelector("#jogo .jogo-folhas");
     if (!faixa) return;
     if (!pocoBotao) {
       pocoBotao = el("button", { type: "button", classe: "jogo-folha-botao jogo-folha-poco", "aria-haspopup": "dialog", hidden: true });
       pocoBotao.addEventListener("click", abrirPoco);
+      if (pocoLargo) pocoLargo.addEventListener("change", lugarDoPoco);
     }
-    if (faixa.firstElementChild !== pocoBotao) faixa.prepend(pocoBotao);
+    lugarDoPoco();
     const ativo = Boolean(chamado && chamado.total);
     pocoBotao.hidden = !ativo;
     if (!ativo) return;

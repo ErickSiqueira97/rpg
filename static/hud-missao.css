@@ -225,15 +225,23 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 
 /* ---------------------------------------------------------------- botão "Poço" na fileira da missão */
 /* Pequeno, no começo da fileira (o lugar do antigo Mapa): a coluna dele é do tamanho do texto, as outras quatro dividem
-   o resto. No computador a fileira não existe (abas no painel ao lado): ela aparece só com o Poço, alinhado à esquerda. */
+   o resto. Cartão 340: no computador a fileira não existe (abas no painel ao lado) e o Poço mora no painel, antes das
+   abas (hud-missao.js): flutua à direita e gruda no topo junto com elas; a lista de abas (flex) encolhe ao lado dele.
+   As abas ganham o grão do papel: com a cor lisa, a faixa grudada virava uma caixa vazia depois do "Diário". */
 #jogo .jogo-folha-poco[hidden] { display: none !important; }
 #jogo .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { grid-template-columns: auto; }
 #jogo .jogo-folha-poco { padding-inline: var(--espaco-compacto); }
 .jogo-folha-poco-num { font-variant-numeric: tabular-nums lining-nums; }
 @media (min-width: 60rem) {
-  #jogo .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { display: flex; flex: none; margin: 0 0 var(--espaco-compacto); }
-  #jogo .jogo-folhas > .jogo-folha-botao:not(.jogo-folha-poco) { display: none; }
-  #jogo .jogo-folha-poco { min-height: var(--toque); margin: 0; padding: 0 var(--espaco); }
+  #coluna-painel > .jogo-folha-poco { float: right; position: sticky; top: 0; z-index: 4; min-height: var(--toque); margin: 0 0 0 var(--espaco-minimo); padding: 0 var(--espaco-compacto); }
+  #coluna-painel > [role="tablist"] { background-image: var(--grao); }
+  /* Com o Poço ao lado, as quatro abas ficam numa linha só (o "Diário" caía para baixo no 1366). */
+  #coluna-painel:has(> .jogo-folha-poco:not([hidden])) > [role="tablist"] { flex-wrap: nowrap; }
+  #coluna-painel:has(> .jogo-folha-poco:not([hidden])) > [role="tablist"] > [role="tab"] { flex: 1 1 auto; padding-inline: var(--espaco-minimo); }
+}
+/* Painel no mínimo (21rem, até ~1120 px): as abas descem para o corpo de lista para caber com o Poço. */
+@media (min-width: 60rem) and (max-width: 69.99rem) {
+  #coluna-painel:has(> .jogo-folha-poco:not([hidden])) > [role="tablist"] > [role="tab"] { padding-inline: 0.125rem; font-size: var(--fs-base); letter-spacing: 0; }
 }
 /* A folha do Poço usa o card do Chamado da aba Técnicas (.tec-chamado, gravura.css e ux.css); só o respiro da lista. */
 .folha-chamado .tec-chamado { margin: 0 0 var(--espaco-grupo); }
