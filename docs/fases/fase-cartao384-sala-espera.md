@@ -23,9 +23,9 @@ Fonte: `auditoria-108-rodada-nova-30-12.md`, seções 3.8 e 6 (frente F6: R50, R
 ## Checkpoint
 
 - [x] documento da fase
-- [ ] R51 assentos (JS + CSS)
-- [ ] R52 sem "Recusar" para o anfitrião
-- [ ] R53 linhas planas e chave com o raio do token
-- [ ] testes/checadores que fixavam a grade de 8 e o "Recusar" do anfitrião seguem o desenho novo
+- [x] R51 assentos (JS + CSS)
+- [x] R52 sem "Recusar" para o anfitrião
+- [x] R53 linhas planas e chave com o raio do token
+- [x] testes/checadores que fixavam a grade de 8 e o "Recusar" do anfitrião seguem o desenho novo — `checar-saguao-link.mjs` 123 OK / 0 FALHA nos 3 tamanhos (360, 412, 1366)
 - [ ] gates: ruff + catraca + JS + pytest da área + stylelint/anti-IA dos CSS tocados
 - [ ] mapa-do-que-falta marcado · relatório em comentarios/
