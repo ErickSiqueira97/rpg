@@ -362,12 +362,17 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     return {"linhas": lines, "rolagem": roll, "mundo": world, "sheet": sheet}
 
 
-def _check(character, world, sheet, intent, seed, mode, profile, action, now: int = 0) -> dict:
-    is_influence = intent.get("intencao") == "influenciar" or intent.get("pericia") in SOCIAL
+def _chave_influencia(world: dict, intent: dict) -> str:
     target_key = _fold(str(intent.get("alvo") or "npc")) or "npc"
     if world.get("heroiChave"):
         # Cartão 355: na mesa o mundo é comum; a espera de 24 h é de quem falhou, não do grupo todo.
-        target_key = f"{world['heroiChave']}|{target_key}"
+        return f"{world['heroiChave']}|{target_key}"
+    return target_key
+
+
+def _check(character, world, sheet, intent, seed, mode, profile, action, now: int = 0) -> dict:
+    is_influence = intent.get("intencao") == "influenciar" or intent.get("pericia") in SOCIAL
+    target_key = _chave_influencia(world, intent)
     if is_influence:
         cooldowns = dict(world.get("influenciarBloqueado") or {})
         last_fail = cooldowns.get(target_key)
