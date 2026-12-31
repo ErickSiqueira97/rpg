@@ -94,16 +94,9 @@ def _grupo(chave: str, rotulo: str, quem: str) -> dict:
     return {"chave": chave, "rotulo": rotulo, "quem": quem, "dados": []}
 
 
-def _rotular(origem: str, fase: str, nome: str, rolagem: dict, nota: dict | None = None) -> tuple[str, str]:
+def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str]:
     """Título do cartão e quem rola, a partir da origem do dado e do nome anotado pelo motor."""
     efeito = fase == "efeito"
-    if origem == "especial":
-        nota = nota or {}
-        acao = str(nota.get("especial") or "") or (f"a ação de {nome}" if nome else "a ação especial")
-        if efeito:
-            return f"Dano de {acao}", "inimigo"
-        atributo = NOMES_ATRIBUTO.get(str(nota.get("atributo") or ""), "")
-        return (f"Sua resistência de {atributo} contra {acao}" if atributo else f"Sua resistência contra {acao}"), "jogador"
     if origem == "ataque":
         return ("Seu dano" if efeito else "Seu ataque"), "jogador"
     if origem == "tecnica":
@@ -144,6 +137,15 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict, nota: dict | None
         rotulo = str(rolagem["rotulo"])
         return (rotulo if rotulo.startswith("Resistência") else f"Teste de {rotulo}"), "jogador"
     return ORIGENS.get(origem, ("Rolagem", "jogador"))
+
+
+def _rotulo_da_especial(efeito: bool, nome: str, nota: dict) -> tuple[str, str]:
+    """Ação especial do inimigo: o d20 é a resistência do herói; o outro dado, o dano da ação."""
+    acao = str(nota.get("especial") or "") or (f"a ação de {nome}" if nome else "a ação especial")
+    if efeito:
+        return f"Dano de {acao}", "inimigo"
+    atributo = NOMES_ATRIBUTO.get(str(nota.get("atributo") or ""), "")
+    return (f"Sua resistência de {atributo} contra {acao}" if atributo else f"Sua resistência contra {acao}"), "jogador"
 
 
 def _motivo_do_corte(dano: dict, bruto: int) -> str:
@@ -197,7 +199,8 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         origem = _origem(semente, base)
         nota = notas.get(semente, {})
         fase = "d20" if lados == 20 else "efeito"
-        rotulo, quem = _rotular(origem, fase, str(nota.get("nome") or ""), rolagem, nota)
+        rotulo, quem = (_rotulo_da_especial(fase == "efeito", str(nota.get("nome") or ""), nota) if origem == "especial"
+                        else _rotular(origem, fase, str(nota.get("nome") or ""), rolagem))
         rotulo = _rotulo_do_golpe(rotulo, semente, base, origem, fase, rolagem)
         chave = f"{semente}|{fase if origem in COM_FASES else ''}"
         if atual is None or atual["chave"] != chave:
