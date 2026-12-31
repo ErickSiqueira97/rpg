@@ -191,7 +191,7 @@ A main andou com o #773 (campanhas e eventos SOLO pelo motor de mesas + barra de
 
 Commits: `5e973735` (merge) e `a678b3dc` (solo no componente).
 
-Gates do merge: JS 618/618 (`node --test tests/js/*.test.mjs`); pytest fora do tmpfs (`-n 3`): 159 arquivos da
+Gates do merge: JS 617/617 (`node --test tests/js/*.test.mjs`); pytest fora do tmpfs (`-n 3`): 159 arquivos da
 vizinhança tela/missão/mesa 1.860 ok + 1 corrigido, e os outros 108 que leem `static/` 1.265 ok + 1 corrigido — as duas
 falhas eram testes que conferiam o texto exato de linhas que mudaram (`b("Encerrar para todos"…` e `faltam: aceitos…`);
 passaram a conferir a linha nova, com a mesma cobertura. `ruff check` ok; `catraca.py` exit 0.
