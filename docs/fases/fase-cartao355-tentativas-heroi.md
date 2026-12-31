@@ -54,3 +54,10 @@ anterior (5 vs CD 15)"**, sem dado (`repetida`, sem `mesa`). A, rodada 2, "Exami
 - [x] Gates: ruff limpo, catraca exit 0 (3 itens melhoraram, sem `--gravar` para não disputar `docs/catraca.json`),
   testes focados + vizinhança (grupo, mesa, desafios, intenção, ação, Inspiração): 289 + 308 passaram. Sem JS tocado.
 - [x] Push da branch + relatório (`sasa-355-resultado.md`, fora do repo). PR fica com a mesa.
+
+## Correção de CI do PR #781
+
+- [x] Causa: no merge com a main (base `663957c9`), `scripts/catraca.py` acusou `acao_testes.py::_check` 26 > 25 — a
+  main baixou o teto para 25 e o PR somou o `if heroiChave`. Portão do CI só repetia o vermelho do lint.
+- [x] Correção: a chave de influência (com `heroiChave`) virou `_chave_influencia`; mesma semântica. Catraca exit 0
+  na branch e no merge; ruff limpo; vizinhança pytest 1221 passaram; JS 576/576. Divergências do PR intactas.
