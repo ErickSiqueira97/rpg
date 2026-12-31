@@ -2411,7 +2411,7 @@ body:has(#grupo-mesa:not([hidden])) > .barra-superior { min-height: 2.5rem; }  /
       (sticky). O app.js leva a coluna até o fim, então a última narração (mínimo de 7rem) fica logo acima
       do campo.
    3. Em combate no celular o painel de combate fica mais baixo; a linha de direção fica (cartão 318).
-   4. Com o teclado aberto, só ficam a narração e a ação. */
+   4. Com o teclado aberto, ficam a linha Objetivo·Falta, a narração e a ação (PV no HUD; cartão 222). */
 body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 @media (max-width: 59.99rem) {
   :is(#jogo, #grupo-partida) .coluna-log { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none;
@@ -2436,7 +2436,9 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
     background-color: var(--papel); background-image: var(--grao);
   }
   :is(#jogo, #grupo-partida) .coluna-log { scroll-padding-top: calc(var(--toque) + 0.75rem); }
-  body[data-teclado] :is(#jogo, #grupo-partida) :is(.cena, .cena-estado, .jogo-folhas, .atalhos, .cena-combate) { display: none !important; }
+  /* Cartão 222: com o teclado, a linha Objetivo·Falta fica (presa no alto da coluna); PV no HUD e PE junto da ação. */
+  body[data-teclado] :is(#jogo, #grupo-partida) :is(.cena > :not(.cena-objetivo), .cena-estado, .jogo-folhas, .atalhos, .cena-combate) { display: none !important; }
+  body[data-teclado] :is(#jogo, #grupo-partida) .cena { position: sticky; top: 0; z-index: 14; background-color: var(--papel); background-image: var(--grao); }
   body[data-teclado] :is(#jogo, #grupo-partida) .topo #meta-jogo { display: none; }
 }
 
