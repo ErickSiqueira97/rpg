@@ -230,6 +230,7 @@ function dadosPersonagem() {
     idade: document.querySelector("#idade").value.trim(),
     kitPersonalizado: Object.assign({}, kitTrocas),
     itemInicial: itemInicialEscolha,
+    armaPedida: (sugestaoAtual && sugestaoAtual.armaPedida) || "",
   };
 }
 
@@ -835,10 +836,41 @@ function mostrarOpcoesArquetipo(opcoes) {
   container.hidden = false;
 }
 
+// Cartão 363 (Nota 91): o que a criação pôs no Conceito. `base` é o que o jogador já tinha escrito ali, e
+// `doJogador` diz se a frase posta é a descrição dele, que a frase de um arquétipo nunca cobre.
+let conceitoPosto = null;
+
+function fraseDoJogador(texto) {
+  const limpo = String(texto || "").replace(/\s+/g, " ").trim();
+  if (!limpo) return "";
+  const frase = limpo.charAt(0).toUpperCase() + limpo.slice(1);
+  return /[.!?…]$/.test(frase) ? frase : frase + ".";
+}
+
+function porNoConceito(frase, doJogador) {
+  const campo = document.querySelector("#conceito");
+  const atual = campo.value.trim();
+  const nosso = conceitoPosto !== null && atual === conceitoPosto.texto;
+  // A descrição de um arquétipo só entra no campo vazio ou no lugar de outra descrição de arquétipo.
+  if (!frase || (!doJogador && atual && !(nosso && !conceitoPosto.doJogador))) return;
+  const base = nosso ? conceitoPosto.base : atual;
+  // O que o jogador escreveu no Conceito fica; a descrição dele entra depois, se ainda não estiver lá.
+  let texto = frase;
+  if (doJogador && base) texto = base.includes(frase) ? base : base + (/[.!?…]$/.test(base) ? " " : ". ") + frase;
+  if (campo.maxLength > 0 && texto.length > campo.maxLength) texto = base || frase.slice(0, campo.maxLength);
+  campo.value = texto;
+  conceitoPosto = { texto, base, doJogador };
+}
+
+function descricaoNoConceito() {
+  return Boolean(conceitoPosto && conceitoPosto.doJogador
+    && document.querySelector("#conceito").value.trim() === conceitoPosto.texto);
+}
+
 function preencherFichaSugerida(data) {
   // O nome que o jogador digitou fica. A sugestão nunca escreve o nome do arquétipo no campo Nome.
   const campoNome = document.querySelector("#nome");
-  if (!document.querySelector("#conceito").value.trim()) document.querySelector("#conceito").value = data.conceito || "";
+  porNoConceito(data.conceito || "", false);
   document.querySelector("#raca").value = data.raca;
   document.querySelector("#raca").dispatchEvent(new Event("change", { bubbles: true }));
   if (data.variante) document.querySelector("#variante").value = data.variante;
@@ -867,7 +899,8 @@ function preencherFichaSugerida(data) {
   }
   sugestaoAtual = data;
   kitTrocas = {};
-  itemInicialEscolha = "";
+  // Cartão 363: a arma que o jogador citou na descrição já vem escolhida na revisão.
+  itemInicialEscolha = data.armaPedida || "";
   atualizarDicaVia(data);
   document.querySelector("#arquetipo-opcoes").hidden = true;
   document.querySelector("#nao-e-isso").hidden = !data.podeCorrigir;
@@ -959,7 +992,8 @@ function mostrarResumoSugestao(data) {
   });
   const nota = document.createElement("p");
   nota.className = "sugestao-nota";
-  nota.textContent = "Os atributos já vêm distribuídos para essa classe; dá para mexer na etapa IV.";
+  nota.textContent = "Os atributos já vêm distribuídos para essa classe; dá para mexer na etapa IV."
+    + (descricaoNoConceito() ? " Sua descrição ficou no Conceito, que o narrador lê." : "");
   caixa.append(frase, lista, nota);
 }
 
@@ -971,6 +1005,8 @@ async function resolverQuero(extra = {}) {
     method: "POST",
     body: JSON.stringify(Object.assign({ texto: ultimoTextoQuero }, extra)),
   });
+  // Cartão 363: a descrição do jogador vai para o Conceito, com o detalhe que ele citou, mesmo sem classe reconhecida.
+  porNoConceito(fraseDoJogador(input), true);
   if (data.precisaEscolha) {
     document.querySelector("#arquetipo-opcoes").hidden = true;
     mostrarOpcoesArquetipo(data.opcoes || []);
@@ -3241,6 +3277,7 @@ document.querySelector("#abrir-ficha").addEventListener("click", async () => {
     retratoEscolha = null;
     kitTrocas = {};
     itemInicialEscolha = "";
+    conceitoPosto = null;
     nomeGerado = "";
     document.querySelector("#nome-sugestao").hidden = true;
     atualizarRetratoCriacao();
@@ -4011,7 +4048,7 @@ function seletorArmaInicial(kit) {
   label.textContent = "Arma inicial";
   const select = document.createElement("select");
   select.id = "arma-inicial";
-  opcoes.forEach((op) => select.append(new Option(op.nome + (op.sugerida ? " (sugerida)" : ""), op.id)));
+  opcoes.forEach((op) => select.append(new Option(op.nome + (op.pedida ? " (você pediu)" : op.sugerida ? " (sugerida)" : ""), op.id)));
   select.value = kit.escolha || "";
   select.addEventListener("change", () => {
     itemInicialEscolha = select.value;

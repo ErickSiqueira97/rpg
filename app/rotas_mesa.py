@@ -13,6 +13,7 @@ from app.anilist import AniListError, search_characters
 from app.catalog import (
     archetype_choices,
     choose_archetype,
+    com_arma_pedida,
     normalize_quero,
     public_catalog,
     resolve_quero,
@@ -260,12 +261,12 @@ def _rota_quero(app, c) -> None:
             if build is None:
                 return _erro(400, "arquetipo", "Esse arquétipo não existe.")
             store.learn_archetype(user.id, normalized, selected_id, clock())
-            return build
+            return com_arma_pedida(build, text)
         learned_id = store.learned_archetype(user.id, normalized)
         build = await resolve_quero(text, request.app.state.gateway, learned_id)
         if build and build.get("fonte") == "llm" and build.get("arquetipo_id"):
             store.learn_archetype(user.id, normalized, build["arquetipo_id"], clock())
-        return build
+        return com_arma_pedida(build, text)
 
 
 def instalar(app, c) -> None:

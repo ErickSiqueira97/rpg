@@ -781,6 +781,33 @@ def explain_build(build: dict, hits: dict[str, dict] | None = None, text: str = 
     return texto
 
 
+def com_arma_pedida(build: dict | None, text: str) -> dict | None:
+    """Cartão 363 (Nota 91, criação): a arma que o jogador citou vira a escolha da revisão (`armaPedida`), e o
+    resumo diz qual ficou. Quando a classe não usa a arma citada, o resumo diz isso e a sugestão da classe fica."""
+    if not isinstance(build, dict) or not build.get("classe"):
+        return build
+    from app.engine.equipment import EQUIPMENT, arma_pedida
+    from app.engine.sheet import NOMES_CLASSES
+
+    atributos = dict(build.get("atributos") or {})
+    for nome, valor in (build.get("bonusOrigem") or {}).items():
+        atributos[nome] = atributos.get(nome, 10) + valor
+    pedido = arma_pedida(text, build["classe"], atributos)
+    if not pedido:
+        return build
+    citada = "“" + _original_words(pedido["termo"], text) + "”"
+    if pedido["opcao"]:
+        build["armaPedida"] = pedido["opcao"]
+        armas = " e ".join(EQUIPMENT[k]["nome"] for k in pedido["opcao"].split("+"))
+        frase = f"Com {citada} na descrição, a arma inicial é {armas}."
+    else:
+        classe = NOMES_CLASSES.get(build["classe"], build["classe"])
+        frase = (f"Você citou {citada}, mas {classe} não tem proficiência com essa arma: "
+                 "a arma inicial ficou a sugestão da classe, e dá para trocar na Revisão.")
+    build["resumo"] = " ".join(filter(None, [str(build.get("resumo") or "").strip(), frase]))
+    return build
+
+
 def _catalog_for_prompt() -> str:
     from app.engine.sheet import NOMES_CLASSES
 
