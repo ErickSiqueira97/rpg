@@ -77,6 +77,13 @@ ROTEIRO = MissionScript(
         ("krampusSuperado", "O Krampus superado", "inimigo"),
         ("destinoDoKrampus", "O destino do Krampus e do sino decidido", "final"),
     ),
+    marcos_extras=(
+        ("destinoDoKrampus", {"opcoes": (
+            "Mandar o Krampus de volta para a serra com o sino tocado",
+            "Acorrentar o Krampus com a própria corrente",
+            "Deixar o Krampus voltar todo inverno para cobrar a vila",
+        )}),
+    ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "normal")),
     lore=LORE,
     atores=(

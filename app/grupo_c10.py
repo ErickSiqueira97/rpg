@@ -550,6 +550,14 @@ LENTES_1 = MissionScript(
         ("arautoSuperado", "Arauto de Vidro superado", "inimigo"),
         ("lembrancaPaga", "A lembrança que a cidade paga decidida", "final"),
     ),
+    marcos_extras=(
+        ("lembrancaPaga", {"opcoes": (
+            "Pagar a lembrança mais feliz de cada um",
+            "Pagar o nome da cidade",
+            "Pagar a lembrança do Lapidador que os velhos guardam",
+            "Não pagar nenhuma e deixar a Redoma apagada",
+        )}),
+    ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
     atores=(
         {
