@@ -107,7 +107,9 @@ def _escolher_tecnica(world: dict, sheet: dict, intent: dict, action: str):
         return None, "Contrato da cena bloqueia técnicas mágicas."
     if sheet.get("traco") == "nulo":
         return None, "Traço Nulo impede o uso de Vias e técnicas."
-    via_id = str(intent.get("via") or sheet.get("viaId") or "")
+    # Cartão 338: a Via é a da ficha. O "via" que a IA escrevia na intenção abria técnica de graça para quem não tem
+    # Via (tier 0, custo 0) e trocava a Via de quem tem. A técnica do catálogo ainda impõe a Via dela, logo abaixo.
+    via_id = str(sheet.get("viaId") or "")
     reserva = str(sheet.get("reserva") or "nenhuma")
     # Pergaminho de uso único (app/engine/pergaminhos.py): a magia está no papel; vale para quem não tem Via.
     pergaminho = str(intent.get("pergaminho") or "")
@@ -210,7 +212,9 @@ def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
 
     t.level = level = int(sheet.get("nivel") or 1)
     circulo = intent.get("circulo")
-    circle = int(circulo if circulo is not None else 1)
+    # Cartão 338: a técnica genérica (fora do catálogo) é no mínimo do 1º círculo. Grátis é só o truque do catálogo;
+    # com o "circulo: 0" da IA, a genérica saía "grátis" todo turno, sem truque nenhum aceso.
+    circle = max(1, int(circulo if circulo is not None else 1))
     if t.tecnica:
         circle = int(t.tecnica["circulo"])
     # Mesma conta do painel e da carta (techniques.custo_da_tecnica): o círculo cobrado e o custo dele.
