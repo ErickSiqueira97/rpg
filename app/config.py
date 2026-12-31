@@ -116,6 +116,13 @@ class Settings:
     narrador_retry_max_segundos: float = 4
     # Tempo guardado para o próximo provedor quando o atual demora a mandar o 1º texto.
     narrador_reserva_segundos: float = 6
+    # Cartão 366: rota de reserva quando TODO o pool grátis limita (429 ou em pausa). "paga" manda o turno para a
+    # rota paga (LLM_PAID_API_KEY/LLM_PAID_MODEL); vazio = desligada (o turno sem dado é recusado, como sempre).
+    # Gasta dinheiro: desligada por padrão.
+    narrador_rota_reserva: str = ""
+    # Teto de turnos por dia na rota de reserva (contado no processo; zera à meia-noite do jogo e num reinício).
+    # 0 = nenhum turno vai para a reserva.
+    narrador_rota_reserva_por_dia: int = 100
     # max_tokens da resposta única (decisão + narração de sucesso e de falha) e da narração curta.
     narrador_max_tokens_unica: int = 1100
     narrador_max_tokens_curta: int = 400
@@ -316,6 +323,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         narrador_orcamento_segundos=float(get("NARRADOR_ORCAMENTO_SEGUNDOS", "20") or "20"),
         narrador_retry_max_segundos=float(get("NARRADOR_RETRY_MAX_SEGUNDOS", "4") or "4"),
         narrador_reserva_segundos=float(get("NARRADOR_RESERVA_SEGUNDOS", "6") or "6"),
+        narrador_rota_reserva=get("NARRADOR_ROTA_RESERVA").strip().lower(),
+        narrador_rota_reserva_por_dia=_int("NARRADOR_ROTA_RESERVA_POR_DIA", get("NARRADOR_ROTA_RESERVA_POR_DIA"), 100),
         narrador_max_tokens_unica=_int("NARRADOR_MAX_TOKENS_UNICA", get("NARRADOR_MAX_TOKENS_UNICA"), 1100),
         narrador_max_tokens_curta=_int("NARRADOR_MAX_TOKENS_CURTA", get("NARRADOR_MAX_TOKENS_CURTA"), 400),
         narrador_pesos=get("NARRADOR_PESOS").strip(),

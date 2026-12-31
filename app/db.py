@@ -806,23 +806,28 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
 
         if garantir_ficha(sheet):
             changed = True  # Pastor de Sombras salvo antes das sombras: ganha a lista vazia
+        # Cartão 366: quem chama já soltou a trava (get_character, list_characters). Gravar o ajuste sem ela deixava o
+        # commit daqui fechar a transação de outra requisição no meio ("cannot commit - no transaction is active",
+        # visto no teste de carga com 100 jogadores). A trava é reentrante: dentro de outra, não espera.
         if changed:
-            self._db.execute(
-                "UPDATE characters SET attributes_json = ?, sheet_json = ? WHERE id = ?",
-                (json.dumps(attributes), json.dumps(sheet, ensure_ascii=False), row["id"]),
-            )
-            self._db.commit()
+            with self._lock:
+                self._db.execute(
+                    "UPDATE characters SET attributes_json = ?, sheet_json = ? WHERE id = ?",
+                    (json.dumps(attributes), json.dumps(sheet, ensure_ascii=False), row["id"]),
+                )
+                self._db.commit()
         from app.catalog import ensure_level_one_marks, ensure_selection_milestones
 
         enriched = ensure_level_one_marks(sheet, include_pending=False)
         enriched = ensure_selection_milestones(enriched)
         if enriched is not sheet:
             sheet = enriched
-            self._db.execute(
-                "UPDATE characters SET sheet_json = ? WHERE id = ?",
-                (json.dumps(sheet, ensure_ascii=False), row["id"]),
-            )
-            self._db.commit()
+            with self._lock:
+                self._db.execute(
+                    "UPDATE characters SET sheet_json = ? WHERE id = ?",
+                    (json.dumps(sheet, ensure_ascii=False), row["id"]),
+                )
+                self._db.commit()
         return Character(
             id=row["id"],
             user_id=row["user_id"],
