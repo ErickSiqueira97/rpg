@@ -202,3 +202,5 @@ HTTPS não tem credencial. A branch local está pronta; quem tiver saída roda, 
 
 Depois, a main andou de novo (#777, #778, #779: voz/retrato/convite, nenhum arquivo do componente) e entrou sem conflito
 em `74676ca4`. JS 624/624; os testes novos deles + os da mesa/sala 53 ok; `ruff` ok; `catraca` exit 0.
+
+- 31/12 (CI do #775 no head b734a9d8): anti-IA (2 valores soltos na presença → tokens, `8b5afd59`) e paineis/Aventuras (checador lê o componente; segundo voto escondido na lista que rola → `max-height: none` com a votação aberta, `6e3b8238`) corrigidos; gates e causas em `sasa-375-ci-resultado.md`.
