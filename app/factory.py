@@ -327,7 +327,7 @@ def create_app(
     app.state.rankings = RankingService(store, app.state.liga, app.state.profiles, app.state.amigos, settings, clock)
     instalar_rotas_rankings(app, app.state.rankings, authenticate=_user, error=_erro, read_body=_body)
     # Torre Infinita: a subida solo sobre o motor dos PRs 01–10; a subida grava a temporada da liga.
-    app.state.torre = TorreService(store, app.state.liga, settings, clock)
+    app.state.torre = TorreService(store, app.state.liga, settings, clock, narrator)
     rotas_torre.instalar(app, app.state.torre, authenticate=_user, error=_erro, read_body=_body)
     instalar_rota_ranqueado(app, app.state.grupos, authenticate=_user, error=_erro, read_body=_body)
     # Link de sala (app/link_sala.py): uma rota só para entrar por link em qualquer sala que espera gente.

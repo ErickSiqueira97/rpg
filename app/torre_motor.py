@@ -2,7 +2,8 @@
 
 Chamado por serviço/testes (a entrada na Torre é o PR 11). A luta é a do motor das missões
 (``app/engine/resolve.resolve_action``, que leva a ``acao_inimigos``, ``chefe`` e ``combate_vivo``), sem mudar nada
-nele: a Torre só monta o mundo da luta e lê o resultado. O narrador não entra (0 turno de LLM por andar).
+nele: a Torre só monta o mundo da luta e lê o resultado. O motor não chama LLM: a narração do turno (cartão 392) é do
+serviço (``app/torre_narracao.py``), depois que o motor gravou o resultado.
 
 - Ficha real, sem nivelamento: atributos, ficha (classe, nível, técnicas) e equipamento do herói como estão no
   Store; PV/PE os do participante da subida. O guardião entra com a ficha do roteiro de onde o catálogo diz que ele
@@ -366,7 +367,9 @@ def agir(store, subida_id: str, personagem_id: str, acao: str, *, now: int) -> d
     subida = _gravar(store, subida, novo, estado, gastou, now)
     # PR 05: vencer um andar de marco o alcança (uma vez por temporada). Pago só na saída do herói.
     marcos = torre_marcos.alcancar(store, subida_id, now=now) if estado == VITORIA else []
-    saida = {"estado": estado, "linhas": list(res.get("linhas") or []), "subida": subida, "marcos": marcos}
+    # Cartão 392: o que o narrador precisa para narrar o turno (o resultado travado, o mundo de antes e o herói).
+    saida = {"estado": estado, "linhas": list(res.get("linhas") or []), "subida": subida, "marcos": marcos,
+             "resolvido": res, "antes": combate["mundo"], "heroi": _heroi(store, _participante(subida), combate["ficha"])}
     if estado == VITORIA and _catalogo_da_subida(subida).concluida(int(subida["andar_maximo"])):
         # PR 06: vencer o topo encerra a escada como conclusão (100% dos marcos, recorde máximo). Na Torre infinita
         # (cartão 336) não há topo: a subida segue para o próximo andar.

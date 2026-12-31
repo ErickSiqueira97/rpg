@@ -7,7 +7,7 @@ chama o motor e monta a vista da tela.
 - Porteiro: o mesmo cadeado das Aventuras (``guilda.acesso``: sem rank, antes da Prova da Guilda, trancado; conta
   ADM passa) e o nível mínimo do lote piloto ("Entrada: nível 3+", 21/12).
 - Abrir (``torre_motor.abrir_subida_solo``) já abre o 1º andar: o equipamento trava na entrada (PR 04, item 6).
-- Agir (``torre_motor.agir``); a derrota aplica a queda na hora (``torre_saida.cair``: 1 PV, metade dos marcos).
+- Agir (``torre_motor.agir``) e, depois, a cena do narrador das missões (``torre_narracao``, cartão 392); a derrota aplica a queda na hora (``torre_saida.cair``: 1 PV, metade dos marcos).
 - Seguir (``abrir_andar``), descansar (``torre_motor.descansar``, régua do PR 04/#415), recuar (``torre_saida.recuar``).
 - Temporada: a subida grava o id da liga (``torre_ranking.temporada_corrente``); antes da 1ª temporada, não abre.
 """
@@ -17,14 +17,15 @@ from __future__ import annotations
 import threading
 
 from app.engine.math import XP_BY_LEVEL
-from app import guilda, torre_catalogo, torre_marcos, torre_motor, torre_ranking, torre_saida
+from app import guilda, torre_catalogo, torre_marcos, torre_motor, torre_narracao, torre_ranking, torre_saida
 from app.torre_motor import DERROTA, EM_CURSO, VITORIA
 from app.torre_store import ParticipacaoAtiva, TorreErro
 
 # A luta da Torre nunca é persistida (R13): nada é pago, e a linha "🕳️ O Poço chama: … (+108 XP)" seria promessa falsa.
 _RUIDO = ("O Poço chama",)
-TEXTO_MAX = 600  # a ação na Torre é curta (não há narrador)
-RELATO = "relato"
+TEXTO_MAX = 600  # a ação na Torre é curta (a luta de um andar)
+RELATO = "relato"  # as linhas do motor (o registro)
+NARRACAO = "narracao"  # a cena do narrador (cartão 392)
 # Lote piloto aprovado (21/12/2026): "Entrada: nível 3+". O motor não tem porteiro; a entrada é daqui.
 NIVEL_MINIMO = 3
 
@@ -62,8 +63,9 @@ def porteiro(ficha, *, adm: bool) -> dict | None:
 
 
 class TorreService:
-    def __init__(self, store, liga, settings, now):
+    def __init__(self, store, liga, settings, now, narrator=None):
         self.store, self.liga, self.settings, self.now = store, liga, settings, now
+        self.narrator = narrator  # o mesmo das missões (cartão 392); sem ele, a narração sai pela reserva do motor
         self._travas: dict[str, threading.Lock] = {}
         self._travas_lock = threading.Lock()
 
@@ -98,11 +100,12 @@ class TorreService:
 
     def _relatar(self, subida_id: str, linhas: list[str], *, andar: int) -> None:
         """O relato fica na trilha (a retomada lê). Subida já encerrada não aceita: a resposta da ação leva o relato."""
-        if not linhas:
-            return
+        if linhas:
+            self._registrar(subida_id, RELATO, {"andar": andar, "linhas": linhas})
+
+    def _registrar(self, subida_id: str, tipo: str, detalhe: dict) -> None:
         try:
-            self.store.torre_registrar_acao(subida_id, tipo=RELATO, now=self.now(),
-                                            detalhe={"andar": andar, "linhas": linhas})
+            self.store.torre_registrar_acao(subida_id, tipo=tipo, now=self.now(), detalhe=detalhe)
         except TorreErro:
             pass
 
@@ -174,6 +177,7 @@ class TorreService:
             "marcos": [{"andar": m.andar, "runas": m.runas, "extra": m.extra} for m in cat.marcos],
             "guardiao": self._guardiao(subida, combate, cat, luta),
             "inimigos": self._capangas(combate) if luta else [],
+            "narracao": self._narracao(subida, int(combate.get("andar") or 0)),
             "relato": self._relato(subida, int(combate.get("andar") or 0)),
         }
         if subida["estado"] == "ativa" and subida["etapa"] == "intervalo":
@@ -210,11 +214,18 @@ class TorreService:
                 for e in (combate.get("mundo") or {}).get("inimigos") or []
                 if isinstance(e, dict) and not e.get("torre") and int(e.get("vida") or 0) > 0 and e.get("ativo")]
 
+    def _ultimo(self, subida: dict, tipo: str, andar: int) -> dict:
+        achados = [a for a in self.store.torre_acoes(subida["id"])
+                   if a["tipo"] == tipo and (a.get("detalhe") or {}).get("andar") == andar]
+        return (achados[-1].get("detalhe") or {}) if achados else {}
+
     def _relato(self, subida: dict, andar: int) -> list[str]:
         """O último relato do andar da luta (a vitória fica à vista no intervalo; o andar novo começa limpo)."""
-        relatos = [a for a in self.store.torre_acoes(subida["id"])
-                   if a["tipo"] == RELATO and (a.get("detalhe") or {}).get("andar") == andar]
-        return list((relatos[-1].get("detalhe") or {}).get("linhas") or []) if relatos else []
+        return list(self._ultimo(subida, RELATO, andar).get("linhas") or [])
+
+    def _narracao(self, subida: dict, andar: int) -> str:
+        """A última cena narrada do andar (cartão 392): a tela mostra, e o narrador continua dela."""
+        return str(self._ultimo(subida, NARRACAO, andar).get("texto") or "")
 
     def _intervalo(self, subida: dict, p: dict, cat) -> dict:
         """As escolhas reais do motor no intervalo, cada uma dizendo o que guarda e o que perde."""
@@ -255,30 +266,38 @@ class TorreService:
             raise _recusa(erro) from erro
         return self.estado(user, ficha.id) | {"subida": self.vista(subida, ficha.id)}
 
-    def agir(self, user, subida_id: str, personagem_id: str, texto: str) -> dict:
+    async def agir(self, user, subida_id: str, personagem_id: str, texto: str) -> dict:
+        """O motor resolve e grava o turno (dentro da trava); depois o narrador das missões narra (cartão 392)."""
         texto = " ".join(str(texto or "").split())
         if not texto:
             raise TorreServicoErro(400, "acao_vazia", "Escreva o que o herói faz.")
         if len(texto) > TEXTO_MAX:
             raise TorreServicoErro(400, "acao_longa", f"A ação na Torre pode ter até {TEXTO_MAX} caracteres.")
         with self._trava(subida_id):
-            self._minha_subida(user, subida_id, personagem_id)
+            subida = self._minha_subida(user, subida_id, personagem_id)
             now = self.now()
+            anterior = self._narracao(subida, int((subida.get("combate") or {}).get("andar") or 0))
             try:
                 r = torre_motor.agir(self.store, subida_id, personagem_id, texto, now=now)
             except TorreErro as erro:
                 raise _recusa(erro) from erro
             linhas = limpar_linhas(r["linhas"])
-            self._relatar(subida_id, linhas, andar=int((r["subida"].get("combate") or {}).get("andar") or 0))
+            andar = int((r["subida"].get("combate") or {}).get("andar") or 0)
+            self._relatar(subida_id, linhas, andar=andar)
             fim = r.get("conclusao")
             if r["estado"] == DERROTA:
                 fim = torre_saida.cair(self.store, subida_id, now=now)  # PR 06: quem caiu já caiu
-            subida = self.store.torre_subida(subida_id)
-            saida = {"estado": r["estado"], "linhas": linhas,
-                     "subida": self.vista(subida, personagem_id) if subida["estado"] == "ativa" else None}
-            if fim is not None:
-                saida["fim"] = self._resultado_publico(fim)
-            return saida
+        # Fora da trava (ela é de thread): o motor já gravou o turno; a narração não muda nada dele.
+        narracao = await torre_narracao.narrar(self.narrator, self.store, self.settings, user, r["heroi"], texto=texto,
+                                               res=r["resolvido"], antes=r["antes"], andar=andar, anterior=anterior,
+                                               now=now)
+        self._registrar(subida_id, NARRACAO, {"andar": andar, "texto": narracao})
+        subida = self.store.torre_subida(subida_id)
+        saida = {"estado": r["estado"], "narracao": narracao, "linhas": linhas,
+                 "subida": self.vista(subida, personagem_id) if subida["estado"] == "ativa" else None}
+        if fim is not None:
+            saida["fim"] = self._resultado_publico(fim)
+        return saida
 
     def seguir(self, user, subida_id: str, personagem_id: str) -> dict:
         with self._trava(subida_id):
