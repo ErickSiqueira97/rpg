@@ -51,7 +51,8 @@ function tela(modelo, eventos = {}, { ehSala = false } = {}) {
   const doc = criarDocumento();
   const host = doc.createElement("section");
   doc.body.append(host);
-  montarTelaMissao(host, { prefixo: "mt", sala: ehSala });
+  // Os prefixos do roteamento real: "" no solo (#jogo) e "grupo-" na sala (#grupo-mesa).
+  montarTelaMissao(host, { prefixo: ehSala ? "grupo-" : "", sala: ehSala });
   desenharTelaMissao(host, modelo, eventos);
   return host;
 }
@@ -62,9 +63,12 @@ function tela(modelo, eventos = {}, { ehSala = false } = {}) {
 function arvore(no) {
   if (!(no instanceof Elemento)) return { texto: no.textContent };
   if (no.dataset.presenca !== undefined) return null;
-  const dados = { ...no.dataset };
+  // Os ids são por instância: a comparação tira o prefixo da sala de ids e referências (for, aria-*, data-folha-aba).
+  const semPrefixo = (v) => String(v).replace(/(^|\s)grupo-/g, "$1");
+  const dados = Object.fromEntries(Object.entries(no.dataset).map(([k, v]) => [k, k === "folhaAba" ? semPrefixo(v) : v]));
+  const attrs = Object.fromEntries(Object.entries(no.atributos).map(([k, v]) => [k, /^(id|for|aria-)/.test(k) ? semPrefixo(v) : v]));
   return {
-    tag: no.tagName, classe: no.className, dados, attrs: { ...no.atributos }, hidden: Boolean(no.hidden),
+    tag: no.tagName, classe: no.className, dados, attrs, hidden: Boolean(no.hidden),
     disabled: Boolean(no.disabled), texto: no.dataset.rotuloEnvio !== undefined ? "" : no._texto, filhos: no.childNodes.map(arvore).filter(Boolean),
   };
 }
@@ -253,4 +257,23 @@ test("o componente não importa nada por caminho absoluto nem lê #jogo/#grupo-m
   assert.doesNotMatch(fonte, /^\s*import /m);
   assert.doesNotMatch(fonte, /querySelector\(["'`]#/);
   assert.doesNotMatch(fonte, /window\./);
+});
+
+test("a árvore do componente é a da missão-modelo: todo id da tela do solo existe nele, e na sala com o prefixo", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const html = await readFile(new URL("../../static/index.html", import.meta.url), "utf8");
+  const jogo = html.slice(html.indexOf('<section id="jogo"'), html.indexOf('<section id="grupo-mesa"'));
+  const bloco = jogo.slice(jogo.indexOf('<div class="mesa">'));
+  // A faixa da voz é uma só no documento (a sala a move para o seu formulário): fica fora do componente.
+  const ids = [...bloco.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]).filter((i) => !i.startsWith("voz-"));
+  assert.ok(ids.length > 60, "a tela do solo tem os ids da missão-modelo");
+  for (const [prefixo, ehSala] of [["", false], ["grupo-", true]]) {
+    const doc = criarDocumento();
+    const host = doc.createElement("section");
+    doc.body.append(host);
+    montarTelaMissao(host, { prefixo, sala: ehSala });
+    const tem = new Set(host._descendentes().map((n) => n.id).filter(Boolean));
+    const faltam = ids.filter((i) => !tem.has(prefixo + i));
+    assert.deepEqual(faltam, [], (ehSala ? "sala" : "solo") + " sem: " + faltam.join(", "));
+  }
 });

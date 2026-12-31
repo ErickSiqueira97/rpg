@@ -307,57 +307,130 @@ function fabrica(doc) {
   };
 }
 
-const ABAS = [["missao", "Missão"], ["mochila", "Mochila"], ["tecnicas", "Árvore"], ["diario", "Diário"]];
+const ABAS = [["missao", "Missão"], ["inventario", "Mochila"], ["tecnicas", "Árvore"], ["diario", "Diário"]];
+const LOJA = [["pocao_cura", "Poção de Cura (50)"], ["pocao_maior", "Poção de Cura Maior (200)"], ["tonico", "Tônico Instável (50)"],
+  ["elixir_furia", "Elixir de Fúria (80)"], ["casa", "Casa, descanso seguro (100)"]];
 
-// Monta (uma vez) o esqueleto da tela no host. Os nós de presença nascem marcados com data-presenca e só existem na
-// sala; todo o resto é idêntico. Os ids são por instância (`prefixo`), as classes são as do componente (mt-*) mais as
-// que a missão-modelo já estiliza, para o CSS da etapa 3 prender em `.missao-tela`, nunca em #jogo/#grupo-mesa.
-export function montarTelaMissao(host, { prefixo = "mt", sala = false } = {}) {
-  const el = fabrica(host.ownerDocument);
-  const id = (nome) => prefixo + "-" + nome;
-  host.replaceChildren();
+// Monta (uma vez) a tela no host: a ÁRVORE DA MISSÃO-MODELO (o solo aprovado, 318 + 348), a mesma para os dois modos.
+// Os ids são os do solo com um prefixo por instância (`prefixo`: "" no solo, "grupo-" na sala), porque as duas telas
+// convivem no documento. Os nós de presença nascem com data-presenca e só existem na sala; todo o resto é idêntico.
+// O host recebe a classe .missao-tela: o CSS prende nela (ou em #jogo), nunca em #grupo-mesa.
+export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
+  const doc = host.ownerDocument;
+  const el = fabrica(doc);
+  const id = (nome) => prefixo + nome;
+  const svg = (tag, attrs, filhos) => {
+    const n = doc.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v));
+    (filhos || []).forEach((f) => n.append(f));
+    return n;
+  };
+  const antiga = host.children.find((n) => n.classList.contains("mesa"));
+  if (antiga) antiga.remove();
   host.classList.add("missao-tela", "tela-jogo");
   host.dataset.modo = sala ? "sala" : "solo";
   const folhas = el("nav", { className: "jogo-folhas", attrs: { "aria-label": "Painéis da missão" } },
     ABAS.map(([aba, rotulo]) => el("button", { type: "button", className: "jogo-folha-botao", textContent: rotulo, dados: { folhaAba: id("tab-" + aba) }, attrs: { "aria-controls": id("painel-" + aba) } })));
-  const cena = el("section", { className: "cena mt-cena", attrs: { "aria-label": "Situação atual" } }, [
-    el("p", { className: "cena-local mt-lugar" }),
-    el("p", { className: "cena-objetivo mt-direcao", tabIndex: 0, attrs: { role: "button", title: "Ver a missão" } }),
+  const bussola = el("button", { type: "button", id: id("missao-bussola"), className: "mp-bussola", hidden: true, attrs: { "aria-label": "Abrir o mapa da missão" } }, [
+    svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" }, [svg("circle", { cx: "12", cy: "12", r: "9" }),
+      svg("path", { d: "M12 5 L14.5 12 L12 19 L9.5 12 Z" }), svg("path", { d: "M12 5 L14.5 12 L9.5 12 Z", fill: "currentColor" })]),
+    el("span", { className: "mp-bussola-contador", textContent: "0/0" })]);
+  const cena = el("section", { id: id("cena"), className: "cena mt-cena", attrs: { "aria-label": "Situação atual" } }, [
+    el("p", { id: id("cena-local"), className: "cena-local mt-lugar" }),
+    el("p", { id: id("cena-objetivo"), className: "cena-objetivo mt-direcao", tabIndex: 0, attrs: { role: "button", title: "Ver a missão" } }),
+    bussola,
+    el("details", { id: id("ate-aqui"), className: "ate-aqui", hidden: true }, [el("summary", { textContent: "Até aqui na missão" }), el("ol", { id: id("ate-aqui-lista") })]),
   ]);
   const presencaCena = sala ? el("div", { className: "mt-presenca", dados: { presenca: "jogadores" }, attrs: { role: "list", "aria-label": "Quem está na mesa" } }) : null;
-  const estado = el("div", { className: "cena-estado mt-estado", attrs: { "aria-live": "polite" } });
-  const combate = el("div", { className: "cena-combate mt-combate", hidden: true, attrs: { "aria-live": "polite" } });
-  const log = el("div", { className: "log-moldura" }, [el("div", { className: "mt-log", id: id("log"), tabIndex: 0, attrs: { role: "log", "aria-label": "Narração da missão", "aria-live": "polite" } })]);
-  const fim = el("div", { className: "fim-missao mt-fim", hidden: true, attrs: { role: "status" } }, [el("p", { className: "mt-fim-texto" }), el("div", { className: "fim-missao-acoes mt-fim-acoes" })]);
-  const campo = el("textarea", { id: id("texto"), className: "mt-texto", rows: 1, maxLength: 1500, placeholder: "O que você faz?", attrs: { "aria-describedby": id("dica") } });
-  const form = el("form", { className: "mt-acao" }, [
-    el("p", { className: "acao-aviso mt-aviso", hidden: true, attrs: { role: "status", "aria-live": "polite" } }),
+  const fim = el("div", { id: id("fim-missao"), className: "fim-missao mt-fim", hidden: true, attrs: { role: "status" } }, [
+    el("p", { id: id("fim-missao-texto"), className: "mt-fim-texto" }),
+    ...(sala ? [el("div", { className: "grupo-fim-amigos mt-fim-amigos", hidden: true, dados: { presenca: "amigosNoFim" } })] : []),
+    el("div", { className: "fim-missao-acoes mt-fim-acoes" }, [
+      el("button", { type: "button", id: id("fim-recomecar"), className: "botao-selo", hidden: true, textContent: "Recomeçar a missão" }),
+      el("button", { type: "button", id: id("fim-voltar"), className: "botao-selo mt-fim-voltar", textContent: "Voltar à cidade" })]),
+    el("section", { id: id("fim-gancho"), className: "fim-gancho", hidden: true, attrs: { "aria-labelledby": id("fim-gancho-titulo") } }, [
+      el("h3", { id: id("fim-gancho-titulo"), textContent: "O que vem depois" }), el("p", { id: id("fim-gancho-frase") }),
+      el("p", { id: id("fim-gancho-proximo"), className: "fim-gancho-proximo" })]),
+  ]);
+  const dicas = el("aside", { id: id("dicas-primeiro-turno"), className: "dicas-primeiro-turno", hidden: true, attrs: { "aria-labelledby": id("dicas-primeiro-turno-titulo") } }, [
+    el("h3", { id: id("dicas-primeiro-turno-titulo"), textContent: "Como jogar um turno" }),
+    el("ol", {}, ["Escreva o que você faz ou toque numa sugestão.",
+      "Se houver risco, o Mestre decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.",
+      "O resultado muda a história."].map((t) => el("li", { textContent: t }))),
+    el("button", { type: "button", id: id("dicas-primeiro-turno-ok"), className: "botao-selo", textContent: "Entendi" })]);
+  const tutorial = el("aside", { id: id("tutorial-dica"), className: "dicas-primeiro-turno tutorial-dica", hidden: true, attrs: { "aria-labelledby": id("tutorial-dica-titulo"), "aria-live": "polite" } }, [
+    el("h3", { id: id("tutorial-dica-titulo") }), el("p", { id: id("tutorial-dica-texto") }),
+    el("div", { className: "tutorial-dica-botoes" }, [el("button", { type: "button", id: id("tutorial-dica-ok"), className: "botao-selo", textContent: "Entendi" }),
+      el("button", { type: "button", id: id("tutorial-dica-pular"), className: "link", textContent: "Pular as dicas" })])]);
+  const campo = el("textarea", { id: id("texto"), name: "texto", className: "mt-texto", rows: 1, maxLength: 1500, placeholder: "O que você faz?", attrs: { "aria-describedby": id("acao-dica") } });
+  const status = (nome, classe, extra) => el("p", { id: id(nome), className: classe, hidden: true, attrs: { role: "status", "aria-live": "polite" }, ...(extra || {}) });
+  const form = el("form", { id: id("acao"), className: "mt-acao" }, [
+    status("aviso-desfecho", "aviso-desfecho visually-hidden"),
+    status("acao-dado", "acao-dado"),
+    el("div", { id: id("aviso-caido"), className: "aviso-caido", hidden: true, attrs: { role: "status", "aria-live": "polite" } }, [
+      el("p", { className: "aviso-caido-texto" }), el("button", { type: "button", id: id("aviso-caido-abandonar"), className: "botao-secundario", textContent: "Abandonar missão" })]),
+    status("acao-aviso", "acao-aviso mt-aviso"),
     el("p", { className: "mt-turno", hidden: true }),
-    el("div", { className: "golpes mt-golpes", hidden: true }, [el("div", { className: "golpes-lista", attrs: { role: "group", "aria-label": "Ações de combate" } })]),
-    el("div", { className: "mt-tecnicas", id: id("tecnicas-cena"), attrs: { role: "group", "aria-label": "Técnicas disponíveis" } }),
+    el("div", { id: id("golpes"), className: "golpes mt-golpes", hidden: true }, [el("div", { className: "golpes-lista", attrs: { role: "group", "aria-label": "Ações de combate" } })]),
+    el("div", { id: id("tecnicas-cena"), className: "mt-tecnicas", attrs: { role: "group", "aria-label": "Técnicas disponíveis" } }),
     el("div", { className: "acao-campo" }, [
       el("label", { htmlFor: id("texto"), className: "visually-hidden", textContent: "Sua ação" }), campo,
-      el("p", { id: id("dica"), className: "acao-dica visually-hidden", textContent: "Enter envia · Shift+Enter quebra a linha. Escreva como numa conversa; o Mestre decide se há teste." }),
+      el("p", { id: id("acao-dica"), className: "acao-dica visually-hidden" }, [el("span", { className: "acao-dica-teclas", textContent: "Enter envia · Shift+Enter quebra a linha. " }),
+        "Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O Mestre decide se há teste, rola os dados e conta o que aconteceu."]),
       // (b) Na sala o mesmo botão diz Marcar pronto / Desmarcar: o rótulo é da presença, o lugar e o envio não.
       el("button", { type: "submit", className: "mt-agir", textContent: "Agir", dados: { rotuloEnvio: "" } }),
     ]),
+    el("div", { className: "acao-botoes" }, [el("button", { type: "button", id: id("comecar"), hidden: true, textContent: "Abrir a cena" })]),
     ...(sala ? [el("p", { className: "grupo-status mt-faltam", dados: { presenca: "faltam" }, attrs: { role: "status", "aria-live": "polite" } }),
       el("div", { className: "acao-botoes mt-sala-botoes", dados: { presenca: "narrarAgora" } })] : []),
   ]);
-  const tablist = el("div", { attrs: { role: "tablist", "aria-label": "Painéis da missão" } });
+  const tablist = el("div", { attrs: { role: "tablist", "aria-label": "Informações da mesa" } });
   const paineis = ABAS.map(([aba, rotulo], i) => {
     tablist.append(el("button", { type: "button", id: id("tab-" + aba), textContent: rotulo, attrs: { role: "tab", "aria-controls": id("painel-" + aba), "aria-selected": String(!i) } }));
     return el("div", { id: id("painel-" + aba), className: "mt-painel-" + aba, hidden: i > 0, attrs: { role: "tabpanel", "aria-labelledby": id("tab-" + aba) } });
   });
   paineis[0].append(
+    el("div", { id: id("painel-vitais"), className: "vitais", attrs: { "aria-live": "polite" } }),
     el("h3", { className: "atalhos-titulo", id: id("atalhos-rotulo"), textContent: "O que fazer agora" }),
-    el("div", { className: "atalhos mt-opcoes" }, [el("div", { className: "atalhos-lista", attrs: { role: "group", "aria-labelledby": id("atalhos-rotulo") } })]),
-    el("p", { className: "mt-objetivo" }),
-    el("section", { className: "mt-mapa", attrs: { "aria-label": "Mapa da missão" } }),
-    el("ul", { className: "marcos mt-marcos", attrs: { "aria-label": "Marcos da missão" } }),
+    el("div", { id: id("atalhos"), className: "atalhos mt-opcoes", hidden: true }, [el("div", { className: "atalhos-lista", attrs: { role: "group", "aria-labelledby": id("atalhos-rotulo") } })]),
+    el("button", { type: "button", id: id("missao-ficha"), className: "botao-contorno", textContent: "Ficha do herói", attrs: { "aria-haspopup": "dialog" } }),
+    el("p", { id: id("objetivo"), className: "mt-objetivo" }),
+    el("p", { id: id("painel-local"), className: "muted" }),
+    el("p", { id: id("mundo") }),
+    el("section", { id: id("missao-mapa"), className: "mt-mapa", attrs: { "aria-label": "Mapa da missão" } }),
+    el("button", { type: "button", id: id("missao-mapa-tela"), className: "botao-contorno mp-abrir", textContent: "Ver em tela cheia" }),
+    el("ul", { id: id("painel-marcos"), className: "marcos mt-marcos", attrs: { "aria-label": "Marcos da missão" } }),
+    el("div", { id: id("loja-contexto"), hidden: true }, [el("h3", { textContent: "Loja" }), el("label", { htmlFor: id("loja-item"), textContent: "Item" }),
+      el("select", { id: id("loja-item") }, LOJA.map(([v, t]) => el("option", { value: v, textContent: t }))),
+      el("button", { type: "button", id: id("comprar"), textContent: "Comprar" })]),
+    el("h3", { textContent: "NPCs" }),
+    el("ul", { id: id("npcs") }),
   );
-  const coluna = el("div", { className: "coluna-log" }, [folhas, cena, ...(presencaCena ? [presencaCena] : []), estado, combate, log, fim, form]);
-  const painel = el("div", { className: "coluna-painel" }, [el("button", { type: "button", className: "folha-fechar fechar-x", textContent: "×", dados: { folhaFechar: "" }, attrs: { "aria-label": "Fechar o painel" } }), tablist, ...paineis]);
+  paineis[1].append(el("section", { id: id("inventario-missao"), className: "inventario", attrs: { "aria-label": "Mochila" } }));
+  const folhaDiario = (nome, extra) => el("div", { id: id(nome), className: "diario-folha", ...(extra || {}) });
+  paineis[3].append(
+    el("h3", { id: id("painel-pergunta-titulo"), hidden: true, dados: { secaoTitulo: "pergunta" }, textContent: "A pergunta desta história" }),
+    el("p", { id: id("painel-pergunta"), className: "painel-pergunta", hidden: true, dados: { secao: "pergunta" } }),
+    el("h3", { textContent: "Pessoas" }), folhaDiario("painel-pessoas", { dados: { secao: "pessoas" } }),
+    el("h3", { textContent: "Pistas achadas" }), folhaDiario("painel-pistas", { dados: { secao: "pistas" } }),
+    el("button", { type: "button", id: id("painel-pistas-todas"), className: "botao-link", hidden: true, textContent: "Ver todas" }),
+    el("p", { id: id("painel-pistas-vazio"), className: "muted", dados: { secaoVazio: "pistas" }, textContent: "Nenhuma pista ainda." }),
+    el("h3", { id: id("painel-abertos-titulo"), hidden: true }), folhaDiario("painel-abertos", { hidden: true }),
+    el("div", { id: id("painel-guilda"), hidden: true }),
+    el("h3", { id: id("painel-perguntas-titulo"), hidden: true, textContent: "Perguntas em aberto" }), folhaDiario("painel-perguntas", { hidden: true }),
+    el("h3", { id: id("painel-ecos-titulo"), hidden: true, dados: { secaoTitulo: "ecos" }, textContent: "Seus Ecos" }), folhaDiario("painel-ecos", { hidden: true, dados: { secao: "ecos" } }),
+    el("h3", { textContent: "Linha do tempo" }), folhaDiario("diario", { dados: { secao: "linha" } }),
+    el("p", { id: id("diario-vazio"), dados: { secaoVazio: "linha" }, textContent: "O diário ainda está em branco." }),
+  );
+  const coluna = el("div", { className: "coluna-log" }, [folhas, cena, ...(presencaCena ? [presencaCena] : []),
+    el("div", { id: id("cena-estado"), className: "cena-estado mt-estado", attrs: { "aria-live": "polite" } }),
+    el("div", { id: id("cena-combate"), className: "cena-combate mt-combate", hidden: true, attrs: { "aria-live": "polite" } }),
+    el("div", { id: id("bestiario-novidade"), className: "bestiario-novidade", hidden: true }),
+    el("h2", { className: "visually-hidden", textContent: "Narração" }),
+    el("div", { className: "log-moldura" }, [el("div", { id: id("log"), className: "mt-log", tabIndex: 0, attrs: { role: "log", "aria-label": "Narração da missão", "aria-live": "polite", "aria-relevant": "additions" } })]),
+    fim, dicas, tutorial, form]);
+  const painel = el("div", { id: id("coluna-painel"), className: "coluna-painel" }, [
+    el("button", { type: "button", className: "folha-fechar fechar-x", textContent: "×", dados: { folhaFechar: "" }, attrs: { "aria-label": "Fechar o painel" } }), tablist, ...paineis]);
   host.append(el("div", { className: "mesa" }, [coluna, el("div", { className: "folha-fundo", hidden: true, dados: { folhaFechar: "" } }), painel]));
   return host;
 }
@@ -437,6 +510,7 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   listaGolpes.replaceChildren(...(naCena ? botoes : []));
   golpes.hidden = !naCena || !botoes.length;
   listaMissao.replaceChildren(...(naCena ? [] : botoes));
+  parte(raiz, "mt-opcoes").hidden = modelo.encerrada;
   if (!naCena && !botoes.length && !modelo.encerrada) {
     listaMissao.append(el("p", { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
   }
@@ -463,9 +537,21 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
     dados: { feito: String(m.feito), ...(m.pulado ? { pulado: "true" } : {}), ...(m.final ? { final: "true" } : {}) },
     textContent: m.rotulo + (m.pulado ? ": pulado" : "") + (m.falta ? " · Falta: " + m.falta : "") })));
   // Diário (passado)
-  const diario = parte(raiz, "mt-painel-diario");
-  diario.replaceChildren(...modelo.diario.flatMap((s) => [el("h3", { textContent: s.titulo }),
-    s.itens.length ? el("div", { className: "diario-folha", dados: { secao: s.id } }, s.itens.map((t) => el("p", { textContent: t }))) : el("p", { className: "muted", textContent: s.vazio || "" })]));
+  // Cada seção enche o seu nó da árvore-modelo; a que não veio fica escondida (pergunta, ecos) ou mostra o vazio.
+  const porId = new Map(modelo.diario.map((s) => [s.id, s]));
+  raiz.querySelectorAll(".mt-painel-diario [data-secao]").forEach((folha) => {
+    const s = porId.get(folha.dataset.secao);
+    const itens = s ? s.itens : [];
+    if (folha.dataset.secao === "pergunta") folha.textContent = itens.join(" ");
+    else folha.replaceChildren(...itens.map((t) => el("p", { textContent: t })));
+    const opcional = ["pergunta", "ecos"].includes(folha.dataset.secao);
+    if (opcional) folha.hidden = !itens.length;
+    const titulo = raiz.querySelector('[data-secao-titulo="' + folha.dataset.secao + '"]');
+    if (titulo) titulo.hidden = !itens.length;
+    const vazio = raiz.querySelector('[data-secao-vazio="' + folha.dataset.secao + '"]');
+    if (vazio) vazio.hidden = Boolean(itens.length);
+    if (!opcional && !itens.length && s && s.vazio && !vazio) folha.replaceChildren(el("p", { className: "muted", textContent: s.vazio }));
+  });
   // Fim
   const fim = parte(raiz, "mt-fim");
   fim.hidden = !modelo.encerrada;
