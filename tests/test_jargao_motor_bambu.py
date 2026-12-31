@@ -125,7 +125,8 @@ def test_falha_no_dominio_sem_servidor():
 def test_reacao_que_faz_o_golpe_errar_nao_diz_previsto(monkeypatch):
     """Sinos, 22/12: "Marca de Linhagem (previsto)" na linha da reação."""
     reacao = {"nome": "Marca de Linhagem", "efeito": {"tipo": "erra"}}
-    monkeypatch.setattr(reacoes, "disponivel", lambda *a, **k: ("marca", reacao))
+    # Nota 91 (cartão 364): o acerto escolhe entre as reações disponíveis a que evita o golpe (`disponiveis`).
+    monkeypatch.setattr(reacoes, "disponiveis", lambda *a, **k: [("marca", reacao)])
     monkeypatch.setattr(reacoes, "pagar", lambda *a, **k: 2)
     monkeypatch.setattr(acao_inimigos, "_sync_pe", lambda *a, **k: None)
     linhas, acerta = acao_inimigos._react_on_hit({"pe": 5}, {}, total=15, player_ac=12)
