@@ -168,6 +168,7 @@ export function placarDoResumo(r) {
     if (r.critico) { veredito = "Crítico"; tom = "critico"; }
     else if (r.resultado === "sucesso") { veredito = ataque ? "Acerto" : "Sucesso"; tom = "sucesso"; }
     else { veredito = ataque ? "Erro" : "Falha"; tom = "falha"; }
+    if (r.comCusto) veredito += " · passa com custo";
   }
   const contra = r.soNatural ? "precisa de 20 natural" : r.cd != null ? `contra ${nomeDoAlvo(r.alvo)} ${r.cd}` : "";
   const dano = r.dano ? `Dano ${r.dano}` : "";
@@ -447,8 +448,9 @@ export async function comTeto(lance, pular, teto = TETO_DO_LANCE) {
 export function momentoDoResumo(r) {
   if (!r) return null;
   const natural = r.natural ?? (r.dados || [])[0];
-  if (r.critico || natural === 20) return "critico";
-  if (natural === 1) return "falha";
+  // Cartão 396: 20 e 1 naturais não decidem testes; o selo nunca contradiz o resultado do servidor.
+  if (r.critico || (natural === 20 && r.resultado !== "falha")) return "critico";
+  if (natural === 1 && r.resultado !== "sucesso") return "falha";
   return null;
 }
 
