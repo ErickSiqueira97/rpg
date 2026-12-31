@@ -1562,6 +1562,7 @@ function mostrarBotaoVoz() {
     botao.hidden = false;
     botao.setAttribute("aria-pressed", String(ligada));
     botao.setAttribute("aria-label", "Voz do narrador: " + (ligada ? "ligada" : "desligada"));
+    botao.title = "Voz do narrador: " + (ligada ? "ligada" : "desligada");
   });
   const caixa = document.querySelector("#voz-ligada");
   if (caixa) caixa.checked = ligada;
@@ -1602,6 +1603,13 @@ function liberarVoz() {
     }
   } catch (erro) { /* nada */ }
 }
+// Cartão 391: o aviso de ligar/desligar a voz é passageiro (não fica preso no topo da Cena); o estado que fica é o do
+// botão (carmim + ícone da onda, aria-pressed e o title).
+const AVISO_PASSAGEIRO_MS = 4000;
+function avisoPassageiro(texto) {
+  say(texto);
+  setTimeout(() => { if (statusEl.textContent === texto) say(""); }, AVISO_PASSAGEIRO_MS);
+}
 // Liga ou desliga a voz (botão da missão e caixa do painel Aparência). Precisa vir de um toque.
 function alternarVoz(ligada) {
   if (!vozPossivel()) {
@@ -1625,10 +1633,10 @@ function alternarVoz(ligada) {
       if (!falas && telaDuelo && !telaDuelo.hidden) falas = ([...telaDuelo.querySelectorAll("#duelo-log .narrador")].pop() || {}).textContent || "";
       if (falas) m.final(falas);
     }).catch(() => {});
-    say("Voz do narrador ligada. Ela lê a narração da missão, da campanha em grupo e do duelo.");
+    avisoPassageiro("Voz do narrador ligada. Ela lê a narração da missão, da campanha em grupo e do duelo.");
   } else {
     voz("parar");
-    say("Voz do narrador desligada.");
+    avisoPassageiro("Voz do narrador desligada.");
   }
 }
 (function () {

@@ -183,6 +183,21 @@ test("barra de técnicas (348) nos dois modos; some com a missão encerrada", ()
   }
 });
 
+test("391: a barra de técnicas não some com o Agir travado (mestre narrando, pausa, limite de IA)", () => {
+  for (const extra of [{ narrando: true }, { pausa: true }]) {
+    const chamadas = [];
+    const host = tela(modeloDaMissao({ mundo: mundoEmCombate(), presenca: presencaDaSala(sala(extra)) }), {
+      tecnicas: (barra) => { chamadas.push(1); barra.append(barra.ownerDocument.createElement("button")); } }, { ehSala: true });
+    assert.equal(achar(host, "mt-agir").disabled, true, JSON.stringify(extra));
+    assert.deepEqual(chamadas, [1], JSON.stringify(extra));
+    assert.equal(achar(host, "mt-tecnicas").childElementCount, 1, JSON.stringify(extra));
+  }
+  const limite = modeloDaMissao({ mundo: mundoEmCombate(), presenca: presencaDaSala(sala(), { pronto: { habilitado: false, rotulo: "Agir", motivo: "limite" } }) });
+  const chamadas = [];
+  tela(limite, { tecnicas: () => chamadas.push(1) }, { ehSala: true });
+  assert.deepEqual(chamadas, [1]);
+});
+
 test("318: em combate as opções são golpes na Cena; fora dele, 'O que fazer agora' no painel Missão", () => {
   const combate = tela(modeloDaMissao({ mundo: mundoEmCombate(), heroi: { arma: "a lança", via: "Brasa" } }));
   const golpes = achar(combate, "mt-golpes");

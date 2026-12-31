@@ -689,9 +689,10 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   if (!naCena && !botoes.length && !modelo.encerrada) {
     listaMissao.append(el("p", { className: "muted atalhos-vazio", textContent: "Sem ideias prontas nesta cena. Escreva o que você faz; elas surgem quando aparece alguém para conversar, um caminho ou um inimigo." }));
   }
-  // Barra de técnicas (348/360) nos dois modos; some quando a missão acaba.
+  // Barra de técnicas (348/360) nos dois modos, sempre à vista (Erick); só some quando a missão acaba.
+  // Cartão 391: o Agir travado (mestre narrando, pausa, limite de IA) não apaga a barra: a técnica só escreve o rascunho.
   const barra = parte(raiz, "mt-tecnicas");
-  if (modelo.encerrada || !modelo.acao.habilitado) barra.replaceChildren();
+  if (modelo.encerrada) barra.replaceChildren();
   else if (typeof eventos.tecnicas === "function") eventos.tecnicas(barra, campo);
   // Ação
   const form = parte(raiz, "mt-acao");
