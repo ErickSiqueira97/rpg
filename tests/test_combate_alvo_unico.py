@@ -34,8 +34,10 @@ def test_estado_em_palavra_sai_do_cartao():
     combate = _trecho(_ler("app.js"), "desenharCombate")
     assert "cena-inimigo-estado" not in combate
     assert "estadoI.nome" not in combate
-    # O cartão do alvo é o 1º vivo, o mesmo que a faixa mostra (contextoDaCena usa inimigos[0]).
-    assert "if (inimigo === vivos[0]) cartao.dataset.alvo" in combate
+    # O cartão escondido é o MESMO alvo da faixa: os dois saem de alvoDaCena (o inimigo que a ação ataca, PR do 212).
+    assert "const alvo = alvoDaCena(mundo, vivos, acao);" in combate
+    assert "if (inimigo === alvo) cartao.dataset.alvo" in combate
+    assert "const alvo = alvoDaCena(mundo, inimigos, acao);" in _trecho(_ler("app.js"), "contextoDaCena")
     css = _ler("gravura.css")
     assert ".cena-inimigo-estado" not in css, "estilo morto do selo de estado"
 
