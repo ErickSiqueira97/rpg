@@ -427,10 +427,12 @@ _EXTRAS = {
         "origem": ["campanha_grupo"], "mecanica": {},
     },
     # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
+    # Nota 91 (cartão 362): incomum, a Água cura mais que a Poção de Cura (comum, 2d4 + 2) e menos que a Poção de
+    # Cura Maior (incomum, 4d4 + 4, só cura), porque também tira uma condição. Antes curava 2d4 + 2, igual à comum.
     "agua_relento": {
         "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,
-        "descricao": "Água de chuva recolhida no Relento: restaura 2d4 + 2 de vida e tira uma condição ruim.", "origem": ["loja"],
-        "mecanica": {"cura": [2, 4, 2], "colateral": "limpa"},
+        "descricao": "Água de chuva recolhida no Relento: restaura 3d4 + 3 de vida e tira uma condição ruim.", "origem": ["loja"],
+        "mecanica": {"cura": [3, 4, 3], "colateral": "limpa"},
     },
     "tonico_tinta": {
         "nome": "Tônico de Tinta", "categoria": "consumivel", "raridade": "raro", "empilhavel": True,
@@ -566,6 +568,8 @@ _CAMPOS_MOTOR = ("slot", "categoria", "dado", "qtdDados", "dadoVersatil", "tipoD
 
 
 _TIPO_ARMADURA = {"leve": "leve", "media": "média", "pesada": "pesada"}
+# O efeito extra das poções que o cartão do item mostra (app/engine/world.py, consumable_effect).
+_COLATERAL_VISIVEL = {"limpa": "tira uma condição ruim", "limpa_tudo": "tira todas as condições ruins"}
 # Cartão 200 (R2): a descrição é frase de jogo; o crédito do SRD tem lugar próprio (rodapé e Loja).
 _DESCRICOES_ARMADURA = {
     "leve": "Armadura leve: protege sem prender os movimentos.",
@@ -1142,6 +1146,10 @@ def detalhar(nome: object) -> dict:
     if mec.get("cura"):
         qtd, faces, extra = mec["cura"]
         atributos.append({"rotulo": "Cura", "valor": f"{qtd}d{faces} + {extra}"})
+    if mec.get("colateral") in _COLATERAL_VISIVEL:
+        # Nota 91 (cartão 362): o que a poção faz além de curar aparece no cartão; sem isso a Água do Relento
+        # (incomum) se lia igual à Poção de Cura (comum).
+        atributos.append({"rotulo": "Condições", "valor": _COLATERAL_VISIVEL[mec["colateral"]]})
     if mec.get("conjura"):
         atributos.extend(_atributos_do_pergaminho(mec["conjura"]))
     if mec.get("ensina"):

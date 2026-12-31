@@ -1740,7 +1740,7 @@ window.rpgPrepararAnimacao = prepararAnimacao; // a ranqueada (duelo-tela.js, ra
 // Pedido do Erick (23/12): nível novo com o PV pendente abre o momento de rolar o dado de vida (static/vida-nivel.js,
 // baixado só quando há pendência; a rolagem é a mesa de dados do jogo, baixada só no toque em rolar). Não trava o
 // turno: o servidor já resolveu o turno; a rolagem é um pedido à parte.
-const VIDA_NIVEL_JS = "/static/vida-nivel.js?v=3";
+const VIDA_NIVEL_JS = "/static/vida-nivel.js?v=4";
 function temVidaPendente(ficha) {
   const p = ficha && ficha.ficha && ficha.ficha.vidaPendente;
   return Array.isArray(p) && p.length > 0;
