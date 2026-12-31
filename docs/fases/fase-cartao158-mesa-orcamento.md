@@ -1,6 +1,6 @@
 # Cartão 158 — o narrador perde o fio e trava os controles da missão (o resto que o 290 deixou de fora)
 
-Branch `claude/cartao158-mesa-orcamento`, base `origin/main` 66e9992 (#789).
+Branch `claude/cartao158-mesa-orcamento` (PR #803), base `origin/main` 66e9992 (#789).
 
 ## O que já estava feito
 
