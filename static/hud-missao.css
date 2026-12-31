@@ -387,8 +387,24 @@ body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
   field-sizing: content; height: auto; max-height: calc(2lh + 2 * var(--espaco-grupo)); overflow-y: auto;
 }
 
-/* Cartão 375: a presença da sala dentro do componente único, logo abaixo da Cena. Uma linha por herói (nome · PV ·
-   Pronto/Escrevendo), em fila, para não tirar a narração de vista no celular. A carta é a folha: a borda dela é a vez. */
+/* Cartão 375 (correção de 31/12): a mesa em jogo usa o MESMO quadro do solo (ux.css, body:has(#jogo…)): app na altura
+   da tela, só a coluna da cena rola e a ação fica presa embaixo. Sem isto a página crescia com a narração e o campo,
+   o Agir e a barra de técnicas caíam abaixo da dobra. Anula também a reserva e a sombra da barra fixa antiga da
+   mesa (gravura.css e ux.css, max-width 700px), que hoje mora dentro do componente. */
+body:has(#grupo-mesa[data-em-jogo]:not([hidden]) #grupo-partida:not([hidden])) {
+  height: var(--vv-altura, 100dvh); overflow: hidden; display: flex; flex-direction: column; padding-top: 0; padding-bottom: 0;
+}
+body:has(#grupo-mesa[data-em-jogo]:not([hidden]) #grupo-partida:not([hidden])) > #principal,
+#grupo-mesa[data-em-jogo]:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#grupo-partida #grupo-acao { border-top: 0; box-shadow: none; background-image: none; }
+/* A capitular da primeira cena, a mesma do solo (gravura.css, .lance:first-child .prosa .narrador): a crônica da mesa
+   tem marcação própria (.grupo-msg), então a regra do solo não a alcança. */
+#grupo-partida #grupo-log > :nth-child(1 of .grupo-narrador)::first-letter {
+  float: left; margin: 0.08em 0.12em 0 0; font: 400 3.4em/0.8 var(--titulo); color: var(--carmim);
+}
+
+/* A presença da sala mora no painel Missão (Erick, 31/12: nunca no texto da Cena). Uma linha por herói (nome · PV ·
+   Pronto/Escrevendo). A carta é a folha: a borda dela é a vez. */
 #grupo-partida .mt-presenca:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-grupo); margin: 0 0 var(--espaco-compacto); }
 #grupo-partida .mt-presenca .grupo-heroi { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espaco-compacto); margin: 0; padding: var(--espaco-minimo) var(--espaco-grupo); }
 #grupo-partida .mt-presenca .grupo-heroi > p { font-size: var(--fs-sm); line-height: 1.5; }

@@ -53,16 +53,16 @@
     b.addEventListener("click", aoClicar);
     return b;
   }
-  // "Marcar pronto" (auditoria de 17/12, Fase 1d): o que o botão mostra. Com a voz lendo, ele segue ativo; só
+  // O Agir da mesa (auditoria de 17/12, Fase 1d; rótulo do solo desde 31/12): o que o botão mostra. Com a voz lendo, ele segue ativo; só
   // espera enquanto o servidor narra (a ação iria para uma rodada que está fechando) e diz isso no rótulo.
   function estadoDoPronto(d) {
     const pronto = Boolean(d && d.minhaAcao && d.minhaAcao.pronto);
-    if (d && d.limiteIa && !pronto) return { habilitado: false, rotulo: "Marcar pronto", motivo: d.limiteIa.mensagem || "" };
+    if (d && d.limiteIa && !pronto) return { habilitado: false, rotulo: "Agir", motivo: d.limiteIa.mensagem || "" };
     if (d && d.narrando) {
       return { habilitado: false, rotulo: "Aguarde a cena",
         motivo: "O mestre está narrando. Escreva a próxima ação; o botão volta quando a cena chegar." };
     }
-    return { habilitado: true, rotulo: pronto ? "Desmarcar pronto" : "Marcar pronto", motivo: "" };
+    return { habilitado: true, rotulo: pronto ? "Desmarcar pronto" : "Agir", motivo: "" };
   }
 
   // Fase 4.2+4.4: a mesa joga uma campanha ou uma missão; os textos seguem isso.
@@ -174,6 +174,10 @@
     const host = $("#grupo-partida");
     if (!host.querySelector(".mesa")) {
       mt.montarTelaMissao(host, { prefixo: "grupo-", sala: true });
+      // O microfone do campo, como no solo (app.js, cartão 211): só baixa se o navegador sabe ouvir.
+      if (window.SpeechRecognition || window.webkitSpeechRecognition) {
+        import("/static/ditado.js?v=1").then((m) => m.montar(say, { campo: $("#grupo-texto"), antesDe: $("#grupo-acao button[type=submit]") })).catch(() => {});
+      }
       // No celular a barra de ação é fixa e muda de altura: a página reserva no fim a altura dela de verdade, para a
       // última linha parar acima dela (gravura.css, --grupo-acao-altura).
       if (window.ResizeObserver) {
@@ -297,7 +301,8 @@
         aguarda.nos.push(p);
       } else { log.append(p); revelarCena(p); }
     });
-    if (novas.length) log.scrollTop = log.scrollHeight;
+    // A coluna da cena é a que rola (o mesmo quadro do solo, hud-missao.css): a última narração fica acima do campo.
+    if (novas.length) { log.scrollTop = log.scrollHeight; const coluna = $("#grupo-partida .coluna-log"); if (coluna) coluna.scrollTop = coluna.scrollHeight; }
     // Voz do narrador (app.js, mesmas preferências da missão): lê a cena nova da rodada, se a voz está ligada.
     if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\n\n"));
     ferramentas(d);
@@ -335,6 +340,7 @@
   }
 
   const hudMemoria = {};
+  let pistasTodasAbertas = false; // Diário: "Ver todas" as pistas achadas, como no solo
   const ROTULO_ECO = { perdoado: " (perdoado)", provocado: " (provocado)", destruido: " (destruído)" };
   // A partida pelo componente: o mesmo modelo do solo (static/missao-tela.js) mais a presença da sala.
   function desenharPartida(d) {
@@ -344,6 +350,9 @@
     const ecos = d.meusEcos && d.ato && d.ato.numero >= 2 ? d.meusEcos.map((e) => ({ nome: e.nome + (ROTULO_ECO[e.estado] || ""), como: e.como })) : [];
     const modelo = mt.modeloDaMissao({ titulo: d.titulo, mundo: d.meuMundo, desfecho: window.rpgDesfecho || null,
       heroi: mt.heroiDaFicha(d.meuDetalhamento), faltas: d.marcos, ecos,
+      // Diário igual ao do solo (app.js, atualizarCena): todas as pistas sob "Ver todas", objetivos e linha do tempo.
+      pistasTodas: pistasTodasAbertas, abertos: window.rpgPontos ? rpgPontos.emAberto(d.meuMundo) : null,
+      linhaDoTempo: (window.rpgPontos && rpgPontos.linhaDoTempo(d.meuMundo)) || [],
       xp: topo.xpProximoNivel != null ? { xp: topo.xp, xpProximoNivel: topo.xpProximoNivel, nivelSeguinte: Number(topo.nivel || 1) + 1 } : null,
       presenca: mt.presencaDaSala(d, { pronto: estadoDoPronto(d), nomeDe: (j) => quem(j.nome, true, j.usuario) }), fim: fim ? { texto: fim } : null });
     mt.desenharTelaMissao($("#grupo-partida"), modelo, eventosDaTela());
@@ -392,6 +401,7 @@
       viajar: (o) => escreverNoCampo(o.texto),
       tecnicas: (barra, campo) => comFerramentas((m) => m.tecnicas(mesaVista || mesaAtual, barra, campo)),
       ocupado: () => enviandoAcao,
+      verPistas: () => { pistasTodasAbertas = !pistasTodasAbertas; if (mesaVista) desenharPartida(mesaVista); },
       narrar, pausar, retomar, sozinho, trocarFrente,
       encerrarParaTodos: () => $("#grupo-encerrar").click(),
       sair: () => $("#grupo-sair").click(),
