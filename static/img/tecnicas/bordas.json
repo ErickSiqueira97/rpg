@@ -26,20 +26,20 @@
    "gemas": 0.39
   },
   "energia_explosao": {
-   "pedra": 0.355,
-   "gemas": 0.402
+   "pedra": 0.405,
+   "gemas": 0.405
   },
   "energia_golpe": {
-   "pedra": 0.402,
-   "gemas": 0.429
+   "pedra": 0.382,
+   "gemas": 0.417
   },
   "energia_rajada": {
-   "pedra": 0.405,
-   "gemas": 0.433
+   "pedra": 0.386,
+   "gemas": 0.425
   },
   "energia_torrente": {
-   "pedra": 0.359,
-   "gemas": 0.417
+   "pedra": 0.39,
+   "gemas": 0.433
   },
   "fe_arma_lume": {
    "pedra": 0.386,
@@ -202,8 +202,8 @@
    "gemas": 0.429
   },
   "magia_bicho_companheiro": {
-   "pedra": 0.417,
-   "gemas": 0.445
+   "pedra": 0.359,
+   "gemas": 0.405
   },
   "magia_brasa_rolante": {
    "pedra": 0.413,
@@ -246,8 +246,8 @@
    "gemas": 0.445
   },
   "magia_esfera_furta_cor": {
-   "pedra": 0.362,
-   "gemas": 0.437
+   "pedra": 0.382,
+   "gemas": 0.433
   },
   "magia_espiral_prende": {
    "pedra": 0.429,
@@ -330,8 +330,8 @@
    "gemas": 0.409
   },
   "magia_parar_tempo": {
-   "pedra": 0.394,
-   "gemas": 0.429
+   "pedra": 0.374,
+   "gemas": 0.425
   },
   "magia_passo_sem_rastro": {
    "pedra": 0.386,
@@ -386,8 +386,8 @@
    "gemas": 0.402
   },
   "magia_voz_doce": {
-   "pedra": 0.394,
-   "gemas": 0.394
+   "pedra": 0.37,
+   "gemas": 0.409
   },
   "magia_zona_muda": {
    "pedra": 0.402,

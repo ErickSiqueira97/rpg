@@ -80,7 +80,9 @@ def test_a_borda_inclui_o_contorno_escuro_de_fora_da_pedra():
     # tirava o anel de pedra inteiro e, nas outras, o contorno escuro de fora. A pedra vai até o fim desse contorno.
     bordas = json.loads((PASTA / "bordas.json").read_text(encoding="utf-8"))["icones"]
     assert bordas["magia_raio_linha"]["pedra"] >= 0.41
-    assert bordas["energia_golpe"]["pedra"] >= 0.395
+    # Cartão 75 (31/12): energia_golpe virou a arte final de 24/12, com a pedra mais estreita. Nela o contorno de fora
+    # termina em 0,38 (medida 0,382) e o medidor antigo, com o defeito, parava em 0,351.
+    assert bordas["energia_golpe"]["pedra"] >= 0.375
 
 
 def test_a_tela_da_arvore_manda_a_borda_de_cada_icone():
