@@ -201,6 +201,7 @@
     }
     mesaAtual = d;
     mesaNaTela = null;
+    for (const tipo in hudMemoria) delete hudMemoria[tipo];
     ultimoChat = -1;
     amigosPedidoEm = 0;
     ultimaMensagem = 0;
@@ -330,6 +331,7 @@
     return (fins[d.resultado] || "A " + q + " terminou.") + (ganho ? " " + ganho.texto : "");
   }
 
+  const hudMemoria = {};
   const ROTULO_ECO = { perdoado: " (perdoado)", provocado: " (provocado)", destruido: " (destruído)" };
   // A partida pelo componente: o mesmo modelo do solo (static/missao-tela.js) mais a presença da sala.
   function desenharPartida(d) {
@@ -390,6 +392,8 @@
       // O lacre que a pessoa escolheu na Loja aparece quando ela marca pronto.
       selo: (selo) => (window.rpgCosmeticos ? window.rpgCosmeticos.selo(selo, 34) : null),
       depoisDaPresenca: (lista) => { if (window.rpgAnimar) rpgAnimar.vez(lista); },
+      // O mesmo medidor da missão (app.js), com a memória de piscar desta tela.
+      medidor: window.rpgMedidorHud ? (tipo, rotulo, valor, maximo, extra) => window.rpgMedidorHud(tipo, rotulo, valor, maximo, extra, hudMemoria) : null,
     };
   }
 

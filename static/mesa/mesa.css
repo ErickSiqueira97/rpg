@@ -92,7 +92,7 @@
 .mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--tinta-suave); }
 .mesa-jogo-controles { display: flex; gap: var(--espaco-grupo); flex-wrap: wrap; align-items: center; }
 /* :is(#id) dá a especificidade de um id: os botões genéricos do jogo não apagam o destaque. */
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-lancar, .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar {
+:is(#log, #grupo-log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-lancar, .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar {
   font: 400 var(--fs-lg)/1.2 var(--titulo);
   letter-spacing: 0.05em;
   min-height: 2.75rem;
@@ -105,16 +105,16 @@
   box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
   cursor: pointer;
 }
-:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:hover { filter: brightness(1.08); }
-:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:focus-visible, .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+:is(#log, #grupo-log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:hover { filter: brightness(1.08); }
+:is(#log, #grupo-log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:focus-visible, .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Teste pendente: leve pulso dourado no "Lançar o d20" até o jogador rolar. */
-:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"], .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar[data-pendente="true"] { animation: mesa-pulso-ouro 1.6s ease-in-out infinite; }
+:is(#log, #grupo-log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"], .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar[data-pendente="true"] { animation: mesa-pulso-ouro 1.6s ease-in-out infinite; }
 @keyframes mesa-pulso-ouro {
   0%, 100% { box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta), 0 0 0 0 rgba(207, 169, 74, 0); }
   50% { box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta), 0 0 0 5px rgba(207, 169, 74, 0.55); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"], .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--carmim); outline-offset: 2px; }
+  :is(#log, #grupo-log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"], .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--carmim); outline-offset: 2px; }
 }
 .mesa-jogo:focus { outline: none; }
 .mesa-jogo-dica { flex-basis: 100%; margin: 0; font: italic var(--fs-sm)/1.3 var(--texto); color: var(--sepia); }
@@ -126,8 +126,8 @@
 .mesa-jogo-barra { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-compacto); margin: var(--espaco-compacto) 0 0; flex-wrap: nowrap; }
 .mesa-jogo-ritmo { display: inline-flex; align-items: center; gap: 0; flex: none; }
 .mesa-jogo-ritmo-opcao + .mesa-jogo-ritmo-opcao { border-left-width: 0 !important; }
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--carmim); border-color: var(--carmim); box-shadow: inset 0 -3px 0 var(--carmim); }
-:is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) {
+:is(#log, #grupo-log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--carmim); border-color: var(--carmim); box-shadow: inset 0 -3px 0 var(--carmim); }
+:is(#log, #grupo-log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) {
   /* Mesmo desenho do .botao-secundario da gravura (versalete sépia, filete). */
   font: 600 var(--fs-xs)/1 var(--texto);
   text-transform: none;
@@ -144,7 +144,7 @@
   white-space: nowrap;
   flex: none;
 }
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-pular { color: var(--carmim); border-color: currentColor; }
+:is(#log, #grupo-log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-pular { color: var(--carmim); border-color: currentColor; }
 .mesa-jogo-lista { list-style: none; margin: var(--espaco-compacto) 0 0; padding: 0; font-size: var(--fs-sm); color: var(--fg); }
 .mesa-jogo-item { padding: 0.1rem 0; }
 .mesa-jogo-item[data-quem="inimigo"], .mesa-jogo-item[data-quem="perigo"] { color: var(--muted); }
@@ -238,7 +238,7 @@
   .mesa-destaque-numero { font-size: 2.9rem; }
   .mesa-destaque-soma { font-size: var(--fs-lg); }
   .mesa-destaque-selo { font-size: var(--fs-md); }
-  :is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) { padding: var(--espaco-minimo) var(--espaco-grupo); letter-spacing: 0.06em; }
+  :is(#log, #grupo-log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) { padding: var(--espaco-minimo) var(--espaco-grupo); letter-spacing: 0.06em; }
   /* No celular a mesa fica um pouco mais baixa: barra + faixa + mesa + lançar cabem na crônica. */
   .mesa-jogo .mesa-dados { aspect-ratio: 16 / 9; min-height: 160px; max-height: 26vh; max-height: 26dvh; }
 }
@@ -366,15 +366,15 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 
 /* Som dos dados: botão de ícone ao lado do Pular (44 px, como os outros). */
 .mesa-jogo-barra-esquerda { display: inline-flex; align-items: center; gap: var(--espaco-compacto); flex: none; }
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som {
+:is(#log, #grupo-log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som {
   min-height: 44px; min-width: 44px; margin: 0; padding: 0; border: 1px solid var(--filete); border-radius: 0;
   background: transparent; font-size: var(--fs-lg); line-height: 1; cursor: pointer; flex: none;
 }
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som[aria-pressed="false"] { opacity: 0.7; }
+:is(#log, #grupo-log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som[aria-pressed="false"] { opacity: 0.7; }
 @media (max-width: 380px) {
   /* 360 px: Pular + Som + Normal/Rápido numa linha só, sem sair do cartão (alvos seguem com 44 px). */
   .mesa-jogo-barra, .mesa-jogo-barra-esquerda { gap: var(--espaco-minimo); }
-  :is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) { padding: var(--espaco-minimo) var(--espaco-grupo); letter-spacing: 0.03em; }
+  :is(#log, #grupo-log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) { padding: var(--espaco-minimo) var(--espaco-grupo); letter-spacing: 0.03em; }
 }
 
 /* Etapa 4: mesas com textura CC0 (ambientCG, 512 px), luz e vinheta. As texturas só entram com

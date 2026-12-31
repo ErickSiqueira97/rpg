@@ -264,7 +264,8 @@ export function presencaDaSala(d, { pronto, nomeDe } = {}) {
   // Quem a mesa espera nesta rodada: sem ação pronta, com turnos e de pé.
   const falta = (j) => !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0);
   return {
-    jogadores: (d.jogadores || []).map((j) => ({ nome: nome(j), voce: Boolean(j.voce), anfitriao: Boolean(j.anfitriao),
+    // Sala fechada: ninguém está "Na mesa"; só o fim aparece (regra do Erick, 21/12).
+    jogadores: d.estado === "cancelado" ? [] : (d.jogadores || []).map((j) => ({ nome: nome(j), voce: Boolean(j.voce), anfitriao: Boolean(j.anfitriao),
       convidado: j.estado === "convidado", pronto: Boolean(j.pronto), vez: ativa && j.estado === "aceito" && falta(j), selo: j.selo || "",
       vida: j.vida, vidaMax: j.vidaMax, vidaTemp: Number(j.vidaTemp || 0), furia: Boolean(j.furia), frente: j.frenteNome || "" })),
     faltam: aceitos.filter(falta).map((j) => (j.voce ? "você" : nome(j).replace(/^Um herói$/, "um herói"))),
@@ -514,10 +515,15 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   const v = modelo.cena.vitais;
   const estado = parte(raiz, "mt-estado");
   estado.dataset.critico = v && v.critico ? "true" : "false";
+  // O medidor da casa (app.js, medidorHud: a mesma barra e o piscar de quando o número muda) entra por `eventos.medidor`;
+  // sem ele (testes), o desenho plano daqui.
+  const med = typeof eventos.medidor === "function" ? eventos.medidor : (tipo, rotulo, valor, maximo, extra) => medidor(el, tipo, rotulo, valor, maximo, extra);
+  const vidaHud = v ? med("vida", "Vida", v.vida, v.vidaMax, v.encerrada ? "vida cheia ao sair" : (v.vidaTemp ? "+" + v.vidaTemp + " temp." : "")) : null;
+  if (v && v.critico) vidaHud.append(el("span", { className: "hud-etiqueta", textContent: "Ferido", dados: { tipo: "ferido" } }));
   estado.replaceChildren(...(v ? [
-    medidor(el, "vida", "Vida", v.vida, v.vidaMax, v.encerrada ? "vida cheia ao sair" : (v.vidaTemp ? "+" + v.vidaTemp + " temp." : "")),
-    ...(v.peMax ? [medidor(el, "pe", "PE", v.pe, v.peMax)] : []),
-    ...(v.xp ? [medidor(el, "xp", "XP", v.xp.xp, v.xp.proximo, v.xp.nivel ? "até o nível " + v.xp.nivel : "")] : []),
+    vidaHud,
+    ...(v.peMax ? [med("pe", "PE", v.pe, v.peMax, "")] : []),
+    ...(v.xp ? [med("xp", "XP", v.xp.xp, v.xp.proximo, v.xp.nivel ? "até o nível " + v.xp.nivel : "")] : []),
     ...(v.condicoes.length ? [el("ul", { className: "hud-condicoes", attrs: { "aria-label": "Condições" } }, v.condicoes.map((c) => el("li", { className: "cena-condicao", textContent: c })))] : []),
   ] : []));
   // Chips Ação · Bônus · Reação, junto da ação (hud-missao: sem caixa ao redor).
@@ -667,8 +673,8 @@ function desenharPresenca(raiz, el, p, eventos) {
       b("Narrar agora", ev("narrar"), p.narrarAgora && !p.pausa),
       b("Encerrar a votação", ev("encerrarVotacao"), Boolean(p.votacao && p.votacao.podeEncerrar && p.votacao.faltam && p.votacao.faltam.length)),
       b("Pausar", ev("pausar"), p.encerrarParaTodos && !p.pausa && !p.sozinho),
-      b("Encerrar para todos", ev("encerrarParaTodos"), p.encerrarParaTodos && !p.sozinho),
-      b("Sair da mesa", ev("sair"), p.sair)].filter(Boolean));
+      // "Sair da mesa" mora só no ⋯ do HUD (o mesmo lugar do Abandonar do solo), com a confirmação de sempre.
+      b("Encerrar para todos", ev("encerrarParaTodos"), p.encerrarParaTodos && !p.sozinho)].filter(Boolean));
   }
   const amigos = raiz.querySelector(".mt-fim-amigos");
   if (amigos) amigos.hidden = !p.amigosNoFim || !amigos.childNodes.length;

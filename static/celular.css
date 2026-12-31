@@ -13,14 +13,14 @@
 /* Fase 2, item 14: notebook baixo (~1366×768). A caixa de combate vira uma faixa: título, ações do turno e os
    cartões dos inimigos lado a lado, sem empurrar a narração e a área de digitar para baixo. */
 @media (min-width: 60rem) and (max-height: 50rem) {
-  #jogo .cena-combate:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-minimo) var(--espaco-grupo);
+  :is(#jogo, #grupo-partida) .cena-combate:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-minimo) var(--espaco-grupo);
     max-height: 18dvh; margin-top: var(--espaco-minimo); padding: var(--espaco-minimo) var(--espaco-grupo); }
-  #jogo .cena-combate > * { margin: 0; }
-  #jogo .cena-combate .cena-inimigos { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-grupo); flex: 1 1 100%; }
-  #jogo .cena-combate .cena-inimigo { display: grid; grid-template-columns: auto auto; align-items: center;
+  :is(#jogo, #grupo-partida) .cena-combate > * { margin: 0; }
+  :is(#jogo, #grupo-partida) .cena-combate .cena-inimigos { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-grupo); flex: 1 1 100%; }
+  :is(#jogo, #grupo-partida) .cena-combate .cena-inimigo { display: grid; grid-template-columns: auto auto; align-items: center;
     gap: 0 var(--espaco-grupo); padding: var(--espaco-minimo) var(--espaco-grupo); min-width: 0; }
-  #jogo .cena-combate .cena-inimigo > :is(.barra-pequena, [role="meter"]) { grid-column: 1 / -1; }
-  #jogo .cena-combate .cena-inimigo-nome { font-size: var(--fs-base); }
+  :is(#jogo, #grupo-partida) .cena-combate .cena-inimigo > :is(.barra-pequena, [role="meter"]) { grid-column: 1 / -1; }
+  :is(#jogo, #grupo-partida) .cena-combate .cena-inimigo-nome { font-size: var(--fs-base); }
 }
 
 /* Na sala só a vaga que convida é uma ação. */

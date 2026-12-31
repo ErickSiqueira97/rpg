@@ -115,13 +115,13 @@
 
 /* Botão "Abrir mapa" (miniatura da saga) e bússola da missão. */
 .mp-abrir { margin: var(--espaco-compacto) 0 0; }
-#jogo .mp-bussola, .mp-bussola { position: fixed; z-index: 45; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); width: 3.75rem; height: 3.75rem; margin: 0; padding: 0;
+:is(#jogo, #grupo-partida) .mp-bussola, .mp-bussola { position: fixed; z-index: 45; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); width: 3.75rem; height: 3.75rem; margin: 0; padding: 0;
   display: none; place-items: center; border-radius: 50%; border: 1px solid var(--fixo-bronze); background: radial-gradient(circle at 40% 35%, #2a1f13, #0e0a06);
   color: #e3c873; box-shadow: 0 0.4rem 1rem color-mix(in srgb, var(--fixo-breu) 50%, transparent); }
 .mp-bussola svg { width: 1.9rem; height: 1.9rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .mp-bussola-contador { position: absolute; top: -0.35rem; right: -0.35rem; min-width: 1.6rem; padding: 0.1rem var(--espaco-minimo); border-radius: 999px; background: var(--fixo-carmim); color: var(--fixo-creme); font: 700 var(--fs-xs)/1.2 var(--texto); border: 1px solid #000; }
 @media (max-width: 40rem) {
-  #jogo:not([hidden]) .mp-bussola:not([hidden]) { display: grid; }
+  :is(#jogo, #grupo-partida):not([hidden]) .mp-bussola:not([hidden]) { display: grid; }
 }
 
 /* Letreiros gravados na carta (vêm do mapa: título da cartela, mar, terra, escala). */
@@ -149,7 +149,7 @@
 .mp-marca circle, .mp-marca path { filter: drop-shadow(0 0 1.5px rgb(243 231 201 / 95%)); }
 /* Tela larga: a coluna do mapa cresce (era ~1/3), para a carta da missão não ficar miúda. */
 @media (min-width: 70rem) {
-  #jogo .mesa { grid-template-columns: minmax(0, 1.45fr) minmax(22rem, 1fr); }
+  :is(#jogo, #grupo-partida) .mesa { grid-template-columns: minmax(0, 1.45fr) minmax(22rem, 1fr); }
 }
 
 /* 4b — modo escuro: o mapa (saga e missão) ganha um filtro suave e moldura escura,
@@ -224,7 +224,7 @@
 .mp-requisito::before { content: "🔒 "; }
 .mp-subtitulo { margin: var(--espaco-grupo) 0 0; font: 600 var(--fs-xs)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--sepia); }
 .mp-objetivos { margin-top: var(--espaco-minimo); }
-#jogo .mp .mp-painel .mp-objetivos li, .mp .mp-painel .mp-objetivos li { padding-left: var(--espaco-largo); } /* o círculo não encosta no texto (#jogo [role=tabpanel] li zerava o recuo) */
+:is(#jogo, #grupo-partida) .mp .mp-painel .mp-objetivos li, .mp .mp-painel .mp-objetivos li { padding-left: var(--espaco-largo); } /* o círculo não encosta no texto (#jogo [role=tabpanel] li zerava o recuo) */
 .mp .mp-painel .mp-objetivos li::before { top: 0.45em; }
 .mp-objetivos .mp-mais { font-style: italic; }
 .mp-objetivos .mp-mais::before { display: none; }

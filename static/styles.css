@@ -209,8 +209,8 @@ a { color: var(--link); }
 #hub [role="tabpanel"] { margin-top: var(--espaco-grupo); }
 .mesa { display: grid; gap: var(--espaco-amplo); }
 .coluna-log, .coluna-painel { min-width: 0; }
-#log { border: 1px solid var(--border-forte); min-height: 14rem; max-height: 60vh; overflow: auto; padding: var(--espaco-grupo); }
-#log p, #treino-log { white-space: pre-wrap; }
+:is(#log, #grupo-log) { border: 1px solid var(--border-forte); min-height: 14rem; max-height: 60vh; overflow: auto; padding: var(--espaco-grupo); }
+:is(#log, #grupo-log) p, #treino-log { white-space: pre-wrap; }
 .jogador { margin: 0 0 var(--espaco-compacto); }
 .narrador { margin: 0 0 var(--espaco); }
 .narrando { margin: 0 0 var(--espaco); font-style: italic; }

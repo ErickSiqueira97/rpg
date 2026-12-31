@@ -18,8 +18,9 @@ def _ler(nome):
 def _mesa_sem_saguao():
     html = _ler("index.html")
     mesa = html.split('<section id="grupo-mesa"')[1].split("</section>\n  <section")[0]
-    inicio, fim = mesa.index('<div id="grupo-preparo"'), mesa.index('id="grupo-sozinho"')
-    return mesa[:inicio] + mesa[fim:]
+    inicio, fim = mesa.index('<div id="grupo-preparo"'), mesa.index('<p class="duelo-regras"><button type="button" id="grupo-sair"')
+    # Cartão 375: a partida em si é o componente único da tela de missão; ele também não pode ter a call.
+    return mesa[:inicio] + mesa[fim:] + _ler("missao-tela.js")
 
 
 def test_partida_em_andamento_nao_tem_botao_da_call():
