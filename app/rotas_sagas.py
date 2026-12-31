@@ -517,7 +517,17 @@ async def _acao_de_mochila_na_missao(c, request: Request, saga_id: str, acao) ->
         # O turno em andamento grava o mundo inteiro ao terminar; esperar evita perder o uso.
         return _erro(409, "ocupado", "Espere a narração terminar para mexer na mochila.")
     body = await _body(request)
-    result, world = store.mutate_saga_world(user.id, saga_id, lambda mundo: acao(mundo, body))
+    ficha = store.get_character(user.id, memory["personagemId"])
+
+    def _com_vida_da_ficha(mundo):
+        # Cartão 335: o máximo da ficha (vida do nível rolada no meio da missão) antes do item, como no turno e na
+        # tela. Antes a poção gastava e a cura parava no máximo velho gravado no mundo.
+        from app.turno_etapas import sincronizar_vida_max
+
+        sincronizar_vida_max(mundo, ficha.sheet if ficha else {})
+        return acao(mundo, body)
+
+    result, world = store.mutate_saga_world(user.id, saga_id, _com_vida_da_ficha)
     if not result["ok"]:
         return _erro(400, "mochila", result["linhas"][0])
     world = world or memory["mundo"]

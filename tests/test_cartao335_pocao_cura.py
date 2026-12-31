@@ -70,7 +70,7 @@ def test_amaldicoado_a_pocao_de_cura_nao_pega_e_nao_e_gasta():
 
     world = {"vida": 5, "vidaMax": 20, "inventario": ["Poção de Cura"], "condicoes": ["amaldicoado"]}
     r = usar(world, "Poção de Cura", "s", "k1")
-    assert not r["ok"] and "Amaldiçoado" in r["linhas"][0]
+    assert not r["ok"] and "amaldiçoado" in r["linhas"][0].lower()
     assert world["inventario"] == ["Poção de Cura"] and world["vida"] == 5
 
 
