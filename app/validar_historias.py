@@ -33,6 +33,12 @@ def faixa_de_vida(nivel: int) -> tuple[int, int]:
     return vmin, max(10 * nivel + 2, 2 * vmin)
 
 
+def faixa_da_cacada(nivel: int) -> tuple[int, int]:
+    """Vida da criatura do SRD na Caçada: a faixa da conversão (scripts/srd52_bestiario.py), com régua de luta própria
+    (scripts/cacada_lutas.py). O piso do chefe (cartão 365) vale para os chefes de história, não para o bestiário."""
+    return 4 * nivel, 10 * nivel + 2
+
+
 def faixa_de_ca(nivel: int) -> tuple[int, int]:
     return 10, 12 + nivel
 
@@ -92,7 +98,10 @@ def validar_roteiro(script) -> list[str]:
     inimigo = getattr(script, "final_enemy", None)
     if inimigo:
         _, nome, vida, ca = inimigo
-        vmin, vmax = faixa_de_vida(max(nivel, 1))
+        from app.cacada import PREFIXO_INIMIGO
+
+        da_cacada = str(inimigo[0]).startswith(PREFIXO_INIMIGO)  # criatura do bestiário, não chefe de história
+        vmin, vmax = (faixa_da_cacada if da_cacada else faixa_de_vida)(max(nivel, 1))
         cmin, cmax = faixa_de_ca(max(nivel, 1))
         if not vmin <= int(vida) <= vmax:
             erros.append(f"{rid}: {nome} com vida {vida} fora da faixa {vmin} a {vmax} do nível {nivel}")
