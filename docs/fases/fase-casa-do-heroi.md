@@ -75,5 +75,6 @@ aquele trabalho para a main atual em **2 PRs pequenos e empilhados**:
       (borda só nos botões e filetes entre os cômodos). Receita em `tmp-cartao120-c3/ferramentas/capturar.mjs`.
 - [x] Trava do padrão anti-IA: `casa.css` 0→0, nenhum arquivo piorou. JS: `node --test` com 656/656.
       `scripts/catraca.py` com exit 0.
-- [ ] Vizinhança Python das telas (testes que leem `index.html`, a barra do hub ou o `perfis.js`).
-- [ ] Push e PR draft empilhado sobre o #829.
+- [x] Vizinhança Python das telas (todo teste que lê `index.html`, a barra do hub ou o `perfis.js`, mais
+      `test_casa_heroi`): 1069 passed.
+- [x] Push e PR draft empilhado sobre o #829 (base `caju/cartao120-casa-modelo`).
