@@ -8,7 +8,7 @@ import time
 from contextlib import asynccontextmanager
 
 from app.moderation import fade_to_black
-from app import caca, echo, mesa_couraca, mesa_escala, mesa_missoes
+from app import caca, echo, echo_fio, mesa_couraca, mesa_escala, mesa_missoes
 from app.engine.objetos import mesmo_local
 from app.engine import apresentacao, fuga
 from app.engine.resolve import format_locked, parse_intent, resolve_action
@@ -100,7 +100,9 @@ class NarracaoDaMesa:
                                 [(grupo_id, rodada, a["user_id"]) for a in barradas])
         return [a for a in acoes if a not in barradas] or None
 
-    def _gravar_echo(self, grupo_id: str, rodada: int, ecos: list, now: int) -> None:
+    def _gravar_echo(self, grupo_id: str, rodada: int, ecos: list, now: int) -> list[str]:
+        """Grava o ECHO de cada herói. Devolve as consequências tardias nomeadas (cartão 291), para o registro da mesa."""
+        tardias: list[str] = []
         # A narração é coletiva. Só o resultado do motor pertence à ação individual.
         for saga_id, uid, ficha, antes, depois, resolvido, declaracao, presentes in ecos:
             registro = echo.processar_turno(
@@ -112,6 +114,9 @@ class NarracaoDaMesa:
                 if not (depois.get("furtivo") or {}).get("escondido") and "pista deixada no local" not in escolha["evidencias"]:
                     escolha["testemunhas"].update({nome: "viu" for nome in presentes})
             self.store._echo_write(self.db, saga_id, registro, now, grupo_id=grupo_id)
+            tardias += echo_fio.anotar(self.store, {}, user_id=uid, character_id=ficha.id, saga_id=saga_id,
+                                       consequencias=registro.get("consequencias") or [], quem=ficha.name)
+        return tardias
 
     async def _narrar(self, grupo_id: str, abertura: bool = False, quem: str = "") -> str:
         if grupo_id in self._ocupado:
@@ -317,14 +322,14 @@ class NarracaoDaMesa:
                 if abertura and ultima is not None and ultima["content"].strip() == texto.strip():
                     salvo = True  # o mesmo texto já está no log: não grava duas vezes
                     return ""
-                self._gravar_echo(grupo_id, rodada, ecos, now)
+                tardias = self._gravar_echo(grupo_id, rodada, ecos, now)
                 for acao in por_assento:
                     self._mensagem(grupo_id, rodada, "jogador", acao["user_id"], acao["texto"], now)
                 self._mensagem(grupo_id, rodada, "narrador", None, texto, now)
                 narrada = texto
                 # Bug 1 (playtest de 15/12): o que o motor recusou chega à mesa, não só ao narrador. Sem isso, o
                 # grupo repetia "pego o diário" (mesma abordagem) e a entrega sem saber o que faltava, em loop.
-                for linha in [*linhas_sino, *avisos, *_falta_na_mesa(mundo, terminou)]:
+                for linha in [*linhas_sino, *avisos, *tardias, *_falta_na_mesa(mundo, terminou)]:
                     self._mensagem(grupo_id, rodada, "sistema", None, linha, now)
                 estado, final, ato_novo = "ativo", "", indice
                 if proximo is not None:
