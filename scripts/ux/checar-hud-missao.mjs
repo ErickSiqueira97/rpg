@@ -284,17 +284,22 @@ for (const v of VISTAS) {
     const ref = pe && pe.getBoundingClientRect();
     const h = document.querySelector("#hud-missao").getBoundingClientRect();
     const ctx = document.querySelector("#hud-contexto").getBoundingClientRect();
-    return { poco: poco && poco.checkVisibility(), primeiro: !!poco && poco.parentElement.firstElementChild === poco, texto: poco && poco.textContent,
+    // Cartão 340: no computador a fileira some e o Poço mora no painel, logo antes das abas e na mesma linha delas.
+    const abas = document.querySelector("#coluna-painel > [role=tablist]");
+    const naLateral = !!poco && poco.parentElement.id === "coluna-painel" && poco.nextElementSibling === abas && !!abas
+      && Math.abs(poco.getBoundingClientRect().top - abas.getBoundingClientRect().top) <= 2 && abas.scrollWidth <= abas.clientWidth + 1
+      && !document.querySelector("#jogo .jogo-folhas").checkVisibility();
+    return { poco: poco && poco.checkVisibility(), naLateral, primeiro: !!poco && poco.parentElement.firstElementChild === poco, texto: poco && poco.textContent,
       cabe: !!poco && poco.scrollWidth <= poco.clientWidth + 1, menor: !!poco && outros.every((b) => poco.getBoundingClientRect().width <= b.getBoundingClientRect().width + 8),
-      soPoco: outros.length === 0, chips: itens.map((i) => i.textContent), mesmaLinha: !!ref && itens.length === 3 && itens.every((i) => Math.abs(i.getBoundingClientRect().top + i.getBoundingClientRect().height / 2 - (ref.top + ref.height / 2)) <= 4),
+      chips: itens.map((i) => i.textContent), mesmaLinha: !!ref && itens.length === 3 && itens.every((i) => Math.abs(i.getBoundingClientRect().top + i.getBoundingClientRect().height / 2 - (ref.top + ref.height / 2)) <= 4),
       semBorda: itens.every((i) => getComputedStyle(i).borderTopWidth === "0px") && getComputedStyle(document.querySelector("#acao .hud-pe-linha")).borderTopWidth === "0px",
       naCaixa: [...document.querySelectorAll("#cena-combate .turno-recurso")].filter((e) => e.checkVisibility()).length,
       caixa: document.querySelector("#cena-combate").checkVisibility(), linhaChamado: !!document.querySelector("#cena-estado .hud-chamado"),
       alvoAbaixoDosBotoes: !poco || !poco.checkVisibility() || ctx.top >= poco.getBoundingClientRect().bottom - 1, hudBase: h.bottom };
   });
-  ok(arranjo.poco && arranjo.primeiro && /^Poço/.test(arranjo.texto) && arranjo.cabe && (v.w >= 960 ? arranjo.soPoco : arranjo.menor) && !arranjo.linhaChamado,
-    `${tag} 27/12: botão «${arranjo.texto}» no começo da fileira${v.w >= 960 ? " (sozinho no computador)" : ", sem crescer"}; a linha "Chamado do Poço" saiu`);
-  ok(arranjo.alvoAbaixoDosBotoes, `${tag} 27/12: o alvo fica embaixo da fileira de botões`);
+  ok(arranjo.poco && /^Poço/.test(arranjo.texto) && arranjo.cabe && (v.w >= 960 ? arranjo.naLateral : arranjo.primeiro && arranjo.menor) && !arranjo.linhaChamado,
+    `${tag} 27/12: botão «${arranjo.texto}» ${v.w >= 960 ? "no painel, na linha das abas (cartão 340)" : "no começo da fileira, sem crescer"}; a linha "Chamado do Poço" saiu`);
+  if (v.w < 960) ok(arranjo.alvoAbaixoDosBotoes, `${tag} 27/12: o alvo fica embaixo da fileira de botões`);
   ok(arranjo.mesmaLinha && arranjo.semBorda && arranjo.naCaixa === 0 && arranjo.chips.join("|") === "Açãousada|Bônuslivre|Reaçãolivre",
     `${tag} 27/12: Ação/Bônus/Reação na linha do PE, sem caixa (${arranjo.chips.join(" · ")}; na caixa do combate: ${arranjo.naCaixa})`);
   await p.click("#jogo .jogo-folha-poco");

@@ -63,7 +63,13 @@ def test_item2_linha_do_chamado_sai_e_entra_o_botao_poco():
     hud = _ler("hud-missao.js")
     poco = _funcao(hud, "poco")
     assert 'classe: "jogo-folha-botao jogo-folha-poco"' in poco
-    assert "if (faixa.firstElementChild !== pocoBotao) faixa.prepend(pocoBotao);" in poco
+    assert "lugarDoPoco();" in poco
+    # Cartão 340: no celular, no começo da fileira; no computador (sem fileira), no painel, logo antes das abas.
+    lugar = _funcao(hud, "lugarDoPoco")
+    assert 'pocoLargo && pocoLargo.matches ? document.querySelector("#coluna-painel > [role=tablist]") : null' in lugar
+    assert "abas.before(pocoBotao)" in lugar
+    assert "else if (faixa && faixa.firstElementChild !== pocoBotao) faixa.prepend(pocoBotao);" in lugar
+    assert 'window.matchMedia("(min-width: 60rem)")' in hud and 'pocoLargo.addEventListener("change", lugarDoPoco)' in poco
     assert "pocoBotao.hidden = !ativo;" in poco and "chamado && chamado.total" in poco
     assert 'replaceChildren("Poço",' in poco
 
@@ -82,8 +88,14 @@ def test_item2_botao_poco_e_pequeno_e_so_aparece_com_chamado():
     assert "#jogo .jogo-folha-poco[hidden] { display: none !important; }" in css
     # A coluna dele é do tamanho do texto; as quatro abas dividem o resto.
     assert "#jogo .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { grid-template-columns: auto; }" in css
-    # Computador: a fileira só existe com o Poço.
-    assert "#jogo .jogo-folhas > .jogo-folha-botao:not(.jogo-folha-poco) { display: none; }" in css
+    # Cartão 340: no computador a fileira não volta por causa do Poço (ele ficava solto no topo da Cena); ele mora no
+    # painel, na linha das abas, e as abas não são mais uma caixa lisa (a "caixa vazia" depois do Diário).
+    assert ".jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { display: flex" not in css
+    assert ".jogo-folhas > .jogo-folha-botao:not(.jogo-folha-poco)" not in css
+    desktop = re.search(r"@media \(min-width: 60rem\) \{\n  #coluna-painel[\s\S]+?\n\}", css).group(0)
+    assert "#coluna-painel > .jogo-folha-poco { float: right; position: sticky; top: 0;" in desktop
+    assert '#coluna-painel > [role="tablist"] { background-image: var(--grao); }' in desktop
+    assert '#coluna-painel:has(> .jogo-folha-poco:not([hidden])) > [role="tablist"] { flex-wrap: nowrap; }' in desktop
 
 
 def test_item3_acao_bonus_reacao_na_linha_do_pe():
