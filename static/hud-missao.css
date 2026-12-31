@@ -403,7 +403,7 @@ body:has(#grupo-mesa[data-em-jogo]:not([hidden]) #grupo-partida:not([hidden])) >
 /* A capitular da primeira cena, a mesma do solo (gravura.css, .lance:first-child .prosa .narrador): a crônica da mesa
    tem marcação própria (.grupo-msg), então a regra do solo não a alcança. */
 #grupo-partida #grupo-log > :nth-child(1 of .grupo-narrador)::first-letter {
-  float: left; margin: 0.08em 0.12em 0 0; font: 400 3.4em/0.8 var(--titulo); color: var(--carmim);
+  float: left; margin: var(--espaco-minimo) var(--espaco-grupo) 0 0; font: 400 3.4em/0.8 var(--titulo); color: var(--carmim);
 }
 
 /* A presença da sala mora no painel Missão (Erick, 31/12: nunca no texto da Cena). Uma linha por herói (nome · PV ·
