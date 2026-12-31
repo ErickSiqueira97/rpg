@@ -82,3 +82,15 @@ def test_ajudas_das_moedas_no_cabecalho_e_grade_com_a_lista_inteira():
     # tests/js/loja-textos.test.mjs.
     assert "POR_PAGINA" not in LOJA and "Mostrar mais" not in LOJA and "loja-selo-conjunto" in LOJA
     assert '"details", "loja-ajuda"' not in LOJA and "function explicarMoedas(P, dados)" in LOJA
+
+
+def test_moedas_tocadas_no_carregamento_esperam_o_saguao():
+    # Cartão 272, R21: as moedas aparecem antes do saguão; a Loja não decide o modo com o saguão ainda escondido.
+    abrir = APP.split("async function abrirLoja", 1)[1].split("\n}\n", 1)[0]
+    espera = "if (!saguaoAbriu && lobbyEl.hidden) await new Promise((seguir) => esperandoSaguao.push(seguir));"
+    assert espera in abrir and abrir.index(espera) < abrir.index("abrirJanelaLoja()")
+    lobby = APP.split("function mostrarLobby()", 1)[1].split("\n}\n", 1)[0]
+    assert "saguaoAbriu = true;" in lobby and "esperandoSaguao.splice(0).forEach((seguir) => seguir());" in lobby
+    jogador = APP.split("function mostrarJogador(jogador) {", 1)[1].split("\n}\n", 1)[0]
+    assert "saguaoAbriu = false;" in jogador
+    assert APP.index("let saguaoAbriu = false;") < APP.index("function mostrarJogador(jogador) {")
