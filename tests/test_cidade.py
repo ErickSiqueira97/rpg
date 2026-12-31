@@ -96,11 +96,12 @@ async def test_cidade_expõe_loja_missões_e_mochila_fora_de_missão(client, app
 
 @pytest.mark.asyncio
 async def test_missao_nao_tem_loja_permanente_no_html():
-    html = open("static/index.html", encoding="utf-8").read()
-    assert 'id="loja-contexto" hidden' in html
-    painel = html.split('id="painel-missao"', 1)[1].split('id="painel-inventario"', 1)[0]
-    assert 'id="comprar"' in painel  # existe, mas dentro do contexto condicional
-    assert "<h3>Loja</h3>" not in painel.split('id="loja-contexto"', 1)[0]
+    # Cartão 375: o painel Missão nasce do componente único (static/missao-tela.js).
+    html = open("static/missao-tela.js", encoding="utf-8").read()
+    assert 'el("div", { id: id("loja-contexto"), hidden: true }' in html
+    painel = html.split("paineis[0].append(", 1)[1].split("paineis[1].append(", 1)[0]
+    assert 'id: id("comprar")' in painel  # existe, mas dentro do contexto condicional
+    assert 'el("h3", { textContent: "Loja" })' not in painel.split('id: id("loja-contexto")', 1)[0]
 
 
 def test_patch_da_ia_liga_e_desliga_vendedor():

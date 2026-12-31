@@ -81,7 +81,7 @@ def test_chip_gasto_e_obvio_sem_animacao():
     # Mexeu no hud-missao.css, sobe o pin (cache de 1 ano): o v=5 é o da main (#648).
     assert 'HUD_MISSAO_CSS = "/static/hud-missao.css?v=8"' in _ler("app.js")
     css = _ler("hud-missao.css")
-    regra = re.search(r'#jogo \.turno-recursos \.turno-recurso\[data-usada="true"\] \{([^}]+)\}', css).group(1)
+    regra = re.search(r':is\(#jogo, #grupo-partida\) \.turno-recursos \.turno-recurso\[data-usada="true"\] \{([^}]+)\}', css).group(1)
     # Antes, o usado só trocava sépia por tinta e ficava MAIS forte que o livre. Agora: borda tracejada (na cor do texto)
     # e o tom claro da sépia (#765a3d sobre o papel #eee2c6, contraste AA); o livre segue sólido.
     assert "border: 1px dashed;" in regra
