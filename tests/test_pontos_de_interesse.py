@@ -150,7 +150,7 @@ def test_rumo_aparece_com_3_turnos_parados_e_um_a_cada_3():
     assert pontos.rumo_disponivel(world)
     assert mundo_publico(world)["pontosDeInteresse"]["rumo"] is True
     texto = pontos.usar_rumo(world)
-    assert texto == "Rumo: Vale examinar de perto os sacos de sal do armazém alagado."
+    assert texto == "Vale examinar de perto os sacos de sal do armazém alagado."
     assert not pontos.rumo_disponivel(world)
     for _ in range(2):
         world = _turno(world)
@@ -168,7 +168,7 @@ def test_rumo_sem_ponto_pendente_mostra_o_proximo_marco(monkeypatch):
     world = initial_world(_hero(), roteiro)
     world["turnosSemProgresso"] = 3
     assert pontos.pontos_do_mundo(world) == []
-    assert pontos.texto_do_rumo(world) == "Rumo: Investigar o farol."
+    assert pontos.texto_do_rumo(world) == "Investigar o farol."
 
 
 def test_rumo_do_farol_segue_os_pontos_do_roteiro_e_depois_o_proximo_marco():
@@ -176,10 +176,10 @@ def test_rumo_do_farol_segue_os_pontos_do_roteiro_e_depois_o_proximo_marco():
 
     world = initial_world(_hero(), STARTER)
     assert pontos.pontos_do_mundo(world) == [dict(p) for p in STARTER.pontos]  # declarados, não derivados
-    assert pontos.texto_do_rumo(world) == "Rumo: Vale examinar de perto o símbolo riscado no poste do cais."
+    assert pontos.texto_do_rumo(world) == "Vale examinar de perto o símbolo riscado no poste do cais."
     world = _turno(world, lambda w: _revelar(w, "selo"), "examino o poste")
     assert world["pontos"]["poste"] == world["pontos"]["caixa"] == "achado"  # é a mesma marca
-    assert pontos.texto_do_rumo(world) == "Rumo: Vale olhar as pegadas nos degraus da escadaria do farol."
+    assert pontos.texto_do_rumo(world) == "Vale olhar as pegadas nos degraus da escadaria do farol."
     world["progressoConclusao"]["causaDescoberta"] = True
     assert pontos.pendentes(world) == [] and "poste" not in pontos.texto_do_rumo(world)
 
@@ -205,7 +205,7 @@ async def test_rumo_pela_api_sem_ia_sem_turno_e_com_intervalo(tmp_path):
         store.save_world(user.id, saga["id"], mundo)
         resposta = await client.post(url, headers=headers)
         assert resposta.status_code == 200
-        assert resposta.json()["texto"].startswith("Rumo: ")
+        assert resposta.json()["texto"] and not resposta.json()["texto"].startswith("Rumo")  # Nota 91: sem rótulo
         assert resposta.json()["mundo"]["pontosDeInteresse"]["rumo"] is False
         assert (await client.post(url, headers=headers)).status_code == 409  # 1 a cada 3 turnos
         assert (await client.get("/api/eu", headers=headers)).json()["turnosUsados"] == usados

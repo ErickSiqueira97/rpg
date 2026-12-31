@@ -110,7 +110,9 @@ def test_o_sucesso_segue_igual():
 def test_duas_falhas_so_apontam_o_rumo():
     """O cartão 294 continua: a segunda falha aponta a saída, sem mover o marco."""
     _primeira, segunda = _falhar_em_sequencia(_mundo(), 2)
-    assert any(linha.startswith("Rumo:") for linha in segunda["linhas"])
+    from app.pontos import texto_do_rumo
+
+    assert texto_do_rumo(segunda["mundo"]) in segunda["linhas"]
     assert not segunda["mundo"]["progressoConclusao"]["registrosExaminados"]
 
 

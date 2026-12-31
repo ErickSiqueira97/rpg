@@ -37,7 +37,7 @@ for (const [nome, width, height] of telas) {
   await p.screenshot({ path: `${out}/pontos-rumo-${nome}.png` });
   await chip.click(); await p.waitForTimeout(800);
   const rumo = await p.evaluate(() => [...document.querySelectorAll("#log .rumo")].map((el) => el.textContent));
-  ok(rumo.length === 1 && rumo[0].startsWith("Rumo: "), `${nome}: rumo escrito no log (${rumo[0] || ""})`);
+  ok(rumo.length === 1 && rumo[0] && !rumo[0].startsWith("Rumo"), `${nome}: rumo escrito no log (${rumo[0] || ""})`);
   ok(await chip.count() === 0, `${nome}: o chip some depois do rumo (1 a cada 3 turnos)`);
   // Diário: na folha de baixo (celular) ou na aba ao lado (computador).
   const folha = await p.$('.jogo-folha-botao[data-folha-aba="tab-diario"]');
