@@ -139,12 +139,18 @@
       .map((m, i) => ({ evento: e, missao: m, primeira: i === 0 })));
     const secaoEventos = $("#avisos-eventos");
     const listaEventos = $("#avisos-eventos-lista");
+    // Cartão 301: o evento aparece uma vez só. A 1ª entrada levava a chamada do evento ("Grimdale · Participe do evento
+    // de Natal") e a 2ª o nome da mesa ("Grimdale · Os Sinos da Noite Longa"): o sino dizia "1 evento no ar" e a lista
+    // parecia ter dois. Agora o evento é uma linha de cabeçalho (nome, chamada, prazo) e cada missão dele, uma entrada
+    // com o próprio nome e o botão do portal. O selo segue contando as entradas (cartão 168).
     if (secaoEventos && listaEventos) {
-      listaEventos.replaceChildren(...entradasEvento.map(({ evento: e, missao: m, primeira }) => itemPendencia(
-        primeira ? e.titulo + " · " + e.chamada + (e.ate ? " · " + e.ate : "")
-                 : e.titulo + " · " + (m.titulo || m.id) + (e.ate ? " · " + e.ate : ""),
-        "Entrar no portal", () => { $("#avisos").open = false; irParaAventuras(m.id); }, true,
-      )));
+      listaEventos.replaceChildren(...entradasEvento.flatMap(({ evento: e, missao: m, primeira }) => {
+        const entrada = itemPendencia(m.titulo || e.chamada, "Entrar no portal",
+          () => { $("#avisos").open = false; irParaAventuras(m.id); }, true);
+        if (!primeira) return [entrada];
+        const cabeca = el("li", { className: "avisos-evento", textContent: [e.titulo, e.chamada, e.ate].filter(Boolean).join(" · ") });
+        return [cabeca, entrada];
+      }));
       secaoEventos.hidden = !entradasEvento.length;
     }
     const vez = duelosLobby.filter((d) => d.suaVez);
@@ -177,7 +183,8 @@
     // Cartão 106 (M20-D4): com mais de 2 pendências o sino agrega e os ícones do menu ficam sem selo.
     const abas = document.querySelector(".lobby-abas");
     if (abas) abas.dataset.agregado = String(total > 2);
-    const rotuloEventos = eventos.length === 1 ? "1 evento no ar" : eventos.length + " eventos no ar";
+    const rotuloEventos = (eventos.length === 1 ? "1 evento no ar" : eventos.length + " eventos no ar")
+      + (entradasEvento.length > eventos.length ? ", " + entradasEvento.length + " missões" : "");
     $("#avisos-sino").setAttribute("aria-label",
       total ? "Avisos: " + total + " por resolver" + (eventos.length ? " (" + rotuloEventos + ")" : "") : "Avisos: nenhum");
   }
