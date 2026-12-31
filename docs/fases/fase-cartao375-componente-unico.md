@@ -29,7 +29,7 @@ antigo, prints nas 3 telas) e 4 (dados do catálogo contra o contrato) ficam par
     mecânico nos seletores); saiu o CSS da bandeja, da votação em folha, do objetivo/status/sozinho/limite antigos — `615f728c`.
   - [x] 3e. Prova no navegador: `scripts/ux/checar-375-componente.mjs` verde em 360×640, 412×892 e 1366×768 (árvore,
     estilo computado das peças comuns, as mesmas opções, Regra 10, nada vaza, sem erro de JS) — `b079fdc2`.
-  - [ ] 3f. SOLO roteado (sessão Sasa de 31/12, madrugada):
+  - [x] 3f. SOLO roteado (sessão Sasa de 31/12, madrugada):
     - [x] 3f-1. `app.js` monta o componente em `#jogo` (`garantirTelaSolo`, import tardio de `missao-tela.js`, prefixo "")
       ao abrir a missão; saiu o bloco `#jogo .mesa` do `index.html` (a faixa da voz fica solta em `#jogo`, como já era
       compartilhada); as ligações de topo sobre nós da missão esperam a montagem (`aoMontarSolo`) — `db293712`.
@@ -41,7 +41,7 @@ antigo, prints nas 3 telas) e 4 (dados do catálogo contra o contrato) ficam par
       06:30, em 35 arquivos; lista em "3f-3: falhas"): passar a ler a árvore do componente / o código novo, sem afrouxar.
       FEITO (`35073306`…`82fd1866`, `0899dccd`): os 172 arquivos de teste que leem `static/` passam (1.863 ok, 3 pulados,
       rodada de 31/12 após a retomada do OOM), nenhum afrouxado.
-    - [~] 3f-4. Painel do solo dentro do componente — `04826c27`: NPCs (chip, Falar → `eventos.falar`), pistas (3 últimas
+    - [x] 3f-4. Painel do solo dentro do componente — `04826c27`: NPCs (chip, Falar → `eventos.falar`), pistas (3 últimas
       + Ver todas → `eventos.verPistas`), objetivos da história (`abertos`), pergunta do gancho, Vida do painel, "Você
       está em", marcos com a regra da missão-modelo (desfecho `faltaDoMarco`, objetivo, dica, legado), mapa embutido
       (`eventos.mapa`/`eventos.semMapa`) e o espaço reservado sem mapa — nos dois modos. Saíram `preencherVitais`,
@@ -148,3 +148,18 @@ código apagado do `app.js` → o equivalente em `static/missao-tela.js`.
 - O diff não commitado (fim no componente) foi revisado, ligado ao solo e commitado em `0899dccd`
   (JS 614/614; testes da vizinhança do fim 86 ok).
 - 3f-3 fechado: todos os testes Python que leem `static/` verdes (4 lotes `-n 3`).
+- 3f-4 fechado: "Até aqui na missão" e o aviso do desfecho (`0d4144cf`) e o aviso de caído a 0 PV (`de400614`) saem do
+  componente nos dois modos; saem do `app.js` o desenho do Até aqui, `atualizarAvisoDesfecho` e o desenho/listener do
+  caído. "Abandonar missão" do aviso só aparece com `eventos.abandonar` (o solo); na sala a saída segue no ⋯ do HUD.
+- Gates finais (head `de400614`): JS 616/616; os 172 arquivos Python que leem `static/` 1.863 ok, 3 pulados; `ruff check`
+  ok; `catraca.py` exit 0; `checar-375-componente.mjs` verde em 360×640, 412×892 e 1366×768; busca pelas funções/marcação
+  antigas da missão = zero (o `.mesa` que resta no `index.html` é o do duelo). Push feito (PR #775).
+
+### Divergências que ficam (nomeadas, decisão consciente)
+- **Combate** (`desenharCombate`): continua no `app.js`, mas é UM caminho só — a mesa o chama por
+  `window.rpgDesenharCombate` (com a ordem da rodada dela). Levar para o componente puxaria animações (`rpgAnimar`),
+  Sombras e o bloco de iniciativa; fica para um passo próprio se a mesa quiser.
+- **Módulos da casa por hook, só no solo** (marcação no componente, conteúdo do módulo): Mochila (`rpgInventario`),
+  Árvore, Diário da Guilda, perguntas em aberto, Ficha, Loja da missão (`#loja-contexto`), Bestiário (`bestiario.js`
+  tardio), Poço (`hud.poco`, regra de hoje mantida).
+- Torre: FORA (3g), sem toque.
