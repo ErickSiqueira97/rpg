@@ -177,11 +177,11 @@ async def test_desconexao_breve_nao_tira_ninguem_da_mesa(jogo):
 
 def test_tela_da_sala_fechada_esconde_a_lista_e_avisa_por_audiencia():
     js = (STATIC / "grupo.js").read_text(encoding="utf-8")
-    assert '$("#grupo-jogadores").hidden = d.estado === "lobby" || d.estado === "cancelado";' in js
+    assert '$("#grupo-jogadores").hidden = d.solo || d.estado === "lobby" || d.estado === "cancelado";' in js
     assert '$("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";' in js
     aviso = js[js.index("function avisoSalaFechada(d)"):js.index("function fimAmigos(d)")]
     assert '"O anfitrião encerrou a mesa."' in aviso and '"Você fechou a sala."' in aviso
     assert '"A sala fechou por ficar 30 minutos parada."' in aviso and '"Esta sala fechou."' in aviso
     assert 'if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = avisoSalaFechada(d);' in js
     assert "o anfitrião fechou ou ficou 30 minutos parada" not in js  # o texto único antigo saiu
-    assert "/static/grupo.js?v=38" in (STATIC / "index.html").read_text(encoding="utf-8")
+    assert "/static/grupo.js?v=39" in (STATIC / "index.html").read_text(encoding="utf-8")

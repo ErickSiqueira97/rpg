@@ -114,7 +114,7 @@ def test_preparacao_segue_o_cartao_a_vista():
     assert 'const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id === id && x.status !== "bloqueada") || null;' in mod
     assert "const d = detalhe(item, vista);" in mod.split("function preencherJanela(item, vista) {")[1].split("\n}\n")[0]
     acao = mod.split("function blocoDaAcao(item, vista) {")[1].split("\n}\n")[0]
-    assert 'item.status !== "bloqueada" && item.iniciar && comHeroi' in acao and "() => iniciar(item.iniciar, principal)" in acao
+    assert 'item.status !== "bloqueada" && item.iniciar && comHeroi' in acao and "() => iniciar(item.iniciar, principal, item.campanhaSolo)" in acao
     assert "liberada: m.liberada !== false" in mod and 'if (!item.liberada) return "bloqueada";' in mod
     assert "Escolhida para a preparação" not in _js() + mod  # regra 7: não repetir o que o detalhe já mostra
 
