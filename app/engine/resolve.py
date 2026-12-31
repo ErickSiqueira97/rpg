@@ -206,13 +206,25 @@ def resolve_action(
             resposta = oferta_inspiracao.responder(character, world, sheet, action, seed)
         if resposta is not None:
             resposta["mesa"] = montar_pedido(registro, seed, resposta.get("rolagem"))
-            return _no_genero(resposta, character)
+            return _no_genero(_marcar_escopo(world, resposta), character)
     res = _resolver(character=character, world=world, action=action, intent=intent, seed=seed, mode=mode,
                     profile=profile, abertura=abertura, now=now)
     if not abertura:
         ficha = res.get("sheet")
         oferta_inspiracao.oferecer(res, ficha if isinstance(ficha, dict) else (character.sheet or {}))
-    return _no_genero(res, character)
+    return _no_genero(_marcar_escopo(world, res), character)
+
+
+def _marcar_escopo(world, res: dict) -> dict:
+    """Cartão 355: na mesa, a última ação guarda de que herói e rodada é; repetir o texto só vira "nada mudou" na
+    mesma rodada (app/engine/acao_fontes.acao_repetida). No solo nada muda."""
+    from app.engine.acao_fontes import ESCOPO_DA_ULTIMA
+    from app.engine.testes import escopo_da_tentativa
+
+    mundo = res.get("mundo")
+    if isinstance(world, dict) and world.get("heroiChave") and isinstance(mundo, dict):
+        mundo[ESCOPO_DA_ULTIMA] = escopo_da_tentativa(world)
+    return res
 
 
 def _no_genero(res: dict, character) -> dict:
