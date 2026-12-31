@@ -38,6 +38,8 @@ def estado_do_heroi(heroi: dict) -> str:
         partes.append("morto")
     elif int(heroi.get("vida") or 0) <= 0:
         partes.append("caído a 0 PV, inconsciente (não fala nem age)")
+    elif (heroi.get("furtivo") or {}).get("escondido"):
+        partes.append("escondido, fora da vista dos inimigos")
     condicoes = ", ".join(c["nome"] for c in condicoes_publicas(heroi))
     if condicoes:
         partes.append("condições: " + condicoes)
