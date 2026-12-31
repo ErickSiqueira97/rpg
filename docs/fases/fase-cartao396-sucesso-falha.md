@@ -25,5 +25,5 @@ declarado de forma diferente 3 vezes seguidas.
 
 - [x] causa achada
 - [x] correção + testes (pytest `tests/test_cartao396_sucesso_falha.py` + JS `tests/js/cartao396-veredito.test.mjs`)
-- [ ] gates (ruff, catraca, pytest vizinhança, suíte JS)
+- [x] gates: ruff ok, catraca ok, JS 721/721, pytest vizinhança 683 passed + 16 skipped
 - [x] push + PR draft (#838)
