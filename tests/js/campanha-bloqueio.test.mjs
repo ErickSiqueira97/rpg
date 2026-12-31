@@ -1,6 +1,6 @@
 // UX5-01: bloqueio único na Campanha. As campanhas em grupo não vêm com "liberada" por herói, então o
 // cartão usa rpgCarrossel.acessoRank, a mesma conta de app/guilda.acesso. Herói sem rank nunca vê
-// "Disponível" + "Abrir sala": vê "Sob a névoa", o cadeado, "Rank E exigido" e "Ir à Prova".
+// "Disponível" + "Abrir sala": vê "Sob a névoa", o cadeado, "Liberada no rank E" e "Ir à Prova".
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -23,7 +23,7 @@ test("acessoRank: a mesma regra do servidor", () => {
   assert.equal(acessoRank(null, "E").liberada, false, "sem ficha da Guilda, o cartão não presume acesso; o servidor é o juiz");
 });
 
-test("campanha bloqueada pela Prova: cadeado, 'Rank E exigido' e 'Ir à Prova', nunca 'Abrir sala'", () => {
+test("campanha bloqueada pela Prova: cadeado, 'Liberada no rank E' e 'Ir à Prova', nunca 'Abrir sala'", () => {
   const rpg = carrossel();
   const acesso = rpg.acessoRank({ criadoNaGuilda: true, rank: null }, "E");
   let foi = false;
@@ -34,7 +34,7 @@ test("campanha bloqueada pela Prova: cadeado, 'Rank E exigido' e 'Ir à Prova', 
   });
   assert.equal(carta.dataset.status, "bloqueada");
   assert.deepEqual(carta.querySelectorAll("span.carta-status").map((n) => n.textContent), ["Sob a névoa"]);
-  assert.deepEqual(carta.querySelectorAll("p.carta-trava-titulo").map((n) => n.textContent), ["Rank E exigido"]);
+  assert.deepEqual(carta.querySelectorAll("p.carta-trava-titulo").map((n) => n.textContent), ["Liberada no rank E"]);
   assert.ok(carta.querySelector("svg.carta-cadeado") || carta.querySelector(".carta-cadeado"), "cadeado na trava");
   const botoes = carta.querySelectorAll("button").map((b) => b.textContent);
   assert.deepEqual(botoes, ["Ir à Prova"]);

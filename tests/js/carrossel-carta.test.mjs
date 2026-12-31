@@ -1,4 +1,4 @@
-// Cartão do carrossel (rpgCarrossel.carta): bloqueado fica sob a névoa, com o rank exigido e o que falta,
+// Cartão do carrossel (rpgCarrossel.carta): bloqueado fica sob a névoa, com o rank em que libera e o que falta,
 // e nunca mostra o botão de jogar; concluído mostra o selo e a recompensa ganha; selo de rank só com rank.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const carrossel = () => montarTela(require, ["../../static/carrossel.js"]).window.rpgCarrossel;
 const textos = (el, sel) => el.querySelectorAll(sel).map((n) => n.textContent);
 
-test("bloqueado: névoa, 'Rank C exigido', o que falta sem título nem ações", () => {
+test("bloqueado: névoa, 'Liberada no rank C', o que falta sem título nem ações", () => {
   let jogou = false;
   let abriu = false;
   const carta = carrossel().carta({
@@ -20,7 +20,7 @@ test("bloqueado: névoa, 'Rank C exigido', o que falta sem título nem ações",
   assert.equal(carta.dataset.status, "bloqueada");
   assert.ok(carta.querySelector("span.carta-nevoa"));
   assert.deepEqual(textos(carta, "span.carta-status"), ["Sob a névoa"]);
-  assert.deepEqual(textos(carta, "p.carta-trava-titulo"), ["Rank C exigido"]);
+  assert.deepEqual(textos(carta, "p.carta-trava-titulo"), ["Liberada no rank C"]);
   assert.deepEqual(textos(carta, "ul.carta-faltam li"), ["chegar ao nível 5", "fazer a Prova da Guilda"]);
   assert.equal(carta.querySelectorAll("button").length, 0);
   assert.equal(carta.querySelector(".carta-titulo"), null);
@@ -112,4 +112,18 @@ test("a chamada do evento fica sobre pintura e gravura apenas durante a janela, 
     assert.deepEqual(textos(capa, ".carta-evento"), ["Evento no ar · Todos os ranks"]);
     assert.deepEqual(textos(window.rpgCarrossel.carta(item), ".carta-evento"), []);
   }
+});
+
+// Cartão 174: o losango mostra o rank da missão e a trava o rank de entrada. Com os dois diferentes, um cartão B dizia
+// "Rank C exigido" e um S dizia "Rank A exigido", como se contradissesse o losango. Agora a linha diz os dois papéis.
+test("cartão 174: rank da missão e rank de entrada diferentes cabem num texto só", () => {
+  const rpg = carrossel();
+  const linha = (o) => textos(rpg.carta({ titulo: "x", status: "bloqueada", faltam: [], ...o }), "p.carta-trava-titulo")[0];
+  assert.equal(linha({ rank: "B", rankMinimo: "C" }), "Missão B · liberada no rank C");
+  assert.equal(linha({ rank: "S", rankMinimo: "A" }), "Missão S · liberada no rank A");
+  assert.equal(linha({ rank: "S", rankMinimo: "A", tipo: "Saga" }), "Saga S · liberada no rank A");
+  assert.equal(linha({ rank: "C", rankMinimo: "C" }), "Liberada no rank C");
+  assert.equal(linha({ rankMinimo: "D" }), "Liberada no rank D", "sem rank da missão, só a entrada");
+  assert.equal(linha({ rank: "B" }), "Ainda sob a névoa");
+  for (const r of ["E", "D", "C", "B", "A", "S"]) assert.ok(!linha({ rank: r, rankMinimo: "C" }).includes("exigido"));
 });
