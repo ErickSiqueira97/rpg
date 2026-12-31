@@ -76,6 +76,13 @@ def cena_repetida(parsed):
     return replace(parsed, narrative=curta, beat="Insistiu na mesma ação, sem mudança.", patch={})
 
 
+_FRASE_INSPIRACAO = {
+    "sucesso": "Você respira fundo e tenta outra vez. Desta vez, dá certo.",
+    "falha": "Você respira fundo e tenta outra vez, com tudo o que tem. Ainda não basta.",
+    None: "Você guarda a Inspiração para outra hora. O resultado fica como estava.",
+}
+
+
 def cena_de_reserva(parsed, *, repetida: bool, reserva: bool, encerrar: bool, resolved: dict, mundo: dict,
                     texto_jogador: str, texto_fim: str):
     """A cena curta da ação repetida ou a narração de reserva do próprio resultado. Devolve (cena, se é reserva)."""
@@ -85,10 +92,11 @@ def cena_de_reserva(parsed, *, repetida: bool, reserva: bool, encerrar: bool, re
         texto = pergunta.replace("⚠️", "").strip() or "Antes de agir: isso é um ataque?"
         return replace(parsed, narrative=texto, beat="Pediu confirmação antes de atacar.", patch={}), True
     if repetida and not reserva and resolved.get("inspiracaoResposta"):
-        # Fase 2, Prompt 1: a resposta à oferta de Inspiração é a própria linha do motor (rerrolagem ou recusa).
-        texto = " ".join(str(linha).replace("✨", "").strip() for linha in resolved.get("linhas") or [] if linha)
-        return replace(parsed, narrative=texto or "Inspiração Heroica guardada.", beat="Respondeu à oferta de Inspiração.",
-                       patch={}), True
+        # Fase 2, Prompt 1: a resposta à oferta de Inspiração sai sem IA. As linhas do motor já vão no topo (texto_da_cena);
+        # a prosa é uma frase própria do resultado, não a linha do rolamento repetida (Nota 91).
+        resultado = (resolved.get("rolagem") or {}).get("resultado")
+        return replace(parsed, narrative=_FRASE_INSPIRACAO.get(resultado, _FRASE_INSPIRACAO[None]),
+                       beat="Respondeu à oferta de Inspiração.", patch={}), True
     if repetida and not reserva:
         return cena_repetida(parsed), True
     if not reserva:
