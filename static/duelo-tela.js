@@ -180,6 +180,7 @@
     if (d.tipo === "ranqueado" && !treino() && window.rpgPrepararAnimacao) window.rpgPrepararAnimacao();
     $("#duelo .ao-vivo").textContent = treino() ? "ao vivo" : "assíncrono";
     renderizarPlacar(d, eu, ele);
+    renderizarFaixaDaLiga(d);
     renderizarAvisoTurno(d, ele);
     renderizarLog(d, eu, opcoes);
     const ativo = treino() ? d.estado !== "encerrada" : d.estado === "ativo";
@@ -296,6 +297,26 @@
     if (ativo && !treino() && d.prazo) mostrarPrazo(centro, d);
     else centro.append(el("span", { className: "placar-x", textContent: "VS" }), el("span", { className: "placar-rodada", textContent: "rodada " + d.rodada }));
     $("#duelo-placar").replaceChildren(lado(eu, vezDeMim), centro, lado(ele, vezDele));
+  }
+
+  // Cartão 386 (Auditoria 108): no duelo ranqueado em andamento, uma faixa sob o placar diz onde você está na liga e o
+  // que a vitória e a derrota valem (a conta é a do servidor, a mesma do fim do duelo). Sem temporada, no amistoso, no
+  // treino e no fim (o fim já diz o que a partida deu), a faixa não aparece.
+  function faixaDaLiga(d) {
+    const liga = !treino() && d.tipo === "ranqueado" && d.estado !== "encerrado" && d.ligaEmJogo;
+    if (!liga) return null;
+    const total = liga.fragmentosPorDivisao;
+    const fragmentos = total ? liga.fragmentos + "/" + total + " Fragmentos" : liga.fragmentos + (liga.fragmentos === 1 ? " Fragmento" : " Fragmentos");
+    const onde = liga.posicaoNome + " · " + fragmentos;
+    const valor = liga.vale ? "Vitória: " + liga.vitoria + ". Derrota: " + liga.derrota + "." : liga.motivo;
+    return el("p", { id: "duelo-liga", className: "duelo-liga" }, [el("strong", { textContent: onde }), " ", el("span", { textContent: valor })]);
+  }
+  function renderizarFaixaDaLiga(d) {
+    const antiga = $("#duelo-liga");
+    const nova = faixaDaLiga(d);
+    if (!nova) return antiga && antiga.remove();
+    if (antiga) antiga.replaceWith(nova);
+    else $("#duelo-placar").after(nova);
   }
 
   // De quem é a vez: sempre visível acima da crônica, sem depender de ler o histórico.

@@ -17,6 +17,7 @@ from typing import Any
 from app.engine import liga as motor
 
 TEMPORADA_SEGUNDOS = 8 * motor.SEMANA
+JA_VALEU_HOJE = "Vocês dois já fizeram um duelo ranqueado valendo Fragmento hoje. O próximo entre vocês vale amanhã."
 MIN_JOGADORES_RANQUEADA = 2
 ULTIMAS = 5
 POS_PARTIDA_MAX = 3
@@ -231,16 +232,37 @@ class LigaService:
             return {uid: "A liga ainda não começou." for uid in lutadores}
         if len(lutadores) != 2 or vencedor not in lutadores:
             return {}
-        par = ":".join(sorted(lutadores))
-        chave = f"duelo:{par}:{self._dia(now)}"
+        chave = self.chave_do_duelo(lutadores, now)
         motivos = {}
         for uid, personagem in lutadores.items():
             if self.ja_valeu_hoje(uid, chave):
-                motivos[uid] = "Vocês dois já fizeram um duelo ranqueado valendo Fragmento hoje. O próximo entre vocês vale amanhã."
+                motivos[uid] = JA_VALEU_HOJE
                 continue
             self.registrar_sem_lock(temporada["id"], uid, "vitoria" if uid == vencedor else "derrota", origem="duelo",
                                     origem_id=f"duelo:{duelo_id}", now=now, chave_dia=chave, personagem_id=personagem)
         return motivos
+
+    def chave_do_duelo(self, usuarios, now: int) -> str:
+        """Contra farm: o mesmo par vale Fragmento 1 vez por dia. A chave é o par (em ordem) e o dia."""
+        return f"duelo:{':'.join(sorted(usuarios))}:{self._dia(now)}"
+
+    def em_jogo_no_duelo(self, user_id: str, adversario_id: str | None, now: int | None = None) -> dict | None:
+        """Cartão 386 (Auditoria 108): a faixa da liga no duelo ranqueado em andamento. Onde você está e o que a
+        vitória e a derrota valem para você, pela mesma conta do fim do duelo (motor.aplicar numa cópia; nada é
+        gravado). None antes da temporada."""
+        now = self.now() if now is None else now
+        temporada = self.temporada(now)
+        if temporada is None:
+            return None
+        estado = self.estado(user_id, temporada)
+        liga = int(estado["liga"])
+        faixa = {"liga": motor.LIGAS[liga][0], "posicaoNome": motor.nome_da_posicao(estado),
+                 "fragmentos": int(estado["fragmentos"]), "fragmentosPorDivisao": motor.por_divisao(liga) or None}
+        if adversario_id and self.ja_valeu_hoje(user_id, self.chave_do_duelo((user_id, adversario_id), now)):
+            return {**faixa, "vale": False, "motivo": JA_VALEU_HOJE}
+        _, vitoria = motor.aplicar(estado, "vitoria", now)
+        _, derrota = motor.aplicar(estado, "derrota", now)
+        return {**faixa, "vale": True, "vitoria": _o_que_vale(vitoria), "derrota": _o_que_vale(derrota)}
 
     # ------------------------------------------------------------------ mesa em grupo
     def _dia(self, now: int) -> str:
@@ -371,6 +393,22 @@ class LigaService:
             rows = self.db.execute(sql + " ORDER BY em DESC, id DESC LIMIT ?", (*args, n)).fetchall()
         return [{"resultado": r["resultado"], "rotulo": RESULTADO_ROTULO[r["resultado"]], "fragmentos": r["delta"],
                  "escudo": r["escudo"], "origem": r["origem"], "em": r["em"]} for r in rows]
+
+
+def _o_que_vale(evento: dict) -> str:
+    """O que uma partida faria, em linguagem de tela: "+1 Fragmento e sobe para Recruta da Guilda II"."""
+    n = int(evento["delta"])
+    antes, depois = motor.nome_da_posicao(evento["antes"]), motor.nome_da_posicao(evento["depois"])
+    if evento["resultado"] == "derrota" and n == 0:
+        if evento.get("escudo") in ("usou", "usou_e_ganhou"):
+            return "o escudo segura o Fragmento"
+        if evento.get("protecao") == "recruta":
+            return "o Recruta da Guilda não perde Fragmento"
+        return "a chegada na liga protege o Fragmento"
+    frase = ("+" if n > 0 else "−") + str(abs(n)) + (" Fragmento" if abs(n) == 1 else " Fragmentos")
+    if depois != antes:
+        frase += (" e sobe para " if n > 0 else " e cai para ") + depois
+    return frase
 
 
 def _evento_salvo(evento: dict) -> dict:

@@ -1424,6 +1424,9 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #duelo .aviso-turno strong { font: 400 var(--fs-lg)/1.2 var(--titulo); font-style: normal; }
 #duelo .aviso-turno[data-tipo="sua-vez"] { border: 1px solid var(--carmim); border-left: 1px solid var(--carmim); }
 #duelo .aviso-turno[data-tipo="sua-vez"] strong { color: var(--carmim); }
+/* Cartão 386: a faixa da liga sob o placar do duelo ranqueado (onde você está e o que a vitória e a derrota valem). */
+#duelo .duelo-liga { margin: 0 0 var(--espaco-grupo); font: var(--fs-sm)/1.4 var(--texto); color: var(--tinta-suave); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+#duelo .duelo-liga strong { display: block; font-weight: 600; color: var(--tinta); }
 
 /* Crônica do duelo: os mesmos lances da aventura. */
 #duelo #duelo-log .lance { margin: 0; }

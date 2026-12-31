@@ -806,7 +806,16 @@ class DuelService:
         messages = self._rows("SELECT * FROM duel_messages WHERE duel_id = ? ORDER BY created_at, rowid", (duel_id,))
         summary["mensagens"] = [{"papel": m["role"], "assento": m["seat"], "texto": m["content"], "em": m["created_at"]} for m in messages]
         summary["aoVivo"] = self._ao_vivo.get(duel_id) if duel["state"] == "ativo" else None
+        summary["ligaEmJogo"] = self._liga_em_jogo(duel, user.id)
         return summary
+
+    def _liga_em_jogo(self, duel, user_id: str) -> dict | None:
+        """Cartão 386: no duelo ranqueado em andamento, a sua liga e o que a vitória e a derrota valem (só na tela
+        do duelo, não na lista). O fim do duelo continua no campo "liga"."""
+        if duel["kind"] != "ranqueado" or duel["state"] == "encerrado" or self.liga is None:
+            return None
+        adversario = next((p["user_id"] for p in self._participants(duel["id"]) if p["user_id"] != user_id), None)
+        return self.liga.em_jogo_no_duelo(user_id, adversario)
 
     def surrender(self, user, duel_id: str) -> dict:
         """Render-se vale a qualquer momento, mesmo fora da sua vez."""
