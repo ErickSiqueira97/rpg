@@ -1,7 +1,7 @@
 # Fase — Cartão 381: resíduo do Vale (Auditoria 108)
 
 Cartão 381 da fila de 31/12: "Auditoria 108 · Resíduo do Vale: molde 'decidir o destino de…' (105×), máquina na tela,
-plural fixo". Branch `claude/cartao381-residuo-do-vale`, criada da main `f37f6c4` (#794).
+plural fixo". Branch `claude/cartao381-residuo-do-vale`, PR #804.
 
 ## Causa
 
