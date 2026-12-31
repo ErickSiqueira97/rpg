@@ -26,4 +26,4 @@ declarado de forma diferente 3 vezes seguidas.
 - [x] causa achada
 - [x] correção + testes (pytest `tests/test_cartao396_sucesso_falha.py` + JS `tests/js/cartao396-veredito.test.mjs`)
 - [ ] gates (ruff, catraca, pytest vizinhança, suíte JS)
-- [ ] push + PR draft
+- [x] push + PR draft (#838)
