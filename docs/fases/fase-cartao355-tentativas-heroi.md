@@ -51,5 +51,6 @@ anterior (5 vs CD 15)"**, sem dado (`repetida`, sem `mesa`). A, rodada 2, "Exami
   falha arriscada do ponto cobra PV (a de B sai sem PV se A já pagou). Se a mesa quiser isso por herói, é outro cartão.
 - Consequência na mesa: como a tentativa é da rodada, o "passa com custo depois de 2 falhas no mesmo obstáculo" do
   desafio deixa de valer em grupo; o avanço com custo do ponto (3 falhas, `falha_repetida`) segue cobrindo o grupo.
-- [ ] Gates: ruff, catraca, testes focados.
+- [x] Gates: ruff limpo, catraca exit 0 (3 itens melhoraram, sem `--gravar` para não disputar `docs/catraca.json`),
+  testes focados + vizinhança (grupo, mesa, desafios, intenção, ação, Inspiração): 289 + 308 passaram. Sem JS tocado.
 - [ ] Push + relatório.
