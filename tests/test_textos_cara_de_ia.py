@@ -148,7 +148,8 @@ def test_a02_motor_nao_aparece_nas_telas_do_jogador():
 
 def test_a02_textos_novos_falam_do_mestre_e_das_regras_da_guilda():
     html = _ler("static/index.html")
-    assert "Os números já seguem as regras da Guilda;" in html
+    # Cartão 385 (R06): a frase saiu da abertura da Revisão e foi para a dica do cartão, sem o ponto e vírgula.
+    assert "Os números já seguem as regras da Guilda." in html
     # Cartão 375: a tela da missão (solo e mesa) e as notas das opções são do componente único.
     tela = _ler("static/missao-tela.js")
     assert "o Mestre decide o teste e rola o d20" in tela

@@ -28,7 +28,7 @@
 
     <button type="button" id="hud-heroi" class="hud-heroi" hidden><span class="hud-heroi-linha"><span id="hud-heroi-nome" class="hud-heroi-nome"></span> <span id="hud-heroi-nivel" class="hud-heroi-nivel"></span></span><span class="hud-xp" aria-hidden="true"><span id="hud-xp-cheio"></span></span></button>
     <button type="button" id="abrir-loja" class="hud-moedas" hidden aria-label="Loja"><span class="moeda-saldo" data-moeda="diamantes"><span id="hud-diamantes" class="moeda-saldo-valor">–</span></span><span class="moeda-saldo" data-moeda="runas" id="hud-runas-chip" hidden><span id="hud-runas" class="moeda-saldo-valor"></span></span></button>
-    <p id="hud-turnos" class="hud-chip hud-turnos" hidden><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h10M7 21h10M8 3v3l4 6-4 6v3M16 3v3l-4 6 4 6v3"/></svg><span id="hud-turnos-valor" class="hud-valor"></span></p>
+    <p id="hud-turnos" class="hud-chip hud-turnos" hidden><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h10M7 21h10M8 3v3l4 6-4 6v3M16 3v3l-4 6 4 6v3"/></svg><span class="hud-turnos-texto"><span class="hud-turnos-legenda" aria-hidden="true">Turnos<span class="hud-turnos-legenda-resto"> de hoje</span></span><span id="hud-turnos-valor" class="hud-valor"></span></span></p>
     <details class="avisos" id="avisos" hidden>
       <summary id="avisos-sino" aria-label="Avisos: nenhum"><svg class="avisos-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0"/></svg><span class="contador avisos-contador" id="avisos-contador" data-urgente="true" hidden></span></summary>
       <div class="avisos-painel">
@@ -223,13 +223,14 @@
         <div id="jogar-agora" class="jogar-agora" hidden></div>
       </div>
       <p><button type="button" id="abrir-ficha" class="botao-contorno" aria-label="Novo personagem">Novo<span class="abrir-ficha-resto"> personagem</span></button></p>
+      <p id="assento-pro" class="assento-pro" hidden><span class="assento-pro-titulo">Segundo herói</span> <span id="assento-pro-texto" class="assento-pro-texto">O Pro libera 3 heróis</span></p>
 
       <section id="herois-amigos" class="herois-amigos" aria-labelledby="herois-amigos-titulo" hidden>
         <h3 id="herois-amigos-titulo">Amigos online</h3>
         <ul id="herois-amigos-lista" class="herois-amigos-lista"></ul>
         <p id="herois-amigos-vazio" class="muted herois-amigos-vazio">Ninguém online agora. Adicione amigos pelo nome na aba Amigos.</p>
       </section>
-      <section id="retorno-diario" class="retorno-diario" aria-label="Recompensa de retorno e convite" hidden></section>
+      <div id="retorno-diario" class="retorno-diario" hidden></div>
     </div>
     <section id="hub" hidden aria-label="Herói escolhido">
       <button type="button" id="hub-voltar" class="hub-voltar botao-icone" aria-label="Voltar para Seus heróis"><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span aria-hidden="true">Heróis</span></button>
@@ -564,7 +565,7 @@
             <header class="etapa-cabecalho">
               <p class="etapa-contador">Etapa 1 de 5</p>
               <h3 id="etapa-1-titulo" tabindex="-1">Identidade</h3>
-              <p class="etapa-intro">Três decisões e você já joga: nome, arquétipo e classe. O resto dá para personalizar agora, nas etapas, ou depois, na ficha.</p>
+              <p class="etapa-intro">Que nome a Guilda vai escrever no registro?</p>
             </header>
             <section class="folio folio-nome cartao-heroi" aria-labelledby="folio-nome">
               <h4 id="folio-nome" class="visually-hidden">Nome e retrato</h4>
@@ -649,11 +650,12 @@
             <header class="etapa-cabecalho">
               <p class="etapa-contador">Etapa 2 de 5</p>
               <h3 id="etapa-2-titulo" tabindex="-1">Origem</h3>
-              <p class="etapa-intro">De onde o herói vem. A raça traz dons e uma fraqueza; a origem define perícias, um talento e onde caem os bônus de atributo; o traço é uma marca do destino, com benefício e custo.</p>
+              <p class="etapa-intro">De onde você vem, e o que trouxe na bagagem?</p>
             </header>
             <section class="folio" aria-labelledby="folio-raca">
               <h4 id="folio-raca">Raça</h4>
               <label for="raca">Raça</label>
+              <p class="folio-dica">Traz dons e uma fraqueza.</p>
               <select id="raca" name="raca" class="catalog-choice"></select>
               <details class="catalog-picker" data-picker-for="raca" open><summary>Ver opções de raça</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="raca" aria-live="polite"></div>
@@ -663,6 +665,7 @@
             <section class="folio" aria-labelledby="folio-origem">
               <h4 id="folio-origem">Origem</h4>
               <label for="origem-id">Origem</label>
+              <p class="folio-dica">Define perícias, um talento e onde caem os bônus de atributo.</p>
               <select id="origem-id" name="origemId" class="catalog-choice"></select>
               <details class="catalog-picker" data-picker-for="origem-id" open><summary>Ver opções de origem</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="origem-id" aria-live="polite"></div>
@@ -671,6 +674,7 @@
             <section class="folio" aria-labelledby="folio-traco">
               <h4 id="folio-traco">Traço de Destino</h4>
               <label for="traco">Traço de Destino</label>
+              <p class="folio-dica">Uma marca do destino, com benefício e custo.</p>
               <select id="traco" name="traco" class="catalog-choice"></select>
               <details class="catalog-picker" data-picker-for="traco" open><summary>Ver opções de Traço</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="traco" aria-live="polite"></div>
@@ -682,15 +686,17 @@
             <header class="etapa-cabecalho">
               <p class="etapa-contador">Etapa 3 de 5</p>
               <h3 id="etapa-3-titulo" tabindex="-1">Vocação</h3>
-              <p class="etapa-intro">O ofício que o herói domina. A classe define vida, resistências, perícias e as habilidades de nível 1; a subclasse dá o foco; a Via concede Pontos de Energia e técnicas.</p>
+              <p class="etapa-intro">Que ofício te mantém vivo?</p>
             </header>
             <section class="folio" aria-labelledby="folio-classe">
               <h4 id="folio-classe">Classe</h4>
               <label for="classe">Classe</label>
+              <p class="folio-dica">Define vida, resistências, perícias e as habilidades de nível 1.</p>
               <select id="classe" name="classe" class="catalog-choice"></select>
               <details class="catalog-picker" data-picker-for="classe" open><summary>Ver opções de classe</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="classe" aria-live="polite"></div>
               <label for="subclasse">Subclasse</label>
+              <p class="folio-dica">A subclasse dá o foco.</p>
               <select id="subclasse" name="subclasse" class="catalog-choice"></select>
               <details class="catalog-picker" data-picker-for="subclasse" open><summary>Ver opções de subclasse</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="subclasse" aria-live="polite"></div>
@@ -698,6 +704,7 @@
             <section class="folio" aria-labelledby="folio-via">
               <h4 id="folio-via">Via</h4>
               <label for="via">Via</label>
+              <p class="folio-dica">Concede Pontos de Energia e técnicas.</p>
               <select id="via" name="via" class="catalog-choice"></select>
               <details class="catalog-picker" data-picker-for="via" open><summary>Ver opções de Via</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="via" aria-live="polite"></div>
@@ -714,10 +721,11 @@
             <header class="etapa-cabecalho">
               <p class="etapa-contador">Etapa 4 de 5</p>
               <h3 id="etapa-4-titulo" tabindex="-1">Atributos</h3>
-              <p class="etapa-intro">Distribua os pontos (cada valor vai de 8 a 15; valores altos custam mais). Depois escolha onde a origem soma +2 e +1, ou +1 em três atributos.</p>
+              <p class="etapa-intro">Onde mora a sua força: no braço, no olho ou na cabeça?</p>
             </header>
             <fieldset class="folio livro-razao">
               <legend>Compra de pontos</legend>
+              <p class="folio-dica">Cada valor vai de 8 a 15, e os mais altos custam mais pontos.</p>
               <p id="pontos">Pontos restantes: 27</p>
               <p id="pontos-dica" class="aviso-suave" hidden>Todos os pontos estão distribuídos: para subir um atributo, diminua outro.</p>
               <p id="bonus-origem" aria-live="polite">Bônus da origem: +3 distribuído.</p>
@@ -740,8 +748,9 @@
             <header class="etapa-cabecalho">
               <p class="etapa-contador">Etapa 5 de 5</p>
               <h3 id="etapa-5-titulo" tabindex="-1">Revisão</h3>
-              <p class="etapa-intro">Confira o herói antes de inscrevê-lo no registro. Os números já seguem as regras da Guilda; use “Editar” para voltar a qualquer etapa.</p>
+              <p class="etapa-intro">A tinta ainda está fresca. Confira antes de assinar.</p>
             </header>
+            <p class="folio-dica">Os números já seguem as regras da Guilda. Toque em Editar para voltar a qualquer etapa.</p>
             <div id="revisao-pendencias" class="revisao-pendencias" role="alert" hidden></div>
             <div id="revisao-ficha" aria-live="polite"></div>
             <details id="quero-revisao" class="detalhamento folio ver-contas">
