@@ -10,6 +10,8 @@ no formato da casa (``{"codigo", "mensagem"}``).
 
 from __future__ import annotations
 
+import inspect
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
@@ -17,23 +19,26 @@ from app.torre_servico import TorreService, TorreServicoErro
 
 
 def instalar(app, servico: TorreService, *, authenticate, error, read_body) -> None:
-    def run(request: Request, fn):
+    async def run(request: Request, fn):
         user = authenticate(request, servico.store)
         if isinstance(user, JSONResponse):
             return user
         try:
-            return JSONResponse(fn(user), headers={"Cache-Control": "no-store"})
+            corpo = fn(user)
+            if inspect.isawaitable(corpo):  # agir: o narrador (cartão 392)
+                corpo = await corpo
+            return JSONResponse(corpo, headers={"Cache-Control": "no-store"})
         except TorreServicoErro as exc:
             return error(exc.status, exc.codigo, exc.mensagem)
 
     @app.get("/api/torre")
     async def torre_estado(request: Request, personagem: str = ""):
-        return run(request, lambda user: servico.estado(user, personagem or None))
+        return await run(request, lambda user: servico.estado(user, personagem or None))
 
     @app.post("/api/torre/subir")
     async def torre_subir(request: Request):
         corpo = await read_body(request)
-        return run(request, lambda user: servico.subir(user, str(corpo.get("personagemId") or "")))
+        return await run(request, lambda user: servico.subir(user, str(corpo.get("personagemId") or "")))
 
     @app.post("/api/torre/subidas/{subida_id}/{acao}")
     async def torre_acao(subida_id: str, acao: str, request: Request):
@@ -47,4 +52,4 @@ def instalar(app, servico: TorreService, *, authenticate, error, read_body) -> N
         }
         if acao not in acoes:
             return error(404, "acao", "Ação desconhecida na Torre.")
-        return run(request, acoes[acao])
+        return await run(request, acoes[acao])

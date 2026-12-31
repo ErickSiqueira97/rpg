@@ -30,7 +30,9 @@
 #torre .torre-cab { margin-bottom: var(--espaco); }
 #torre .torre-andar { margin: 0; font: 400 var(--fs-xl, 1.6rem)/1.2 var(--titulo); color: var(--tinta); }
 #torre .torre-relato { margin: 0 0 var(--espaco); }
-#torre .torre-linha { margin: 0 0 var(--espaco-grupo); font-size: var(--fs-lg); line-height: 1.55; }
+#torre .torre-cena { margin: 0 0 var(--espaco-grupo); font-size: var(--fs-lg); line-height: 1.55; }
+/* Cartão 392: a cena é do narrador; as linhas do motor ficam embaixo, como registro. */
+#torre .torre-linha { margin: 0 0 var(--espaco-minimo); font-size: var(--fs-sm); line-height: 1.5; color: var(--tinta-suave); }
 #torre .torre-relato:empty { display: none; }
 #torre .torre-atalhos { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); margin-bottom: var(--espaco-grupo); }
 #torre .torre-acao .torre-nota { margin-top: var(--espaco-grupo); }

@@ -228,6 +228,7 @@ function desenharSubida() {
     txt("h1", "torre-andar", s.luta ? andarDe(s.andar) + (s.topo ? " de " + s.topo : "") : andarDe(s.andarMaximo) + " vencido"),
     txt("p", "torre-sub", "Torre Infinita · " + s.turnos + (s.turnos === 1 ? " turno" : " turnos")));
   const relato = el("div", { class: "torre-relato", role: "log", "aria-label": "O que aconteceu", "aria-live": "polite" },
+    ...String(s.narracao || "").split(/\n\s*\n/).filter((p) => p.trim()).map((p) => txt("p", "torre-cena", p.trim())),
     ...(s.relato || []).map((l) => txt("p", "torre-linha", l)));
   const corpo = s.luta ? luta(s) : intervalo(s);
   tela.replaceChildren(cab, relato, ...corpo);
