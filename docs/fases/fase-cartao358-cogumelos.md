@@ -22,8 +22,9 @@ Não é a família 316/352 (finalização não atômica): o #755 já estava em p
   rodada inteira de hoje a única falha é esta.) Focados 358 + vizinhança (27 arquivos: marcos, objetivos, mapas,
   passo da cena, gerador/portão): 584 passed, 12 skipped. `ruff check app tests scripts` verde; `catraca.py` verde
   (54 funções > 12, mypy do motor 0). Sem conflito com a main `eba6095a`.
-- [ ] 6. Push + PR draft (ou título/corpo prontos)
-- [ ] 7. Resultado em `conta2-358-resultado.md`
+- [x] 6. Push feito (`827c735a` no remote). PR draft: o conector do GitHub foi negado nesta sessão; título e corpo
+  prontos em `conta2-358-resultado.md`, para a mesa abrir.
+- [x] 7. Resultado em `conta2-358-resultado.md`
 
 ## Causa raiz: duas travas no mesmo passo
 
