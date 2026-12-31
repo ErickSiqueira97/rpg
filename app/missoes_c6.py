@@ -24,7 +24,7 @@ URNA = MissionScript(
     place="Trilha dos Cinco Marcos, no Relento",
     objective=(
         "Levar a urna de Dona Celeste Vau, a curandeira da companhia que venceu o Lobo do Relento há quarenta anos, "
-        "pela rota da velha vitória, ganhar a confiança do neto dela e decidir o destino das cinzas."
+        "pela rota da velha vitória, ganhar a confiança do neto dela e escolher onde ficam as cinzas."
     ),
     beats=(
         "Dona Celeste Vau, a velha curandeira da companhia que livrou o Relento do Lobo, morreu em Véspera. O testamento pede que as cinzas subam a Trilha dos Cinco Marcos até o Pico do Relento, e que o neto, Joaquim, de catorze anos, vá junto. O protagonista foi contratado para levar os dois.",
@@ -83,8 +83,8 @@ RUFINO = MissionScript(
     title="A família de Rufino Arado",
     place="Sítio dos Arados, no Campo de Sal",
     objective=(
-        "Achar Clara, a filha sumida de Rufino Arado, descobrir o que aconteceu naquela casa e decidir o destino da "
-        "família de Rufino."
+        "Achar Clara, a filha sumida de Rufino Arado, descobrir o que aconteceu naquela casa e escolher o futuro da família "
+        "de Rufino."
     ),
     beats=(
         "Rufino Arado, um homem enorme de mãos calejadas, paga para o protagonista achar Clara, a filha de nove anos, sumida com a mãe, Odete, há uma semana. Ele jura que alguém as levou. O sítio está arrumado demais.",
@@ -142,7 +142,7 @@ HORA = MissionScript(
     title="A hora que se repete",
     place="Bairro do Pêndulo Parado, no Metrônomo",
     objective=(
-        "Escapar da hora que se repete no Bairro do Pêndulo Parado, descobrir de onde vem o sonho e decidir o destino "
+        "Escapar da hora que se repete no Bairro do Pêndulo Parado, descobrir de onde vem o sonho e resolver o que será "
         "do relógio que sonha."
     ),
     beats=(

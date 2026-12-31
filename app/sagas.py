@@ -578,7 +578,7 @@ ATO_6 = MissionScript(
     place="O coração do Poço do Avesso: o Nó Primordial",
     objective=(
         "Desça ao fundo do Poço do Avesso, chegue ao Bastidor que segura o Nó Primordial, impeça a Desfiadora de "
-        "atravessar e decida o destino do Nó."
+        "atravessar e diga a última palavra sobre o Nó."
     ),
     beats=(
         "A ruptura avança: o farol de Véspera pisca na cor do Avesso e partes do porto se repetem como eco. O protagonista volta ao Poço do Avesso, mais fundo do que nunca, até onde a Clepsidra só viu de longe.",

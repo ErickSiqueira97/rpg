@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 # --- partes em módulos próprios (Fase 3 do plano de melhoria) ---
 from app import pista_texto
+from app.frases import plural
 from app.story_progresso import (  # noqa: F401 (o resto do jogo importa daqui)
     MARKER_KEYS, PERICIAS_SEM_LUTA, REGRA_INIMIGO_FINAL, _DECISAO_WORDS, _LEGACY_MARKERS, _PALAVRAS_GENERICAS_MARCO, _PEACEFUL_WORDS, _PROVOKE_WORDS, _final_enemy, _fold_text, _venceu_sem_luta, acao_de_chegada, chegada_conta, chegada_pelo_evento, decisao_final_explicita, enemy_engaged, marco_de_chegada, marcos_do_inimigo, marcos_por_evento, markers_satisfied, mission_markers, progresso_do_turno, pronto_para_decidir,
 )
@@ -1311,7 +1312,7 @@ def _challenge_lines(world: dict) -> list[str]:
     challenges = world.get("desafios") if isinstance(world.get("desafios"), dict) else {}
     lines = []
     for entry in list(challenges.values())[-6:]:
-        state = "resolvido" if entry.get("resolvido") else f"{entry.get('tentativas', 0)} tentativa(s) sem sucesso"
+        state = "resolvido" if entry.get("resolvido") else f"{plural(entry.get('tentativas', 0), 'tentativa', 'tentativas')} sem sucesso"
         lines.append(f"{entry.get('nome') or entry.get('alvo')} ({entry.get('teste')}, CD {entry.get('cd')}): {state}")
     return lines
 

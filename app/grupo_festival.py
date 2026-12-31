@@ -28,7 +28,7 @@ FESTIVAL_1 = MissionScript(
     kind="missao",
     title="O Festival das Academias · Noite I: As provas do festival",
     place="Largo do Relento, em Véspera",
-    objective="Passar pelas provas do festival, descobrir quem arma as provas por dentro e decidir o destino do time de Ravi.",
+    objective="Passar pelas provas do festival, descobrir quem arma as provas por dentro e escolher o rumo do time de Ravi.",
     beats=(
         _PREMISSA_FESTIVAL + " O grupo chega ao Largo com as bandeiras das academias subindo e a Mestra Honorina lendo as regras do alto da arquibancada.",
         "As frentes acontecem ao mesmo tempo: a Corrida dos Telhados, o Laboratório das Três Casas, a Arena dos Bonecos e o Palanque dos Juízes.",
@@ -83,7 +83,7 @@ FESTIVAL_2 = MissionScript(
     kind="missao",
     title="O Festival das Academias · Noite II: A final solta",
     place="Arena da Final, no Largo do Relento, em Véspera",
-    objective="Segurar a Fera do Festival e os Renegados Mascarados na final, não deixar que levem Leda e decidir o destino de Anselmo Borrão.",
+    objective="Segurar a Fera do Festival e os Renegados Mascarados na final, não deixar que levem Leda e julgar Anselmo Borrão.",
     beats=(
         _PREMISSA_FESTIVAL + " Segunda noite: na final, antes do sinal, alguém abriu a jaula da Fera do Festival, e os juízes de máscara branca não são juízes.",
         "As frentes acontecem ao mesmo tempo: as Arquibancadas, os Corredores das Jaulas, a Torre do Sino e o Centro da Arena. Nas três primeiras, um Renegado Mascarado tenta abrir caminho até Leda Pavio.",

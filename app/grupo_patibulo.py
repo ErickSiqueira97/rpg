@@ -33,7 +33,7 @@ PATIBULO_1 = MissionScript(
     kind="missao",
     title="A Praça do Patíbulo · Noite I: A véspera da forca",
     place="Praça do Patíbulo, no Relento, em Véspera",
-    objective="Entrar na cidade fechada, chegar à Cadeia da Praça, descobrir o que a carcereira esconde e decidir o destino do plano de fuga.",
+    objective="Entrar na cidade fechada, chegar à Cadeia da Praça, descobrir o que a carcereira esconde e escolher o rumo do plano de fuga.",
     beats=(
         _PREMISSA + " O grupo chega à noite, com os portões fechados e os sinos de Véspera calados por ordem do Marechal.",
         "As frentes acontecem ao mesmo tempo: o Portão do Relento, os Telhados da Praça, o Quartel da Guarda e a Cadeia da Praça.",
@@ -88,7 +88,7 @@ PATIBULO_2 = MissionScript(
     kind="missao",
     title="A Praça do Patíbulo · Noite II: A guerra na praça",
     place="Praça do Patíbulo, no Relento, em Véspera",
-    objective="Segurar a praça quando a execução vira guerra, alcançar o patíbulo, vencer o Marechal e decidir o destino de Remígio Aldrava.",
+    objective="Segurar a praça quando a execução vira guerra, alcançar o patíbulo, vencer o Marechal e escolher o que fazer por Remígio Aldrava.",
     beats=(
         _PREMISSA + " Segunda noite, ao amanhecer: o Marechal sobe ao patíbulo com Remígio, e os batedores de Ozório saem do meio da multidão ao mesmo tempo.",
         "As frentes acontecem ao mesmo tempo: a Escadaria do Paço, as Ruas do Relento, a Muralha da Praça e o Patíbulo.",
@@ -117,7 +117,7 @@ PATIBULO_3 = MissionScript(
     kind="missao",
     title="A Praça do Patíbulo · Noite III: O conquistador de fora",
     place="Praça do Patíbulo, no Relento, em Véspera",
-    objective="Enfrentar o conquistador que veio de outro mundo pela Sétima Porta, vencer o Imperador Ozório Vastidão e decidir o destino da Sétima Porta.",
+    objective="Enfrentar o conquistador que veio de outro mundo pela Sétima Porta, vencer o Imperador Ozório Vastidão e dizer a última palavra sobre a Sétima Porta.",
     beats=(
         _PREMISSA + " Terceira noite: com a praça em ruínas, o Imperador Ozório Vastidão atravessa a muralha em pessoa, trazendo as relíquias de seis mundos penduradas no peito.",
         "As frentes acontecem ao mesmo tempo: a Brecha da Muralha, o Paço em Chamas, a Torre dos Sinos e o Alçapão.",

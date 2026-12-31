@@ -46,7 +46,7 @@ SONO_1 = MissionScript(
     kind="missao",
     title="A Caravana do Sono Lento · Noite I: O primeiro sono",
     place="Caravana Lenta, na estrada do Relento",
-    objective="Ficar acordado na caravana, descobrir quem faz os passageiros dormirem e decidir o destino dos cobertores.",
+    objective="Ficar acordado na caravana, descobrir quem faz os passageiros dormirem e escolher o que fazer com os cobertores.",
     beats=(
         _PREMISSA_SONO + " O grupo sobe na caravana ao anoitecer. Os passageiros bocejam antes da primeira curva.",
         "As frentes acontecem ao mesmo tempo: a Carroça dos Cobertores, a Boleia do Cocheiro, a Carroça dos Passageiros e a Carroça do Fundo, onde os sonhos de todos se encontram.",
@@ -100,7 +100,7 @@ SONO_2 = MissionScript(
     kind="missao",
     title="A Caravana do Sono Lento · Noite II: As camadas fundas",
     place="Sonho fundo da Caravana Lenta",
-    objective="Descer pelas camadas do sonho até a tarde guardada, enfrentar a Senhora do Sono Fundo e decidir o destino da tarde guardada.",
+    objective="Descer pelas camadas do sonho até a tarde guardada, enfrentar a Senhora do Sono Fundo e dizer a última palavra sobre a tarde guardada.",
     beats=(
         _PREMISSA_SONO + " Segunda noite: o grupo dorme de propósito para descer ao sonho que todos os passageiros dividem. Em cada camada o tempo anda mais devagar; quem cai numa camada funda demais pode não voltar.",
         "As frentes acontecem ao mesmo tempo: a Camada da Estrada, a Camada da Vila, a Camada do Quarto e a Tarde Guardada, a camada mais funda.",
@@ -168,7 +168,7 @@ FEIRA_1 = MissionScript(
     kind="missao",
     title="A Feira que Virou Pedra · Noite I: O sino calado",
     place="Largo do Mercado Velho, em Véspera",
-    objective="Segurar os bairros durante a festa, descobrir de onde vem o açúcar que vira pedra e decidir o destino da caixa de música.",
+    objective="Segurar os bairros durante a festa, descobrir de onde vem o açúcar que vira pedra e escolher o que fazer com a caixa de música.",
     beats=(
         _PREMISSA_FEIRA + " O grupo está na feira quando o sino para no meio de uma badalada e as primeiras pessoas param de se mexer.",
         "As frentes acontecem ao mesmo tempo: a Rua dos Doces, a Torre do Sino, o Beco das Lanternas e a Praça do Coreto, onde a caixa de música toca sozinha.",
@@ -220,7 +220,7 @@ FEIRA_2 = MissionScript(
     kind="missao",
     title="A Feira que Virou Pedra · Noite II: A menina que não vira pedra",
     place="Ruas de pedra de Véspera",
-    objective="Levar a menina que não vira pedra até a botica do outro lado da cidade, enfrentar a Mão do Sino e decidir o destino da cura.",
+    objective="Levar a menina que não vira pedra até a botica do outro lado da cidade, enfrentar a Mão do Sino e escolher a quem vai a cura.",
     beats=(
         _PREMISSA_FEIRA + " Segunda noite: metade do bairro virou estátua. Dorinha, a menina que comeu os doces e não endureceu, tem no sangue o que a boticária precisa para a cura.",
         "As frentes acontecem ao mesmo tempo: a Ladeira das Estátuas, a Ponte dos Lampiões, o Mercado Fechado e a Botica da Esquina.",
@@ -286,7 +286,7 @@ SERPE_1 = MissionScript(
     kind="missao",
     title="A Serpe Debaixo da Prata · Noite I: O veio que respira",
     place="Mina do Veio Cantante, na Serra do Carvoeiro",
-    objective="Descer na mina que respira, descobrir por que cavaram fundo demais e decidir o destino do segundo livro de contas.",
+    objective="Descer na mina que respira, descobrir por que cavaram fundo demais e escolher com quem fica o segundo livro de contas.",
     beats=(
         _PREMISSA_SERPE + " O grupo desce no turno da noite, quando os mineiros sobem com pressa e não querem falar.",
         "As frentes acontecem ao mesmo tempo: a Galeria Alta, o Poço do Elevador, a Sala dos Livros e o Veio Cantante, onde a parede de prata está quente ao toque.",
@@ -339,7 +339,7 @@ SERPE_2 = MissionScript(
     kind="missao",
     title="A Serpe Debaixo da Prata · Noite II: O passo das três fogueiras",
     place="Garganta do Carvoeiro, acima de Vila Candeia",
-    objective="Segurar a Garganta do Carvoeiro enquanto Candeia atravessa, enfrentar a Serpe de Cinza e decidir o destino do Veio Cantante.",
+    objective="Segurar a Garganta do Carvoeiro enquanto Candeia atravessa, enfrentar a Serpe de Cinza e escolher o futuro do Veio Cantante.",
     beats=(
         _PREMISSA_SERPE + " Segunda noite: a Serpe acordou e sobe pela mina. O único caminho para fora da serra é a Garganta do Carvoeiro, estreita o bastante para três pessoas lado a lado.",
         "As frentes acontecem ao mesmo tempo: a Boca da Mina, a Ponte de Corda, a Garganta do Carvoeiro e o Ninho da Serpe, no fundo da galeria aberta.",
@@ -409,7 +409,7 @@ VIVEIRO_1 = MissionScript(
     kind="missao",
     title="O Viveiro que Apagou o Vale · Noite I: As gaiolas abertas",
     place="Vila do Vale do Anil, na Aquarela",
-    objective="Recolher as criaturas pintadas que fugiram, descobrir quem abriu o viveiro e decidir o destino das criaturas.",
+    objective="Recolher as criaturas pintadas que fugiram, descobrir quem abriu o viveiro e escolher o que fazer pelas criaturas.",
     beats=(
         _PREMISSA_VIVEIRO + " O grupo chega ao vale no fim da tarde que não termina, com folhas paradas no ar e lampiões apagados.",
         "As frentes acontecem ao mesmo tempo: o Viveiro de Vidro, a Rua das Tintas, o Moinho de Pigmento e o Ateliê do Mestre, onde o pavão se escondeu.",
@@ -463,7 +463,7 @@ VIVEIRO_2 = MissionScript(
     kind="missao",
     title="O Viveiro que Apagou o Vale · Noite II: O outono que não cai",
     place="Solar do alto do Vale do Anil",
-    objective="Subir até o solar pelo bosque parado, enfrentar o Conde Vermelhão e decidir o destino do quadro do outono.",
+    objective="Subir até o solar pelo bosque parado, enfrentar o Conde Vermelhão e escolher com quem fica o quadro do outono.",
     beats=(
         _PREMISSA_VIVEIRO + " Segunda noite: as cores das criaturas estão no solar do alto do vale, num quadro enorme do outono que o conde não termina nunca.",
         "As frentes acontecem ao mesmo tempo: o Bosque Parado, a Ponte das Folhas, a Estrada do Solar e o Salão do Quadro.",
@@ -586,7 +586,7 @@ LENTES_2 = MissionScript(
     kind="missao",
     title="As Seis Lentes do Rasgo · Noite II: O astrolábio completo",
     place="Observatório Partido, dentro do Rasgo",
-    objective="Atravessar o Rasgo até o Observatório Partido, enfrentar o Lapidador antes que ele gire o astrolábio e decidir o destino das seis lentes.",
+    objective="Atravessar o Rasgo até o Observatório Partido, enfrentar o Lapidador antes que ele gire o astrolábio e escolher em que mãos ficam as seis lentes.",
     beats=(
         _PREMISSA_LENTES + " Segunda noite: com as seis lentes no Astrolábio Partido, o Lapidador pode abrir o Rasgo sobre qualquer mundo. O grupo entra no Rasgo pelo buraco que a frota deixou.",
         "As frentes acontecem ao mesmo tempo: a Ponte Partida, a Escadaria de Vidro, a Sala das Lembranças, onde estão as lembranças que a cidade pagou, e o Coração do Astrolábio.",

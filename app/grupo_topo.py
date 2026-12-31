@@ -55,7 +55,7 @@ TORRE_1 = MissionScript(
     kind="missao",
     title="A Torre das Cartas Vivas · Noite I: Os andares de baixo",
     place="Torre do Baralho, no Metrônomo",
-    objective="Aprender as regras da torre, descobrir quem mantém o jogo de pé e decidir o destino das cartas que Joca Trunfo roubou.",
+    objective="Aprender as regras da torre, descobrir quem mantém o jogo de pé e escolher o que fazer com as cartas que Joca Trunfo roubou.",
     beats=(
         _PREMISSA_TORRE + " O grupo atravessa a porta da torre e vira um maço de cartas na mão de cada um.",
         "As frentes acontecem ao mesmo tempo: o Salão dos Naipes, o Treino da Velha Ludovina, o Mercado de Cartas e a Escada do Trunfo.",
@@ -109,7 +109,7 @@ TORRE_2 = MissionScript(
     kind="missao",
     title="A Torre das Cartas Vivas · Noite II: O último andar",
     place="Último Andar da Torre do Baralho, no Metrônomo",
-    objective="Subir até o último andar com os presos, vencer a Dama do Último Andar e decidir o destino da Torre do Baralho.",
+    objective="Subir até o último andar com os presos, vencer a Dama do Último Andar e escolher o futuro da Torre do Baralho.",
     beats=(
         _PREMISSA_TORRE + " Segunda noite: o grupo sobe com os presos que confiam nele, e a torre inteira começa a se embaralhar.",
         "As frentes acontecem ao mesmo tempo: o Andar dos Espelhos, a Ponte de Cartas, a Sala dos Presos e o Último Andar.",
@@ -181,7 +181,7 @@ SEMENTE_1 = MissionScript(
     kind="missao",
     title="A Semente que Cobra · Noite I: A clínica do enxerto",
     place="Clínica do Enxerto, no Avesso",
-    objective="Fugir dos cães da Agência, descobrir para onde vai o que as sementes cobram e decidir o destino de Ezequiel Rama.",
+    objective="Fugir dos cães da Agência, descobrir para onde vai o que as sementes cobram e resolver o que será de Ezequiel Rama.",
     beats=(
         _PREMISSA_SEMENTE + " O grupo chega à clínica de madrugada, com os cães de raiz farejando na viela e a semente de cada um pulsando no peito.",
         "As frentes acontecem ao mesmo tempo: a Clínica da Doutora Cândida, a Viela dos Cães, o Escritório da Agência e o Jardim dos Brotados, onde portadores antigos criaram raiz.",
@@ -236,7 +236,7 @@ SEMENTE_2 = MissionScript(
     kind="missao",
     title="A Semente que Cobra · Noite II: A raiz funda",
     place="Raiz Funda, debaixo do Avesso",
-    objective="Descer pela raiz até a Matriarca, vencê-la antes que ela cobre todas as sementes de uma vez e decidir o destino das sementes.",
+    objective="Descer pela raiz até a Matriarca, vencê-la antes que ela cobre todas as sementes de uma vez e dizer a última palavra sobre as sementes.",
     beats=(
         _PREMISSA_SEMENTE + " Segunda noite: a Matriarca sentiu que o grupo sabe, e todas as sementes começam a cobrar mais.",
         "As frentes acontecem ao mesmo tempo: o Túnel de Raiz, o Bosque dos Brotados, a Câmara das Lembranças e o Coração da Matriarca.",
@@ -305,7 +305,7 @@ SALOES_1 = MissionScript(
     kind="missao",
     title="Os Salões do Avesso de Alguém · Noite I: O salão das portas",
     place="Avesso de Caetano Véu, no Avesso",
-    objective="Entrar no avesso de Caetano, descobrir quem é de verdade a guia que abriu a porta e decidir o destino da primeira medalha.",
+    objective="Entrar no avesso de Caetano, descobrir quem é de verdade a guia que abriu a porta e escolher com quem fica a primeira medalha.",
     beats=(
         _PREMISSA_SALOES + " O grupo atravessa o espelho do quarto de Caetano e cai num salão de portas que se abrem para lembranças dele.",
         "As frentes acontecem ao mesmo tempo: o Salão de Entrada, o Corredor dos Retratos, o Acampamento da Tropa e a Porta Trancada.",
@@ -360,7 +360,7 @@ SALOES_2 = MissionScript(
     kind="missao",
     title="Os Salões do Avesso de Alguém · Noite II: O salão dos guardas",
     place="Terceiro Salão do avesso de Caetano Véu, no Avesso",
-    objective="Atravessar o salão dos guardas com a tropa ou sem ela, chegar ao terceiro salão e decidir o destino da tropa de Benvinda.",
+    objective="Atravessar o salão dos guardas com a tropa ou sem ela, chegar ao terceiro salão e escolher o rumo da tropa de Benvinda.",
     beats=(
         _PREMISSA_SALOES + " Segunda noite: o avesso sabe que o grupo entrou, e os guardas de salão têm o rosto das pessoas que Caetano mais teme.",
         "As frentes acontecem ao mesmo tempo: o Pátio de Treino, o Arsenal, o Salão dos Rostos e o Terceiro Salão.",
@@ -389,7 +389,7 @@ SALOES_3 = MissionScript(
     kind="missao",
     title="Os Salões do Avesso de Alguém · Noite III: O salão do Outro",
     place="Trono do Outro, no fundo do avesso de Caetano Véu",
-    objective="Chegar ao trono do Outro Caetano com as medalhas que restam, vencê-lo e decidir o destino de Caetano Véu.",
+    objective="Chegar ao trono do Outro Caetano com as medalhas que restam, vencê-lo e resolver o que será de Caetano Véu.",
     beats=(
         _PREMISSA_SALOES + " Terceira noite: é a sexta noite do sono de Caetano, e o salão do Outro se abre no fundo do avesso.",
         "As frentes acontecem ao mesmo tempo: a Ponte das Medalhas, o Salão do Espelho, a Tropa em Marcha e o Trono do Outro.",
@@ -465,7 +465,7 @@ HORAS_1 = MissionScript(
     kind="missao",
     title="As Horas Vazias do Areal · Noite I: A travessia",
     place="Deserto do Areal das Horas, a caminho da fortaleza das Horas Vazias",
-    objective="Atravessar o deserto até o portão da fortaleza, descobrir como Amália chegou lá e decidir o destino do primeiro grão da ampulheta dela.",
+    objective="Atravessar o deserto até o portão da fortaleza, descobrir como Amália chegou lá e escolher o que fazer com o primeiro grão da ampulheta dela.",
     beats=(
         _PREMISSA_HORAS + " O grupo parte com a caravana de Bartira ao pôr do sol, quando a areia começa a subir.",
         "As frentes acontecem ao mesmo tempo: a Duna do Vidro, a Caravana de Bartira, o Poço Seco e o Portão das Horas.",
@@ -519,7 +519,7 @@ HORAS_2 = MissionScript(
     kind="missao",
     title="As Horas Vazias do Areal · Noite II: Os duelos das horas",
     place="Salas das Horas, dentro da fortaleza das Horas Vazias, no Areal das Horas",
-    objective="Separar-se pelas salas das horas, vencer os guardiões numerados, chegar à sala da última hora e decidir o destino das ampulhetas dos guardiões.",
+    objective="Separar-se pelas salas das horas, vencer os guardiões numerados, chegar à sala da última hora e pesar o que fazer com as ampulhetas dos guardiões.",
     beats=(
         _PREMISSA_HORAS + " Segunda noite: dentro da fortaleza, o corredor se divide em salas numeradas, e cada uma só deixa entrar um herói por vez.",
         "As frentes acontecem ao mesmo tempo: a Sala da Segunda Hora, a Sala da Sexta Hora, a Sala da Nona Hora e a Sala da Última Hora.",
@@ -548,7 +548,7 @@ HORAS_3 = MissionScript(
     kind="missao",
     title="As Horas Vazias do Areal · Noite III: A mulher que não sabe se volta",
     place="Trono das Horas Vazias, no alto da fortaleza, no Areal das Horas",
-    objective="Chegar ao Trono das Horas Vazias, vencer Tadeu Ermo e decidir o destino de Amália Clepsidra.",
+    objective="Chegar ao Trono das Horas Vazias, vencer Tadeu Ermo e resolver o que será de Amália Clepsidra.",
     beats=(
         _PREMISSA_HORAS + " Terceira noite: Amália espera no alto da fortaleza, ao lado do Trono das Horas Vazias, e ainda não decidiu.",
         "As frentes acontecem ao mesmo tempo: a Escadaria de Areia, o Jardim das Horas, o Quarto de Amália e o Trono das Horas Vazias.",
@@ -627,7 +627,7 @@ BIGORNA_1 = MissionScript(
     kind="missao",
     title="A Rachadura na Bigorna de Mundos · Noite I: O recrutamento",
     place="Doca dos Destroços, no Rasgo",
-    objective="Recrutar o esquadrão para o assalto, descobrir quem sabe da rachadura e por quê, e decidir o destino de Tânia Desvio.",
+    objective="Recrutar o esquadrão para o assalto, descobrir quem sabe da rachadura e por quê, e escolher o que fazer com Tânia Desvio.",
     beats=(
         _PREMISSA_BIGORNA + " O grupo chega à Doca dos Destroços, onde pedaços de mundo boiam amarrados com correntes, e a Comandante Ana abre o mapa da bigorna.",
         "As frentes acontecem ao mesmo tempo: a Oficina de Leopoldo, a Prisão Flutuante onde está Quirino, a Feira dos Partidos onde Tânia se esconde e o Posto do Vigia.",
@@ -682,7 +682,7 @@ BIGORNA_2 = MissionScript(
     kind="missao",
     title="A Rachadura na Bigorna de Mundos · Noite II: O preparo",
     place="Plataforma de Aproximação, diante da Bigorna de Mundos, no Rasgo",
-    objective="Cumprir as missões de preparo, chegar à plataforma de aproximação e decidir o destino do plano de assalto.",
+    objective="Cumprir as missões de preparo, chegar à plataforma de aproximação e escolher o rumo do plano de assalto.",
     beats=(
         _PREMISSA_BIGORNA + " Segunda noite: o esquadrão se espalha para preparar o assalto, e cada preparo feito vira uma vantagem na noite final.",
         "As frentes acontecem ao mesmo tempo: a Ponte dos Martelos, o Arsenal do Arconte, a Torre de Sinal e a Plataforma de Aproximação.",
@@ -711,7 +711,7 @@ BIGORNA_3 = MissionScript(
     kind="missao",
     title="A Rachadura na Bigorna de Mundos · Noite III: O assalto",
     place="Rachadura da Bigorna de Mundos, no Rasgo",
-    objective="Entrar na bigorna pelo caminho preparado, chegar à rachadura, vencer a Bigorna de Mundos e decidir o destino dela.",
+    objective="Entrar na bigorna pelo caminho preparado, chegar à rachadura, vencer a Bigorna de Mundos e dizer a última palavra sobre ela.",
     beats=(
         _PREMISSA_BIGORNA + " Terceira noite: o assalto começa. Cada papel escolhido na noite anterior entra em jogo, e quem não foi bem preparado corre risco de não voltar.",
         "As frentes acontecem ao mesmo tempo: o Casco da Bigorna, o Túnel de Infiltração, a Ponte do Arconte e a Rachadura da Bigorna.",
@@ -790,7 +790,7 @@ FIANDEIRA_1 = MissionScript(
     kind="missao",
     title="A Fiandeira Atrás das Linhas · Noite I: Atrás das linhas",
     place="Trincheiras da Planície Cardada, no Urdume",
-    objective="Cruzar as linhas dos Desfiados até o portão da Cidade Afundada, descobrir a ordem que o sargento esconde e decidir o destino dessa ordem.",
+    objective="Cruzar as linhas dos Desfiados até o portão da Cidade Afundada, descobrir a ordem que o sargento esconde e tomar uma posição sobre essa ordem.",
     beats=(
         _PREMISSA_FIANDEIRA + " O grupo sai da última trincheira da Casa do Fuso de madrugada, com a planície coberta de fios soltos que se mexem com o vento.",
         "As frentes acontecem ao mesmo tempo: a Trincheira da Lã, a Ponte Partida da Planície, a Torre de Vigia Desfiada e o Portão do Novelo.",
@@ -845,7 +845,7 @@ FIANDEIRA_2 = MissionScript(
     kind="missao",
     title="A Fiandeira Atrás das Linhas · Noite II: A cidade afundada",
     place="Cidade Afundada do Novelo, debaixo da Planície Cardada, no Urdume",
-    objective="Achar Marta Lançadeira na Cidade Afundada do Novelo, vencer o Rei Desfiado e decidir o destino de Marta.",
+    objective="Achar Marta Lançadeira na Cidade Afundada do Novelo, vencer o Rei Desfiado e resolver o que será de Marta.",
     beats=(
         _PREMISSA_FIANDEIRA + " Segunda noite: dentro da Cidade Afundada, Marta tece no meio das gaiolas, e o Rei Desfiado já sabe que o grupo chegou.",
         "As frentes acontecem ao mesmo tempo: as Gaiolas de Lã, o Tear de Marta, a Rua dos Desfiados e o Salão do Rei Desfiado.",

@@ -24,8 +24,8 @@ LEILAO_1 = MissionScript(
     title="O Leilão da Casa Ponteiro · Noite I: O lance da meia-noite",
     place="Casa Ponteiro, no alto do Metrônomo",
     objective=(
-        "Entrar no baile de máscaras da Casa Ponteiro, descobrir quem é o barão de verdade e decidir o destino da "
-        "Corda-Mestra antes do último lance."
+        "Entrar no baile de máscaras da Casa Ponteiro, descobrir quem é o barão de verdade e escolher em que mãos fica "
+        "a Corda-Mestra antes do último lance."
     ),
     beats=(
         _PREMISSA + " O grupo chega mascarado ao baile, cada um com um papel no plano: quem conversa, quem vigia, quem abre o cofre e quem prepara a fuga pelo telhado.",
@@ -80,8 +80,8 @@ LEILAO_2 = MissionScript(
     title="O Leilão da Casa Ponteiro · Noite II: A décima terceira badalada",
     place="Ruas do Metrônomo, com os portões fechados",
     objective=(
-        "Sair do Metrônomo antes que os portões se fechem para sempre, segurar os guardas de corda do duplo e decidir "
-        "o destino do duplo."
+        "Sair do Metrônomo antes que os portões se fechem para sempre, segurar os guardas de corda do duplo e resolver o "
+        "que será do duplo."
     ),
     beats=(
         _PREMISSA + " Noite seguinte: o duplo de corda tomou o lugar do barão na cidade e mandou dar a décima terceira badalada, que tranca todos os portões do Metrônomo.",

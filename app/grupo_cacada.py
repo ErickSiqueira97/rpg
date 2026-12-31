@@ -26,8 +26,8 @@ CACADA_1 = MissionScript(
     title="A Caçada do Cervo de Vidro · Noite I: O rastro de tinta",
     place="Colinas da Aquarela, à beira do Bosque Borrado",
     objective=(
-        "Seguir o rastro do Cervo de Vidro pelas colinas pintadas, descobrir para quem a guia trabalha e decidir "
-        "o destino do filhote de vidro."
+        "Seguir o rastro do Cervo de Vidro pelas colinas pintadas, descobrir para quem a guia trabalha e escolher o "
+        "que fazer pelo filhote de vidro."
     ),
     beats=(
         _PREMISSA + " O grupo parte com Benedita Carvão, a guia que conhece cada trilha da Aquarela. O rastro do Cervo é tinta fresca no chão: some com a chuva.",
@@ -82,7 +82,7 @@ CACADA_2 = MissionScript(
     place="Vale do Cervo, na Aquarela",
     objective=(
         "Os caçadores de aluguel do mercador cercam o Cervo. Segurar as frentes, alcançar Ossian Verniz antes que ele "
-        "corte o chifre e decidir o destino do Cervo de Vidro."
+        "corte o chifre e resolver o que será do Cervo de Vidro."
     ),
     beats=(
         _PREMISSA + " Noite seguinte: o mercador chegou com a sua companhia de caçadores de aluguel, e as colinas desbotam por onde eles passam.",

@@ -370,7 +370,7 @@ def _modelos():
         # dela valer lá (antes de a praga ser superada ela não está no lugar). A espécie é a comum do lugar (a mesma ficha
         # do inimigo de todos os ranks): é o id que o bestiário grava como avistada e devolve como "conhecida".
         ("praga", "Praga de {praga}",
-         "Seguir os rastros que {aPraga} deixam {em} até o ninho, enfrentar o maior da praga e decidir o destino do "
+         "Seguir os rastros que {aPraga} deixam {em} até o ninho, enfrentar o maior da praga e resolver o que será do "
          "ninho.",
          ("Um morador {de} mostra o estrago: {aPraga} roeram o que havia de mais útil e voltam toda noite.",
           "O caminho até a origem é o rastro: {sinaisDaPraga}. Quem percebe os sinais é o motor, pela Percepção "
@@ -382,7 +382,7 @@ def _modelos():
          (("origemAchada", "Origem da praga encontrada", "narrativo"),
           ("pragaVencida", "Maior da praga superado", "inimigo"),
           ("destinoDoNinho", "Destino do ninho decidido", "final")),
-         ("Seguir os rastros", "Enfrentar o maior da praga", "Decidir o destino do ninho"),
+         ("Seguir os rastros", "Enfrentar o maior da praga", "Resolver o que será do ninho"),
          {"caca": (
              {"especie": "rotina_praga_{id}", "efeito": "avistada",
               "pista": {"tipo": "{tipoNinho}", "onde": "pragaVencida", "condicao": "apos_marco:origemAchada",
@@ -392,7 +392,7 @@ def _modelos():
                         "texto": "{pistaSinais}"}},
          )}),
         ("escolta", "Escolta {por}",
-         "Levar um carregador da Guilda e sua carga {por}, passar pela emboscada e decidir o destino da carga.",
+         "Levar um carregador da Guilda e sua carga {por}, passar pela emboscada e escolher a quem vai a carga.",
          ("Na saída, o carregador da Guilda pede pressa: a carga vale mais do que ele pode dizer.",
           "Há dois caminhos {por}: o atalho pelo trecho estreito, rápido e exposto, e a volta longa, segura e "
           "cansativa; ler o terreno ou ouvir os moradores mostra o preço de cada um.",
@@ -401,12 +401,12 @@ def _modelos():
          (("rotaEscolhida", "Rota escolhida", "narrativo"),
           ("emboscadaVencida", "Emboscada superada", "inimigo"),
           ("destinoDaCarga", "Destino da carga decidido", "final")),
-         ("Escolher a rota", "Passar pela emboscada", "Decidir o destino da carga")),
+         ("Escolher a rota", "Passar pela emboscada", "Escolher a quem vai a carga")),
         # Achado: investigação (sistema de atores e pistas, como o livro-do-sal). O guardião é ator do motor; juntar
         # as pistas identifica quem ele é e o que sabe do relicário (marco pistaSeguida) antes do confronto.
         ("achado", "O relicário perdido {em}",
          "Encontrar o relicário que um explorador perdeu {em}, descobrir quem o guarda e o que o faz ceder, passar "
-         "pelo guardião e decidir o destino do relicário.",
+         "pelo guardião e escolher com quem fica o relicário.",
          ("Na Guilda, a irmã do explorador conta o que o relicário guarda e que ele foi visto pela última vez a "
           "caminho {doSitio}.",
           "Marcas, objetos largados e um morador desconfiado levam até {sitio}, onde o rastro do explorador some.",
@@ -417,7 +417,7 @@ def _modelos():
          (("pistaSeguida", "Pista do relicário seguida", "narrativo"),
           ("guardiaoVencido", "Guardião do relicário superado", "inimigo"),
           ("destinoDoRelicario", "Destino do relicário decidido", "final")),
-         ("Seguir a pista", "Passar pelo guardião", "Decidir o destino do relicário"),
+         ("Seguir a pista", "Passar pelo guardião", "Escolher com quem fica o relicário"),
          {"ambiente": (("luz", "{luz}"), ("cobertura", "{cobertura}")),
           "atores": ({
               "id": "guardiao_relicario", "perfil": "{perfil}", "nomePublico": "{guardiaoPublico}",
@@ -437,8 +437,8 @@ def _modelos():
         # Recado: furtividade (ambiente + percepção do perseguidor). O perseguidor é ator vigilante do motor; o
         # ambiente do lugar mexe na percepção passiva dele e na furtividade do herói. Destinatário e marcos iguais.
         ("recado", "Recado lacrado {em}",
-         "Levar um recado lacrado da Guilda {por}, despistar quem vem na cola dele, achar o destinatário e decidir o "
-         "destino do recado.",
+         "Levar um recado lacrado da Guilda {por}, despistar quem vem na cola dele, achar o destinatário e escolher o que "
+         "fazer com o recado.",
          ("Quitéria Alinhavo entrega o recado lacrado e um nome: quem deve recebê-lo {em}. E avisa baixo: tem gente de "
           "olho em quem sai da Guilda com lacre.",
           "O destinatário mudou de endereço; a última notícia dele vem {doTrecho}. Perguntar, observar e seguir rastros "
@@ -452,7 +452,7 @@ def _modelos():
          (("destinatarioAchado", "Destinatário do recado encontrado", "narrativo"),
           ("perseguidorVencido", "Perseguidor do recado superado", "inimigo"),
           ("destinoDoRecado", "Destino do recado decidido", "final")),
-         ("Achar o destinatário", "Escapar do perseguidor", "Decidir o destino do recado"),
+         ("Achar o destinatário", "Escapar do perseguidor", "Escolher o que fazer com o recado"),
          {"ambiente": (("luz", "{luz}"), ("cobertura", "{cobertura}"), ("ruido", "{ruido}"), ("terreno", "{terreno}")),
           "atores": ({
               "id": "perseguidor_recado", "perfil": "{perfil}", "descricao": "{descricao}",
@@ -551,7 +551,7 @@ ROTINAS: dict[str, MissionScript] = {
 # no rank e no lugar dela. Os 4 modelos de cima não mudam.
 MODELO_CACADA = (
     "caca", "Caçada {em}",
-    "Seguir os rastros de {inimigo} {em} até o covil, enfrentar a criatura e decidir o destino do covil.",
+    "Seguir os rastros de {inimigo} {em} até o covil, enfrentar a criatura e escolher o que fica do covil.",
     ("Na Guilda, um morador {de} conta o que viu: {inimigo} anda por perto e ninguém sai depois do escuro. "
      "A Guilda paga pelo rastro, não pelo boato.",
      "Rastrear é o contrato: os sinais frescos {em} dizem por onde a criatura passou e quando. Olho bom lê sozinho; "
@@ -562,7 +562,7 @@ MODELO_CACADA = (
     (("rastroAchado", "Rastro da criatura encontrado", "narrativo"),
      ("criaturaVencida", "Criatura da caçada superada", "inimigo"),
      ("destinoDoCovil", "Destino do covil decidido", "final")),
-    ("Seguir o rastro", "Enfrentar a criatura", "Decidir o destino do covil"),
+    ("Seguir o rastro", "Enfrentar a criatura", "Escolher o que fica do covil"),
 )
 
 # A mecânica da caçada (app/caca.py): a própria criatura do contrato em duas pistas no marco do rastro. Os textos

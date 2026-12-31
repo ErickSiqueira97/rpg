@@ -14,7 +14,7 @@ nivel: 5
 duracao: "cerca de 18 a 22 turnos"
 objetivo: >-
   Descobrir por que os mineiros de Ferrofundo perderam as sombras, chegar à câmara do trono sob a mina
-  e decidir o destino do Rei Sem Sombra e das sombras roubadas.
+  e resolver o que será do Rei Sem Sombra e das sombras roubadas.
 
 # ---------------------------------------------------------------- molde unificado (Missão × Trilha)
 modos: [solo, mesa]
@@ -142,7 +142,7 @@ marcos:
     tipo: decisao
     credito: desfecho_decidido
     lugar: "Câmara do trono"
-    pendente: "Decidir o destino do trono e das sombras roubadas"
+    pendente: "Resolver o que será do trono e das sombras roubadas"
     desfecho:
       opcoes:
         - "Devolver as sombras à vila e selar a mina"

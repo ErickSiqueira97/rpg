@@ -15,8 +15,8 @@ rank: D
 nivel: 3
 duracao: "cerca de 12 a 15 turnos"
 objetivo: >-
-  Descobrir de onde vêm os gritos sob Calix, achar o caminho do labirinto de espelhos e decidir o destino
-  do labirinto e de quem o ergueu.
+  Descobrir de onde vêm os gritos sob Calix, achar o caminho do labirinto de espelhos e dizer a última
+  palavra sobre o labirinto e quem o ergueu.
 
 # ---------------------------------------------------------------- molde unificado (Missão × Trilha)
 modos: [solo, mesa]
@@ -137,7 +137,7 @@ marcos:
     tipo: decisao
     credito: desfecho_decidido
     lugar: "Espelho-mãe"
-    pendente: "Decidir o destino do labirinto e de quem o ergueu"
+    pendente: "Dizer a última palavra sobre o labirinto e quem o ergueu"
     desfecho:
       opcoes:
         - "Libertar Ostrel e deixar o labirinto de pé"

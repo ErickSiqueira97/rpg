@@ -132,6 +132,7 @@ def test_opcoes_declaradas_so_existem_em_marco_final():
 
 @pytest.mark.parametrize("texto", [
     "Sigo para Topo do farol para decidir o destino da caixa",
+    "Sigo para Topo do farol para escolher o que fazer com a caixa.",
     "Subo ao topo do farol para entregar a caixa a quem a espera.",
     "Subo ao topo do farol para decidir o destino da caixa e observo a luz azul.",
     "Vou até o topo do farol, para decidir com calma.",
@@ -213,7 +214,7 @@ async def test_farol_pela_api_o_botao_do_mapa_leva_ao_topo_e_a_escolha_fecha(tmp
         mundo = await agir({"texto": "Baixo a arma e proponho um acordo ao Guardião: mostro o símbolo da caixa."})
         assert mundo["progressoConclusao"]["guardiaoDerrotado"] is True
         botao = next(n["acao"]["texto"] for n in mundo["mapa"]["nos"] if n["id"] == "obj-escolhaFinal")
-        assert botao == "Sigo para Topo do farol para decidir o destino da caixa."
+        assert botao == "Sigo para Topo do farol para escolher o que fazer com a caixa."
 
         mundo = await agir({"texto": botao})
         assert mundo["local"] == "Topo do farol"

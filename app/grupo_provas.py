@@ -26,7 +26,7 @@ PROVAS_1 = MissionScript(
     kind="missao",
     title="As Provas dos Novatos · Noite I: A prova da turma",
     place="Terreiro da Guilda do Arremate, em Véspera",
-    objective="Passar pelas etapas da Prova de Turma, descobrir quem oferece o atalho aos novatos e decidir o destino de Nico na prova.",
+    objective="Passar pelas etapas da Prova de Turma, descobrir quem oferece o atalho aos novatos e tomar uma posição sobre Nico na prova.",
     beats=(
         _PREMISSA_PROVAS + " O grupo chega ao terreiro de madrugada, com a turma em fila e o examinador lendo as regras devagar.",
         "As frentes acontecem ao mesmo tempo: a Sala do Mapa em Branco, onde se desenha de memória o caminho de uma fenda; o Bosque das Raposas, onde é preciso guardar a insígnia até o amanhecer; o Pátio dos Bonecos; e o Terreiro do Torneio.",
@@ -80,7 +80,7 @@ PROVAS_2 = MissionScript(
     kind="missao",
     title="As Provas dos Novatos · Noite II: A ponte do desertor",
     place="Ponte Velha do Relento, em Véspera",
-    objective="Alcançar Nico antes da Ponte Velha, segurar os perseguidores de Severino e decidir o destino de Nico.",
+    objective="Alcançar Nico antes da Ponte Velha, segurar os perseguidores de Severino e resolver o que será dele.",
     beats=(
         _PREMISSA_PROVAS + " Segunda noite: Nico Desgarrado sumiu da Guilda depois da prova, com a espada curta e o cartão de Severino. Ele vai encontrar o atalho na Ponte Velha do Relento.",
         "As frentes acontecem ao mesmo tempo: a Estrada do Relento, o Campo de Cardos, o Moinho Velho e a Ponte Velha. Em cada frente, um Perseguidor de Capuz de Severino tenta atrasar quem vem atrás.",

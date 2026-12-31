@@ -10,6 +10,8 @@ import json
 import time
 import uuid
 
+from app.frases import plural
+
 
 class CarteiraStoreMixin:
     def _migrate_runas_to_wallets(self) -> None:
@@ -123,7 +125,7 @@ class CarteiraStoreMixin:
 
         divida = self._divida(db, user_id)
         if divida > 0:
-            raise WalletError("divida", f"Sua conta deve {divida} Diamantes por uma compra estornada. "
+            raise WalletError("divida", f"Sua conta deve {plural(divida, 'Diamante', 'Diamantes')} por uma compra estornada. "
                                         "Até quitar, Diamantes não compram nada.")
 
     def owned_cosmetics(self, user_id: str) -> set[str]:
