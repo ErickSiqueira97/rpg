@@ -17,7 +17,22 @@ antigo, prints nas 3 telas) e 4 (dados do catálogo contra o contrato) ficam par
 - [x] Gates: JS 607/607 (`node --test tests/js/*.test.mjs`), vizinhança Python 1177 ok (49 arquivos: CSP, peso do
   front, estáticos, anti-IA, 318, HUD, mesa, grupo, mapas, tela de jogo...), `ruff check` ok, `catraca.py` exit 0.
 - [x] Push da branch + relatório `~/workspace/orquestracao-claude/sasa-375-resultado.md`.
-- [ ] Etapa 3 (próxima sessão, Conta 3): roteamento total — ver "Plano da etapa 3" abaixo.
+- [ ] Etapa 3: roteamento total (sessão Sasa de 30/12, noite; a Conta 3 ficou sem cota) — andamento em "Etapa 3: onde está" abaixo.
+  - [x] 3a. O componente monta a ÁRVORE DA MISSÃO-MODELO (ids do solo; prefixo `grupo-` na sala) — `ba42246c`.
+  - [x] 3b. Componente cobre fim (texto, Voltar), bússola (só os feitos, D1), mapa embutido (gancho `eventos.mapa`),
+    NPCs e lugar do painel, abas, Enter, herói da ficha, medidor da casa (`eventos.medidor`) e a presença inteira da sala
+    (frente, pausa/retomar, sozinho, narrar, votação com a pergunta, sem turnos, encerrar para todos, lacre, vez).
+  - [x] 3c. MESA roteada: `#grupo-mesa` monta o componente em `#grupo-partida` (`grupo.js`, `desenharPartida`); saiu a
+    marcação antiga da partida do `index.html`, o `desenharHud`, a bandeja `desenharIdeias`/`ideiasDaCena`, a folha
+    `desenharVotacao`, `marcosDaMesa`, `diarioDaMesa`, `pausaEAviso` e os listeners velhos — `9e997c49`.
+  - [x] 3d. CSS: `#jogo` → `:is(#jogo, #grupo-partida)` e ids `#X` → `:is(#X, #grupo-X)` (mesma especificidade, script
+    mecânico nos seletores); saiu o CSS da bandeja, da votação em folha, do objetivo/status/sozinho/limite antigos — `615f728c`.
+  - [x] 3e. Prova no navegador: `scripts/ux/checar-375-componente.mjs` verde em 360×640, 412×892 e 1366×768 (árvore,
+    estilo computado das peças comuns, as mesmas opções, Regra 10, nada vaza, sem erro de JS) — `b079fdc2`.
+  - [ ] 3f. SOLO roteado: `app.js` monta o componente em `#jogo` e desenha por `modeloDaMissao`/`desenharTelaMissao`;
+    apagar `atualizarCena`/`atualizarAtalhos`/`atualizarViagens`/`recursosDoTurno`(app.js) e a marcação de `#jogo .mesa`
+    do `index.html`. Ver "Como rotear o solo" abaixo.
+  - [ ] 3g. Torre: FORA (decisão da mesa, 30/12): modo à parte, cartões 299/336.
 - [ ] Etapa 4: dados do catálogo contra o contrato (cartão 358).
 
 ## O que o componente cobre (etapa 2)
@@ -59,6 +74,39 @@ antigo, prints nas 3 telas) e 4 (dados do catálogo contra o contrato) ficam par
 6. Testes que fixam a marcação antiga (ids `#cena-objetivo`, `#grupo-atalhos`, `#tecnicas-cena`...) mudam de contrato
    junto — nomear cada um no corpo do PR (nunca afrouxar).
 7. Prints nas 3 telas (360×640, 412×892, 1366×768): Krampus, uma comum e uma S, solo e grupo.
+
+## Etapa 3: onde está (fonte da verdade)
+
+**Feito:** a mesa inteira (campanha e missão em grupo, inclusive Krampus e as S em mesa) renderiza pelo componente.
+O solo ainda usa a marcação do `index.html` + `app.js`, mas a árvore do componente É a do solo (o teste
+"a árvore do componente é a da missão-modelo" confere id por id), e o CSS já serve os dois.
+
+**Gates no último commit:** JS 608/608; checador 3 telas verde; peso da 1ª tela 238,9/240 KB e tardio 9,94/10 KB.
+
+**Contratos de teste que mudaram (nenhum afrouxado; cada um passou a conferir o componente):**
+- `tests/js/cartao323-rolagem-primeiro`: lê o modelo real que vai para a tela (`desenharPartida`).
+- `tests/js/sugestao-um-clique` (grupo): **A3** — na mesa a ideia agora PREENCHE o campo (cartão 327), não envia.
+- `tests/js/diario-mesa-vazio`, `prova-alvo-morto`, `onda4-mapa-arvore-mesa`: as mesmas regras sobre o componente.
+- `tests/test_grupo.py::test_acao_longa…`: o campo agora tem `maxlength` 1.500 = o limite do servidor (a ação válida
+  mais longa chega inteira; antes a mesa não tinha limite no campo).
+- `test_grupo_limite_ia`, `test_mesa_espelho_topo`, `test_saguao`, `test_sala_espera`, `test_sala_fecha_pra_todos`,
+  `test_discord_fora_da_partida`, `test_grupo::test_ficha_mochila…`: apontam para o componente.
+
+**Divergências que ficam (nomeadas):** Poço (M3) só no solo, como hoje (decisão da mesa); "Sair da mesa" só no ⋯ do
+HUD (regra que já existia); a ordem por assento no combate da mesa (b).
+
+### Como rotear o solo (3f)
+1. `app.js` (clássico) faz `import("/static/missao-tela.js?v=1")` ao abrir a missão (o componente NÃO pode ir para a 1ª
+   tela: a folga é de ~1 KB) e monta em `#jogo` com `prefixo: ""` — os ids ficam iguais aos de hoje.
+2. Os listeners de topo do `app.js` sobre nós da `.mesa` (`#missao-ficha`, `#missao-bussola`, `#missao-mapa-tela`,
+   `#comecar`, `#fim-voltar`, `#fim-recomecar`, `#aviso-caido-abandonar`, `#dicas-*`, `#tutorial-*`, `#comprar`,
+   `#painel-pistas-todas`, `#texto`/`#acao`, `#voz-faixa` move) passam para um `ligarTelaSolo()` chamado depois de montar,
+   ou para os `eventos` do componente.
+3. `atualizarCena`/`atualizarAtalhos`/`atualizarViagens` viram `modeloDaMissao` + `desenharTelaMissao` com
+   `extras` (sombras, Restaurar do Poço, Pedir um rumo), `heroi` (`heroiDaFicha(fichaAtual.detalhamento)`), `xp`,
+   `linhaDoTempo` e `eventos` (`enviar` = `envioDeAcao`, `viajar` = `irParaNoMapa`, `mapa`, `medidor` = `medidorHud`).
+4. Apagar o bloco `#jogo .mesa` do `index.html` e as funções substituídas; os testes que leem esses ids no `index.html`
+   passam a ler `static/missao-tela.js`.
 
 ## Notas
 
