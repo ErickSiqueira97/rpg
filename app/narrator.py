@@ -479,10 +479,10 @@ class Narrator:
             parsed = replace(parsed, narrative=fade_to_black(parsed.narrative))  # Fase 2, item 24
             output_refusal = await self.moderator.check(parsed.narrative, "output")
             recusada = output_refusal is not None
-            narrative, mudou = etapas.texto_da_cena(_RECUSA_DA_CENA if recusada else parsed.narrative,
+            narrative, _mudou = etapas.texto_da_cena(_RECUSA_DA_CENA if recusada else parsed.narrative,
                                                     character.name, user.username, locked_world, resolved)
-            if recusada or conferida.reescrita or mudou:
-                yield GameEvent("troca", {"texto": narrative})
+            # Nota 91: a prosa sai uma vez, já conferida; o que o jogador leu não é reescrito depois.
+            yield GameEvent("token", {"texto": narrative})
             world, patch = etapas.montar_mundo(
                 character=character, memory=memory, locked_world=locked_world,
                 patch_narrador={} if recusada else etapas.com_falantes(parsed, locked_world, texto_jogador, character.name),
@@ -745,8 +745,7 @@ class Narrator:
         if unica is not None and not so_reserva and not repetida:
             cena.parsed = _narracao_da_unica(unica, intent_raw, resolved, relogio)
             if cena.parsed is not None:
-                cena.raw = [como_bloco(cena.parsed)]
-                yield GameEvent("token", {"texto": cena.parsed.narrative})
+                cena.raw = [como_bloco(cena.parsed)]  # a prosa só vai à tela depois de conferida (Nota 91)
         if cena.parsed is None and not cena.reserva and not repetida:
             relogio.marcar("tokensNarrador", package.estimated_tokens)
             yield GameEvent("pensando", {"etapa": "narrador", "texto": "O narrador está escrevendo…"})
@@ -947,7 +946,7 @@ class Narrator:
 
     async def _escrever(self, route: str, mensagens, raw: list[str], *, uso: UsoIA, relogio: "_Relogio",
                         prazo: float, curta: bool) -> AsyncIterator[GameEvent]:
-        """A narração em streaming: cada pedaço de prosa vai para a tela, e o texto bruto fica em raw."""
+        """A narração em streaming: o texto bruto fica em raw; a tela recebe a prosa só depois de conferida."""
         extractor = NarrativeExtractor()
         stream = self._stream(route, mensagens, expect="prose", sem_temperatura=True, prazo=prazo,
                               max_tokens=teto_narracao(self.settings, curta))
@@ -961,10 +960,8 @@ class Narrator:
             _anotar_uso(uso, piece)
             if piece.text:
                 raw.append(piece.text)
-                prose = extractor.push(piece.text)
-                if prose:
-                    relogio.primeiro_texto()
-                    yield GameEvent("token", {"texto": prose})
+                if extractor.push(piece.text):
+                    relogio.primeiro_texto()  # o rascunho fica no servidor até a conferência (Nota 91)
 
     async def _reescrever(self, conferencia, problemas_cena: dict, parsed, mensagens, raw: list[str], *, route: str,
                           uso: UsoIA, relogio: "_Relogio", prazo: float):
