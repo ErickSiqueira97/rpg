@@ -85,4 +85,29 @@ Decisão do Erick (25/12 13:35): o teto diário do plano grátis sobe de 40 pra 
 - [x] Gates: `node --test tests/js/*.test.mjs` 662/662; `scripts/catraca.py` exit 0; pytest de `test_novato_fluxo`,
       `test_peso_do_front`, `test_cota_chip`, `test_limite_ia_visivel` e `test_orcamento_valvula3` com 67 passed.
       Nenhum Python mudou.
-- [ ] PR draft.
+- [x] PR draft **#830**.
+
+## Checkpoint — Parte 5b: válvula 4, custo estimado (31/12, conta 3, branch `caju/cartao72-custo-missao`, empilhada na 5a)
+
+- [x] `app/estimativa_turnos.py` (novo): o cálculo único. A duração escrita (`span`) vira `{min, max, noites, etapas}`.
+      Começar fica em 0 (a abertura não cobra desde o #612), a resolução em 1 a 3 (o desfecho; o "Encerrar" aparece
+      no 3º turno) e as rodadas ficam com o resto. O piso é o escrito. O teto é o escrito × 1,4, calibrado pela
+      medição da Sol (Feira: 12 escrito, 17 real). Campanha de noites estima uma noite, que é uma sessão por dia.
+- [x] `app/rotas_sagas.py`: o cartão da missão (`/api/missoes`) ganha `turnosEstimados`.
+- [x] `static/cota.js`: `textoCustoMissao(e, v)` escreve o custo por etapa e o "cabe hoje" contra o que resta. "Não
+      cabe" não barra: avisa que a missão começada vai até o fim (válvula 1). `static/aventuras.js`: a linha entra nos
+      fatos do cartão, logo depois da duração.
+- [x] **Texto desatualizado corrigido:** a confirmação de começar dizia "Isso gasta 1 turno com narrador: o mestre
+      narra a abertura", mas a abertura não cobra desde o #612. Agora diz "A abertura não gasta turno com narrador: os
+      turnos contam a partir da sua primeira ação." Dois testes fixavam a frase antiga (`test_missao_polimentos`,
+      `test_textos_f2_estrutura`). As asserções continuam as mesmas (a confirmação, o "restam" e o vocabulário
+      "turno com narrador"), só com o texto novo. Divergência nomeada no PR.
+- [x] Testes: `tests/test_orcamento_custo_missao.py` (14: piso e teto, soma das etapas = total, longa > curta,
+      noites, sem número não inventa, todo o catálogo tem estimativa, o cartão traz a mesma estimativa) e mais 2 em
+      `tests/js/orcamento-avisos.test.mjs`.
+- [x] Gates: JS 664/664; `ruff check` limpo; `scripts/catraca.py` exit 0.
+- [ ] Vizinhança (testes de `/api/missoes`, `aventuras.js` e `rotas_sagas`).
+- [ ] Push e PR draft empilhado sobre o #830.
+- Fica para a parte 6: a itemização no desfecho (anunciado × real por etapa). O mundo já tem o que ela precisa
+  (`turnosNaMissao` e `turnosDesfecho`: rodadas = turnosNaMissao − turnosDesfecho, resolução = turnosDesfecho); falta
+  guardar a estimativa no começo da saga e mostrar no fim.
