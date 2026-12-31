@@ -390,7 +390,7 @@ body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
 /* Cartão 375: a presença da sala dentro do componente único, logo abaixo da Cena. Uma linha por herói (nome · PV ·
    Pronto/Escrevendo), em fila, para não tirar a narração de vista no celular. A carta é a folha: a borda dela é a vez. */
 #grupo-partida .mt-presenca:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-grupo); margin: 0 0 var(--espaco-compacto); }
-#grupo-partida .mt-presenca .grupo-heroi { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.45em; margin: 0; padding: 0.15rem var(--espaco-grupo); }
+#grupo-partida .mt-presenca .grupo-heroi { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espaco-compacto); margin: 0; padding: var(--espaco-minimo) var(--espaco-grupo); }
 #grupo-partida .mt-presenca .grupo-heroi > p { font-size: var(--fs-sm); line-height: 1.5; }
 #grupo-partida .mt-presenca .grupo-heroi-nome { font-weight: 600; }
 #grupo-partida .mt-presenca .grupo-heroi > p.muted:empty { display: none; }
