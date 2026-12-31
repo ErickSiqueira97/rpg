@@ -25,14 +25,32 @@ Fora: R29 (desenho dos ícones = cartão 75), qualquer JS.
 
 ## Checkpoint
 
-- [x] PR aberto com este documento
-- [ ] hud-missao.css: tokens no lugar do hex
-- [ ] pílulas → --raio (hud-missao, tecnicas)
-- [ ] 9px da Árvore
-- [ ] R73 mola
-- [ ] gates: ruff + catraca + stylelint (achados não sobem) + testes da área
-- [ ] relatório em comentarios/
+- [x] Branch no remoto com este documento. **PR não aberto**: o conector do GitHub negou a permissão
+      de `create_pull_request` nesta sessão. Título e corpo prontos abaixo.
+- [x] hud-missao.css: tokens no lugar do hex (13 → 0 hex cru nas regras)
+- [x] pílulas → --raio (hud-missao, tecnicas); exceções `99px` e `#4e3620` saíram do registro do tecnicas
+- [x] cadeado do tecnicas: `#4e3620` → `var(--tinta-suave)` redeclarada no `.tec-cadeado` (papel claro fixo)
+- [x] 9px da Árvore → `var(--fs-xs)`, disco ×4/3 e letra 1 abaixo (só CSS)
+- [x] R73 mola: `cubic-bezier(.2, 1.4, .4, 1)` → `cubic-bezier(.2, 1, .4, 1)` (gravura.css, mesa/mesa.css)
+- [x] gates: ruff ok; catraca ok; trava anti-IA (hud-missao 25→11, tecnicas 2→0, arvore 29→28, gravura e
+      mesa iguais, nenhum piorou); pytest da área 124 passed; JS 647/647
+- [x] relatório em comentarios/
 
 ## Notas
 
-(atualizadas a cada passo)
+- `tests/test_hud_missao.py` fixava o hex cru (`#cfa94a`, `#e07a7f`). Passou a fixar o token na regra **e** o
+  valor que o token guarda (na declaração do HUD e no styles.css), e proíbe hex cru fora da declaração:
+  é mais estrito que antes, não mais frouxo.
+- Prova (fora do repositório, `orquestracao-claude/380-tmp/`): `prova.txt` compara o estilo calculado
+  base × ramo de 15 elementos do HUD/cadeado nos temas claro e escuro: todos IGUAIS. Só o raio declarado das
+  duas alças muda (999px/99px → 8px); com 5 px e 4,5 px de altura o navegador reduz os dois à metade da
+  altura, mesmo desenho. `insignia-antes-depois.png`: insígnia H/K/… antes (cima) e depois (baixo).
+- Divergência do plano: nenhuma. Ficaram de fora de propósito os 11 achados restantes do hud-missao.css
+  (`50%` do retrato, `calc(-1 * var(--respiro))`, `1.25rem`, `0.9375rem`, `1.3rem`): não são R72 e mexer
+  neles é mudança de medida, outra frente.
+
+## PR (pronto para abrir)
+
+Título: `Cartão 380 — Auditoria 108 · F7 Tokens (R72, R73)`
+
+Corpo: o resumo de Escopo + Checkpoint + Notas acima.
