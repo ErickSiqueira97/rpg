@@ -4526,7 +4526,14 @@ async function abrirSaga(id, opcoes = {}) {
       sagaId = anterior;  // desistiu de abandonar: segue para a mesa normalmente
     }
   }
-  if (sagaId !== saga.id) Object.keys(hudAnterior).forEach((chave) => delete hudAnterior[chave]);
+  if (sagaId !== saga.id) {
+    Object.keys(hudAnterior).forEach((chave) => delete hudAnterior[chave]);
+    // Nota 91 (auditoria jogada de 30/12): o aviso "Guardião do Farol no bestiário: vencida" seguia aberto na Prova da
+    // Guilda. O aviso é da luta que acabou; missão nova abre sem ele e sem luta em curso.
+    const avisoBestiario = document.querySelector("#bestiario-novidade");
+    if (avisoBestiario) { avisoBestiario.hidden = true; avisoBestiario.replaceChildren(); }
+    combateEmCurso = false;
+  }
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
   fichaAtual = (await carregando(api("/api/personagens"))).find((item) => item.id === saga.personagemId) || null;
