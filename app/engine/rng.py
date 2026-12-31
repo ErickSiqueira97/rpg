@@ -101,3 +101,27 @@ def roll_d20(rng: random.Random, advantage: bool, disadvantage: bool) -> tuple[l
         return dice, used, "vantagem" if advantage else "desvantagem"
     rolled = rng.randint(1, 20)
     return [rolled], rolled, "normal"
+
+
+def rerrolar_d20(rng: random.Random, dados: list | None, usado: int, modo: str) -> tuple[list[int], int, int]:
+    """Inspiração Heroica (Nota 91, cartão 364): rerrola o d20 que valeu e mantém a vantagem ou a desvantagem.
+
+    No SRD 5.2 a Inspiração rerrola um dado e o novo vale. Na rolagem com desvantagem (ou vantagem), o outro d20
+    continua na mesa: o par volta a valer o menor (ou o maior), como a Sorte do Pequenino (`_roll_d20_for`).
+    Devolve (dados, d20 que vale agora, d20 novo)."""
+    novo = roll_die(rng, 20)
+    par = [int(d) for d in (dados or []) if isinstance(d, (int, float))]
+    if modo not in ("vantagem", "desvantagem") or len(par) != 2:
+        return [novo], novo, novo
+    idx = par.index(int(usado)) if int(usado) in par else 0
+    par[idx] = novo
+    return par, (max(par) if modo == "vantagem" else min(par)), novo
+
+
+def linha_da_rerrolagem(antes: int, usado: int, novo: int, dados: list[int], modo: str) -> str:
+    """'d20 2 → 7 (+5)'; com desvantagem, diz qual d20 saiu e qual ficou ('d20 3 → 15, desvantagem: fica o 4')."""
+    if modo in ("vantagem", "desvantagem") and len(dados) == 2:
+        outro = dados[1] if dados[0] == novo else dados[0]
+        lado = "menor" if modo == "desvantagem" else "maior"
+        return (f"d20 {antes} → {novo}, {modo}: vale o {lado} entre {novo} e {outro}, {usado} ({usado - antes:+d})")
+    return f"d20 {antes} → {novo} ({novo - antes:+d})"

@@ -23,7 +23,7 @@ from app.engine import fontes
 from app.engine import habilidades as habs
 from app.engine import testes
 from app.engine.effects import tem_efeito
-from app.engine.rng import anotar, roll_d20, roll_die, roller
+from app.engine.rng import anotar, linha_da_rerrolagem, rerrolar_d20, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus, pericias_proficientes
 from app.engine.acao_comum import ATTACK_WORDS, RISK_DICE, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, soma_do_teste
 from app.engine.acao_vida import _apply_damage, _finish, _hazard_check
@@ -306,6 +306,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     lines: list[str] = []
     new_total = None
     reroll: int | None = None
+    novos_dados: list[int] = []
     pool = list(world.get("dadosBonus") or [])
     if wants_bonus and pool:
         die = pool.pop(0)
@@ -323,12 +324,14 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
             )
             return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
         sheet["inspiracao"] = False
-        reroll = roll_die(rng, 20)
-        new_total = reroll + base
         antes = int(last.get("usado") or 0)
+        # Nota 91 (cartão 364): a rerrolagem mantém a desvantagem (ou a vantagem) da rolagem original.
+        modo = str(last.get("modo") or "normal")
+        novos_dados, reroll, novo = rerrolar_d20(rng, last.get("dados"), antes, modo)
+        new_total = reroll + base
         # Fase 1d: a tela mostrava o dado novo, mas somava só a diferença. Agora a linha diz "2 → 7 (+5)" e a rolagem
         # guarda o d20 novo, para a mesa e o resumo mostrarem o mesmo número.
-        lines.append(f"✨ Inspiração Heroica: d20 {antes} → {reroll} ({reroll - antes:+d}) → {new_total} vs CD {cd}")
+        lines.append(f"✨ Inspiração Heroica: {linha_da_rerrolagem(antes, reroll, novo, novos_dados, modo)} → {new_total} vs CD {cd}")
     else:
         line = "Você não tem dado de bônus nem Inspiração Heroica disponível agora. Nada foi rolado."
         return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
@@ -339,7 +342,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     roll = dict(last)
     roll.update({"total": new_total, "resultado": "sucesso" if success else "falha", "margem": new_total - cd, "bonusAplicado": True})
     if reroll is not None:
-        roll.update({"usado": reroll, "dados": [reroll], "natural": reroll, "inspiracao": {"antes": int(last.get("usado") or 0), "depois": reroll}})
+        roll.update({"usado": reroll, "dados": novos_dados, "natural": reroll, "inspiracao": {"antes": int(last.get("usado") or 0), "depois": reroll}})
     if chefe.so_o_20_natural(last):
         roll.update({"cd": chefe.NATURAL, "margem": int(roll.get("usado") or 0) - chefe.NATURAL, "soNatural": True})
     if success:
