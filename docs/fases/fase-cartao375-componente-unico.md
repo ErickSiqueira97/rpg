@@ -37,11 +37,16 @@ antigo, prints nas 3 telas) e 4 (dados do catálogo contra o contrato) ficam par
       encerrar, rumo, mochila) do solo saem do componente (`eventosDoSolo`, `extrasDoSolo`); apagados `atualizarAtalhos`,
       `atualizarViagens`, `linhaDeDirecao` e `etiquetaHud` do `app.js`. O envio segue do `acao.js` (o componente não
       recebe `enviar` no solo, para não enviar duas vezes) — `3fc80b72`.
-    - [ ] 3f-3. Testes Python que fixavam a marcação antiga do `index.html` ou o código apagado (70 na rodada de 03:20):
-      passar a ler a árvore do componente / o código novo, sem afrouxar. EM ANDAMENTO.
-    - [ ] 3f-4. Painel do solo para dentro do componente (NPCs com Falar, Diário rico: pistas com Ver todas, objetivos
-      da história, guilda, perguntas em aberto; mapa embutido; loja; fim com Recomeçar/gancho/revelação) — hoje o
-      componente desenha a versão simples e o `preencherPainel` do solo redesenha por cima. A mesa ganha o mesmo.
+    - [ ] 3f-3. Testes Python que fixavam a marcação antiga do `index.html` ou o código apagado (57 na rodada de 31/12
+      06:30, em 35 arquivos; lista em "3f-3: falhas"): passar a ler a árvore do componente / o código novo, sem afrouxar.
+      EM ANDAMENTO (feito: `test_aventura_tela`).
+    - [~] 3f-4. Painel do solo dentro do componente — `04826c27`: NPCs (chip, Falar → `eventos.falar`), pistas (3 últimas
+      + Ver todas → `eventos.verPistas`), objetivos da história (`abertos`), pergunta do gancho, Vida do painel, "Você
+      está em", marcos com a regra da missão-modelo (desfecho `faltaDoMarco`, objetivo, dica, legado), mapa embutido
+      (`eventos.mapa`/`eventos.semMapa`) e o espaço reservado sem mapa — nos dois modos. Saíram `preencherVitais`,
+      `MARCOS_*`, `itemDaDica` e o desenho de NPCs/pistas/diário do `preencherPainel`. FICA no solo (por hook, módulos
+      da casa): Mochila (`rpgInventario`), Árvore, Diário da Guilda, perguntas em aberto (fetch), Ficha; o fim com a
+      revelação da recompensa (`atualizarFimMissao` + `recompensa.js`) ainda escreve por cima do fim do componente.
   - [ ] 3g. Torre: FORA (decisão da mesa, 30/12): modo à parte, cartões 299/336.
 - [ ] Etapa 4: dados do catálogo contra o contrato (cartão 358).
 
@@ -123,3 +128,15 @@ HUD (regra que já existia); a ordem por assento no combate da mesa (b).
 ## Notas
 
 - `docs/mapa-do-que-falta.md` não tem item deste cartão; nada a marcar.
+
+## 3f-3: falhas (rodada de 31/12 06:30, 182 arquivos de teste que leem o front)
+
+Rodar: `pytest -q -n 3 --dist loadfile --basetemp=$HOME/tmp-sasa375/pt <arquivos>` (com `-n 8` a máquina de 8 GB fica
+sem memória e trava; sem `--basetemp` o `/tmp` de 512 MB enche). Arquivos: aventura_tela (feito), cartao318 (6), ux1_jogo
+(5), tela_jogo_desktop (4), cartao285 (3), vida_presa, textos_cara_de_ia, fase0_missao_farol, ajustes_lobby_responsivo (2
+cada), e 1 em: ux5_visual, ux5_redundancias, ux5_layout, ux5_celular, novato_fluxo, mapas, lore_em_partes,
+inventario_componente, hud_layout_erick, fim_missao_celular, fase2_inspiracao_oferta, fase1d_tecnicas_inspiracao,
+fase1d_celular, design_d3, cota_um_pv, correcoes_teste_manual, conclusao_escolha_final, combate_celular_campo,
+combate_alvo_unico, cidade, cartao328_leitura, cartao271_chips_gasto, bestiario2, ajustes_tutorial, ajustes_turno_v98,
+ajustes_origem_admin_cd_marcos. Padrão da migração: `id="x"` do `index.html` → `id: id("x")` no `montarTelaMissao`;
+código apagado do `app.js` → o equivalente em `static/missao-tela.js`.
