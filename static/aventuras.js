@@ -927,40 +927,12 @@ function desenharEspera() {
   avisar("Abrindo as aventuras…");
 }
 
-// Cartão 379 (R17): as aventuras trancadas pelo MESMO motivo viram um bloco só ("Mais 8 aventuras do rank E abrem quando
-// você concluir a primeira missão"), no lugar de 8 cartas iguais de névoa. A trancada sozinha no motivo segue como carta.
-// O título fica sob a névoa como na carta (cartão 131: nada de spoiler). O motivo vem do mesmo cálculo da carta: com o
-// cartão 365, o rpgCarrossel.motivoDaTrava; antes dele, o textoDaTrava e o "faltam" do servidor.
-const juntarLista = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1] : xs[0] || "");
+// A trava de uma aventura: o mesmo cálculo da carta (com o cartão 365, o rpgCarrossel.motivoDaTrava; antes dele, o
+// textoDaTrava e o "faltam" do servidor). O cartão da sala (cartão 379, R20) usa para dizer o motivo.
 function motivoDaTrava(x) {
   const c = window.rpgCarrossel;
   return c.motivoDaTrava ? c.motivoDaTrava(x.rank, x.rankMinimo, x.tipoDaTrava, x.faltam)
     : { titulo: c.textoDaTrava(x.rank, x.rankMinimo, x.tipoDaTrava), faltam: x.faltam || [] };
-}
-function blocoDeTrancadas(grupo, comAbertas) {
-  const x = grupo[0];
-  const motivo = motivoDaTrava(x);
-  const li = no("li", "aventuras-trancadas");
-  li.dataset.trancadas = String(grupo.length);
-  li.dataset.rank = x.rank;
-  li.dataset.conteudos = grupo.map((g) => g.id).join(" "); // quais aventuras o bloco guarda (os checadores contam por aqui)
-  const topo = no("p", "aventuras-trancadas-titulo");
-  topo.append(rpgCarrossel.cadeado(), document.createTextNode((comAbertas ? "Mais " : "") + plural(grupo.length, "aventura", "aventuras") + " do rank " + x.rank));
-  const faltam = (x.faltam || []).filter(Boolean);
-  li.append(topo, no("p", "aventuras-trancadas-motivo", faltam.length ? "Abrem quando você " + juntarLista(faltam) + "." : motivo.titulo + "."));
-  return li;
-}
-function juntarTrancadas(lista, cartaDe) {
-  const grupos = new Map();
-  lista.filter((x) => x.status === "bloqueada").forEach((x) => {
-    const chave = JSON.stringify([x.rank, x.rankMinimo, x.faltam || [], motivoDaTrava(x).titulo]);
-    grupos.set(chave, [...(grupos.get(chave) || []), x]);
-  });
-  const juntas = new Set([...grupos.values()].filter((g) => g.length > 1).flat());
-  const comAbertas = lista.some((x) => x.status !== "bloqueada");
-  const nos = lista.filter((x) => !juntas.has(x)).map(cartaDe);
-  grupos.forEach((g) => { if (g.length > 1) nos.push(blocoDeTrancadas(g, comAbertas)); });
-  return nos;
 }
 
 // O cartão que não mudou é o mesmo elemento no desenho seguinte: a arte dele não recarrega nem pisca.
@@ -1033,7 +1005,7 @@ function desenhar() {
   livro.hidden = Boolean(busca) || semHeroi || !grade;
   livro.onclick = () => import("/static/achados.js?v=3").then((m) => m.abrir(api, cidadePersonagemId, rank)).catch((erro) => say(erro.message));
   const novos = new Map();
-  const nos = juntarTrancadas(lista, (x) => cartaoGuardado(x, vista, novos)); // só cartões: o detalhe mora na janela
+  const nos = lista.map((x) => cartaoGuardado(x, vista, novos)); // só cartões: o detalhe mora na janela
   cartoes = novos;
   $("#aventuras-lista").replaceChildren(...nos);
   cascataDoRank(vista, rank || vista, nos, secao);
