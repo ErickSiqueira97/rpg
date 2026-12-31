@@ -297,13 +297,13 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 :is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mesa-jogo-fim { padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio); }
 :is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mesa-jogo-fim .mesa-placar-selo { padding: 0; border: 0; box-shadow: none; background: none; }
 :is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mesa-jogo-fim .mesa-placar-selo[data-tom="critico"] { color: var(--carmim); }
-/* Objetivo no alto da narração; o toque abre a aba Missão (hud-missao.js).
-   Cartão 391 (Erick, 31/12): informação completa — a linha quebra em duas (ou mais), nunca corta com reticências. */
+/* Cartão 391 (Erick, 31/12): a Cena é só o presente; o "Falta: ..." mora no painel Missão (missao-tela.js), plano,
+   e quebra em quantas linhas precisar: nunca corta com reticências. */
 :is(#jogo, #grupo-partida) .cena { padding: 0; }
 :is(#jogo, #grupo-partida) .cena-local { display: none; }
-:is(#jogo, #grupo-partida) .cena-objetivo:not(:empty) {
-  display: flex; align-items: center; margin: 0; min-height: 28px; font: italic var(--fs-md)/1.35 var(--titulo-italico);
-  white-space: normal; overflow: visible; overflow-wrap: break-word; cursor: pointer; -webkit-line-clamp: none;
+.mt-painel-missao .mt-direcao:not([hidden]) {
+  margin: 0 0 var(--espaco); font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta);
+  white-space: normal; overflow-wrap: break-word;
 }
 /* Cartão 318 (Erick, 29/12): a ação embaixo é só o campo e a linha do PE (em combate, com Ação · Bônus · Reação). */
 :is(#jogo, #grupo-partida) :is(#acao, #grupo-acao) { padding-top: var(--espaco-compacto); }

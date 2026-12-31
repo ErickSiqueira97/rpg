@@ -480,7 +480,6 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
     el("span", { className: "mp-bussola-contador", textContent: "0✓" })]);
   const cena = el("section", { id: id("cena"), className: "cena mt-cena", attrs: { "aria-label": "Situação atual" } }, [
     el("p", { id: id("cena-local"), className: "cena-local mt-lugar" }),
-    el("p", { id: id("cena-objetivo"), className: "cena-objetivo mt-direcao", tabIndex: 0, attrs: { role: "button", title: "Ver a missão" } }),
     bussola,
     el("details", { id: id("ate-aqui"), className: "ate-aqui", hidden: true }, [el("summary", { textContent: "Até aqui na missão" }), el("ol", { id: id("ate-aqui-lista") })]),
   ]);
@@ -537,6 +536,8 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
     ...(sala ? [el("div", { className: "mt-presenca", dados: { presenca: "jogadores" }, attrs: { role: "list", "aria-label": "Quem está na mesa" } }),
       el("p", { className: "grupo-status mt-faltam", dados: { presenca: "faltam" }, attrs: { role: "status", "aria-live": "polite" } }),
       el("div", { className: "acao-botoes mt-sala-botoes", dados: { presenca: "narrarAgora" } })] : []),
+    // Cartão 391 (Erick, 31/12): o "Falta: ..." é futuro, mora aqui e não na Cena; a frase inteira, sem corte.
+    el("p", { id: id("missao-falta"), className: "mt-direcao", hidden: true, attrs: { role: "status", "aria-live": "polite" } }),
     el("h3", { className: "atalhos-titulo", id: id("atalhos-rotulo"), textContent: "O que fazer agora" }),
     el("div", { id: id("atalhos"), className: "atalhos mt-opcoes", hidden: true }, [el("div", { className: "atalhos-lista", attrs: { role: "group", "aria-labelledby": id("atalhos-rotulo") } })]),
     el("button", { type: "button", id: id("missao-ficha"), className: "botao-contorno", textContent: "Ficha do herói", attrs: { "aria-haspopup": "dialog" } }),
@@ -614,7 +615,7 @@ function botaoDeOpcao(el, o, travado, motivo) {
 }
 
 // Desenha o modelo. `eventos`: preencher(texto) [rascunho e técnica], enviar(texto) [Agir/Pronto], votar(id),
-// abrirMochila(), abrirMissao(), encerrar(), rumo(), viajar(opcao), tecnicas(barra, campo) [a barra 348 da
+// abrirMochila(), encerrar(), rumo(), viajar(opcao), tecnicas(barra, campo) [a barra 348 da
 // tela-jogo.js], ocupado() e as ações de presença: narrar(), pausar(), sair(), trocarFrente(id).
 export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   const el = fabrica(raiz.ownerDocument);
@@ -625,6 +626,8 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   const direcao = parte(raiz, "mt-direcao");
   direcao.textContent = modelo.cena.direcao.texto;
   direcao.dataset.tipo = modelo.cena.direcao.tipo;
+  // Sem passo pendente a linha seria o objetivo, que o painel já mostra logo abaixo (mt-objetivo).
+  direcao.hidden = modelo.cena.direcao.tipo !== "falta" || !modelo.cena.direcao.texto;
   const v = modelo.cena.vitais;
   const estado = parte(raiz, "mt-estado");
   estado.dataset.critico = v && v.critico ? "true" : "false";
@@ -714,8 +717,6 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
       if (!agir.disabled) ev("enviar", campo.value);
     });
     campo.addEventListener("input", () => ev("digitou"));
-    direcao.addEventListener("click", () => ev("abrirMissao"));
-    direcao.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ev("abrirMissao"); } });
     parte(raiz, "mp-bussola").addEventListener("click", () => ev("abrirMapa"));
     parte(raiz, "mp-abrir").addEventListener("click", () => ev("abrirMapa"));
     parte(raiz, "mt-fim-voltar").addEventListener("click", () => ev("voltar"));

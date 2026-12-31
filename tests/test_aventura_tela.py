@@ -19,7 +19,7 @@ def _bloco(inicio: str, fim: str) -> str:
 
 
 def test_tela_mostra_onde_estou_o_que_acontece_e_o_que_posso_fazer():
-    for nome in ["cena", "cena-local", "cena-objetivo", "cena-estado", "cena-combate", "ate-aqui", "log", "fim-missao",
+    for nome in ["cena", "cena-local", "cena-estado", "cena-combate", "ate-aqui", "log", "fim-missao",
                  "atalhos", "texto", "acao-dica"]:
         assert 'id: id("' + nome + '")' in MONTAR, nome
     # A ordem da página responde às perguntas na ordem: onde estou → o que aconteceu → o que faço.

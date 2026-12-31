@@ -6335,7 +6335,6 @@ function eventosDoSolo(mundo) {
     },
     abrirMochila: () => abrirFolha("tab-inventario"),
     // Cartão 378 (C-12 do 105): o toque no objetivo abre a aba Missão, como na mesa (grupo.js).
-    abrirMissao: () => abrirFolha("tab-missao"),
     encerrar: async () => {
       if (!(await rpgConfirmar(rpgDesfecho.CONFIRMAR))) return;
       envioDeAcao.enviar({ texto: rpgDesfecho.TEXTO_ENCERRAR, encerrar: true });

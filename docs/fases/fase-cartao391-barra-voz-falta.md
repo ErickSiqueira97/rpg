@@ -14,7 +14,8 @@ Branch `caju/cartao391-barra-voz`. Checkpoint vivo: este documento é a fonte da
 2. **"Voz do narrador ligada. Ela lê a narração..." ficava fixo no topo da Cena.** `alternarVoz` (`static/app.js`)
    escrevia o aviso no `#status`, que só limpa quando outra mensagem o substitui. Na missão o `#status` mora logo acima
    da Cena, grudado no objetivo.
-3. **"Falta:" cortado no meio da palavra.** `static/hud-missao.css` desenhava `.cena-objetivo` com
+3. **"Falta:" cortado no meio da palavra, e no lugar errado.** Decisão final do Erick (18:42): a linha sai da Cena e
+   mora no painel Missão (Missão = futuro; Cena = só o presente). `static/hud-missao.css` desenhava `.cena-objetivo` com
    `white-space: nowrap; text-overflow: ellipsis` numa linha de 28px. O JS (`linhaDeDirecao`) já mandava a frase inteira.
 
 ## O que mudou
@@ -26,8 +27,13 @@ Branch `caju/cartao391-barra-voz`. Checkpoint vivo: este documento é a fonte da
       e a barra vai junto.
 - [x] `app.js`: o aviso de ligar/desligar a voz é passageiro (4 s, só limpa se ainda for o mesmo texto). O estado que
       fica é o do botão de voz: carmim + ícone de onda (já existia), `aria-pressed`, `aria-label` e agora o `title`.
-- [x] `hud-missao.css`: a linha de direção quebra em quantas linhas precisar (flex centrado na altura de 28px quando é
-      uma só); nada de reticências.
+- [x] `missao-tela.js`: a linha de direção (`#missao-falta`, `.mt-direcao`) saiu da Cena e foi para o painel Missão,
+      antes de "O que fazer agora". Só aparece com passo pendente ("Falta: ..."); sem ele o painel já mostra o objetivo.
+      Sai o `#cena-objetivo` e o toque que abria a aba (`abrirMissao`, morto em `app.js`/`grupo.js`).
+- [x] `hud-missao.css`: a linha no painel é plana e quebra em quantas linhas precisar; nada de reticências.
+- [x] Testes que fixavam a linha na Cena atualizados para a decisão nova (`test_aventura_tela`, `test_cartao378_cena`,
+      `test_combate_celular_campo`, lista de ids do componente) e `checar-teclado.mjs` sem a peça `direcao`.
+- [x] Teste JS `391: a linha 'Falta:' mora no painel Missão` (solo e sala).
 - [x] Teste JS `391: a barra de técnicas não some com o Agir travado` (falha na main, passa aqui).
 - [x] Checador `scripts/ux/checar-391-componente.mjs`: solo e mesa em 360×640, 412×892 e 1366×768.
 
@@ -36,8 +42,9 @@ Branch `caju/cartao391-barra-voz`. Checkpoint vivo: este documento é a fonte da
 - [x] `node --test tests/js/*.test.mjs`
 - [x] `ruff check` + `python scripts/catraca.py`
 - [x] pytest da vizinhança (HUD, componente, voz, peso da primeira tela)
-- [x] checador 391 no app real: 39 OK, 0 falha (capturas fora do repo)
+- [x] `node --test`: 716 ok · pytest da vizinhança: 1700 ok
+- [x] checador 391 no app real: 45 OK, 0 falha (capturas fora do repo)
 
 ## Checkpoint
 
-- Passo atual: PR aberto; aguardando o CI e a mesa.
+- Passo atual: código pronto e gates locais verdes; falta atualizar contra a main, push e PR em draft.

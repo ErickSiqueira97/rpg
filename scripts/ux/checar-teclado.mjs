@@ -65,13 +65,13 @@ function medir(raiz) {
   const log = r.querySelector(".mt-log");
   return { alto, largo: innerWidth, teclado: "teclado" in document.body.dataset, rolagemPagina: Math.round(scrollY),
     campo: caixa(r.querySelector(".mt-texto")), agir: caixa(r.querySelector(".mt-agir")), pv: caixa(pv), pe: caixa(pe),
-    direcao: caixa(r.querySelector(".mt-direcao")), logAlto: log && log.checkVisibility() ? Math.round(log.getBoundingClientRect().height) : 0,
+    logAlto: log && log.checkVisibility() ? Math.round(log.getBoundingClientRect().height) : 0,
     logRola: log ? log.scrollHeight > log.clientHeight + 1 : false };
 }
 const dentro = (c, m) => Boolean(c) && c.t >= -0.5 && c.b <= m.alto + 0.5;
 const fmt = (c) => (c ? `${c.t}–${c.b}` : "ausente");
 function conferir(nome, m) {
-  for (const peca of ["campo", "agir", "pv", "pe", "direcao"]) ok(dentro(m[peca], m), `${nome}: ${peca} inteiro na tela (${fmt(m[peca])} de ${Math.round(m.alto)})`);
+  for (const peca of ["campo", "agir", "pv", "pe"]) ok(dentro(m[peca], m), `${nome}: ${peca} inteiro na tela (${fmt(m[peca])} de ${Math.round(m.alto)})`);
   ok(m.logAlto >= 60, `${nome}: narração com espaço (${m.logAlto} px${m.logRola ? ", rola" : ""})`);
   ok(m.rolagemPagina === 0, `${nome}: a página não rolou (${m.rolagemPagina})`);
 }
@@ -116,7 +116,7 @@ for (const [w, h] of TELAS) {
     await p.waitForTimeout(600);
     const depois = await p.evaluate(medir, raiz);
     ok(!depois.teclado, `${tag} ${modo}: teclado fechado, sem estado preso`);
-    ok(["campo", "agir", "pv", "pe", "direcao"].every((k) => JSON.stringify(depois[k]) === JSON.stringify(antes[k])),
+    ok(["campo", "agir", "pv", "pe"].every((k) => JSON.stringify(depois[k]) === JSON.stringify(antes[k])),
       `${tag} ${modo}: ao fechar, o desenho volta ao de antes (agir ${fmt(antes.agir)} → ${fmt(depois.agir)})`);
   }
   if (celular) {

@@ -25,11 +25,11 @@ def _eventos_do_solo() -> str:
     return _ler("app.js").split("function eventosDoSolo(mundo) {", 1)[1].split("\n}\n", 1)[0]
 
 
-def test_objetivo_abre_a_missao_pelo_componente_no_solo_e_na_mesa():
+def test_falta_mora_no_painel_missao_e_nao_na_cena():
+    # Cartão 391 (Erick, 31/12): Missão = futuro, Cena = só o presente. A linha "Falta:" saiu da Cena (e o toque nela).
     componente = _ler("missao-tela.js")
-    assert 'direcao.addEventListener("click", () => ev("abrirMissao"));' in componente
-    assert 'abrirMissao: () => abrirFolha("tab-missao"),' in _eventos_do_solo()
-    assert 'abrirMissao: () => window.rpgFolhaJogo.abrir("grupo-tab-missao", tela),' in _ler("grupo.js")
+    assert 'id("cena-objetivo")' not in componente and "abrirMissao" not in componente
+    assert "abrirMissao" not in _eventos_do_solo() and "abrirMissao" not in _ler("grupo.js")
 
 
 def test_hud_nao_liga_o_objetivo_por_fora_do_componente():

@@ -1,6 +1,6 @@
 // Cartão 391 (defeitos do Erick na mesa, 31/12): na missão solo e na mesa, em 360×640, 412×892 e 1366×768,
 // (1) a barra de técnicas está à vista (e continua com o d20 esperando o toque), (2) o aviso de ligar a voz
-// some sozinho e o estado fica no botão, (3) a linha de direção longa quebra em linhas e não corta com reticências.
+// some sozinho e o estado fica no botão, (3) a linha "Falta:" mora no painel Missão (fora da Cena) e não corta com reticências.
 //   DATABASE_PATH=<banco próprio> RPG_LLM_FAKE=1 CHARACTERS_FREE=3 CADASTRO_MAX_POR_IP=50 PORT=<porta> python -m app.main
 //   BASE=http://127.0.0.1:<porta> NODE_PATH=<pasta com playwright>/node_modules node scripts/ux/checar-391-componente.mjs [capturas]
 import { createRequire } from "node:module";
@@ -58,18 +58,22 @@ async function conferir(p, raiz, prefixo, tag, nome) {
     return vis;
   }, [raiz, prefixo]);
   ok(comDado, `${tag} ${nome}: a barra fica com o d20 esperando o toque`);
+  // A linha "Falta:" mora no painel Missão (Erick, 18:42): fora da Cena e inteira, sem reticências.
   const linha = await p.evaluate(([r, pre, texto]) => {
-    const d = document.querySelector(r + " #" + pre + "cena-objetivo");
-    const antes = d.textContent;
-    d.textContent = texto;
+    const d = document.querySelector(r + " #" + pre + "missao-falta");
+    if (!d) return { ausente: true };
+    const antes = [d.textContent, d.hidden];
+    d.textContent = texto; d.hidden = false;
     const c = getComputedStyle(d);
-    const res = { corta: d.scrollWidth > d.clientWidth + 1 || c.textOverflow === "ellipsis", linhas: Math.round(d.getBoundingClientRect().height / parseFloat(c.lineHeight)),
-      visivel: d.checkVisibility() };
-    return { res, antes };
+    const res = { naCena: Boolean(document.querySelector(r + " #" + pre + "cena").contains(d)),
+      noPainel: Boolean(d.closest("#" + pre + "painel-missao")), corta: d.scrollWidth > d.clientWidth + 1 || c.textOverflow === "ellipsis",
+      velho: Boolean(document.querySelector(r + " #" + pre + "cena-objetivo")) };
+    d.textContent = antes[0]; d.hidden = antes[1];
+    return res;
   }, [raiz, prefixo, LONGA]);
   await p.screenshot({ path: `${out}/${nome}-${tag}.png` });
-  ok(linha.res.visivel && !linha.res.corta, `${tag} ${nome}: direção longa inteira, sem reticências (${linha.res.linhas} linha(s))`);
-  await p.evaluate(([r, pre, t]) => { document.querySelector(r + " #" + pre + "cena-objetivo").textContent = t; }, [raiz, prefixo, linha.antes]);
+  ok(!linha.ausente && linha.noPainel && !linha.naCena && !linha.velho, `${tag} ${nome}: "Falta:" no painel Missão, fora da Cena`);
+  ok(!linha.ausente && !linha.corta, `${tag} ${nome}: direção longa inteira, sem reticências`);
 }
 
 async function voz(p, botao, tag, nome) {
