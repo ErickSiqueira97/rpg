@@ -25,7 +25,7 @@ let fichaAtual = null;
 let fichaAventuraId = "";
 let fichaAventuraMundo = null;
 let mundoAtual = null;
-let pistasTodasAbertas = false; // Diário: "Ver todas" as pistas achadas
+let sagaComPistasAbertas = null; // Diário: "Ver todas" as pistas achadas
 let resumoSagaAtual = "";
 let jogadorId = "";
 let ultimoTextoQuero = "";
@@ -5792,7 +5792,7 @@ function atualizarCena(mundo, resumo) {
   telaSolo.desenharTelaMissao(jogoEl, telaSolo.modeloDaMissao({ mundo, desfecho: window.rpgDesfecho || null,
     heroi: telaSolo.heroiDaFicha(fichaAtual && fichaAtual.detalhamento), extras: extrasDoSolo(mundo), xp: progresso,
     // Diário: "Ver todas" as pistas, objetivos da história e a linha do tempo do motor (static/pontos.js).
-    pistasTodas: pistasTodasAbertas, abertos: rpgPontos.emAberto(mundo), resumo,
+    pistasTodas: sagaComPistasAbertas === sagaId, abertos: rpgPontos.emAberto(mundo), resumo,
     linhaDoTempo: rpgPontos.linhaDoTempo(mundo) || linhasDoDiario(resumo, mundo.pistas || []) }), eventosDoSolo(mundo));
   // Os chips Ação · Bônus · Reação do solo ficam na linha do PE (hud-missao.js, hud.turno), não repetidos acima do campo.
   if (window.rpgHudMissao) jogoEl.querySelector(".mt-turno").hidden = true;
@@ -6172,7 +6172,7 @@ function eventosDoSolo(mundo) {
       campo.setSelectionRange(campo.value.length, campo.value.length);
     },
     verPistas: () => {
-      pistasTodasAbertas = !pistasTodasAbertas;
+      sagaComPistasAbertas = sagaComPistasAbertas === sagaId ? null : sagaId;
       if (mundoAtual) atualizarCena(mundoAtual, resumoSagaAtual);
     },
     // Navio: "Seguir viagem" passa um dia; os pontos do mapa viajam como o card do mapa.

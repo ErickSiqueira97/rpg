@@ -253,6 +253,12 @@ export function marcosDaMissao(mundo, faltas = null, desfecho = null) {
   });
 }
 
+// As pistas antigas podem vir com o rótulo do registro ou com pontuação diferente.
+function chaveDaPista(texto) {
+  return String(texto ?? "").trim().normalize("NFC").toLowerCase().replace(/\s+/g, " ")
+    .replace(/^(?:🔎 )?(?:nova )?pista:\s*/, "").replace(/[.!?…]+$/, "").trim();
+}
+
 // Diário (passado): o mesmo nos dois modos (D1 — antes a sala não tinha a linha do tempo e o solo não tinha Pessoas).
 export function diarioDaMissao(mundo, { linhaDoTempo = [], ecos = [] } = {}) {
   const npcs = ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && n.conhecido !== false && (n.apresentado !== false || n.recorrente));
@@ -262,9 +268,14 @@ export function diarioDaMissao(mundo, { linhaDoTempo = [], ecos = [] } = {}) {
   if (pergunta) secoes.push({ id: "pergunta", titulo: "A pergunta desta história", itens: [String(pergunta)] });
   secoes.push({ id: "pessoas", titulo: "Pessoas", vazio: "Ninguém conhecido ainda.",
     itens: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false || n.apresentado === false ? "" : " · na cena")) });
-  secoes.push({ id: "pistas", titulo: "Pistas achadas", vazio: "Nenhuma pista ainda.", itens: ((mundo && mundo.pistas) || []).map(String) });
+  const pistas = new Map();
+  for (const texto of mundo?.pistas || []) {
+    const chave = chaveDaPista(texto);
+    if (chave && !pistas.has(chave)) pistas.set(chave, String(texto).trim());
+  }
+  secoes.push({ id: "pistas", titulo: "Pistas achadas", vazio: "Nenhuma pista ainda.", itens: [...pistas.values()] });
   if (ecos.length) secoes.push({ id: "ecos", titulo: "Seus Ecos", itens: ecos.map((e) => "Eco de " + e.nome + ": " + e.como) });
-  secoes.push({ id: "linha", titulo: "Linha do tempo", vazio: "O diário ainda está em branco.", itens: linhaDoTempo.map(String) });
+  secoes.push({ id: "linha", titulo: "Linha do tempo", vazio: "O diário ainda está em branco.", itens: linhaDoTempo.map(String).filter((t) => !pistas.has(chaveDaPista(t))) });
   return secoes;
 }
 
@@ -371,12 +382,15 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
   const encerrada = missaoEncerrada(mundo) || Boolean(fim);
   const { lugar, opcoes } = encerrada ? { lugar: "missao", opcoes: [] } : opcoesDaCena(mundo, { desfecho, heroi, extras, presenca });
   const marcos = marcosDaMissao(mundo, faltas, desfecho);
+  const diario = diarioDaMissao(mundo, { linhaDoTempo, ecos });
+  const pistas = new Set(diario.find((s) => s.id === "pistas").itens.map(chaveDaPista));
   return {
     titulo,
     encerrada,
     contrato: conferirContrato(mundo),
     // "Até aqui na missão": as linhas do resumo do motor (o solo manda o resumo da saga; a sala, nenhum).
-    ateAqui: String(resumo || "").split("\n").map((l) => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean),
+    ateAqui: String(resumo || "").split("\n").map((l) => l.replace(/^\s*-\s*/, "").trim())
+      .filter((l) => l && !pistas.has(chaveDaPista(l))),
     // Aviso do desfecho para leitor de tela (static/desfecho.js, aviso), nos dois modos.
     // Caído a 0 PV: o motor diz a próxima ação possível (teste contra a morte, levantar ou abandonar), acima do campo.
     avisoCaido: !encerrada && mundo && mundo.avisoCaido ? String(mundo.avisoCaido) : "",
@@ -403,7 +417,7 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
     // Sala: o texto da sala e nada de Recomeçar/revelação (cada herói vê o seu ganho no fim); solo: o do motor.
     fim: fim ? { texto: String(fim.texto || ""), ganhos: [], recompensa: null, prova: null, recomecar: false, status: "neutro", gancho: null }
       : fimDaMissao(mundo),
-    diario: diarioDaMissao(mundo, { linhaDoTempo, ecos }),
+    diario,
     // "Ver todas" das pistas (o Diário mostra as 3 mais novas primeiro) e os objetivos da história
     // (static/pontos.js, emAberto: { titulo, contagem, itens: [{ texto, estado }] }), nos dois modos.
     pistasTodas: Boolean(pistasTodas),
@@ -766,7 +780,7 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   const pistas = porId.get("pistas");
   const totalPistas = pistas ? pistas.itens.length : 0;
   const verTodas = parte(raiz, "mt-pistas-todas");
-  verTodas.hidden = totalPistas <= PISTAS_ULTIMAS && !modelo.pistasTodas;
+  verTodas.hidden = totalPistas <= PISTAS_ULTIMAS;
   verTodas.textContent = modelo.pistasTodas ? "Ver só as últimas" : "Ver todas (" + totalPistas + ")";
   // Objetivos da história: o ✓ entra no começo da frase, como registro no livro (sem coluna de marcador).
   const abertos = modelo.abertos;
