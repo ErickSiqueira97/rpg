@@ -47,4 +47,4 @@ Branch `caju/cartao391-barra-voz`. Checkpoint vivo: este documento é a fonte da
 
 ## Checkpoint
 
-- Passo atual: código pronto e gates locais verdes; falta atualizar contra a main, push e PR em draft.
+- Passo atual: branch atualizada contra a main (29ffdac1) e enviada (push ok). **PR pendente**: a sessão não tinha permissão no GitHub (MCP negado, `gh` sem login). Abrir em draft: https://github.com/ErickSiqueira97/rpg/compare/main...caju/cartao391-barra-voz?expand=1 — corpo pronto em `~/workspace/orquestracao-claude/sasa-391-resultado.md`.
