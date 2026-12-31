@@ -503,6 +503,18 @@ def _rota_loja(app, c) -> None:
         }
 
 
+def _com_vida_da_ficha(ficha, acao, body: dict):
+    """Cartão 335: o máximo da ficha (vida do nível rolada no meio da missão) entra no mundo antes do item, como no
+    turno e na tela. Antes a poção gastava e a cura parava no máximo velho gravado no mundo."""
+    from app.turno_etapas import sincronizar_vida_max
+
+    def mutar(mundo: dict) -> dict:
+        sincronizar_vida_max(mundo, (ficha.sheet if ficha else None) or {})
+        return acao(mundo, body)
+
+    return mutar
+
+
 async def _acao_de_mochila_na_missao(c, request: Request, saga_id: str, acao) -> dict | JSONResponse:
     store, clock, narrator = c.store, c.clock, c.narrator
     user = _user(request, store)
@@ -518,16 +530,7 @@ async def _acao_de_mochila_na_missao(c, request: Request, saga_id: str, acao) ->
         return _erro(409, "ocupado", "Espere a narração terminar para mexer na mochila.")
     body = await _body(request)
     ficha = store.get_character(user.id, memory["personagemId"])
-
-    def _com_vida_da_ficha(mundo):
-        # Cartão 335: o máximo da ficha (vida do nível rolada no meio da missão) antes do item, como no turno e na
-        # tela. Antes a poção gastava e a cura parava no máximo velho gravado no mundo.
-        from app.turno_etapas import sincronizar_vida_max
-
-        sincronizar_vida_max(mundo, ficha.sheet if ficha else {})
-        return acao(mundo, body)
-
-    result, world = store.mutate_saga_world(user.id, saga_id, _com_vida_da_ficha)
+    result, world = store.mutate_saga_world(user.id, saga_id, _com_vida_da_ficha(ficha, acao, body))
     if not result["ok"]:
         return _erro(400, "mochila", result["linhas"][0])
     world = world or memory["mundo"]
