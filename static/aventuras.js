@@ -222,7 +222,7 @@ function daMissao(m) {
   return { id: m.id, tipoDaTrava: "Missão", titulo: semTipo(m.titulo), rank: normalizarRank(m.rank), nivel: m.nivelSugerido, banner: m.banner, antes: m.lugar,
     liberada: m.liberada !== false, faltam: m.faltam || [], rankMinimo: m.rankMinimo, sugerida: Boolean(m.sugerida),
     eventoNoAr: m.eventoNoAr, sigla: m.sigla || null, // missão de evento: o losango mostra a sigla (ES) no lugar da letra do rank
-    texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", window.rpgCota.textoCustoMissao(m.turnosEstimados, cotaTurnosHoje), m.avisoNivel], recompensa: m.recompensa,
+    texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", m.avisoNivel], recompensa: m.recompensa, custo: m.turnosEstimados || null,
     aviso: m.rotina ? "Só hoje. " + (m.rotinaRestantesHoje ? m.rotinaRestantesHoje + " de 3 ainda pagam." : "As 3 que pagam já foram.") : "",
     mapas: m.mapa ? [((missoesProgresso[m.id] || {}).mapa) || m.mapa] : [], iniciar: m.id, mesa: m.lugares >= 2 ? m.id : null, refaz: true,
     etapas: (m.objetivos || []).map((o) => { const feita = etapaFeita(m.id, o.id);
@@ -659,7 +659,8 @@ function detalhe(item, vista) {
   if (window.rpgBanner && item.banner) capa.append(window.rpgBanner.desenhar(item.banner, { titulo: item.titulo }));
   if (item.eventoNoAr) rpgCarrossel.avisoEvento(capa);
   if (capa.childElementCount) nos.push(capa);
-  const fatos = item.fatos.filter(Boolean);
+  // Cartão 72: o custo estimado contra o que resta hoje, escrito na hora de abrir (o saldo é o do momento).
+  const fatos = [...item.fatos, window.rpgCota.textoCustoMissao(item.custo, cotaTurnosHoje)].filter(Boolean);
   nos.push(no("p", "aventura-objetivo", item.texto || "Esta aventura saiu do quadro. O que você jogou continua aqui."));
   if (fatos.length) nos.push(no("p", "muted", fatos.map((f) => f.replace(/\.$/, "")).join(". ") + "."));
   if (item.aviso) nos.push(no("p", "muted", item.aviso));

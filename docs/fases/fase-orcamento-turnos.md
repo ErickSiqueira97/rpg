@@ -95,8 +95,8 @@ Decisão do Erick (25/12 13:35): o teto diário do plano grátis sobe de 40 pra 
       medição da Sol (Feira: 12 escrito, 17 real). Campanha de noites estima uma noite, que é uma sessão por dia.
 - [x] `app/rotas_sagas.py`: o cartão da missão (`/api/missoes`) ganha `turnosEstimados`.
 - [x] `static/cota.js`: `textoCustoMissao(e, v)` escreve o custo por etapa e o "cabe hoje" contra o que resta. "Não
-      cabe" não barra: avisa que a missão começada vai até o fim (válvula 1). `static/aventuras.js`: a linha entra nos
-      fatos do cartão, logo depois da duração.
+      cabe" não barra: avisa que a missão começada vai até o fim (válvula 1). `static/aventuras.js`: a linha é escrita na
+      hora de abrir a janela da missão (`detalhe`), no parágrafo da duração, com o saldo do momento.
 - [x] **Texto desatualizado corrigido:** a confirmação de começar dizia "Isso gasta 1 turno com narrador: o mestre
       narra a abertura", mas a abertura não cobra desde o #612. Agora diz "A abertura não gasta turno com narrador: os
       turnos contam a partir da sua primeira ação." Dois testes fixavam a frase antiga (`test_missao_polimentos`,
@@ -106,8 +106,13 @@ Decisão do Erick (25/12 13:35): o teto diário do plano grátis sobe de 40 pra 
       noites, sem número não inventa, todo o catálogo tem estimativa, o cartão traz a mesma estimativa) e mais 2 em
       `tests/js/orcamento-avisos.test.mjs`.
 - [x] Gates: JS 664/664; `ruff check` limpo; `scripts/catraca.py` exit 0.
-- [ ] Vizinhança (testes de `/api/missoes`, `aventuras.js` e `rotas_sagas`).
-- [ ] Push e PR draft empilhado sobre o #830.
+- [x] Vizinhança (todo teste que toca `/api/missoes`, `aventuras.js` ou `rotas_sagas`): 1318 passed e 1 failed.
+      A falha, `test_cartao324_regua_nivel`, fixa a linha dos fatos da missão terminando em `m.avisoNivel]`. A causa
+      era minha: eu tinha posto o custo dentro de `fatos`. O custo saiu de lá e passou para o `detalhe`, e o teste
+      ficou intocado. Rodada de novo com os afetados: 36 passed. JS 664/664.
+- Não capturei a tela: é uma frase a mais num parágrafo que já existia na janela da missão (`p.muted`), sem
+  componente novo.
+- [x] Push e PR draft empilhado sobre o #830.
 - Fica para a parte 6: a itemização no desfecho (anunciado × real por etapa). O mundo já tem o que ela precisa
   (`turnosNaMissao` e `turnosDesfecho`: rodadas = turnosNaMissao − turnosDesfecho, resolução = turnosDesfecho); falta
   guardar a estimativa no começo da saga e mostrar no fim.
