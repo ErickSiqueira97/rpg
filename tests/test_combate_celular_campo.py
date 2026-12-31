@@ -24,7 +24,7 @@ def test_coluna_rola_e_a_acao_fica_presa_embaixo_no_celular():
 
 def test_altura_segue_a_tela_visivel_com_o_teclado():
     assert "body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }" in BLOCO
-    assert "body[data-teclado] :is(#jogo, #grupo-partida) :is(.cena, .cena-estado, .jogo-folhas, .atalhos, .cena-combate)" in BLOCO
+    assert "body[data-teclado] :is(#jogo, #grupo-partida) :is(.cena > :not(.cena-objetivo), .cena-estado, .jogo-folhas, .atalhos, .cena-combate)" in BLOCO
     for trecho in ("function colunaAteOFim()", "function acompanharTeclado()", 'visualViewport.addEventListener("resize", acompanharTeclado)',
                    '"--vv-altura"', "document.body.dataset.teclado"):
         assert trecho in APP, trecho
@@ -45,3 +45,14 @@ def test_checar_celular_cobre_o_estado_de_combate():
     assert '"jogo-combate":' in js
     assert 'roteiroId: "prova-da-guilda"' in js
     assert 'if (nome === "jogo-combate")' in js and "não entrou em combate" in js
+
+
+def test_cartao222_teclado_mantem_o_essencial():
+    # O Android encolhe a página com o teclado (dvh e innerHeight acompanham): a criação de herói e a Cena cabem acima dele.
+    html = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'content="width=device-width, initial-scale=1, interactive-widget=resizes-content"' in html
+    # A linha Objetivo·Falta fica presa no alto da coluna com o teclado aberto; o iOS volta a página ao topo.
+    assert "body[data-teclado] :is(#jogo, #grupo-partida) .cena { position: sticky; top: 0;" in BLOCO
+    assert "window.scrollTo(0, 0)" in APP and 'visualViewport.addEventListener("scroll", acompanharTeclado)' in APP
+    js = (RAIZ / "scripts" / "ux" / "checar-teclado.mjs").read_text(encoding="utf-8")
+    assert '["campo", "agir", "pv", "pe", "direcao"]' in js and "#grupo-partida" in js

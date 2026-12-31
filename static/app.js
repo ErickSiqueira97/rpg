@@ -4725,6 +4725,8 @@ function acompanharTeclado() {
     // Cartão 318: com a narração inteira à vista (sem rolar), o #log encolhe ao abrir o teclado e ficava no começo;
     // quem vai digitar vê o último lance.
     if (abriu && logEl && logEl.scrollHeight > logEl.clientHeight + 1) logEl.scrollTop = logEl.scrollHeight;
+    // Cartão 222: o iOS (sem interactive-widget) desliza a página para cima do campo; a tela já cabe, então volta ao topo.
+    if (vv && vv.offsetTop > 0 && vv.scale === 1) window.scrollTo(0, 0);
   } else {
     document.documentElement.style.removeProperty("--vv-altura");
     delete document.body.dataset.teclado;
@@ -4732,6 +4734,7 @@ function acompanharTeclado() {
   colunaAteOFim();
 }
 if (window.visualViewport) window.visualViewport.addEventListener("resize", acompanharTeclado);
+if (window.visualViewport) window.visualViewport.addEventListener("scroll", acompanharTeclado);
 window.addEventListener("resize", acompanharTeclado);
 document.addEventListener("focusin", acompanharTeclado);
 document.addEventListener("focusout", () => setTimeout(acompanharTeclado, 50));
