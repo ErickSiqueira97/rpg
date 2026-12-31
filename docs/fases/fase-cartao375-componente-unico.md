@@ -199,3 +199,6 @@ passaram a conferir a linha nova, com a mesma cobertura. `ruff check` ok; `catra
 **Push pendente (31/12):** o proxy de saída desta sessão derruba o SSH (`Connection reset by 198.19.0.1 port 3128`) e o
 HTTPS não tem credencial. A branch local está pronta; quem tiver saída roda, do worktree `wt-sasa-375rot`:
 `git push ssh HEAD:caju/cartao375-componente-unico` (avanço rápido sobre `09a7b624`, sem force).
+
+Depois, a main andou de novo (#777, #778, #779: voz/retrato/convite, nenhum arquivo do componente) e entrou sem conflito
+em `74676ca4`. JS 624/624; os testes novos deles + os da mesa/sala 53 ok; `ruff` ok; `catraca` exit 0.
