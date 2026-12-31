@@ -1,6 +1,6 @@
 # Fase: criação de personagem — bônus da origem limitado a +3
 
-Branch `claude/criacao-bonus-origem`, base `main` 3316b8e. Só frontend da criação de personagem (etapa 4, Atributos).
+Branch `claude/criacao-bonus-origem`, base `main` 3316b8e (atualizada com a `main` 13f73a5 em 31/12). Só frontend da criação de personagem (etapa 4, Atributos).
 Esta doc é a fonte de verdade do andamento: quem continuar lê daqui e do último checkpoint no PR.
 
 ## Objetivo
@@ -42,8 +42,9 @@ o defeito é de interface: o jogador montava uma distribuição que seria rejeit
 2. [x] Limitar o total a +3 e mostrar quanto falta distribuir.
 3. [x] Teste de tela em `tests/js` cobrindo [2,1], [1,1,1] e o bloqueio do +4.
 4. [x] `node --test tests/js/*.test.mjs` local.
-5. [ ] Suíte completa (pytest) e CI 16/16 no push da branch.
-6. [ ] Abrir o PR com esta doc.
+5. [x] Suíte completa (pytest) no CI do push da branch (24/12): 8 de 8 jobs verdes.
+6. [x] Abrir o PR com esta doc (31/12, com o sim do wel).
+7. [ ] CI do PR verde → revisão → merge (decisão do wel).
 
 ## Critérios de pronto
 
@@ -59,7 +60,10 @@ Servidor (já valida), outras telas, painel Aventuras e `aventuras.js` (outra fr
 
 ## Checkpoint
 
-- **Feito:** passos 1 a 4. Local: `node --test tests/js/*.test.mjs` 348 ok (5 novos). O pytest não rodou local
-  (as dependências do `requirements.txt` não estão instaladas nesta sessão); a suíte completa roda no CI do push.
-- **Falta:** passos 5 e 6.
-- **Próximo passo exato:** conferir o CI do push da branch; verde → abrir o PR com esta doc.
+- **Feito:** passos 1 a 6. 24/12: CI do push 8 de 8 verde (o job de telas falhou uma vez em `checar-aventuras`,
+  na saga, tela que este PR não toca, e passou ao rodar de novo). 31/12: branch atualizada com a `main` 13f73a5
+  (merge sem conflito); local `node --test tests/js/*.test.mjs` 641 ok. O pytest não roda local nesta sessão (sem as
+  dependências do `requirements.txt`); a suíte completa roda no CI.
+- **Mapa do que falta:** não há item para este defeito em `docs/mapa-do-que-falta.md`; nada a marcar.
+- **Falta:** passo 7.
+- **Próximo passo exato:** conferir o CI do PR; verde → o wel revisa e decide o merge.
