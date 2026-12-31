@@ -451,6 +451,12 @@
   function atalhosDeTecnica(eu, alvo) {
     const pe = Number(eu.pe || 0);
     return (eu.tecnicas || []).map((t) => {
+      // Nota 91 (cartão 364): o deck é o da missão e traz a habilidade da criação. Ela escreve a frase que o motor
+      // reconhece; a de campanha em grupo vem marcada pelo servidor, com o motivo.
+      if (t.habilidade) {
+        if (t.indisponivel) return { rotulo: t.nome, nota: t.nota || "indisponível aqui", texto: "", indisponivel: true, carta: "habilidade", tecnica: t.id };
+        return { rotulo: t.nome, nota: "habilidade · grátis", texto: String(t.texto || "Uso " + t.nome + ".").replace("{alvo}", alvo), carta: "habilidade", tecnica: t.id };
+      }
       const custo = Number(t.custoPe || 0);
       const texto = t.contraAlvo ? "Uso " + t.nome + " contra " + alvo + "." : "Uso " + t.nome + ".";
       if (custo > pe) return { rotulo: t.nome, nota: "custa " + custo + " PE · você tem " + pe, texto: "", indisponivel: true, carta: "tecnica", tecnica: t.id };

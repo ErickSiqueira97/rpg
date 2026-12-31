@@ -136,6 +136,21 @@ def _intencao(intencao: str, **teste) -> dict:
     return parse_intent(json.dumps(corpo, ensure_ascii=False))
 
 
+def _jogada_da_habilidade(habilidade_id: str, heroi: dict, alvo: str) -> tuple[str, dict]:
+    """Nota 91 (cartão 364): a habilidade do deck único (a da criação inclusive) escreve a frase que o motor lê."""
+    from app.pvp import _tecnicas_do_duelo
+
+    hab = next((t for t in _tecnicas_do_duelo(heroi["sheet"]) if t.get("habilidade") and t["id"] == habilidade_id), None)
+    if hab is None:
+        raise TreinoErro(400, "habilidade", "Essa habilidade não está no seu deck.")
+    if hab.get("indisponivel"):
+        raise TreinoErro(400, "habilidade", f"{hab['nome']}: {hab.get('nota') or 'indisponível aqui'}.")
+    texto = str(hab["texto"])
+    if "{alvo}" in texto:
+        return texto.replace("{alvo}", alvo), _intencao("atacar", tipo="ataque", alvo="oponente")
+    return texto, _intencao("nenhum", tipo="nenhum")
+
+
 def jogada_da_carta(carta: str, tecnica_id: str, heroi: dict, alvo: str) -> tuple[str, dict]:
     """(texto, intenção) de uma carta. A intenção é a que o árbitro daria para o atalho do duelo; aqui é fixa."""
     if carta == "atacar":
@@ -160,6 +175,8 @@ def jogada_da_carta(carta: str, tecnica_id: str, heroi: dict, alvo: str) -> tupl
             return (f"Uso {tecnica['nome']} contra {alvo}.",
                     _intencao("tecnica", tipo="tecnica", circulo=1, alvo="oponente"))
         return f"Uso {tecnica['nome']}.", _intencao("tecnica", tipo="tecnica", circulo=1)
+    if carta == "habilidade":
+        return _jogada_da_habilidade(tecnica_id, heroi, alvo)
     raise TreinoErro(400, "carta", "Carta desconhecida.")
 
 

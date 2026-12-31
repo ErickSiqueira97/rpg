@@ -820,6 +820,39 @@ def citaveis(sheet: dict) -> list[str]:
     return [*preparadas, *(tid for tid in aprendidas(sheet) if tid not in preparadas)]
 
 
+def _texto_da_habilidade(hid: str, nome: str) -> str:
+    """O que o atalho escreve. O motor reconhece o nome (app/engine/acao_fontes.py); o Golpe no Fôlego vai num ataque."""
+    if hid == "golpe_no_folego":
+        return "Ataco {alvo} com golpe no fôlego."
+    return f"Uso {nome}."
+
+
+def deck_unico(sheet: dict, *, campanha: bool = False) -> list[dict]:
+    """Nota 91 (cartão 364): um deck só para a missão e o duelo, com a habilidade que o herói ganhou na criação.
+
+    Técnicas: as que o motor conjura ao citar pelo nome na missão (`citaveis`: deck + nós acesos), com o custo
+    cobrado. Habilidades: as da ficha que se usam escrevendo (a da criação vem do kit do arquétipo, como o Brado de
+    Ferro); as automáticas e as reações disparam sozinhas e ficam de fora. Habilidade só de campanha em grupo entra
+    marcada como indisponível fora dela, com o motivo, em vez de sumir."""
+    from app.engine import habilidades as habs
+
+    cartas: list[dict] = []
+    for tid in citaveis(sheet):
+        t = TECNICAS[tid]
+        cartas.append({"tipo": "tecnica", "id": tid, "nome": t["nome"], "modo": t.get("modo") or "",
+                       "custoPe": custo_da_tecnica(t, sheet)})
+    for hid in habs.da_ficha(sheet):
+        h = habs.HABILIDADES[hid]
+        if not str(h.get("comoUsar") or "").startswith("Escreva"):
+            continue  # automática ou reação: não há o que escrever
+        carta = {"tipo": "habilidade", "id": hid, "nome": h["nome"], "modo": "habilidade", "custoPe": 0,
+                 "texto": _texto_da_habilidade(hid, h["nome"])}
+        if h.get("campanha") and not campanha:
+            carta.update(indisponivel=True, nota="só na campanha em grupo")
+        cartas.append(carta)
+    return cartas
+
+
 def dados_de_dano(circulo: int, nivel: int = 1) -> int:
     """Dados de dano (d6) de uma técnica de ataque ou de área. Fonte única para o motor, a carta, o duelo
     e as réguas de balanceamento.
@@ -1065,6 +1098,7 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
         salvar = efeito["salvar"]
         saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES.get(salvar, salvar))
     return saida
+
 
 
 def custo_do_catalogo(tecnica: dict, sheet: dict) -> dict:
