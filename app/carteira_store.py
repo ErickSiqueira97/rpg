@@ -235,6 +235,10 @@ class CarteiraStoreMixin:
             if cost > 0:
                 self._wallet_apply(db, "personagem", character_id, "runas", -cost, reason=reason,
                                    source_type="instrutor", source_id=str(result.get("poder") or ""), key=key, now=now)
+            elif cost < 0:
+                # Cartão 122: o respec da Árvore devolve as Runas das maestrias apagadas (o saldo sobe).
+                self._wallet_apply(db, "personagem", character_id, "runas", -cost, reason=f"{reason}: Runas devolvidas",
+                                   source_type="reembolso", source_id=str(result.get("poder") or ""), key=key, now=now)
             db.execute("UPDATE characters SET sheet_json = ?, satchel_json = ? WHERE id = ? AND user_id = ?",
                        (json.dumps(sheet, ensure_ascii=False), json.dumps(satchel, ensure_ascii=False), character_id, user_id))
             return result

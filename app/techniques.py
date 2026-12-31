@@ -793,7 +793,10 @@ def custo_da_tecnica(tecnica: dict, sheet: dict) -> int:
     custo = custo_pe(circulo_cobrado(int(tecnica["circulo"]), sheet), reserva)
     if custo > 0 and reserva != "marcial" and area_ofensiva(tecnica):
         custo += SOBRETAXA_AREA
-    return custo
+    # Cartão 122: a Maestria III tira 1 PE (mínimo 1), na mesma conta do painel, da carta e da cobrança.
+    from app.evolucao import custo_pe_com_maestria
+
+    return custo_pe_com_maestria(custo, sheet, str(tecnica.get("id") or ""))
 
 
 def deck(sheet: dict) -> list[str]:

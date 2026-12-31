@@ -416,7 +416,8 @@ def _rota_respec(app, c) -> None:
                     # Plano de poderes: o que a história deu não some no respec.
                     "fontes", "marcas", "votos", "usosDia", "chamadoDia", "chamadoSemente", "cargaPoco", "locaisRevelados", "reacoes", "favorPendente",
                     "habilidades", "tecnicasConcedidas", "feitos", "bussolaDecisao", "guilda",
-                    "arquetipoKit", "kitPoderesRecebido", "recompensasPoder"):
+                    "arquetipoKit", "kitPoderesRecebido", "recompensasPoder",
+                    "evolucaoArmas"):  # cartão 122: a evolução é da arma e não se desfaz
             if key in old_sheet:
                 sheet[key] = old_sheet[key]
         # Dado de vida (23/12): o nível que espera a rolagem continua esperando; a face rolada só vale na mesma
@@ -427,12 +428,25 @@ def _rota_respec(app, c) -> None:
             sheet["vidaRolada"] = dict(old_sheet["vidaRolada"])
         sheet["respecGratis"] = False
         sheet = apply_sheet_traits(sheet, attributes)
+        _devolver_maestrias_do_respec(store, character.id, old_sheet, c.clock())
         character.origin = origin[:80]
         character.archetype = archetype[:40]
         character.attributes = attributes
         character.sheet = sheet
         store.update_character(character)
         return _public_character(character, store)
+
+
+def _devolver_maestrias_do_respec(store, character_id: str, old_sheet: dict, now: int) -> None:
+    """Cartão 122 (D-34.08): o respec da ficha refaz as técnicas do zero, então toda maestria volta inteira em Runas.
+    Chave pela contagem de respecs grátis da ficha: o mesmo pedido repetido não paga duas vezes."""
+    from app.evolucao import custo_pago_da_maestria, maestrias
+
+    reembolso = sum(custo_pago_da_maestria(n) for n in maestrias(old_sheet).values())
+    if reembolso:
+        store.wallet_apply("personagem", character_id, "runas", reembolso,
+                           reason="Respec: Runas das maestrias devolvidas", source_type="reembolso",
+                           source_id=character_id, key=f"respec-maestrias:{character_id}:{now}", now=now)
 
 
 def _rota_listar_personagens(app, c) -> None:

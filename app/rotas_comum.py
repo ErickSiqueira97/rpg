@@ -432,6 +432,12 @@ def _formula_dos_pv(max_hp: int, class_id: str, vigor: int, vigor_efetivo: int, 
     return formula
 
 
+def tiles_da_evolucao(sheet: dict, world: dict | None) -> list[dict]:
+    from app.evolucao import tiles_da_ficha
+
+    return tiles_da_ficha(sheet, world)
+
+
 def _character_detail(
     attributes: dict,
     sheet: dict,
@@ -755,6 +761,7 @@ def _character_detail(
                 "valor": prof,
                 "formula": f"Proficiência +{prof} = 2 + ⌊(nível {level} - 1) / 4⌋",
             },
+            *tiles_da_evolucao(sheet, world),  # cartão 122: "Evolução +9" à parte, só com arma evoluída
         ],
         "pericias": skill_details,
         "proficiencias": descrever_proficiencias(class_id),
@@ -794,7 +801,7 @@ def _public_character(character, store: Store | None = None) -> dict:
 
     sheet = character.sheet or {}
     vida_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
-    return {
+    publico = {
         "id": character.id,
         "nome": texto_visivel(character.name) or "Herói",
         "origem": character.origin,
@@ -829,6 +836,9 @@ def _public_character(character, store: Store | None = None) -> dict:
             concept=character.concept,
         ),
     }
+    # Cartão 122: fora da missão a arma equipada mora na mochila; o tile "Evolução" da Ficha lê dela.
+    publico["detalhamento"]["estatisticas"].extend(tiles_da_evolucao(sheet, character.satchel))
+    return publico
 
 
 def _vagas_publicas(slots: dict) -> dict:

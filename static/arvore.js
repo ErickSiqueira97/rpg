@@ -41,6 +41,14 @@ const ZOOM_MAX = 2.4;
 const GALHOS = [["ataque", "Golpe"], ["area", "Devastação"], ["condicao", "Domínio"], ["vigor", "Guarda"],
   ["cura", "Restauração"], ["utilidade", "Ofício"], ["reacao", "Reflexo"]];
 const ROMANOS = ["I", "II", "III", "IV", "V", "VI"];
+const MAESTRIA = ["", "I", "II", "III"]; // cartão 122: a maestria conta de 1 a 3 (ROMANOS acima é por camada, de 0)
+// O que a maestria soma no total, na técnica dada (a mesma regra do motor: dano, ou cura; rodada na condição; PE na III).
+function efeitoDaMaestria(n, nivel) {
+  const partes = ["+" + nivel + (n.modo === "cura" ? " de cura" : " de dano")];
+  if (nivel >= 2 && n.modo === "condicao") partes.push("a condição dura 1 rodada a mais");
+  if (nivel >= 3 && n.custoPe > 1) partes.push("1 PE a menos");
+  return partes.join(", ");
+}
 // ARV4: "IV — Assinatura" é rótulo de título; numa frase a camada vai como "IV (Assinatura)" (camada_na_frase do servidor).
 const camadaNaFrase = (nome) => String(nome).replace(/ — (.+)/, " ($1)");
 const JA_SUA = new Set(["aceso", "heranca", "concedida"]); // estados em que a técnica já é do herói
@@ -569,6 +577,13 @@ class Teia {
       const t = s("text", { class: "arv-insignia-texto", x: ix.toFixed(1), y: (iy + 3.2).toFixed(1) });
       t.textContent = insignia;
       g.append(s("circle", { class: "arv-insignia", cx: ix.toFixed(1), cy: iy.toFixed(1), r: 6.5 }), t);
+    }
+    if (n.maestria) {
+      // Cartão 122: as estrelas da maestria (I a III) acima do nó; sem maestria, o nó de sempre.
+      const estrelas = s("text", { class: "arv-maestria", y: (-r - 6).toFixed(1), "font-size": 9 }); // unidade de mundo
+      estrelas.textContent = "★".repeat(n.maestria);
+      g.append(estrelas);
+      g.setAttribute("aria-label", g.getAttribute("aria-label") + ", maestria " + MAESTRIA[n.maestria]);
     }
     const rotulo = s("text", { class: "arv-rotulo", y: (r + 20).toFixed(1) });
     linhasDoRotulo(n.nome).forEach((linha, i) => {
@@ -1120,7 +1135,12 @@ class Teia {
     if (JA_SUA.has(n.estado)) par("Aprender", "já aprendida");
     else par("Aprender", n.custo + " ponto");
     if (n.portao) par("Portão", (n.portao.atributoNome || "atributo") + " " + n.portao.minimo + "+");
+    const maestrias = this.dados.maestrias;
+    if (maestrias && n.maestriaAceita && (n.maestria || n.utilizavel)) {
+      par("Maestria", n.maestria ? "★".repeat(n.maestria) + "☆".repeat(maestrias.max - n.maestria) + " · " + MAESTRIA[n.maestria] + " de III" : "nenhuma ainda");
+    }
     partes.push(numeros);
+    if (maestrias && n.maestria) partes.push(h("p", { className: "arv-carta-nota", textContent: "Maestria " + MAESTRIA[n.maestria] + ": " + efeitoDaMaestria(n, n.maestria) + " no total." }));
     if (n.estado === "heranca") partes.push(h("p", { className: "arv-carta-nota", textContent: "Herança: você já sabia esta técnica; ela acendeu sem custo." }));
     if (n.estado === "suspenso" || n.estado === "concedida") partes.push(h("p", { className: "arv-carta-nota", textContent: n.motivo }));
     if (n.faltas && n.faltas.length && n.estado !== "suspenso") {
@@ -1157,6 +1177,14 @@ class Teia {
       const acender = h("button", { type: "button", className: "arv-acender", textContent: "Acender o caminho" });
       acender.addEventListener("click", () => this.acenderCaminho(n.id));
       acoes.append(acender);
+    }
+    const maestrias = this.dados.maestrias;
+    if (maestrias && n.maestriaAceita && n.utilizavel && (n.maestria || 0) < maestrias.max) {
+      const proxima = (n.maestria || 0) + 1;
+      const aprimorar = h("button", { type: "button", className: n.podeAprender ? "botao-secundario arv-aprimorar" : "botao-selo arv-aprimorar",
+        textContent: "Aprimorar · Maestria " + MAESTRIA[proxima] + " · " + rotuloRunas(maestrias.custos[String(proxima)]) });
+      aprimorar.addEventListener("click", () => this.aprimorar(n, proxima, aprimorar));
+      acoes.append(aprimorar);
     }
     if (n.podeAprender) {
       const mestre = this.mestrePendente(n);
@@ -1316,6 +1344,23 @@ class Teia {
       this.atualizar(r.arvore);
       this.estouro(n.id);
       this.acenderRamo(n.id);
+      if (this.o.avisar) this.o.avisar((r.linhas || []).join(" "));
+      if (this.o.aoMudar) this.o.aoMudar(r);
+    } catch (erro) {
+      botao.disabled = false;
+      if (this.o.avisar) this.o.avisar(erro.message, "erro");
+    }
+  }
+
+  // Cartão 122: a maestria da técnica acesa. O servidor confere a técnica, o Mestre (III de círculo 5) e as Runas.
+  async aprimorar(n, proxima, botao) {
+    const m = this.dados.maestrias;
+    const custo = rotuloRunas(m.custos[String(proxima)]);
+    if (!(await this.confirmar("Aprimorar " + n.nome + "?", "Maestria " + MAESTRIA[proxima] + ": " + efeitoDaMaestria(n, proxima) + " no total. Custa " + custo + "; se você refizer a Árvore e apagar esta técnica, as Runas voltam inteiras.", "Aprimorar · " + custo))) return;
+    botao.disabled = true;
+    try {
+      const r = await pedir("/api/personagens/" + this.o.personagemId + "/arvore/maestria", { tecnica: n.id, chave: "maestria-" + n.id + "-" + proxima });
+      this.atualizar(r.arvore);
       if (this.o.avisar) this.o.avisar((r.linhas || []).join(" "));
       if (this.o.aoMudar) this.o.aoMudar(r);
     } catch (erro) {
