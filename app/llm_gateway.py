@@ -26,6 +26,7 @@ from app.llm_erros import (
     unwrap_provider_error,
 )
 from app.llm_provedores import Attempt, RouterSpec, attempts_for, cadeia_do_narrador, provider_of
+from app.llm_rota_reserva import RotaReservaMixin
 from app.llm_respostas import (
     USO_DO_TURNO,
     Piece,
@@ -49,7 +50,7 @@ from app.llm_respostas import (
 log = logging.getLogger("uvicorn.error")
 
 
-class LiteLLMGateway:
+class LiteLLMGateway(RotaReservaMixin):
     # O narrador do turno usa o modo ao vivo (stream(..., live=True)).
     suporta_ao_vivo = True
 
@@ -77,6 +78,18 @@ class LiteLLMGateway:
     async def stream(self, route: str, messages: list[dict[str, str]], *, expect: str = "prose",
                      temperature: float | None = None, live: bool = False, prazo: float | None = None,
                      max_tokens: int | None = None, validar=None):
+        if live and route != "paid" and self._rota_reserva():
+            fonte = self._stream_com_reserva(route, messages, expect=expect, temperature=temperature, prazo=prazo,
+                                             max_tokens=max_tokens, validar=validar)
+        else:
+            fonte = self._stream_principal(route, messages, expect=expect, temperature=temperature, live=live,
+                                           prazo=prazo, max_tokens=max_tokens, validar=validar)
+        async for piece in fonte:
+            yield piece
+
+    async def _stream_principal(self, route: str, messages: list[dict[str, str]], *, expect: str = "prose",
+                                temperature: float | None = None, live: bool = False, prazo: float | None = None,
+                                max_tokens: int | None = None, validar=None):
         attempts = attempts_for(self.settings, route)
         tokens = estimar_tokens(messages, max_tokens or self.settings.max_output_tokens)
         if attempts and route != "paid":
@@ -378,7 +391,11 @@ class LiteLLMGateway:
         attempts = attempts_for(self.settings, route)
         if not attempts:
             return -1  # nada configurado: quem chama segue o caminho de sempre (erro de configuração)
-        return len(self.fila.ordenar(attempts, self.settings.max_output_tokens)[0])
+        livres = len(self.fila.ordenar(attempts, self.settings.max_output_tokens)[0])
+        if livres == 0 and route != "paid" and self._rota_reserva() and self._cabe_na_reserva():
+            # Pool grátis no limite, mas a rota de reserva atende: o turno ainda chama a IA (e espera vaga).
+            return len(self._rota_reserva())
+        return livres
 
     def _ordenar(self, attempts: list[Attempt], tokens: int) -> list[Attempt]:
         """Fila desta chamada: sem provedor em pausa nem acima do limite do minuto, pelo rodízio."""

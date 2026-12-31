@@ -147,6 +147,8 @@ O app lê o ambiente na subida (e um arquivo `.env` na pasta do projeto, sem sob
 | `NARRADOR_TURNOS_IA_DIA_PRO` | O mesmo limite para quem tem o Pro ativo (plano `paid` gravado ou `pro_ate` no futuro). Padrão `0` = sem teto |
 | `NARRADOR_MAX_TOKENS_UNICA`, `NARRADOR_MAX_TOKENS_CURTA` | `max_tokens` da resposta única (1100) e da narração de ação sem risco (400) |
 | `LLM_PAID_API_KEY`, `LLM_PAID_MODEL`, `LLM_PAID_API_BASE` | Rota dos jogadores `paid`. `API_BASE` só se o provedor exigir URL própria |
+| `NARRADOR_ROTA_RESERVA` | Rota de reserva (cartão 366). `paga`: quando todo o pool grátis está no limite (429 ou em pausa), o turno vai para a rota paga (`LLM_PAID_*`). Vazio (padrão): desligada, e o turno sem dado rolado é recusado com o aviso de limite, como antes. Gasta dinheiro da conta paga |
+| `NARRADOR_ROTA_RESERVA_POR_DIA` | Teto de turnos por dia na rota de reserva (padrão 100; `0` = nenhum). Conta no processo: zera à meia-noite do jogo e num reinício |
 
 **Fila multimodelo.** Cada slot `provedor:modelo` tem estado próprio: a pausa por 429 de um modelo não pausa os outros modelos da mesma chave. Se um slot devolver JSON inválido em 3 das 5 últimas respostas, ele fica 30 minutos em pausa ("falha de formato" no painel). O Gemma 4 não tem modo JSON documentado: o prompt pede JSON e o código valida; no Flash-Lite o JSON vem por `response_mime_type`. O thinking fica no mínimo no Gemini/Gemma, desligado no GLM e no Qwen do Groq. O prompt de sistema (regras, formato, estilo) é idêntico em todo turno e vem primeiro; o que muda vem no fim, para o cache de prefixo do Groq (tokens em cache não contam no limite). No painel ADM, aba "Narrador hoje", a tabela "Por slot" mostra chamadas, sucessos, falhas de cota/timeout/formato, tokens de hoje, minuto/dia, ocupado agora e pausado até; "Testar provedores" chama cada slot uma vez com um JSON curtíssimo e mostra modelo, tempo e se o JSON veio válido.
 
@@ -194,6 +196,8 @@ python scripts/carga.py 100
 O CI (`.github/workflows/ci.yml`) roda a suíte em Python 3.12 (com cobertura) e 3.13, os testes JS, o `ruff` e o `pip-audit`.
 
 Os testes não chamam provedor de verdade. O de carga sobe o app com o narrador falso e simula 100 jogadores ao mesmo tempo (cadastro, ficha, saga, dois turnos e leitura da memória). A suíte inclui esse cenário.
+
+O de carga com provedores (`python scripts/carga.py --provedores 60`, cartão 366) sobe o app com o roteador e a fila de verdade e troca só a chamada de rede por provedores simulados com os limites das contas grátis (Groq 30 pedidos/min por modelo, Flash-Lite 15, Cloudflare 60). Mostra quantos turnos a IA narrou, quantos a reserva do motor fechou e quantos foram recusados com o aviso de limite, e as chamadas e os 429 por slot. `--reserva` liga a rota de reserva paga simulada. Nada sai para a rede e nenhuma chave de verdade é usada.
 
 `GET /api/saude` lista os provedores configurados, sem as chaves.
 
