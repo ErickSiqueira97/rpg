@@ -818,7 +818,10 @@ def narrativa_de_reserva(resolved: dict, antes: dict, acao: str = "") -> str:
     vida_depois = int(depois.get("vida") or 0)
     if vida_depois < vida_antes:
         frases.append(f"Você perde {vida_antes - vida_depois} PV.")
-    frases.append("O que você faz agora?")
+    from app.desfecho import frase_da_decisao
+
+    # Nota 91: a escolha que fecha a missão não termina perguntando o próximo passo, como um turno comum.
+    frases.append(frase_da_decisao(antes, depois) or "O que você faz agora?")
     return " ".join(frases)
 
 

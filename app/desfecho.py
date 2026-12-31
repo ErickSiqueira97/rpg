@@ -416,6 +416,37 @@ def atualizar(world: dict, antes: dict, updates: dict | None = None) -> None:
         world.pop("faltaParaEncerrar", None)
 
 
+# Nota 91: a escolha que fecha a missão (a terceira prova da Prova, a decisão final do desfecho) é decisão, não turno
+# comum: o narrador a conta com peso e fecha a cena, em vez de "manter a cena viva" e perguntar o próximo passo.
+_PESO_DA_DECISAO = ("narre a escolha como decisão, com peso: o gesto do protagonista, o que ela custa, o que muda e "
+                    "quem testemunha reage. É o fechamento da missão: não abra ação nova nem pergunte o que ele faz.")
+
+
+def decisao_final_tomada(world: dict | None) -> dict | None:
+    """O marco final que o motor já gravou, com a missão concluída (o turno que a fecha). None se não for o caso."""
+    if not isinstance(world, dict) or str(world.get("objetivoStatus") or "") != "concluida":
+        return None
+    progresso = world.get("progressoConclusao") or {}
+    return next((m for m in _marcos(world) if m.get("tipo") == "final" and progresso.get(m["id"])), None)
+
+
+def _linhas_decisao_final(world: dict) -> list[str]:
+    marco = decisao_final_tomada(world)
+    if marco:
+        return [f"DECISÃO FINAL TOMADA NESTE TURNO («{marco.get('rotulo') or 'decisão final'}»): " + _PESO_DA_DECISAO]
+    if em_desfecho(world) or ((world.get("prova") or {}) if isinstance(world.get("prova"), dict) else {}).get(
+            "etapa") == "decisao":
+        return ["DECISÃO FINAL: se a ação do jogador neste turno escolhe uma das saídas, " + _PESO_DA_DECISAO]
+    return []
+
+
+def frase_da_decisao(antes: dict, depois: dict) -> str:
+    """Fecho da narração de reserva (sem IA) no turno que conclui a missão pela decisão final; vazio nos outros."""
+    if decisao_final_tomada(antes) or not decisao_final_tomada(depois):
+        return ""
+    return "A escolha está feita, e não há como voltar atrás."
+
+
 def linhas_narrador(world: dict) -> list[str]:
     """O que o narrador precisa saber do desfecho e da última recusa, no bloco do mundo."""
     linhas: list[str] = []
@@ -426,6 +457,7 @@ def linhas_narrador(world: dict) -> list[str]:
                       "caminho, mande o marco em \"marcos\"; senão, conduza a cena até isso a partir de onde o "
                       "protagonista está, sem voltar a cenas antigas.")
     linhas.extend(_linhas_chefe(world))
+    linhas.extend(_linhas_decisao_final(world))
     if not em_desfecho(world):
         return linhas
     marco = marco_final_pendente(world) or {}
