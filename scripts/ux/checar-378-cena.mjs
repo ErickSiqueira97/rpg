@@ -146,8 +146,15 @@ for (const [w, h, tag] of TELAS) {
       return { y: Math.round(o.top), toca: e ? (e.id || e.className || e.tagName) : null, livre: !!e && (e.id === "cena-objetivo" || !!e.closest("#cena-objetivo")) }; });
     medida(`${tag} solo objetivo`, alvo);
     ok(alvo.livre, `${tag} C-12: nada cobre o objetivo com a coluna no alto (${JSON.stringify(alvo)})`);
+    // Registro do que acontece com a folha depois do toque (aberta e fechada de novo, ou nunca aberta).
+    await p.evaluate(() => { window.__folha378 = []; const t = document.querySelector("#jogo");
+      t.__obs378 = new MutationObserver(() => window.__folha378.push((t.dataset.folha || "-") + "@" + Math.round(performance.now())));
+      t.__obs378.observe(t, { attributes: true, attributeFilter: ["data-folha"] });
+      window.__evento378 = typeof document.querySelector("#jogo").eventosDaTela?.abrirMissao; });
     await p.click("#cena-objetivo");
     await p.waitForTimeout(500);
+    medida(`${tag} solo objetivo depois do toque`, await p.evaluate(() => ({ folha: window.__folha378, evento: window.__evento378,
+      ativo: document.activeElement && (document.activeElement.id || document.activeElement.className), dialogo: [...document.querySelectorAll("dialog[open]")].map((d) => d.id || d.className) })));
     const ab = await abriuMissao(p, "#jogo", "");
     await p.screenshot({ path: `${out}/solo-objetivo-${tag}.png` });
     ok(ab.selecionada === "true" && (ab.largo || ab.folha === "aberta"), `${tag} C-12: o toque no objetivo abre a aba Missão no solo (${JSON.stringify(ab)})`);
