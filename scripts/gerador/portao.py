@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from app.mapas import chaves_do_mapa
-from app.prosa_limpa import JARGAO_DO_MOTOR
+from app.prosa_limpa import JARGAO_DO_MOTOR, MARKDOWN
 from app.termos import termos_proibidos
 from scripts.gerador.entrada import CREDITOS
 
@@ -34,6 +34,7 @@ TEXTO_PROIBIDO = (
     (re.compile(r"\b(?:dungeon|feedback|status|bug|login)\b", re.IGNORECASE), "estrangeirismo"),
     (re.compile(r"\b[a-z]+_[a-z_]+\b"), "id cru"),
     (re.compile("[\U0001f300-\U0001faff\u2600-\u27bf]"), "emoji"),
+    (MARKDOWN, "markdown"),  # cartão 399: o narrador copia o estilo do roteiro
 )
 
 
@@ -229,7 +230,7 @@ def textos_do_jogador(m: dict, mapa: dict | None = None) -> list[tuple[str, str]
 
 
 def texto_sem_jargao(m: dict, mapa: dict | None = None) -> list[Defeito]:
-    """P6: sem jargão de motor, molde de LLM, estrangeirismo, id cru nem emoji no que o jogador lê."""
+    """P6: sem jargão de motor, molde de LLM, estrangeirismo, id cru, emoji nem markdown no que o jogador lê."""
     return [Defeito("P6", onde, f"{motivo}: {texto!r}")
             for onde, texto in textos_do_jogador(m, mapa) for padrao, motivo in TEXTO_PROIBIDO if padrao.search(texto)]
 

@@ -34,7 +34,7 @@ from app.engine.acao_testes import pode_rerrolar
 from app.engine.oferta_inspiracao import BOTOES as BOTOES_DA_OFERTA
 from app.engine.oferta_inspiracao import CAMPO as OFERTA_CAMPO
 from app.engine.oferta_inspiracao import resposta as resposta_a_inspiracao
-from app.prosa_limpa import sem_emoji, sem_jargao_do_motor
+from app.prosa_limpa import sem_emoji, sem_jargao_do_motor, sem_markdown
 from app.story import separar_nomes_colados
 from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
 
@@ -1028,7 +1028,7 @@ class DuelService:
                     )},
                 ]
                 raw, *_rest = await self.narrator._gather(route, narration, expect="prose")
-            narrative = separar_nomes_colados(sem_jargao_do_motor(sem_emoji(parse_narration(raw).narrative.strip())),
+            narrative = separar_nomes_colados(sem_jargao_do_motor(sem_emoji(sem_markdown(parse_narration(raw).narrative.strip()))),
                                               [parts[0]["nome"], parts[1]["nome"]])
             if moralizes(narrative):
                 narrative = strip_moralizing(narrative)
