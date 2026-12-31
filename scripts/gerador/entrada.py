@@ -289,6 +289,17 @@ def _nevoa(e: dict, marcos: list[dict], erros: list[str]) -> None:
         if lugar and lugar in {str(partida).casefold().strip(), str(regiao).casefold().strip()}:
             erros.append(f"marco {m.get('id')}: o lugar '{m['lugar']}' é a partida ou a região inteira; dê um lugar próprio, "
                          "senão a névoa do mapa não tem o que revelar")
+    # Cartão 358: o crédito local_alcancado é a chegada ao ponto. Se o nome do ponto não tem palavra só dele (cabe
+    # no da partida, como "Poço seco" em "Poço seco da praça"), o botão do mapa não leva até lá e o marco trava.
+    from app.mapas import chaves_do_mapa
+
+    mapa = {"lugar": regiao, "entrada": {"titulo": partida, "subtitulo": (e.get("mapa_entrada") or {}).get("subtitulo")},
+            "objetivos": [{"marco": m.get("id"), "subtitulo": m.get("lugar")} for m in marcos if m.get("id")]}
+    chaves = chaves_do_mapa(mapa)
+    for m in marcos:
+        if m.get("credito") == "local_alcancado" and m.get("lugar") and not chaves.get(f"obj-{m.get('id')}"):
+            erros.append(f"marco {m.get('id')}: o lugar '{m['lugar']}' não tem palavra só dele no mapa (repete a partida "
+                         "ou outro ponto); com crédito local_alcancado, o botão do mapa não leva até lá")
 
 
 def _dobrar(texto: str) -> str:

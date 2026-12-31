@@ -89,7 +89,7 @@ marcos:
     rotulo: "A origem dos gritos sob Calix descoberta"
     tipo: exploracao
     credito: local_alcancado
-    lugar: "Poço seco"
+    lugar: "Fundo do poço seco"
     pendente: "Descobrir de onde vêm os gritos sob a vila"
   - id: caminhoDoReflexo
     rotulo: "O caminho do reflexo encontrado"

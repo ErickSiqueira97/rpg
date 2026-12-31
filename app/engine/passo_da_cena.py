@@ -12,6 +12,10 @@ o motor não lia, e a ação livre ia para listas globais (todos os inimigos), n
   docs/fases/fase-grimdale-natal.md).
 - ``credita_passo``: o marco de crédito ``teste_do_motor`` dá baixa no motor quando o teste vencido é o do passo
   (o motor o pediu para ele, ou a ação cita o passo), sem esperar o narrador mandar ``marcos``.
+- ``credita_chegada`` (cartão 358, Bambu, 30/12, Caverna dos Cogumelos): o marco de crédito ``local_alcancado`` dá
+  baixa quando o herói está no ponto dele no mapa. O importador declarava o crédito e o portão exigia o ponto, mas o
+  motor não o lia: "Seguir o canto até a gruta" ficava 0/1 com o herói dentro da câmara, e o passo dos esporos (no
+  mesmo ponto) nem virava teste, porque o passo da cena era o da chegada.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from app.engine.acao_comum import _active_enemies, _fold
 from app.engine.math import SKILLS
 
 TESTE_DO_MOTOR = "teste_do_motor"
+LOCAL_ALCANCADO = "local_alcancado"
 # O golpe só vira o teste de um passo de obstáculo físico: atacar no passo social ou no enigma não resolve nada.
 _TIPOS_DE_GOLPE = frozenset({"exploracao"})
 PERICIA_DO_GOLPE = "atletismo"
@@ -142,3 +147,25 @@ def credita_passo(world: dict, player_text: str, accepted: dict, progresso: dict
         if marco is not None and avanca(world, marco, acao, {"testes": [teste]}):
             accepted[marco["id"]] = True
             return
+
+
+def credita_chegada(world: dict, local: object, accepted: dict, abertura: bool) -> None:
+    """Marco de crédito ``local_alcancado``: o herói no ponto do marco (pelo mesmo casamento de nomes que desenha o
+    herói no mapa) dá baixa no motor, sem teste e sem o narrador mandar ``marcos``. ``local`` é o lugar da cena depois
+    deste turno (o que o motor ou a narração aceita trouxe); vazio, vale o de agora. A abertura não cumpre passo."""
+    from app.desfecho import _marcos_narrativos_abertos
+    from app.mapas import ponto_do_local, pontos_da_missao
+
+    roteiro = str(world.get("roteiroId") or "")
+    if abertura or not roteiro or isinstance(world.get("prova"), dict):
+        return
+    ponto = ponto_do_local(roteiro, local or world.get("local"))
+    if ponto is None:
+        return
+    # Dois marcos podem dividir o ponto (a origem do canto e os esporos, na primeira câmara): vale o nome do lugar.
+    nomes = {_fold(n) for n in ponto.get("nomes") or []}
+    aqui = {str(p["id"]).removeprefix("obj-") for p in pontos_da_missao(roteiro)
+            if str(p["id"]).startswith("obj-") and {_fold(n) for n in p.get("nomes") or []} == nomes}
+    for marco in _marcos_narrativos_abertos(world):
+        if marco["id"] in aqui and _marco_no_molde(world, marco["id"]).get("credito") == LOCAL_ALCANCADO:
+            accepted[marco["id"]] = True
