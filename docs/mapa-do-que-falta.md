@@ -276,6 +276,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Fase 2: pós-partida (+1/−1 Fragmento, promoção, Trono, escudo): cartão animado depois do duelo ranqueado e da noite ranqueada, um por partida não vista, marcado como visto no servidor — PR #202.
 - [ ] Fase 3: fechamento de temporada, recompensas cosméticas e reinício suave.
 - [x] Fase 4: duelo ranqueado valendo Fragmentos: vitória +1, derrota pelas regras da liga, W.O. e rendição como derrota, o mesmo par 1 vez por dia, fila pareada pela divisão da liga e o resultado no fim do duelo — PR #200.
+- [x] Cartão 386 (Auditoria 108 · Duelos e Ligas): no duelo ranqueado em andamento, uma faixa sob o placar mostra a posição na liga, os Fragmentos e o que a vitória e a derrota valem (a conta do fim do duelo, numa cópia; nada gravado); com o mesmo par já valendo no dia, diz isso no lugar. Checador `scripts/ux/checar-duelo-faixa-liga.mjs` — PR #815.
 
 ### 5p. Rankings com cara de jogo (especificação final de 13/12): refatoração de design do painel, um PR por fase
 - [x] Fase 1: arte dos 7 emblemas das ligas (elmo com asas e gema, cada liga mais imponente; o Trono Vazio coroado, rachado e com o núcleo aceso), gerada com IA (Qwen-Image), acabada com recorte, escala e brilho iguais para todas, aprovada pelo Erick e salva em `static/emblemas/` (512, 256 e 96); já aparece no carrossel das ligas, em "Minha posição" e no perfil público — PR #189.
