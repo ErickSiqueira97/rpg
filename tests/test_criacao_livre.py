@@ -8,6 +8,7 @@
 - O Guerreiro Sagrado (traço Nulo) não traz mais Voto nem Lacre do Avesso, que ele não conseguia usar.
 """
 
+import re
 from pathlib import Path
 
 import httpx
@@ -217,6 +218,17 @@ def test_tela_pede_idade_e_manda_idade_e_trocas_do_kit():
     exigir = _funcao("exigirIdentidade")
     assert "#nome-erro" in exigir and "#idade-erro" in exigir
     assert "Falta a idade do herói" in _funcao("problemasDaFicha")
+
+
+def test_idade_vem_preenchida_e_nao_trava_o_criar_heroi():
+    # Cartão 363 (Nota 91, frente Criação): a Idade era obrigatória e vinha vazia, e o "Criar herói" voltava à etapa 1
+    # com o erro. Agora vem com 20 anos, dentro da faixa que idadeValida() e o servidor aceitam; o jogador muda se quiser.
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    campo = re.search(r'<input id="idade"[^>]*>', html).group(0)
+    padrao = re.search(r'value="(\d+)"', campo)
+    assert padrao, "a Idade precisa vir com um valor padrão"
+    assert re.fullmatch(r"\d{1,3}", padrao.group(1)) and 1 <= int(padrao.group(1)) <= 999
+    assert "required" in campo, "segue obrigatória: apagar o número ainda mostra o erro"
 
 
 def test_gerar_nome_nunca_apaga_nome_digitado():

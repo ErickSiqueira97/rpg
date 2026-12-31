@@ -132,7 +132,11 @@ async def test_na_mesa_do_krampus_nenhum_golpe_passa_do_teto(tmp_path, niveis):
     try:
         gid, _m = await c5._comecar(client, p, ID_KRAMPUS, nomes)
         golpes, acima = [], []
-        for rodada in range(8):
+        # Pelo menos 8 rodadas; se o Correntado ainda não acertou ninguém (os dados podem fazê-lo errar 8 vezes, e o
+        # teste caía no CI com só "o Krampus" nos golpes), segue até 24. A guarda abaixo continua exigindo o golpe dele.
+        for rodada in range(24):
+            if rodada >= 8 and "Correntado" in golpes:
+                break
             w, _d, _a = c5._mundo(app, gid)
             frente = ("vila", "encosta", "circulo")[rodada % 3]
             for h in w["grupo"]["herois"].values():
