@@ -42,6 +42,8 @@ export const PRESENCA = Object.freeze([
   "encerrarParaTodos", // (a)
   "sair",           // (a) Sair da mesa
   "avisos",         // (a) troca de anfitrião, quem está sem turnos hoje
+  "amigosNoFim",    // (a) "Jogaram com você" no fim
+  "narrando",       // (b) a rodada fechou com todos e o mestre narra: o Pronto espera a cena
 ]);
 
 const ENCERRADA = new Set(["concluida", "falhou", "abandonada"]);
@@ -241,6 +243,16 @@ export function diarioDaMissao(mundo, { linhaDoTempo = [], ecos = [] } = {}) {
   return secoes;
 }
 
+// Quem está sem turnos hoje: a rodada segue sem a ação dessa pessoa.
+function semTurnos(d) {
+  if (d.estado !== "ativo" || d.narrando || d.pausa) return "";
+  const nomes = (d.jogadores || []).filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => j.nome || "um herói");
+  if (!nomes.length) return "";
+  const varios = nomes.length > 1;
+  return nomes.join(", ") + (varios ? " estão" : " está") + " sem turnos hoje: a rodada segue sem " + (varios ? "eles" : "essa ação")
+    + (d.anfitriao ? ". Se preferirem esperar, pausem a partida." : ".");
+}
+
 // A camada de presença a partir da resposta da sala (GET /api/grupos/{id}). Só chaves da lista PRESENCA.
 export function presencaDaSala(d, { pronto } = {}) {
   if (!d) return null;
@@ -262,15 +274,30 @@ export function presencaDaSala(d, { pronto } = {}) {
     narrarAgora: Boolean(d.anfitriao && !d.narrando && aceitos.some((j) => j.pronto)),
     encerrarParaTodos: Boolean(d.estado === "ativo" && d.anfitriao && !d.narrando),
     sair: d.estado !== "encerrado" && d.estado !== "cancelado",
-    avisos: [d.anfitriaoTroca ? d.anfitriaoTroca.de + " saiu da mesa. Agora " + (d.anfitriao ? "você é" : d.anfitriaoTroca.para + " é") + " o anfitrião." : ""].filter(Boolean),
+    avisos: [d.anfitriaoTroca ? d.anfitriaoTroca.de + " saiu da mesa. Agora " + (d.anfitriao ? "você é" : d.anfitriaoTroca.para + " é") + " o anfitrião." : "",
+      d.estado === "ativo" && d.limiteIa ? d.limiteIa.mensagem + " A mesa segue sem a sua ação nas próximas rodadas." : "",
+      semTurnos(d)].filter(Boolean),
+    narrando: d.narrando ? (pronto && pronto.motivo) || "O mestre está narrando." : "",
+    amigosNoFim: d.estado === "encerrado",
   };
+}
+
+// O herói das opções (arma do golpe, Via da técnica, Nulo) a partir do detalhamento da ficha, nos dois modos.
+export function heroiDaFicha(detalhamento) {
+  const det = detalhamento || {};
+  const equipados = (det.equipamento && det.equipamento.equipados) || [];
+  const arma = equipados.find((item) => item.slot === "arma" || item.slot === "distancia");
+  const identidade = det.identidade || {};
+  return { arma: arma ? arma.nome : "", via: identidade.via && identidade.via !== "Nenhuma" ? identidade.via : "", nulo: String(identidade.traco || "") === "Nulo" };
 }
 
 // O modelo inteiro da tela. `presenca` null = solo. Nada do resto depende do modo.
 export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}, extras = [], xp = null, faltas = null,
-  linhaDoTempo = [], ecos = [], presenca = null } = {}) {
-  const encerrada = missaoEncerrada(mundo);
-  const { lugar, opcoes } = opcoesDaCena(mundo, { desfecho, heroi, extras, presenca });
+  linhaDoTempo = [], ecos = [], presenca = null, fim = null } = {}) {
+  // `fim` ({ texto }) vem de quem sabe que a partida acabou (o motor no solo, a sala encerrada ou fechada na mesa).
+  const encerrada = missaoEncerrada(mundo) || Boolean(fim);
+  const { lugar, opcoes } = encerrada ? { lugar: "missao", opcoes: [] } : opcoesDaCena(mundo, { desfecho, heroi, extras, presenca });
+  const marcos = marcosDaMissao(mundo, faltas);
   return {
     titulo,
     encerrada,
@@ -284,7 +311,10 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
       alvo: (() => { const i = inimigosEmCombate(mundo); return i.length ? comArtigo(i[0]) : ""; })(),
     },
     opcoes: { lugar, lista: opcoes },
-    missao: { objetivo: String((mundo && mundo.objetivo) || ""), marcos: marcosDaMissao(mundo, faltas), temMapa: Boolean(mundo && mundo.mapa) },
+    missao: { objetivo: String((mundo && mundo.objetivo) || ""), marcos, temMapa: Boolean(mundo && mundo.mapa),
+      // A bússola da Cena conta os marcos (o mesmo número nos dois modos) e abre o mapa.
+      bussola: mundo && mundo.mapa ? marcos.filter((m) => m.feito).length + "/" + marcos.length : "" },
+    fim: { texto: fim ? String(fim.texto || "") : "" },
     diario: diarioDaMissao(mundo, { linhaDoTempo, ecos }),
     acao: presenca
       ? { rotulo: presenca.pronto.rotulo, habilitado: !encerrada && presenca.pronto.habilitado && !presenca.pausa, motivo: presenca.pronto.motivo || "", pronto: true }
@@ -528,9 +558,28 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   campo.disabled = Boolean(modelo.presenca && modelo.presenca.pronto.marcado);
   if (!form.dataset.ligado) {
     form.dataset.ligado = "1";
-    form.addEventListener("submit", (e) => { e.preventDefault(); if (!agir.disabled && eventos.enviar) eventos.enviar(campo.value); });
-    direcao.addEventListener("click", () => eventos.abrirMissao && eventos.abrirMissao());
+    // As ligações são feitas uma vez; os eventos podem mudar a cada desenho (o último vale).
+    raiz.eventosDaTela = eventos;
+    const ev = (nome, ...args) => { const fn = raiz.eventosDaTela[nome]; return typeof fn === "function" ? fn(...args) : undefined; };
+    form.addEventListener("submit", (e) => { e.preventDefault(); if (!agir.disabled) ev("enviar", campo.value); });
+    campo.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.shiftKey) return;
+      e.preventDefault();
+      if (!agir.disabled) ev("enviar", campo.value);
+    });
+    campo.addEventListener("input", () => ev("digitou"));
+    direcao.addEventListener("click", () => ev("abrirMissao"));
+    direcao.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ev("abrirMissao"); } });
+    parte(raiz, "mp-bussola").addEventListener("click", () => ev("abrirMapa"));
+    parte(raiz, "mp-abrir").addEventListener("click", () => ev("abrirMapa"));
+    parte(raiz, "mt-fim-voltar").addEventListener("click", () => ev("voltar"));
+    raiz.querySelectorAll('.coluna-painel [role="tab"]').forEach((tab) => tab.addEventListener("click", () => ev("ativarAba", tab.id)));
   }
+  raiz.eventosDaTela = eventos;
+  const bussola = parte(raiz, "mp-bussola");
+  bussola.hidden = !modelo.missao.bussola;
+  bussola.querySelector(".mp-bussola-contador").textContent = modelo.missao.bussola || "0/0";
+  parte(raiz, "mp-abrir").hidden = !modelo.missao.temMapa;
   // Missão (futuro)
   parte(raiz, "mt-objetivo").textContent = modelo.missao.objetivo;
   parte(raiz, "mt-marcos").replaceChildren(...modelo.missao.marcos.map((m) => el("li", {
@@ -555,6 +604,7 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   // Fim
   const fim = parte(raiz, "mt-fim");
   fim.hidden = !modelo.encerrada;
+  if (modelo.fim.texto) parte(raiz, "mt-fim-texto").textContent = modelo.fim.texto;
   // Presença (só a sala): a lista fechada PRESENCA.
   desenharPresenca(raiz, el, modelo.presenca, eventos);
   return raiz;
@@ -564,6 +614,7 @@ function desenharPresenca(raiz, el, p, eventos) {
   const nos = raiz.querySelectorAll("[data-presenca]");
   nos.forEach((n) => { n.hidden = !p; });
   if (!p) return;
+  const ev = (nome, ...args) => () => { const fn = eventos[nome]; if (typeof fn === "function") fn(...args); };
   const faixa = (j) => el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") + (j.vez ? " vez" : ""), attrs: { role: "listitem" } }, [
     el("p", { className: "grupo-heroi-nome", textContent: (j.voce ? "Você" : j.nome) + (j.anfitriao ? " · anfitrião" : "") }),
     el("p", { className: "grupo-selo", textContent: p.pausa ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…") }),
@@ -573,13 +624,27 @@ function desenharPresenca(raiz, el, p, eventos) {
   if (naCena) naCena.replaceChildren(...p.jogadores.map(faixa));
   const faltam = raiz.querySelector(".mt-faltam");
   if (faltam) {
-    faltam.textContent = [...p.avisos, p.pausa ? "A partida está pausada. Tudo ficou salvo." : (p.faltam.length
-      ? "Faltam " + p.faltam.length + " de " + p.jogadores.length + ": " + p.faltam.join(", ") + "." : "Todos prontos.")].join(" ");
+    const v = p.votacao;
+    const votos = v && v.faltam && v.faltam.length ? "Votação: faltam " + v.faltam.length + " de " + (v.faltam.length + (v.votaram || []).length) + "." : "";
+    const rodada = p.pausa ? "A partida está pausada. Tudo ficou salvo: a mesma rodada, as fichas e o mapa."
+      : p.sozinho ? "Os outros jogadores saíram. Você pode encerrar a partida aqui ou continuar sozinho: a mesa segue a cada ação sua."
+        : p.narrando || (p.faltam.length ? "Faltam " + p.faltam.length + " de " + p.jogadores.length + ": " + p.faltam.join(", ") + "." : "Todos prontos.");
+    faltam.textContent = [...p.avisos, rodada, votos].filter(Boolean).join(" ");
   }
   const botoes = raiz.querySelector(".mt-sala-botoes");
   if (botoes) {
-    const b = (rotulo, fn, visivel) => (visivel ? el("button", { type: "button", className: "botao-contorno", textContent: rotulo, onclick: () => fn && fn() }) : null);
-    botoes.replaceChildren(...[b("Narrar agora", eventos.narrar, p.narrarAgora), b(p.pausa ? "Retomar" : "Pausar", eventos.pausar, p.encerrarParaTodos || p.pausa),
-      b("Sair da mesa", eventos.sair, p.sair)].filter(Boolean));
+    const b = (rotulo, fn, visivel, classe) => (visivel ? el("button", { type: "button", className: classe || "botao-contorno", textContent: rotulo, onclick: fn }) : null);
+    const frente = p.frente ? el("select", { className: "grupo-frente", attrs: { "aria-label": "Sua frente" }, disabled: p.pronto.marcado || Boolean(p.narrando),
+      onchange: (e) => eventos.trocarFrente && eventos.trocarFrente(e.target.value) }, p.frente.opcoes.map((f) => el("option", { value: f.id, textContent: f.nome, selected: f.id === p.frente.atual }))) : null;
+    botoes.replaceChildren(...[frente,
+      b("Continuar sozinho", ev("sozinho", "continuar"), p.sozinho, "botao-selo"), b("Encerrar a partida", ev("sozinho", "encerrar"), p.sozinho),
+      b("Retomar de onde parou", ev("retomar"), p.pausa, "botao-selo"),
+      b("Narrar agora", ev("narrar"), p.narrarAgora && !p.pausa),
+      b("Encerrar a votação", ev("encerrarVotacao"), Boolean(p.votacao && p.votacao.podeEncerrar && p.votacao.faltam && p.votacao.faltam.length)),
+      b("Pausar", ev("pausar"), p.encerrarParaTodos && !p.pausa && !p.sozinho),
+      b("Encerrar para todos", ev("encerrarParaTodos"), p.encerrarParaTodos && !p.sozinho),
+      b("Sair da mesa", ev("sair"), p.sair)].filter(Boolean));
   }
+  const amigos = raiz.querySelector(".mt-fim-amigos");
+  if (amigos) amigos.hidden = !p.amigosNoFim || !amigos.childNodes.length;
 }
