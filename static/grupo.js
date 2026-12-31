@@ -340,7 +340,7 @@
     const modelo = mt.modeloDaMissao({ titulo: d.titulo, mundo: d.meuMundo, desfecho: window.rpgDesfecho || null,
       heroi: mt.heroiDaFicha(d.meuDetalhamento), faltas: d.marcos, ecos,
       xp: topo.xpProximoNivel != null ? { xp: topo.xp, xpProximoNivel: topo.xpProximoNivel, nivelSeguinte: Number(topo.nivel || 1) + 1 } : null,
-      presenca: mt.presencaDaSala(d, { pronto: estadoDoPronto(d) }), fim: fim ? { texto: fim } : null });
+      presenca: mt.presencaDaSala(d, { pronto: estadoDoPronto(d), nomeDe: (j) => quem(j.nome, true, j.usuario) }), fim: fim ? { texto: fim } : null });
     mt.desenharTelaMissao($("#grupo-partida"), modelo, eventosDaTela());
     const texto = $("#grupo-texto");
     if (d.estado === "ativo") {
@@ -387,6 +387,9 @@
       encerrarParaTodos: () => $("#grupo-encerrar").click(),
       sair: () => $("#grupo-sair").click(),
       voltar: () => $("#grupo-voltar").click(),
+      // O lacre que a pessoa escolheu na Loja aparece quando ela marca pronto.
+      selo: (selo) => (window.rpgCosmeticos ? window.rpgCosmeticos.selo(selo, 34) : null),
+      depoisDaPresenca: (lista) => { if (window.rpgAnimar) rpgAnimar.vez(lista); },
     };
   }
 

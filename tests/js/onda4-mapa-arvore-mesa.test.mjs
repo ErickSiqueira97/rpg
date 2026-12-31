@@ -423,20 +423,34 @@ test("Mesa Viva: a rodada nova devolve a vez (a borda acende); reduzido e sem An
   }
 });
 
-test("grupo.js: a carta de quem a mesa espera leva a classe .vez (estado no CSS) e o ajudante vem depois do desenho", () => {
-  const ini = fonteGrupo.indexOf("const falta = (j) =>");
-  const falta = new Function("return " + fonteGrupo.slice(ini + "const falta = ".length, fonteGrupo.indexOf(";\n", ini)))();
-  assert.equal(falta({ estado: "aceito", pronto: false, vida: 5 }), true);
-  assert.equal(falta({ estado: "aceito", pronto: true }), false);
-  assert.equal(falta({ estado: "convidado", pronto: false }), false);
-  assert.equal(falta({ estado: "aceito", pronto: false, limiteIa: true }), false, "sem turnos hoje: a mesa não espera");
-  assert.equal(falta({ estado: "aceito", pronto: false, vida: 0 }), false, "caído não tem vez");
-  const desenho = fonteGrupo.slice(fonteGrupo.indexOf("const vez = d.estado"), fonteGrupo.indexOf("// Crônica: só acrescenta"));
-  assert.match(desenho, /const vez = d\.estado === "ativo" && !d\.narrando;/, "narrando, a vez não é de ninguém");
-  assert.match(desenho, /\(vez && falta\(j\) \? " vez" : ""\)/);
-  assert.ok(desenho.indexOf("replaceChildren") < desenho.indexOf("rpgAnimar.vez($(\"#grupo-jogadores\"))"));
-  // O "Faltam:" usa a mesma regra (uma fonte só para quem a mesa espera).
-  assert.match(fonteGrupo, /d\.jogadores\.filter\(falta\)/);
+test("mesa: a carta de quem a mesa espera leva a classe .vez (estado no CSS) e o ajudante vem depois do desenho", async () => {
+  // Cartão 375: a faixa de presença é do componente único (static/missao-tela.js); grupo.js liga o ajudante.
+  const mt = await import("../../static/missao-tela.js");
+  const { criarDocumento } = await import("./dom-minimo.mjs");
+  const doc = criarDocumento();
+  const host = doc.createElement("section");
+  doc.body.append(host);
+  mt.montarTelaMissao(host, { prefixo: "grupo-", sala: true });
+  const jogadores = [
+    { nome: "Maíra", estado: "aceito", voce: true, pronto: false, vida: 5, vidaMax: 10 },
+    { nome: "Taro", estado: "aceito", pronto: true, vida: 8, vidaMax: 10 },
+    { nome: "Lia", estado: "convidado", pronto: false },
+    { nome: "Rui", estado: "aceito", pronto: false, limiteIa: true, vida: 8, vidaMax: 10 },
+    { nome: "Ana", estado: "aceito", pronto: false, vida: 0, vidaMax: 10 },
+  ];
+  const ordem = [];
+  const desenhar = (d) => mt.desenharTelaMissao(host, mt.modeloDaMissao({ mundo: { vida: 5, vidaMax: 10 }, presenca: mt.presencaDaSala({ estado: "ativo", jogadores, ...d }) }),
+    { depoisDaPresenca: (lista) => ordem.push(lista.children.length) });
+  desenhar({ narrando: false });
+  const vez = host.querySelectorAll(".grupo-heroi").map((c) => c.classList.contains("vez"));
+  assert.deepEqual(vez, [true, false, false, false, false], "só quem a mesa espera: aceito, sem pronto, com turnos e de pé");
+  assert.deepEqual(ordem, [5], "o ajudante (rpgAnimar.vez) vem depois de as cartas estarem na lista");
+  // O "Faltam" usa a mesma regra (uma fonte só para quem a mesa espera).
+  assert.match(host.querySelector(".mt-faltam").textContent, /Faltam 1 de 4: você\./);
+  desenhar({ narrando: true });
+  assert.ok(host.querySelectorAll(".grupo-heroi").every((c) => !c.classList.contains("vez")), "narrando, a vez não é de ninguém");
+  const grupo = fonteGrupo;
+  assert.match(grupo, /depoisDaPresenca: \(lista\) => \{ if \(window\.rpgAnimar\) rpgAnimar\.vez\(lista\); \}/);
   const regra = cssGravura.match(/\.grupo-heroi\.vez \{([^}]*)\}/);
   assert.ok(regra, "a borda da vez é CSS: vale com movimento reduzido e sem Anime.js");
   assert.match(regra[1], /^\s*border-color: [^;]+;\s*$/, "só a cor da borda: nada de largura (layout) nem animação em loop");

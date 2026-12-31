@@ -43,6 +43,7 @@ export const PRESENCA = Object.freeze([
   "sair",           // (a) Sair da mesa
   "avisos",         // (a) troca de anfitrião, quem está sem turnos hoje
   "amigosNoFim",    // (a) "Jogaram com você" no fim
+  "ativa",          // (a) a rodada está aberta (no fim, cada herói está só "Na mesa")
   "narrando",       // (b) a rodada fechou com todos e o mestre narra: o Pronto espera a cena
 ]);
 
@@ -254,20 +255,24 @@ function semTurnos(d) {
 }
 
 // A camada de presença a partir da resposta da sala (GET /api/grupos/{id}). Só chaves da lista PRESENCA.
-export function presencaDaSala(d, { pronto } = {}) {
+// `nomeDe(j)`: o nome do herói na ficção (a sala distingue homônimos pelo assento).
+export function presencaDaSala(d, { pronto, nomeDe } = {}) {
   if (!d) return null;
+  const nome = (j) => (nomeDe ? nomeDe(j) : j.nome || "Um herói");
   const aceitos = (d.jogadores || []).filter((j) => j.estado === "aceito");
   const ativa = d.estado === "ativo" && !d.narrando;
   // Quem a mesa espera nesta rodada: sem ação pronta, com turnos e de pé.
   const falta = (j) => !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0);
   return {
-    jogadores: aceitos.map((j) => ({ nome: j.nome || "Um herói", voce: Boolean(j.voce), anfitriao: Boolean(j.anfitriao),
-      pronto: Boolean(j.pronto), vez: ativa && falta(j), vida: j.vida, vidaMax: j.vidaMax, frente: j.frenteNome || "" })),
-    faltam: aceitos.filter(falta).map((j) => (j.voce ? "você" : j.nome || "um herói")),
+    jogadores: (d.jogadores || []).map((j) => ({ nome: nome(j), voce: Boolean(j.voce), anfitriao: Boolean(j.anfitriao),
+      convidado: j.estado === "convidado", pronto: Boolean(j.pronto), vez: ativa && j.estado === "aceito" && falta(j), selo: j.selo || "",
+      vida: j.vida, vidaMax: j.vidaMax, vidaTemp: Number(j.vidaTemp || 0), furia: Boolean(j.furia), frente: j.frenteNome || "" })),
+    faltam: aceitos.filter(falta).map((j) => (j.voce ? "você" : nome(j).replace(/^Um herói$/, "um herói"))),
     pronto: { marcado: Boolean(d.minhaAcao && d.minhaAcao.pronto), ...(pronto || { rotulo: d.minhaAcao && d.minhaAcao.pronto ? "Desmarcar pronto" : "Marcar pronto", habilitado: ativa, motivo: "" }) },
     votacao: d.estado === "ativo" && !d.pausa ? d.votacao || null : null,
     podeRerrolar: Boolean(d.podeRerrolar),
-    ordemPorAssento: aceitos.map((j) => (j.voce ? "Você" : j.nome || "Um herói")),
+    ordemPorAssento: aceitos.map((j) => (j.voce ? "Você" : nome(j))),
+    ativa: d.estado === "ativo",
     frente: d.frentes && d.frentes.length ? { opcoes: d.frentes, atual: ((d.jogadores || []).find((j) => j.voce) || {}).frente || d.frentes[0].id } : null,
     rodada: d.rodada || null,
     pausa: Boolean(d.pausa),
@@ -481,8 +486,9 @@ function medidor(el, tipo, rotulo, valor, maximo, extra) {
   ]);
 }
 
-function botaoDeOpcao(el, o, travado) {
-  const b = el("button", { type: "button", className: "atalho", title: o.rotulo + (o.nota ? " (" + o.nota + ")" : ""), disabled: Boolean(travado) && o.tipo !== "mochila",
+function botaoDeOpcao(el, o, travado, motivo) {
+  const preso = Boolean(travado) && o.tipo !== "mochila";
+  const b = el("button", { type: "button", className: "atalho", title: preso && motivo ? motivo : o.rotulo + (o.nota ? " (" + o.nota + ")" : ""), disabled: preso,
     dados: { tipo: o.tipo }, attrs: { "aria-label": o.rotulo } }, [el("span", { textContent: o.rotulo }), ...(o.nota ? [el("small", { textContent: o.nota, attrs: { "aria-hidden": "true" } })] : [])]);
   if (o.generica) b.dataset.generica = "1";
   if (o.custaPe) b.dataset.custaPe = "1";
@@ -526,7 +532,9 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   const listaMissao = parte(raiz, "mt-opcoes").querySelector(".atalhos-lista");
   const naCena = modelo.opcoes.lugar === "cena";
   const botoes = modelo.opcoes.lista.map((o) => {
-    const b = botaoDeOpcao(el, o, ocupado || (o.tipo === "voto" ? false : !modelo.acao.habilitado && o.tipo === "rascunho"));
+    // Na sala, com o pronto marcado o campo trava: o rascunho espera o Desmarcar (o voto segue livre).
+    const marcado = Boolean(modelo.presenca && modelo.presenca.pronto.marcado);
+    const b = botaoDeOpcao(el, o, ocupado || (o.tipo === "voto" ? false : (!modelo.acao.habilitado || marcado) && o.tipo === "rascunho"), modelo.acao.motivo);
     b.addEventListener("click", () => {
       if (b.disabled) return;
       if (o.tipo === "mochila") return eventos.abrirMochila && eventos.abrirMochila();
@@ -621,20 +629,31 @@ function desenharPresenca(raiz, el, p, eventos) {
   nos.forEach((n) => { n.hidden = !p; });
   if (!p) return;
   const ev = (nome, ...args) => () => { const fn = eventos[nome]; if (typeof fn === "function") fn(...args); };
-  const faixa = (j) => el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") + (j.vez ? " vez" : ""), attrs: { role: "listitem" } }, [
-    el("p", { className: "grupo-heroi-nome", textContent: (j.voce ? "Você" : j.nome) + (j.anfitriao ? " · anfitrião" : "") }),
-    el("p", { className: "grupo-selo", textContent: p.pausa ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…") }),
-    ...(j.vidaMax ? [el("p", { className: "muted", textContent: j.vida + "/" + j.vidaMax + " PV" + (j.frente ? " · " + j.frente : "") })] : []),
-  ]);
+  const faixa = (j) => {
+    // PV temporários e Fúria à vista (bug 7 do playtest de 15/12); o lacre de quem ficou pronto vem da Loja (eventos.selo).
+    const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · Em Fúria" : "") : "";
+    const lacre = j.pronto && p.ativa && typeof eventos.selo === "function" ? eventos.selo(j.selo) : null;
+    const barra = j.vidaMax ? el("div", { className: "barra-vida" }, [el("span")]) : null;
+    if (barra) barra.firstChild.style.width = Math.max(0, Math.min(100, (100 * j.vida) / j.vidaMax)) + "%";
+    return el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") + (j.vez ? " vez" : ""), attrs: { role: "listitem" } }, [
+      el("p", { className: "grupo-heroi-nome", textContent: j.nome + (j.anfitriao ? " · anfitrião" : "") }),
+      el("p", { className: "muted", textContent: [vida, j.frente].filter(Boolean).join(" · ") }),
+      el("p", { className: "grupo-selo", textContent: j.convidado ? "Convidado" : (!p.ativa || p.pausa ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }),
+      lacre, barra]);
+  };
   const naCena = raiz.querySelector(".mt-presenca");
-  if (naCena) naCena.replaceChildren(...p.jogadores.map(faixa));
+  if (naCena) {
+    naCena.replaceChildren(...p.jogadores.map(faixa));
+    // A vez na Mesa Viva (rpgAnimar.vez) anima a passagem DEPOIS do desenho: a classe .vez já vale no CSS.
+    if (typeof eventos.depoisDaPresenca === "function") eventos.depoisDaPresenca(naCena);
+  }
   const faltam = raiz.querySelector(".mt-faltam");
   if (faltam) {
     const v = p.votacao;
     const votos = v && v.faltam && v.faltam.length ? "Votação: faltam " + v.faltam.length + " de " + (v.faltam.length + (v.votaram || []).length) + "." : "";
     const rodada = p.pausa ? "A partida está pausada. Tudo ficou salvo: a mesma rodada, as fichas e o mapa."
       : p.sozinho ? "Os outros jogadores saíram. Você pode encerrar a partida aqui ou continuar sozinho: a mesa segue a cada ação sua."
-        : p.narrando || (p.faltam.length ? "Faltam " + p.faltam.length + " de " + p.jogadores.length + ": " + p.faltam.join(", ") + "." : "Todos prontos.");
+        : p.narrando || (p.faltam.length ? "Faltam " + p.faltam.length + " de " + p.jogadores.filter((j) => !j.convidado).length + ": " + p.faltam.join(", ") + "." : "Todos prontos.");
     faltam.textContent = [...p.avisos, rodada, votos].filter(Boolean).join(" ");
   }
   const botoes = raiz.querySelector(".mt-sala-botoes");

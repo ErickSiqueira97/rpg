@@ -7,6 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import * as componente from "../../static/missao-tela.js";
 
 const fonte = readFileSync(process.env.GRUPO_JS || new URL("../../static/grupo.js", import.meta.url), "utf8");
 
@@ -44,7 +45,9 @@ function lido(no) {
 function montar() {
   const nos = new Map();
   const $ = (sel) => { if (!nos.has(sel)) nos.set(sel, new No()); return nos.get(sel); };
-  const tela = { hud: [], topo: [], ferramentas: [] };
+  const tela = { hud: [], topo: [], ferramentas: [], modelo: null };
+  // Cartão 375: a partida da mesa é desenhada pelo componente único; o modelo real (o que vai para a tela) é o que se lê.
+  const mt = { ...componente, desenharTelaMissao: (_host, modelo) => { tela.modelo = modelo; } };
   const window = {
     rpgMedidorHud: (_tipo, rotulo, valor, max) => Object.assign(new No(), { textContent: rotulo + " " + valor + "/" + max }),
     rpgDesenharCombate: (host, mundo) => {
@@ -60,20 +63,23 @@ function montar() {
   const document = { createElement: (tag) => new No(tag), title: "", activeElement: null };
   const lances = [];
   const mesaModulo = { jogarPedido: () => new Promise((soltar) => lances.push(soltar)) };
-  const nomes = ["renderizar", "encenar", "rolagemChegando", "vistaDaRodada", "rolagensDaRodada", "desenharHud",
+  const nomes = ["renderizar", "encenar", "rolagemChegando", "vistaDaRodada", "rolagensDaRodada", "desenharPartida", "textoDoFim",
+    "eventosDaTela", "escreverNoCampo",
     "desenharCombateDaMesa", "hudMesa", "acoesHudMesa", "ordemDaMesa", "minhaUltimaAcao", "participantesMesa",
     "marcarHomonimos", "quem", "el", "estadoDoPronto", "que", "fimAmigos", "avisoSalaFechada"];
   const codigo = `
     let dadosNaFila = 0, mesaNaTela = null, mesaVista = null, filaDados = Promise.resolve(), desenhos = 0, estadoVisto = "",
       ultimaMensagem = 0, mesaAtual = null, homonimos = new Map(), hudMesaLigado = false, semTurnosAvisado = "", lerCenas = true;
     const mensagensVistas = new Set(), narracoesVistas = new Set(), hudMemoria = {}, vistasAgora = [];
-    const falta = (j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0);
+    const ROTULO_ECO = {}, enviandoAcao = false, ferramentasModulo = null;
+    const acao = () => {}, aplicar = () => {}, post = () => {}, enviarAcao = () => {}, narrar = () => {}, pausar = () => {},
+      retomar = () => {}, sozinho = () => {}, trocarFrente = () => {};
     const revelarCena = () => {}, say = () => {}, saguao = () => {}, vistas = () => vistasAgora;
     const marcarVista = (id) => vistasAgora.push(id);
     const ferramentas = (d) => tela.ferramentas.push(d.meuMundo && d.meuMundo.vida);
     ${nomes.map(funcao).join("\n")}
     return { renderizar, filaDados: () => filaDados, mesa: (d) => { mesaAtual = d; } };`;
-  const api = new Function("$", "window", "document", "mesaModulo", "tela", "rpgAnimar", codigo)($, window, document, mesaModulo, tela, undefined);
+  const api = new Function("$", "window", "document", "mesaModulo", "tela", "rpgAnimar", "mt", codigo)($, window, document, mesaModulo, tela, undefined, mt);
   return { ...api, $, tela, lances };
 }
 
@@ -96,12 +102,14 @@ const msg = (id, papel, rodada, texto) => ({ id, papel, rodada, texto, usuario: 
 const rolagem = (rodada, usuario, ordem) => ({ id: "provas|" + rodada + "|" + usuario, ordem, voce: usuario === VOCE, nome: usuario, mesa: { grupos: [{}] } });
 
 function telaAgora(m) {
+  const modelo = m.tela.modelo;
+  const v = modelo && modelo.cena.vitais;
   return {
-    hud: lido(m.$("#grupo-estado")),
-    inimigos: lido(m.$("#grupo-combate")),
-    herois: lido(m.$("#grupo-jogadores")),
+    hud: v ? "Vida " + v.vida + "/" + v.vidaMax : "",
+    inimigos: lido(m.$("#grupo-cena-combate")),
+    herois: modelo && modelo.presenca ? modelo.presenca.jogadores.map((j) => j.vida + "/" + j.vidaMax + " PV").join(" ") : "",
     cronica: lido(m.$("#grupo-log")),
-    fim: m.$("#grupo-fim").hidden ? "" : lido(m.$("#grupo-fim-texto")),
+    fim: modelo && modelo.encerrada ? modelo.fim.texto : "",
     hudMissao: m.tela.hud.at(-1),
   };
 }
