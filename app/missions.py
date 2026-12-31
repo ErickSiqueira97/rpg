@@ -291,6 +291,10 @@ def mission_by_id(script_id: str | None) -> MissionScript | None:
 
     if script_id in ROTINAS:
         return ROTINAS[script_id]
+    from app.torre_dungeon import andares
+
+    if script_id in andares():
+        return andares()[script_id]  # andar-dungeon da Torre: fora do quadro, como as rotinas
     from app.sagas import ATOS
 
     return ATOS.get(script_id)

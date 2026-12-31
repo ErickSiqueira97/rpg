@@ -838,6 +838,13 @@ def _acao_principal(c, crime_lines: list[str]) -> dict:
         res["linhas"] = [turno.recusa(world, "acao")]
         res["vezDoInimigo"] = True
         return res
+    descanso = intent.get("intencao") in {"descansar_curto", "descanso_curto", "descansar_longo", "descanso_longo"} or bool(
+        re.search(r"descanso (curto|longo)", folded))
+    if descanso and world.get("torre"):
+        res = empty_resolution(world, c.sheet)  # andar-dungeon da Torre: o descanso é só o enxuto, entre andares
+        res["linhas"] = ["Na Torre não há descanso curto nem longo: só o descanso enxuto entre andares."]
+        res["semRodada"] = True
+        return res
     if intent.get("intencao") in {"descansar_curto", "descanso_curto"} or "descanso curto" in folded:
         return _short_rest(c.character, world, c.sheet, c.mode, folded)
     if intent.get("intencao") in {"descansar_longo", "descanso_longo"} or "descanso longo" in folded:

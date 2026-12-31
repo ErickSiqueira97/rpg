@@ -10,7 +10,7 @@ from __future__ import annotations
 from app import dados_missoes
 from app.missions import CATALOG, MissionScript
 
-STATS_DO_INIMIGO = ("ataque", "dado", "qtdDados", "danoMod", "tipoDano", "resistencias")
+STATS_DO_INIMIGO = ("ataque", "dado", "qtdDados", "danoMod", "tipoDano", "resistencias", "especial")
 
 
 def roteiro(dados: dict) -> MissionScript:

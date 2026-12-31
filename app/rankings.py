@@ -152,7 +152,7 @@ class RankingService:
                 mundo = json.loads(r["world_json"] or "{}")
             except ValueError:
                 continue
-            if mundo.get("objetivoStatus") == "concluida":
+            if mundo.get("objetivoStatus") == "concluida" and not mundo.get("torre"):
                 contar(str(mundo.get("lugar") or ""), int(r["updated_at"] or 0))
         for r in self._rows("""SELECT g.script_id, g.updated_at FROM grupos g JOIN grupo_membros m ON m.grupo_id = g.id
                                WHERE m.user_id = ? AND m.character_id = ? AND g.resultado = 'vitoria'""", (user_id, character_id)):

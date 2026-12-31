@@ -170,7 +170,7 @@ def _restantes(registro: list, inventario: list) -> list[str]:
 
 # ------------------------------------------------------------------ recursos (combate_json é a verdade)
 def _recursos(combate: dict | None) -> tuple[int, int, list | None] | None:
-    if not combate:
+    if not combate or combate.get("estado") == "dungeon":  # andar-saga em curso: a verdade está na saga
         return None
     if combate.get("estado") == EM_CURSO:
         mundo = combate.get("mundo") or {}
@@ -254,6 +254,10 @@ def abrir_andar(store, subida_id: str, *, now: int) -> dict:
     numero = int(subida["andar_atual"])
     if numero > cat.topo:
         raise AcaoRecusada(f"A escada {cat.versao} acaba no andar {cat.topo}")
+    from app import torre_dungeon
+
+    if torre_dungeon.roteiro_do_andar(numero) is not None:
+        return torre_dungeon.abrir(store, subida, now=now)  # o andar é uma dungeon de missão
     participante = _participante(subida)
     anterior = subida.get("combate") or {}
     # A ficha da luta segue de um andar para o outro (usos gastos não voltam); a primeira é a do Store.

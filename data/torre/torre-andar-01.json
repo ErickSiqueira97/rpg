@@ -1,0 +1,73 @@
+{
+  "id": "torre-andar-01",
+  "titulo": "Torre Infinita · 1º andar: O Porão das Raízes Roídas",
+  "lugar": "Torre Infinita, 1º andar: o porão de raízes debaixo da escada",
+  "objetivo": "Atravessar o porão roído do 1º andar, achar a escada de raízes e vencer o Arminho-Rei que guarda a subida.",
+  "cenas": [
+    "A porta da Torre se fecha atrás do herói. O 1º andar é um porão de pedra tomado por raízes grossas que descem do teto, roídas em toda a volta, como se algo grande afiasse os dentes nelas. Lá em cima, abafado, se ouve o rangido da escada que leva ao 2º andar. Não há volta pela porta: a saída da Torre é subindo ou recuando entre andares.",
+    "Pelo chão há trilhas de terra revolvida e ossinhos limpos. Num canto, uma despensa antiga de quem tentou subir antes: caixotes rasgados, um diário de capa mole comido pela metade e uma lanterna sem óleo. As trilhas levam a três passagens entre as raízes: uma úmida, uma estreita e uma que desce.",
+    "Velha Tessa Fiapo, uma andarilha que subiu a Torre anos atrás e nunca passou do 1º andar, vive presa no porão entre as raízes. Ela conhece o bicho que guarda a escada e sabe por onde ele não passa, mas cobra caro pela conversa (NPC com segredo).",
+    "A escada de raízes fica no fundo, numa câmara alta onde a luz entra por uma fresta. Lá mora o Arminho-Rei, um arminho do tamanho de um cavalo, branco de pó de pedra, que dorme enrolado no primeiro degrau. Ele não ataca à toa: antes do bote ele se encolhe rente às raízes e eriça o pelo, e quem já o viu caçar sabe que essa é a hora de se cobrir.",
+    "Com o Arminho-Rei vencido ou rendido, o herói decide como sobe: pela escada de raízes, que range e acorda o andar de cima, ou pela fresta da luz, apertada e mais silenciosa."
+  ],
+  "duracao": "cerca de 8 a 12 turnos",
+  "nivel": 3,
+  "rank_minimo": null,
+  "contrato": false,
+  "abertura": "Abra o andar no instante em que a porta da Torre se fecha atrás do herói, no escuro do porão, com o cheiro de terra e o barulho de dentes roendo madeira em algum lugar à frente. Mostre o porão, as raízes roídas e as três passagens. Não decida a ação do protagonista.",
+  "ambiente": {"luz": "penumbra", "cobertura": "parcial"},
+  "atores": [
+    {
+      "id": "tessa_fiapo",
+      "perfil": "civil",
+      "nomePublico": "Velha Tessa Fiapo, a andarilha do porão",
+      "referencia": "andarilha que nunca passou do 1º andar",
+      "identidade": "é Tessa Fiapo, que subiu a Torre com a irmã e ficou no porão quando o Arminho-Rei levou a irmã escada acima",
+      "segredo": "Tessa alimenta o Arminho-Rei com o que acha na despensa para ele não subir atrás dela; ela sabe que o bicho tem medo de fogo e que a fresta da luz é o único caminho por onde ele não cabe",
+      "termos": ["irma de tessa", "despensa", "medo de fogo", "fresta da luz"],
+      "locais": ["porao", "despensa", "escada de raizes"],
+      "pistasParaIdentificar": 2,
+      "marcoAoIdentificar": "segredoDeTessa",
+      "pistas": [
+        {"id": "migalhas", "metodo": "observar", "cd": 11, "peso": 1, "texto": "As mãos de Tessa têm migalhas de biscoito duro, o mesmo dos caixotes rasgados da despensa."},
+        {"id": "diario", "metodo": "investigar", "cd": 12, "peso": 2, "texto": "Na metade que sobrou do diário da despensa, duas letras diferentes: a última página, de outra mão, diz 'ele não cabe na fresta e foge da chama'."},
+        {"id": "irma", "metodo": "conversar", "cd": 12, "peso": 1, "texto": "Perguntada sobre a subida, Tessa olha para a escada e diz 'ela subiu primeiro' antes de mudar de assunto."}
+      ]
+    }
+  ],
+  "pontos": [],
+  "marcos": [
+    {"id": "passagemAchada", "rotulo": "O caminho até a escada achado entre as raízes", "tipo": "narrativo"},
+    {"id": "segredoDeTessa", "rotulo": "O segredo de Tessa descoberto", "tipo": "narrativo"},
+    {"id": "arminhoRei", "rotulo": "Arminho-Rei vencido ou rendido", "tipo": "inimigo"},
+    {"id": "subidaDecidida", "rotulo": "Como subir para o 2º andar decidido", "tipo": "final"}
+  ],
+  "desfecho": {
+    "marco": "subidaDecidida",
+    "opcoes": ["Subir pela escada de raízes", "Subir pela fresta da luz", "Subir levando Tessa junto"],
+    "como": "decida por onde o herói sobe para o 2º andar"
+  },
+  "inimigo_final": {
+    "id": "torre_arminho_rei",
+    "nome": "Arminho-Rei",
+    "vida": 26,
+    "ca": 13,
+    "ataque": 5,
+    "dado": 8,
+    "qtdDados": 1,
+    "danoMod": 3,
+    "tipoDano": "perfurante",
+    "resistencias": [],
+    "especial": {
+      "nome": "o Bote na Garganta",
+      "aviso": "se encolhe rente às raízes, o pelo eriçado, mirando a sua garganta",
+      "salvaguarda": "agilidade",
+      "cd": 13,
+      "dano": [2, 8],
+      "danoMod": 3,
+      "tipoDano": "perfurante",
+      "recarga": 3
+    }
+  },
+  "molde": {"modos": ["solo"], "herois": {"min": 1, "max": 1}, "porta": "torre"}
+}

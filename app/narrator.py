@@ -98,7 +98,7 @@ PROTECTED_WORLD = (
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "ultimaSemTeste", "julgamentoDisponivel",
     "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "recompensa", "fichaNoFim", "xpParcelas", "itensGanhos", "turnosNaMissao", "turnosDevolvidosDerrota", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
-    "prova", "provaRankAplicado", "viagem", "decisaoAntecipada", "ambicaoVer", "ambicaoFerro", "miraPaciente",
+    "prova", "provaRankAplicado", "torre", "mochilaDevolvida", "viagem", "decisaoAntecipada", "ambicaoVer", "ambicaoFerro", "miraPaciente",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "aliados", "chamado", "feridoNaLuta", "bencao", "marcaAlvo", "halo", "coragem", "companheiro", "casacaTinta",
     "tregua", "proximoGolpe", "turvo", "casca", "talento", "laco", "semRastro", "copias", "sumido", "tamanho", "noAr",
@@ -601,6 +601,10 @@ class Narrator:
         Devolve (linhas da queda de rank, prêmio do guardião)."""
         sheet = character.sheet or {}
         linhas_queda: list[str] = []
+        if world.get("torre"):
+            # Andar da Torre (app/torre_dungeon.py): nada de Guilda, prêmio ou conclusão de missão (R13).
+            self.store.update_character_sheet(character)
+            return [], None
         if locked_world.get("derrota") and locked_world.get("roteiroId"):
             sheet, linhas_queda, registrou = etapas.derrota_na_guilda(sheet, character, locked_world, saga_id, now)
             if registrou:
@@ -624,6 +628,10 @@ class Narrator:
     def _depois_de_gravar(self, user, character, saga_id: str, world: dict, day: str) -> int:
         """Limpa as rolagens pendentes e devolve a mochila no fim. Devolve os turnos do dia (contador único)."""
         self.store.clear_pending_rolls(saga_id)
+        if world.get("torre") and mission_terminal(world):
+            from app import torre_dungeon
+
+            torre_dungeon.fechar(self.store, saga_id, world, now=self.now())
         if mission_terminal(world):
             self._sync_satchel(user, character, saga_id)
         return self.store.daily_turns(user.id, day)

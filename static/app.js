@@ -4599,8 +4599,21 @@ function atualizarEstadoMissao(mundo) {
   const textoCaido = !encerrada && mundo && mundo.avisoCaido ? String(mundo.avisoCaido) : "";
   avisoCaido.hidden = !textoCaido;
   avisoCaido.querySelector(".aviso-caido-texto").textContent = textoCaido;
+  // Andar-dungeon da Torre: o servidor já gravou vitória ou queda na subida; o botão leva de volta à aba Torre.
+  const torre = Boolean(encerrada && mundo && mundo.torre);
+  let volta = document.querySelector("#voltar-torre");
+  if (torre && !volta) {
+    volta = Object.assign(document.createElement("button"), { id: "voltar-torre", type: "button", textContent: "Voltar à Torre" });
+    volta.addEventListener("click", () => {
+      mostrarLobby();
+      irParaTela("torre");
+      if (window.rpgTorreMontar) window.rpgTorreMontar();
+    });
+    form.after(volta);
+  }
+  if (volta) volta.hidden = !torre;
   if (encerrada && !jogoEl.hidden) {
-    say("Missão encerrada — volte à cidade para continuar.");
+    say(torre ? "Andar encerrado — volte à Torre para seguir." : "Missão encerrada — volte à cidade para continuar.");
   }
 }
 

@@ -393,6 +393,9 @@ def _rota_missoes_progresso(app, c) -> None:
         return {"missoes": progresso}
 
 
+TORRE_SEM_ABANDONO = "Na Torre não se abandona o andar: recuar é só entre andares, na aba Torre."
+
+
 def _encerrar_abandonada(store, user_id: str, saga_id: str, world: dict, personagem_id: str | None = None) -> None:
     """Fecha a aventura sem recompensa: o herói sai com a vida cheia (nada de Caído, Inconsciente ou ficha de morte
     sobra fora da missão) e o que está na mochila volta para a ficha, uma vez só."""
@@ -425,6 +428,8 @@ def _rota_abandonar_da_lista(app, c) -> None:
         if memory is None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
         world = memory["mundo"]
+        if world.get("torre") and not mission_terminal(world):
+            return _erro(409, "torre", TORRE_SEM_ABANDONO)
         if world.get("objetivoStatus") == "concluida":
             return _erro(400, "missao", "Esta aventura já foi concluída e fica no Histórico.")
         if not mission_terminal(world):
@@ -444,6 +449,8 @@ def _rota_abandonar_saga(app, c) -> None:
         if memory is None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
         world = memory["mundo"]
+        if world.get("torre") and not mission_terminal(world):
+            return _erro(409, "torre", TORRE_SEM_ABANDONO)
         if mission_terminal(world):
             return _erro(400, "missao", "A missão já está encerrada.")
         _encerrar_abandonada(store, user.id, saga_id, world, memory.get("personagemId"))

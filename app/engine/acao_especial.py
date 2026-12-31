@@ -21,6 +21,7 @@ RECARGA_PADRAO = 3
 CD_MAX = 17
 RODADAS_MAX = 3
 CAMPO_ESPERA = "especialEspera"
+CAMPO_AVISO = "especialArmado"  # golpe telegrafado (especial com "aviso") já anunciado
 
 
 def _pronta(inimigo: dict) -> bool:
@@ -57,6 +58,13 @@ def separar(character, world: dict, sheet: dict, alvos: list[dict], seed: str, m
         if not isinstance(especial, dict) or _impedido(world, inimigo) or not _pronta(inimigo):
             atacam.append(inimigo)
             continue
+        if especial.get("aviso") and not inimigo.get(CAMPO_AVISO):
+            # Golpe telegrafado: nesta vez ele só arma (não ataca); solta na próxima. Defesa agora dá vantagem.
+            inimigo[CAMPO_AVISO] = True
+            linhas.append(f"⚠️ {inimigo.get('nome') or 'O inimigo'} {especial['aviso']}: na próxima vez dele vem "
+                          f"{especial.get('nome') or 'a ação especial'}. Fazer Defesa agora dá vantagem na resistência.")
+            continue
+        inimigo[CAMPO_AVISO] = False
         inimigo[CAMPO_ESPERA] = max(1, int(especial.get("recarga") or RECARGA_PADRAO))
         linhas.extend(usar(character, world, sheet, inimigo, especial, f"{seed}|especial|{i}", mode, profile))
     return atacam, linhas
@@ -84,6 +92,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
     cd = min(CD_MAX, int(especial.get("cd") or 13))
     anotar(seed, nome=nome)
     bonus, vant, desv = _save_bonus(character, sheet, world, atributo)
+    vant = vant or bool(especial.get("aviso") and world.get("defesa"))  # respondeu ao golpe armado com Defesa
     _d, usado, _m = roll_d20(roller(seed), vant, desv)
     total = usado + bonus
     passou = total >= cd

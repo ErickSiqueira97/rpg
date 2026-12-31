@@ -168,6 +168,8 @@ class TorreService:
             "andar": andar if subida["estado"] == "ativa" else int(combate.get("andar") or andar),
             "andarMaximo": int(subida["andar_maximo"]), "topo": cat.topo, "turnos": int(subida["turnos"]),
             "luta": luta,
+            # Andar-dungeon (app/torre_dungeon.py): o andar corre como missão; a tela abre a saga.
+            "sagaId": combate.get("sagaId") if combate.get("estado") == "dungeon" else None,
             "heroi": {"id": personagem_id, "pv": p["pv"], "pvMax": p["pv_max"], "pe": p["pe"], "peMax": p["pe_max"],
                       "consumiveis": self._consumiveis(p.get("consumiveis") or [])},
             "marcos": [{"andar": m.andar, "runas": m.runas, "extra": m.extra} for m in cat.marcos],

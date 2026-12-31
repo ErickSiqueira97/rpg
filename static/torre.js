@@ -153,7 +153,16 @@ async function abrirSubida(s) {
     });
   } catch (erro) { /* sem HUD a tela segue: os números também estão na própria subida */ }
   estado.subida = s;
+  if (s.sagaId) return entrarNoAndar(s.sagaId);
   desenharSubida();
+}
+
+// Andar-dungeon: o andar é uma missão de verdade (narração, Mochila, Árvore, Diário). Abre a saga no #jogo; o fim
+// do andar volta para a aba Torre (o servidor já gravou vitória ou queda).
+async function entrarNoAndar(id) {
+  tela.hidden = true;
+  tela.replaceChildren();
+  await abrirSaga(id); // global do app.js (script clássico)
 }
 
 function voltarAGuilda() {
