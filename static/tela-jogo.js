@@ -1,8 +1,8 @@
 // Tela de jogo única (Fase 0 do plano de 15/12): missão, saga, campanha em grupo e duelo com os mesmos blocos, no
 // mesmo lugar. No computador, o painel do herói fica na coluna da direita com as abas Missão (ou Duelo), Mochila,
-// Técnicas e Diário; no celular, a faixa Mapa · Missão · Mochila · Técnicas · Diário abre o mesmo painel como folha de
-// baixo (a mesma marcação e o mesmo CSS da missão, pela classe .tela-jogo). O mapa tem sempre o seu lugar: onde o
-// modo ainda não tem mapa, o espaço fica reservado e diz isso.
+// Técnicas e Diário; no celular, a faixa com as mesmas abas abre o mesmo painel como folha de baixo (a mesma marcação
+// e o mesmo CSS da missão, pela classe .tela-jogo). Desde o Componente Master (cartão 375) só o duelo monta este
+// painel; ele não tem mapa, então nem a faixa nem a aba Duelo falam de mapa (cartão 378, R34).
 // Baixado só quando uma partida abre (fora da primeira tela). Usa o que o app.js deixa no escopo global: api(), say(),
 // rpgInventario, rpgMapa, rpgFolhaJogo e rpgAtivarAba.
 
@@ -177,23 +177,6 @@ export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, 
   }
 }
 
-// O lugar do mapa: com mapa, o botão abre o mapa em tela cheia; sem mapa, o espaço fica e diz que é o mapa futuro.
-export function caixaDoMapa(mapa, aoAbrir) {
-  const caixa = el("section", { className: "tj-mapa" });
-  caixa.setAttribute("aria-label", "Mapa");
-  if (mapa && aoAbrir) {
-    caixa.append(el("p", { className: "tj-mapa-titulo", textContent: "Mapa" }));
-    const abrir = el("button", { type: "button", className: "botao-contorno", textContent: "Ver o mapa" });
-    abrir.addEventListener("click", aoAbrir);
-    caixa.append(abrir);
-  } else {
-    caixa.dataset.reservado = "true";
-    caixa.append(el("p", { className: "tj-mapa-titulo", textContent: "Mapa" }),
-      el("p", { className: "muted", textContent: "Este modo ainda não tem mapa. O espaço fica reservado para ele." }));
-  }
-  return caixa;
-}
-
 function vitais(v) {
   const p = el("p", { className: "tj-vitais" });
   if (!v) return p;
@@ -237,12 +220,11 @@ export function montarPainel(tela, { prefixo, rotuloMissao, diario, ancora }) {
   const fundo = el("div", { className: "folha-fundo", hidden: true });
   fundo.dataset.folhaFechar = "";
   mesa.insertBefore(fundo, painel);
-  // Faixa do celular: Mapa primeiro (como na missão), depois as mesmas abas, na mesma ordem.
+  // Faixa do celular: as mesmas abas do painel, na mesma ordem. Cartão 378 (R34): sem botão Mapa, como a missão desde
+  // o cartão 285; o duelo não tem mapa, e o botão só levava a um espaço vazio.
   const faixa = el("nav", { className: "jogo-folhas" });
   faixa.setAttribute("aria-label", "Painéis da partida");
-  const mapa = el("button", { type: "button", className: "jogo-folha-botao", textContent: "Mapa" });
-  mapa.dataset.tjMapa = "";
-  faixa.append(mapa, ...abas.map(([id, rotulo]) => {
+  faixa.append(...abas.map(([id, rotulo]) => {
     const b = el("button", { type: "button", className: "jogo-folha-botao", textContent: rotulo });
     b.dataset.folhaAba = prefixo + "-tab-" + id;
     b.setAttribute("aria-controls", prefixo + "-painel-" + id);
@@ -281,13 +263,10 @@ export function desenharMochila(corpo, inventario, mochila) {
 }
 
 // Redesenha o conteúdo do painel com o estado da partida.
-export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, extraMissao, inventario, mochila, tecnicas, diario }) {
+export function atualizarPainel(tela, { prefixo, vitais: v, extraMissao, inventario, mochila, tecnicas, diario }) {
   const missao = tela.querySelector("#" + prefixo + "-painel-missao .tj-missao");
-  if (missao) missao.replaceChildren(vitais(v), caixaDoMapa(mapa, abrirMapa), ...(extraMissao || []));
-  const botaoMapa = tela.querySelector("[data-tj-mapa]");
-  if (botaoMapa) {
-    botaoMapa.onclick = () => (mapa && abrirMapa ? abrirMapa() : window.rpgFolhaJogo.abrir(prefixo + "-tab-missao", tela));
-  }
+  // Cartão 378 (R34): o duelo não tem mapa; a aba dele não guarda mais o quadro tracejado "o espaço fica reservado".
+  if (missao) missao.replaceChildren(vitais(v), ...(extraMissao || []));
   desenharMochila(tela.querySelector("#" + prefixo + "-painel-mochila"), inventario, mochila);
   const corpoTecnicas = tela.querySelector("#" + prefixo + "-painel-tecnicas");
   if (corpoTecnicas && tecnicas) desenharTecnicas(corpoTecnicas, tecnicas);

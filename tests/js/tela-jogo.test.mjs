@@ -85,3 +85,40 @@ test("bug 23: duelo e grupo trazem a faixa de Pausar/Parar da voz; a missão a p
   assert.match(await ler("grupo-ferramentas.js"), /\$\("#grupo-acao"\)\.prepend\(faixa\)/);
   assert.match(await ler("app.js"), /querySelector\("#acao"\)\.prepend\(document\.querySelector\("#voz-faixa"\)\)/);
 });
+
+// Cartão 378 (Auditoria 108, R34): a faixa do duelo no celular não tem botão Mapa (a missão não tem desde o cartão
+// 285) e a aba Duelo não guarda o quadro tracejado do mapa que o duelo não tem.
+test("cartão 378: a faixa e a aba Duelo não falam de mapa", async () => {
+  const { criarDocumento, Elemento } = await import("./dom-minimo.mjs");
+  const document = criarDocumento();
+  globalThis.document = document;
+  globalThis.window = { document, rpgAtivarAba: () => {} };
+  // O que o DOM mínimo não tem e o montarPainel usa: inserir antes de um nó.
+  Elemento.prototype.before ??= function (...nos) {
+    const pai = this.parentNode;
+    const adotados = pai._adotar(nos);
+    pai.childNodes.splice(pai.childNodes.indexOf(this), 0, ...adotados);
+  };
+  Elemento.prototype.insertBefore ??= function (no, ref) { ref.before(no); return no; };
+  const { montarPainel, atualizarPainel } = await import(new URL("../../static/tela-jogo.js", import.meta.url));
+  const tela = document.createElement("section");
+  const mesa = document.createElement("div");
+  mesa.className = "mesa";
+  const coluna = document.createElement("div");
+  const ancora = document.createElement("form");
+  coluna.append(ancora);
+  mesa.append(coluna);
+  tela.append(mesa);
+  const busca = tela.querySelector.bind(tela);
+  tela.querySelector = (sel) => (sel.startsWith(":scope") ? null : busca(sel));
+  mesa.querySelector = (sel) => (sel.startsWith(":scope") ? null : Elemento.prototype.querySelector.call(mesa, sel));
+  montarPainel(tela, { prefixo: "duelo", rotuloMissao: "Duelo", diario: true, ancora });
+  const faixa = coluna.children.find((n) => n.className === "jogo-folhas");
+  assert.deepEqual(faixa.children.map((b) => b.textContent), ["Duelo", "Mochila", "Árvore", "Diário"]);
+  assert.ok(faixa.children.every((b) => b.dataset.folhaAba));
+  const missao = document.createElement("div");
+  const telaFalsa = { querySelector: (sel) => (sel === "#duelo-painel-missao .tj-missao" ? missao : null) };
+  atualizarPainel(telaFalsa, { prefixo: "duelo", vitais: { vida: 10, vidaMax: 12 } });
+  assert.ok(!/mapa/i.test(missao.textContent), missao.textContent);
+  assert.match(missao.textContent, /Vida 10\/12/);
+});
