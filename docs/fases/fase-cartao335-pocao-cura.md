@@ -32,8 +32,8 @@ Checkpoint vivo da frente. Conta 3, branch `caju/cartao335-pocao-cura`, base `d5
 - [x] 3. `tests/test_cartao335_pocao_cura.py` (dacd3999): 4 testes, os 4 vermelhos na main e verdes aqui.
 - [x] 4. Exibição: a poção pelo texto sai numa linha só com glifo (`🧪`, entra no bloco de mecânica do
   `renderizarNarracao`) e "Ação bônus ·" na luta (`app/engine/pocao_texto.beber`).
-- [ ] 5. Gates: ruff, catraca, JS, pytest da vizinhança.
-- [ ] 6. Push da branch e relatório `conta3-335-resultado.md`.
+- [x] 5. Gates: ruff ✅; catraca exit 0 (54 acima de 12, uma a menos); JS 594/594; vizinhança 177 arquivos: 3160 passed, 83 skipped, 0 failed.
+- [x] 6. Push da branch e relatório `~/workspace/orquestracao-claude/conta3-335-resultado.md`. Sem PR (a mesa abre).
 
 ## Fora do escopo
 
