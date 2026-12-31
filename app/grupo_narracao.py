@@ -28,6 +28,7 @@ from app.grupo_comum import (
     _prompt_arbitro,
     _prompt_narrador,
     _sem_repeticao,
+    _sem_falas_inventadas,
     _teto_narracao,
     _visao,
 )
@@ -268,6 +269,7 @@ class NarracaoDaMesa:
             if not abertura:
                 # A narração da rodada não reconta a abertura (nem repete a última cena): o log mostra cada
                 # parágrafo uma vez só. Sem reescrita (continua 1 chamada por rodada): tira os parágrafos repetidos.
+                texto = _sem_falas_inventadas(texto, travados)
                 texto = _sem_repeticao(texto, self._narracoes_do_ato(grupo_id, int(dados.get("rodadaInicioAto") or 1)))
                 if not texto:
                     texto = _cena_de_reserva(travados)
@@ -477,9 +479,15 @@ class NarracaoDaMesa:
 
     def _narracoes_do_ato(self, grupo_id: str, rodada_inicio: int) -> list[str]:
         """Textos do mestre já gravados neste ato (a abertura primeiro), para não repetir parágrafos."""
-        return [r["content"] for r in self._rows(
-            "SELECT content FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador' AND round >= ? ORDER BY id DESC LIMIT 6",
-            (grupo_id, rodada_inicio))][::-1]
+        # Uma rodada longa não deve expulsar a abertura da janela de comparação.
+        filtro = "FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador' AND round >= ?"
+        params = (grupo_id, rodada_inicio)
+        cenas = self._rows(f"SELECT id, content {filtro} ORDER BY id DESC LIMIT 6", params)[::-1]
+        if len(cenas) == 6:
+            primeira = self._rows(f"SELECT id, content {filtro} ORDER BY id LIMIT 1", params)
+            if primeira and primeira[0]["id"] != cenas[0]["id"]:
+                cenas = [*primeira, *cenas]
+        return [r["content"] for r in cenas]
 
     def _registrar_caca(self, mundo: dict, now: int) -> None:
         """Os sinais de caça são de quem percebeu: registra a caça de cada herói da mesa."""
