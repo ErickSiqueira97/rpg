@@ -92,7 +92,7 @@ test("cerimônia da Prova: selo do rank, nome do herói, um botão principal e o
   assert.equal(host.querySelector("h2.rec-cerimonia-nome").textContent, "Ilsa Brasa");
   assert.equal(host.querySelector("p.rec-cerimonia-linha").textContent, "Herói da Guilda — Rank D");
   const botoes = host.querySelectorAll("div.rec-convite button").map((b) => [b.className, b.textContent]);
-  assert.deepEqual(botoes, [["botao-selo", "Ver as missões do rank D"], ["rec-cerimonia-lobby", "Voltar ao lobby"]]);
+  assert.deepEqual(botoes, [["botao-selo", "Ver as missões do rank D"], ["rec-cerimonia-lobby", "Voltar ao início"]]);
   assert.equal(host.querySelectorAll("p").filter((p) => p.textContent === "A Guilda quer você.").length, 0);
 });
 

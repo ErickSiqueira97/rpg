@@ -489,7 +489,7 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
     ...(sala ? [el("div", { className: "grupo-fim-amigos mt-fim-amigos", hidden: true, dados: { presenca: "amigosNoFim" } })] : []),
     el("div", { className: "fim-missao-acoes mt-fim-acoes" }, [
       el("button", { type: "button", id: id("fim-recomecar"), className: "botao-selo", hidden: true, textContent: "Recomeçar a missão" }),
-      el("button", { type: "button", id: id("fim-voltar"), className: "botao-selo mt-fim-voltar", textContent: "Voltar à cidade" })]),
+      el("button", { type: "button", id: id("fim-voltar"), className: "botao-selo mt-fim-voltar", textContent: "Voltar ao início" })]),
     el("section", { id: id("fim-gancho"), className: "fim-gancho", hidden: true, attrs: { "aria-labelledby": id("fim-gancho-titulo") } }, [
       el("h3", { id: id("fim-gancho-titulo"), textContent: "O que vem depois" }), el("p", { id: id("fim-gancho-frase") }),
       el("p", { id: id("fim-gancho-proximo"), className: "fim-gancho-proximo" })]),
