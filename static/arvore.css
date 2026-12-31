@@ -138,8 +138,11 @@
 .arvore .arv-no[data-estado="caminho"] .arv-marca-caminho { fill: var(--c); }
 .arvore .arv-no[data-estado="suspenso"] .arv-miolo { fill: color-mix(in srgb, var(--c) 18%, var(--arv-fundo)); stroke: var(--c); stroke-dasharray: 2 3; }
 .arvore .arv-no[data-estado="suspenso"] .arv-selo { color: var(--c); opacity: 0.7; }
-.arvore .arv-no .arv-insignia { fill: var(--arv-ouro-forte); stroke: var(--arv-fundo); stroke-width: 1.5; }
-.arvore .arv-no .arv-insignia-texto { fill: var(--arv-fundo); font-size: 9px; font-weight: 700; text-anchor: middle; }
+/* Cartão 380 (R72): a letra da insígnia (H, K, …) saiu dos 9 px para o --fs-xs da régua (12). O arvore.js desenha o
+   disco com r 6,5 e a linha de base 3,2 abaixo do centro, medidos para 9: o disco cresce na mesma razão (12/9, em volta
+   do próprio centro) e a letra desce 1 para seguir centrada. O traço acompanha a escala (1,5 → 2). */
+.arvore .arv-no .arv-insignia { fill: var(--arv-ouro-forte); stroke: var(--arv-fundo); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; transform: scale(1.3333); }
+.arvore .arv-no .arv-insignia-texto { fill: var(--arv-fundo); font-size: var(--fs-xs); font-weight: 700; text-anchor: middle; transform: translateY(1px); }
 /* Cartão 122: as estrelas da maestria são conquista (Regra do Dourado): ouro, sem halo nem pulsação. */
 .arvore .arv-no .arv-maestria { fill: var(--arv-ouro-forte); text-anchor: middle; }
 .arvore .arv-no[data-selecionado] .arv-miolo { stroke: var(--arv-acao); stroke-width: 3.4; }

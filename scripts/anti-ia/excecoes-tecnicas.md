@@ -22,12 +22,14 @@ lugar (Padrão anti-IA, §6). O motivo de cada um está na seção de origem.
 | gravura § B8 | `padding` | `14%` | `.tec-medalha > img.tec-gravura` |
 | gravura § B9 | `border-radius` | `50%` | medalha, vaga, selo de ok, requisitos, retrato |
 | gravura § B10 | `border-radius` | `/`, `38%`, `4px` (arco `50% 50% 4px 4px / 38% 38% 4px 4px`) | `.tec-retrato` |
-| gravura § B11 | `border-radius` | `99px` | `.tec-folha-alca::before` |
 | gravura § B13 | `fill` | `color-mix(in srgb, #fff 30%, var(--papel))` | `.tec-dado-face` |
-| gravura § B14 | `color` | `#4e3620` | `.tec-cadeado .tec-ico` |
 | ux § U7 | `margin` | `calc(-1 * var(--espaco-grupo))` | `.tec-topo .tec-voltar` |
 | ux § U7 | `padding` | `calc(var(--espaco-amplo) + var(--espaco-minimo))` | `.tecnicas-hub .tec-col-detalhe` |
 | ux § U2 | `gap` | `1.25rem` | `.tecnicas-hub .tec-colunas` (desktop) |
+
+Cartão 380 (auditoria 108, R72) tirou duas linhas daqui: a alça da folha (`99px`) passou a `var(--raio)` (numa
+caixa de 4,5 px de altura o navegador reduz o raio à metade da altura, o desenho é o mesmo) e o cadeado (`#4e3620`)
+passou a `var(--tinta-suave)`, redeclarada no `.tec-cadeado` com o valor do tema claro (a medalha é papel claro fixo).
 
 As contagens das seções B*/U* em `excecoes-gravura.md` e `excecoes-ux.md` foram medidas antes da mudança e
 ainda incluem esses seletores `.tec-*`. Elas não foram medidas de novo neste PR.

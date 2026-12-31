@@ -337,8 +337,8 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   .mesa-dados[data-momento="critico"]::after { animation: mesa-clarao 900ms ease-out both; }
   .mesa-dados[data-momento="falha"] { animation: mesa-tremor-falha 240ms ease-out both; }
   .mesa-dados[data-momento="falha"]::after { animation: mesa-escurecer 500ms ease-out both; }
-  /* F4e: o 20 natural é cerimônia, a mola fica. */
-  .mesa-destaque[data-momento="critico"] .mesa-destaque-momento { animation: mesa-momento-entra 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
+  /* F4e: o 20 natural é cerimônia, entra com curva própria. Cartão 380 (R73): sem passar do ponto (era .2, 1.4). */
+  .mesa-destaque[data-momento="critico"] .mesa-destaque-momento { animation: mesa-momento-entra 600ms cubic-bezier(.2, 1, .4, 1) both; }
 }
 @keyframes mesa-tremor-critico {
   0%, 100% { transform: translate(0, 0); }

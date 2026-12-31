@@ -70,8 +70,15 @@ def test_medidas_e_cores_do_desenho():
     assert "@media (min-width: 48rem) { .hud-missao { --hud-altura: 68px; } }" in css
     assert "max-width: 760px;" in css
     assert ".hud-linha-pv .hud-cheio { background: #8c1c22; }" in css
-    assert ".hud-linha-xp .hud-cheio { background: #cfa94a; }" in css
-    assert ".hud-linha-pv[data-critico] .hud-num { color: #e07a7f; }" in css
+    assert ".hud-linha-xp .hud-cheio { background: var(--ouro); }" in css
+    assert ".hud-linha-pv[data-critico] .hud-num { color: var(--carmim); }" in css
+    # Cartão 380 (R72): a faixa é escura fixa nos dois temas; os tokens guardam a cor do desenho (o tema escuro).
+    escuros = ".hud-missao, .hud-npc-retrato { --tinta: #ecdfc4; --tinta-suave: #d4bb98; --carmim: #e07a7f; --ouro: #cfa94a; }"
+    assert escuros in css
+    estilos = _ler("styles.css")
+    assert all(d in estilos for d in ("--tinta: #ecdfc4;", "--tinta-suave: #d4bb98;", "--carmim: #e07a7f;", "--ouro: #cfa94a;"))
+    regras = re.sub(r"/\*[\s\S]*?\*/", "", css).replace(escuros, "")
+    assert not re.search(r"#(ecdfc4|d4bb98|e07a7f|cfa94a)", regras, re.I)  # nenhum hex cru fora da declaração
     assert "animation: hud-pulso 700ms ease-in-out 2;" in css  # dois pulsos e para
     assert '.hud-delta[data-tipo="cura"] { color: var(--fixo-verde-claro); }' in css
     assert "--fixo-verde-claro: #a9d79a;" in _ler("styles.css")  # o token guarda a cor do desenho

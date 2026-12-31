@@ -53,8 +53,10 @@
 .gravura .tec-medalha .inv-icone { width: 58%; height: 58%; }
 .gravura .tec-medalha > img.tec-gravura { object-fit: contain; padding: 14%; background: radial-gradient(circle at 50% 45%, var(--fixo-osso) 0, #e3d4b0 100%); }
 .gravura .tec-medalha[data-bloqueada="true"] > img, .gravura .tec-medalha[data-bloqueada="true"] > .inv-icone { filter: grayscale(1) contrast(0.7) brightness(1.1); opacity: 0.45; }
-.gravura .tec-cadeado { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; color: var(--tinta-suave); }
-.gravura .tec-cadeado .tec-ico { width: 42%; height: 42%; color: #4e3620; }
+/* Cartão 380 (R72): o cadeado se desenha sobre a medalha, papel claro fixo (--fixo-osso) nos dois temas; veste a
+   --tinta-suave do tema claro (o valor de styles.css) e não inverte no escuro. */
+.gravura .tec-cadeado { --tinta-suave: #4e3620; position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; color: var(--tinta-suave); }
+.gravura .tec-cadeado .tec-ico { width: 42%; height: 42%; color: var(--tinta-suave); }
 .gravura .tec-chips { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-grupo); font: 500 var(--fs-sm)/1.2 var(--texto); color: var(--tinta-suave); }
 .gravura .tec-chip { display: inline-flex; align-items: center; gap: var(--espaco-minimo); white-space: nowrap; }
 .gravura .tec-chip .tec-ico { width: 0.8rem; height: 0.8rem; }
@@ -188,7 +190,7 @@ dialog.tec-folha {
 dialog.tec-folha[open] { display: flex; flex-direction: column; }
 dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 .tec-folha-alca { flex: none; height: 1.6rem; cursor: grab; touch-action: none; }
-.tec-folha-alca::before { content: ""; display: block; width: 2.6rem; height: 0.28rem; margin: var(--espaco-grupo) auto 0; border-radius: 99px; background: var(--filete); }
+.tec-folha-alca::before { content: ""; display: block; width: 2.6rem; height: 0.28rem; margin: var(--espaco-grupo) auto 0; border-radius: var(--raio); background: var(--filete); }
 .tec-folha-corpo { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom)); }
 .gravura .tec-folha .tec-det-acoes { position: sticky; bottom: 0; z-index: 2; padding: var(--espaco-grupo) 0 calc(var(--espaco-minimo) + env(safe-area-inset-bottom)); background-color: var(--papel); background-image: var(--grao); border-top: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
 @media (min-width: 40.01rem) {
