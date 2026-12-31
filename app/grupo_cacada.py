@@ -100,6 +100,9 @@ CACADA_2 = MissionScript(
         ("mercadorSuperado", "Mercador Desbotado superado", "inimigo"),
         ("destinoDoCervo", "Destino do Cervo de Vidro decidido", "final"),
     ),
+    marcos_extras=(
+        ("redesCortadas", {"pericia": "atletismo"}),
+    ),
     ambiente=(("luz", "noite, colinas desbotando"), ("ruido", "apitos e redes")),
     abertura=("Abra a segunda noite com a cor sumindo das colinas e apitos de caçadores de aluguel por todo lado. "
               "Apresente cada herói pelo nome e peça que escolham a frente de cada um."),

@@ -78,6 +78,8 @@ ROTEIRO = MissionScript(
         ("destinoDoKrampus", "O destino do Krampus e do sino decidido", "final"),
     ),
     marcos_extras=(
+        ("levadaTestemunhada", {"pericia": "sobrevivencia"}),
+        ("couracaRompida", {"pericia": "atletismo"}),
         ("destinoDoKrampus", {"opcoes": (
             "Mandar o Krampus de volta para a serra com o sino tocado",
             "Acorrentar o Krampus com a própria corrente",

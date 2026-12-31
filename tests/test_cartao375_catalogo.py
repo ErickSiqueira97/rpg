@@ -49,3 +49,15 @@ def test_cli_separa_revisao_de_violacao(monkeypatch):
     monkeypatch.setattr(auditor, "auditar", lambda _: {"Rank": [("Grupo", "x", "X", "caso")]})
     with pytest.raises(SystemExit, match="violações"):
         auditor.main()
+
+
+def test_ato_de_grupo_com_dado_declarado_vira_excecao_nomeada_e_sem_dado_vira_revisao():
+    from app.grupo_historias import HISTORIAS
+
+    ato = next(a.script for h in HISTORIAS.values() for a in h.atos if a.script.id == "grupo-bastiao-2")
+    com = auditor.auditar([("Grupo", ato.id, ato)])
+    assert any("muroFechado" in msg for *_, msg in com[auditor.EXCECAO_GRUPO])
+    assert "Revisão · Sem perícia de reserva" not in com
+    sem = auditor.auditar([("Grupo", ato.id, replace(ato, marcos_extras=()))])
+    assert any("muroFechado" in msg for *_, msg in sem["Revisão · Sem perícia de reserva"])
+    assert auditor.EXCECAO_GRUPO not in sem

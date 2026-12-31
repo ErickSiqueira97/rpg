@@ -358,6 +358,9 @@ SERPE_2 = MissionScript(
         ("serpeSuperada", "Serpe de Cinza superada", "inimigo"),
         ("destinoDoVeio", "Destino do Veio Cantante decidido", "final"),
     ),
+    marcos_extras=(
+        ("gargantaSegura", {"pericia": "atletismo"}),
+    ),
     ambiente=(("luz", "escuro"), ("cobertura", "parcial"), ("ruido", "alto")),
     abertura=("Abra a segunda noite na Garganta do Carvoeiro, com as três fogueiras acesas, a fila de carroças de "
               "Candeia esperando e a serra tremendo lá embaixo. Apresente cada herói pelo nome e peça que escolham "

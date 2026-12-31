@@ -99,6 +99,9 @@ LEILAO_2 = MissionScript(
         ("duploSuperado", "Duplo do Barão superado", "inimigo"),
         ("destinoDoDuplo", "Destino do duplo de corda decidido", "final"),
     ),
+    marcos_extras=(
+        ("portaoAberto", {"pericia": "percepcao"}),
+    ),
     ambiente=(("luz", "noite, lampiões de gás"), ("ruido", "badaladas e engrenagens")),
     abertura=("Abra a segunda noite com a décima terceira badalada soando e os portões do Metrônomo descendo devagar. "
               "Apresente cada herói pelo nome e peça que escolham a frente de cada um."),

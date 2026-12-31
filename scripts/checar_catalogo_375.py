@@ -11,13 +11,15 @@ from app.engine.math import SKILLS
 from app.engine.prova import PROVA
 from app.engine.sheet import blank_sheet
 from app.grupo_historias import HISTORIAS
-from app.missions import CATALOG
+from app.missions import CATALOG, mission_by_id
 from app.rotina import ROTINAS
 from app.sagas import ATOS
 from app.story import Character, initial_world, mission_markers
 from app.validar_historias import validar_roteiro
 
 ARQUIVO = Path(__file__).resolve().parents[1] / "docs/fases/cartao375-contrato-catalogo.md"
+EXCECAO_GRUPO = "Exceção · Ato de grupo: o motor não lê marcos_extras"
+NAO_BLOQUEIA = ("Revisão", "Exceção")
 
 
 def catalogo():
@@ -85,6 +87,9 @@ def nascimento(s):
     if [(m["id"], m["rotulo"], m["tipo"]) for m in marcos] != list(s.markers):
         yield "Estado inicial", "marcosConclusao diverge do roteiro"
     progresso = mundo.get("progressoConclusao", {})
+    # Dado declarado que o motor não alcança: desfecho._roteiro usa missions.mission_by_id, que não resolve
+    # atos de grupo. Vira exceção nomeada (o dado está no padrão), não "Revisão" (o dado falta).
+    extras = dict(s.marcos_extras) if mission_by_id(s.id) is None else {}
     for m in marcos:
         chave = m["id"]
         final = m["tipo"] == "final"
@@ -96,12 +101,18 @@ def nascimento(s):
         if final:
             opcoes = desfecho.opcoes(mundo, m)
             if not 3 <= len(opcoes) <= 4:
-                yield "Revisão · Opções geradas", f"{chave} · opções disponíveis ({len(opcoes)}) · {' / '.join(opcoes)}"
+                if extras.get(chave, {}).get("opcoes"):
+                    yield EXCECAO_GRUPO, f"{chave} declara {len(extras[chave]['opcoes'])} opções; o motor gera {len(opcoes)}"
+                else:
+                    yield "Revisão · Opções geradas", f"{chave} · opções disponíveis ({len(opcoes)}) · {' / '.join(opcoes)}"
         if (m["tipo"] == "narrativo" and not marco_bloqueado(mundo, chave)
                 and not viagem.marco_bloqueado(mundo, chave)
                 and (escolhas.da_missao(mundo) or {}).get("marco") != chave
                 and not desfecho.pericia_do_marco(mundo, m)):
-            yield "Revisão · Sem perícia de reserva", f"{chave} · {m['rotulo']}"
+            if extras.get(chave, {}).get("pericia"):
+                yield EXCECAO_GRUPO, f"{chave} declara a perícia {extras[chave]['pericia']}; o motor não a lê"
+            else:
+                yield "Revisão · Sem perícia de reserva", f"{chave} · {m['rotulo']}"
 
 
 def verificar(s):
@@ -134,14 +145,16 @@ def auditar(registros):
 
 def relatorio(registros, achados):
     fontes = Counter(origem for origem, _, _ in registros)
-    erros = {chave for f, linhas in achados.items() if not f.startswith("Revisão") for _, chave, _, _ in linhas}
+    erros = {chave for f, linhas in achados.items() if not f.startswith(NAO_BLOQUEIA) for _, chave, _, _ in linhas}
     revisar = {chave for f, linhas in achados.items() if f.startswith("Revisão") for _, chave, _, _ in linhas}
+    excecoes = {chave for f, linhas in achados.items() if f.startswith("Exceção") for _, chave, _, _ in linhas}
     linhas = [
         "# Cartão 375 · Contrato dos dados de missão",
         "",
         f"**{len(registros)} roteiros** · " + " · ".join(f"{k} {n}" for k, n in fontes.items()),
         "",
-        f"**Roteiros com violações · {len(erros)}**  |  **Para revisão · {len(revisar)}**. "
+        f"**Roteiros com violações · {len(erros)}**  |  **Para revisão · {len(revisar)}**  |  "
+        f"**Exceções nomeadas · {len(excecoes)}**. "
         "Um roteiro pode aparecer em mais de uma família.",
         "",
         "O verificador aplica `app.validar_historias.validar_roteiro` também às rotinas, à Prova e aos atos de grupo. "
@@ -151,6 +164,10 @@ def relatorio(registros, achados):
         "As seções de revisão mostram o retorno de `app.desfecho` para decisões sem 3 a 4 opções ou marcos "
         "narrativos sem perícia de reserva. Outros caminhos podem resolver a ação. A Prova tem motor próprio. "
         "Marcos de escolha, viagem ou NPC bloqueados no início não exigem perícia inferida.",
+        "",
+        "A exceção nomeada separa o dado ausente do dado que o motor não lê. Os atos de grupo declaram opções e "
+        "perícia em `marcos_extras`, mas `app.desfecho._roteiro` usa `app.missions.mission_by_id`, que não "
+        "resolve atos de grupo. O dado está no padrão e passa a valer quando o motor ler o roteiro do grupo.",
         "",
         "Para atualizar, execute `python -m scripts.checar_catalogo_375 --gravar`. "
         "Use `--check` para comparar com o arquivo versionado e `--estrito` para falhar por violações.",
@@ -182,7 +199,7 @@ def main():
             raise SystemExit("Relatório desatualizado. Rode com --gravar.")
     else:
         print(texto, end="")
-    if args.estrito and any(not f.startswith("Revisão") for f in achados):
+    if args.estrito and any(not f.startswith(NAO_BLOQUEIA) for f in achados):
         raise SystemExit("Há violações do contrato no catálogo.")
 
 

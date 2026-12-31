@@ -160,6 +160,9 @@ CONTENCAO_3 = MissionScript(
         ("pastorSuperado", "Pastor de Cinzas superado", "inimigo"),
         ("destinoDoSino", "Destino do sino decidido", "final"),
     ),
+    marcos_extras=(
+        ("ponteSegura", {"pericia": "atletismo"}),
+    ),
     ambiente=(("luz", "noite, lua alta e neblina"), ("ruido", "o sino e a maré")),
     abertura=("Abra a terceira noite: a maior maré do ano e todas as casas de Véspera reunidas. "
               "Narre o conselho de guerra e peça que cada herói escolha a frente (ponte ou torre)."),

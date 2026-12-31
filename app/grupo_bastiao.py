@@ -99,6 +99,9 @@ BASTIAO_2 = MissionScript(
         ("arieteSuperado", "Aríete Vivo superado", "inimigo"),
         ("destinoDosPrisioneiros", "Destino dos prisioneiros decidido", "final"),
     ),
+    marcos_extras=(
+        ("muroFechado", {"pericia": "atletismo"}),
+    ),
     ambiente=(("luz", "noite, fogo nas muralhas"), ("ruido", "tambores e o aríete")),
     abertura=("Abra a segunda noite com os tambores da Horda de Cinza e as primeiras escadas batendo na muralha. "
               "Apresente cada herói pelo nome e peça que escolham a frente de cada um."),
@@ -128,6 +131,9 @@ BASTIAO_3 = MissionScript(
         ("amanhecerAlcancado", "O forte de pé até o amanhecer", "narrativo"),
         ("alferesSuperado", "Alferes Queimado superado", "inimigo"),
         ("destinoDoEstandarte", "Destino do estandarte da horda decidido", "final"),
+    ),
+    marcos_extras=(
+        ("amanhecerAlcancado", {"pericia": "atletismo"}),
     ),
     ambiente=(("luz", "madrugada, fogo e cinza"), ("ruido", "a horda inteira")),
     abertura=("Abra a terceira noite com a horda inteira subindo a encosta e o Alferes Queimado na frente, com o "
