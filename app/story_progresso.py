@@ -304,7 +304,9 @@ def falta_do_marco(world: dict, item: dict, progress: dict | None = None) -> str
         if ator.get("marcoAoIdentificar") == chave and not ator.get("revelado"):
             reveladas = sum(int(p.get("peso") or 1) for p in ator.get("pistas") or [] if p.get("revelada"))
             precisa = int(ator.get("pistasParaIdentificar") or 1)
-            return f"identificar {ator.get('nomePublico') or 'alguém'} ({min(reveladas, precisa)}/{precisa} pistas)"
+            from app.engine.npcs import nome_em_cena
+
+            return f"identificar {nome_em_cena(world, ator)} ({min(reveladas, precisa)}/{precisa} pistas)"
         if (ator.get("travessia") or {}).get("marco") == chave:
             return f"passar por {ator.get('nomePublico') or 'quem guarda o lugar'} (Furtividade; às claras, ele vem em alerta; ou à força)"
     if tipo == "inimigo":

@@ -236,11 +236,11 @@ async def test_rodada_da_mesa_em_grupo(mesa2, monkeypatch):  # noqa: F811
 
 # --------------------------------------------------------------------------- cartão 159: a escolha consequente (Ideias)
 # Sol, auditoria 141: no livro-caixa, as Ideias já ofereciam "Proteger Tico / Contar a Odete" antes de a narração
-# apresentar Tico e Odete. A escolha só vira chip depois que o jogador LEU quem ela nomeia. A linha "⚖️ Escolha:" do
-# motor é cena (entra no topo do texto do turno e apresenta Tico e Odete), então ela sai na abertura, como sempre
-# saiu (item 18), e é a leitura dela que libera os chips. O texto livre do jogador segue reconhecido.
+# apresentar Tico e Odete. A escolha só vira chip depois que o jogador LEU quem ela nomeia.
+# Cartão 131 (Sol): a linha "⚖️ Escolha:" também espera. Antes ela saía na abertura e ela mesma apresentava Tico e
+# entregava o papel dele ("deixou o cofre aberto"); agora quem o apresenta é a narração, no passo do roteiro.
 
-CENA_DO_TICO = "Tico, o aprendiz, puxa sua manga: não conte à mestra Odete que ele deixou o cofre aberto."
+CENA_DO_TICO = "Tico, o aprendiz da guilda, torce o avental perto do cofre e evita o seu olhar."
 
 
 def _rotulos(world):
@@ -248,35 +248,32 @@ def _rotulos(world):
     return [o["rotulo"] for o in aberta["opcoes"]] if aberta else []
 
 
-def test_escolha_do_livro_caixa_so_vira_ideia_depois_que_a_cena_apresenta_tico_e_odete():
+def test_escolha_do_livro_caixa_so_e_oferecida_depois_que_a_narracao_apresenta_tico_e_odete():
     from app import escolhas
 
     world = _mundo(SAL.id, local="Sala da Guilda do Sal")
-    # Antes de qualquer texto (a tela da missão, antes da abertura): nenhum chip nomeia Tico nem Odete.
-    assert _rotulos(world) == []
-    assert "Tico" in escolhas.linha_para_o_narrador(world)  # o narrador recebe a escolha para montar a cena
-    # Só a Odete apresentada ainda não basta: o chip nomeia os dois.
+    # Antes de qualquer texto: nem chip, nem linha do motor, nem pedido ao narrador nomeiam Tico.
+    assert _rotulos(world) == [] and escolhas.linha_para_o_narrador(world) == ""
+    assert escolhas.registrar(world, "", abertura=True) == [] and "escolhaOferecida" not in world
+    # Só a Odete apresentada (a abertura do roteiro) ainda não basta: a escolha nomeia os dois.
     registrar(world, "Na sala da Guilda do Sal, a mestra Odete Varra conta o roubo do livro-caixa.")
-    assert _rotulos(world) == []
-    # A abertura: o motor oferece a linha, e ela própria apresenta quem nomeia ("Tico, o aprendiz", "mestra Odete").
-    linha = escolhas.registrar(world, "", abertura=True)
-    assert linha[0].startswith("⚖️ Escolha: Tico, o aprendiz") and world["escolhaOferecida"] == 0
-    # Até o jogador ler o turno, o chip segue fora; lida a linha, as Ideias podem nomear.
-    assert _rotulos(world) == []
-    registrar(world, *linha)
+    assert escolhas.registrar(world, "Examino o cofre.") == [] and _rotulos(world) == []
+    # A narração chega a Tico (passo 3 do roteiro), sem o segredo dele: daí a escolha abre, linha e chips.
+    registrar(world, CENA_DO_TICO)
+    assert "Tico" in escolhas.linha_para_o_narrador(world)
+    linha = escolhas.registrar(world, "Pergunto a Tico o que ele viu.")
+    assert linha[0].startswith("⚖️ Escolha: Tico, o aprendiz") and world["escolhaOferecida"] == 2
     assert _rotulos(world) == ["Proteger Tico", "Contar a Odete"]
 
 
-def test_escolha_do_livro_caixa_a_linha_da_abertura_apresenta_mesmo_sem_narrador_que_cite_tico():
-    """Correção do #572: a linha esperava a narração citar Tico, e a narração curta/de reserva nunca citava — a escolha
-    nunca abria (IndexError no A03, escolhaAberta None na investigação do zero). A linha é a apresentação."""
+def test_escolha_do_livro_caixa_sem_narracao_que_apresente_tico_nao_se_oferece():
+    """O preço da régua (antes, #572): narração que nunca cita Tico não abre a escolha. Ela é opcional; o spoiler não."""
     from app import escolhas
 
     world = _mundo(SAL.id, local="Sala da Guilda do Sal")
     linhas = escolhas.registrar(world, "", abertura=True)
-    assert _rotulos(world) == []
-    registrar(world, "\n".join([*linhas, "", "Observa."]))  # o texto do turno: linhas do motor no topo + prosa curta
-    assert _rotulos(world) == ["Proteger Tico", "Contar a Odete"]
+    registrar(world, "\n".join([*linhas, "", "Observa."]))
+    assert linhas == [] and _rotulos(world) == []
 
 
 def test_escolha_escrita_a_mao_vale_antes_da_cena():
@@ -342,12 +339,12 @@ def test_nenhuma_escolha_nomeia_alguem_na_tela_antes_da_cena_e_todas_voltam_depo
         nomeiam += 1
         assert mundo_publico(world).get("escolhaAberta") is None, roteiro
         linha = escolhas.registrar(world, "", abertura=not escolha.get("marco"))
-        assert linha and linha[0].startswith("⚖️ Escolha: "), roteiro  # a linha do motor sai: ela é cena
-        assert mundo_publico(world).get("escolhaAberta") is None, roteiro  # o chip espera o jogador ler
-        # A linha só apresenta quem a pergunta nomeia: o chip não pode ficar livre por um nome que só ele diz.
-        registrar(world, *linha)
-        if escolhas.aberta(world):
-            assert not cita_desconhecido(world, texto), roteiro
-        registrar(world, texto)  # a narração monta a cena da escolha
+        if not escolha.get("marco"):
+            # Cartão 131: nem a linha do motor nem o pedido ao narrador saem antes da narração apresentar quem ela nomeia.
+            assert linha == [] and escolhas.linha_para_o_narrador(world) == "", roteiro
+            registrar(world, texto)  # a narração, no passo do roteiro, apresenta quem a escolha nomeia
+            linha = escolhas.registrar(world, "Olho em volta.")
+        assert linha and linha[0].startswith("⚖️ Escolha: "), roteiro
+        registrar(world, *linha, texto)
         assert escolhas.aberta(world), roteiro
     assert nomeiam >= 19
