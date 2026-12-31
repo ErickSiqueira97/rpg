@@ -78,7 +78,7 @@ def validar(reacao: dict) -> list[str]:
 
 def conhecidas(sheet: dict, world: dict | None = None) -> list[tuple[str, dict]]:
     """(chave de uso, definição) das reações do herói, na ordem: ficha, técnicas do deck, itens equipados."""
-    from app.techniques import TECNICAS, deck
+    from app.techniques import TECNICAS, citaveis
 
     from app.engine.fontes import FONTES, fontes_da_ficha
 
@@ -98,7 +98,10 @@ def conhecidas(sheet: dict, world: dict | None = None) -> list[tuple[str, dict]]
             saida.append((rid, {**REACOES[rid], "id": rid}))
     # Pergaminho de reação já lido (app/engine/pergaminhos.py): antes do deck, porque não custa PE.
     saida.extend(pergaminhos.reacoes_prontas(world))
-    for tid in deck(sheet):
+    # Nota 91 (cartão 364): as técnicas de reação do deck único (deck + Árvore acesa, `citaveis`), as mesmas que o motor
+    # conjura na missão. Lendo só o deck preparado, o Escudo de Tinta aprendido na Árvore ou dado na criação (o deck
+    # inicial põe ataque e cura antes) nunca disparava.
+    for tid in citaveis(sheet):
         tecnica = como_dict(TECNICAS.get(tid))
         rid = (tecnica.get("efeito") or {}).get("reacao")
         if tecnica.get("modo") == "reacao" and rid in REACOES:
@@ -120,10 +123,20 @@ def disponivel(world: dict, sheet: dict, evento: str, *, tipo: str | None = None
 
     `tipo`: só reações desse efeito. Sem tipo, metade_dano fica de fora: ela dispara depois do dano rolado.
     `atacante`: quem ataca; reação `soTecnica` só vale contra quem usa técnicas."""
+    return next(iter(disponiveis(world, sheet, evento, tipo=tipo, now=now, atacante=atacante)), None)
+
+
+def disponiveis(world: dict, sheet: dict, evento: str, *, tipo: str | None = None,
+                now: int | None = None, atacante: dict | None = None) -> list[tuple[str, dict]]:
+    """Todas as reações do evento que podem ser pagas agora, na ordem de `conhecidas` (as regras de `disponivel`).
+
+    Nota 91 (cartão 364): quem escolhe entre elas é quem sabe o resultado. No acerto do inimigo, a primeira da lista
+    podia ser uma que não basta (o Apara-Flechas, +2) e tapava o Escudo de Tinta (+5) que evitaria o golpe."""
     from app.engine import antimagia, turno, usos
 
     if turno.usado(world, "reacao"):
-        return None
+        return []
+    saida = []
     pe = pe_atual(world)
     perto = str(world.get("zona") or "corpo") == "corpo"
     for chave, definicao in conhecidas(sheet, world):
@@ -139,8 +152,8 @@ def disponivel(world: dict, sheet: dict, evento: str, *, tipo: str | None = None
         limite = definicao.get("usos")
         if limite and usos.restantes(world, sheet, "reacao:" + chave, limite["limite"], limite["periodo"], now=now) <= 0:
             continue
-        return chave, definicao
-    return None
+        saida.append((chave, definicao))
+    return saida
 
 
 def pagar(world: dict, sheet: dict, chave: str, definicao: dict, *, now: int | None = None) -> int:

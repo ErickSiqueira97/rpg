@@ -460,18 +460,23 @@ def _enemy_escape(enemy: dict, seed: str) -> list[str]:
 
 
 def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple[list[str], bool]:
-    """Reação "ao_ser_atingido": só dispara se transforma o acerto em erro. Devolve (linhas, ainda acerta)."""
+    """Reação "ao_ser_atingido": só dispara se transforma o acerto em erro. Devolve (linhas, ainda acerta).
+
+    Nota 91 (cartão 364): dispara a primeira reação que evita o acerto. Antes o motor olhava só a primeira da lista;
+    se ela não bastava (+2 contra um golpe que passava por 3), o Escudo de Tinta (+5) ficava parado."""
     from app.engine import reacoes
 
-    found = reacoes.disponivel(world, sheet, "ao_ser_atingido")
+    def evita(reaction: dict) -> bool:
+        effect = reaction["efeito"]
+        if effect["tipo"] == "bonus_ca":
+            return total < player_ac + int(effect["valor"])
+        return effect["tipo"] == "erra"
+
+    found = next((r for r in reacoes.disponiveis(world, sheet, "ao_ser_atingido") if evita(r[1])), None)
     if not found:
         return [], True
     key, reaction = found
     effect = reaction["efeito"]
-    if effect["tipo"] == "bonus_ca" and total >= player_ac + int(effect["valor"]):
-        return [], True
-    if effect["tipo"] not in {"bonus_ca", "erra"}:
-        return [], True
     cost = reacoes.pagar(world, sheet, key, reaction)
     if cost:
         current = pe_atual(world)

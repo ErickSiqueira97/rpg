@@ -181,15 +181,20 @@ _MODOS_CONTRA_ALVO = {"ataque", "area", "condicao"}
 
 def _tecnicas_do_duelo(sheet: dict) -> list[dict]:
     """Fase 1d (Pele de Ferro no duelo): o atalho "Usar técnica" mandava "uso uma técnica" sem nome, e o árbitro
-    lia um teste qualquer. Agora cada técnica do deck vira um atalho com o nome e o custo cobrado."""
-    from app.techniques import TECNICAS, custo_da_tecnica, deck
-    from app.engine.tipos import como_dict
+    lia um teste qualquer. Agora cada técnica do deck vira um atalho com o nome e o custo cobrado.
+
+    Nota 91 (cartão 364): o deck é o mesmo da missão (`techniques.deck_unico`): as técnicas que o motor conjura pelo
+    nome na missão (deck + Árvore acesa) e as habilidades de usar escrevendo, como a da criação (Brado de Ferro).
+    Antes o duelo lia só o deck preparado, sem a Árvore e sem habilidade nenhuma."""
+    from app.techniques import deck_unico
 
     saida = []
-    for tid in deck(sheet):
-        t = como_dict(TECNICAS[tid])
-        saida.append({"id": tid, "nome": t["nome"], "modo": t.get("modo") or "",
-                      "contraAlvo": (t.get("modo") or "") in _MODOS_CONTRA_ALVO, "custoPe": custo_da_tecnica(t, sheet)})
+    for carta in deck_unico(sheet):
+        item = {k: v for k, v in carta.items() if k != "tipo"}
+        item["contraAlvo"] = carta["tipo"] == "tecnica" and (carta.get("modo") or "") in _MODOS_CONTRA_ALVO
+        if carta["tipo"] == "habilidade":
+            item["habilidade"] = True
+        saida.append(item)
     return saida
 
 class DuelError(Exception):

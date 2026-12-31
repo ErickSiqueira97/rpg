@@ -160,6 +160,19 @@ def jogada_da_carta(carta: str, tecnica_id: str, heroi: dict, alvo: str) -> tupl
             return (f"Uso {tecnica['nome']} contra {alvo}.",
                     _intencao("tecnica", tipo="tecnica", circulo=1, alvo="oponente"))
         return f"Uso {tecnica['nome']}.", _intencao("tecnica", tipo="tecnica", circulo=1)
+    if carta == "habilidade":
+        # Nota 91 (cartão 364): a habilidade do deck único (a da criação inclusive) escreve a frase que o motor lê.
+        from app.pvp import _tecnicas_do_duelo
+
+        hab = next((t for t in _tecnicas_do_duelo(heroi["sheet"]) if t.get("habilidade") and t["id"] == tecnica_id), None)
+        if hab is None:
+            raise TreinoErro(400, "habilidade", "Essa habilidade não está no seu deck.")
+        if hab.get("indisponivel"):
+            raise TreinoErro(400, "habilidade", f"{hab['nome']}: {hab.get('nota') or 'indisponível aqui'}.")
+        texto = str(hab["texto"]).replace("{alvo}", alvo)
+        if "{alvo}" in str(hab["texto"]):
+            return texto, _intencao("atacar", tipo="ataque", alvo="oponente")
+        return texto, _intencao("nenhum", tipo="nenhum")
     raise TreinoErro(400, "carta", "Carta desconhecida.")
 
 
