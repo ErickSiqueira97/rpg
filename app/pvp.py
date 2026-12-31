@@ -751,6 +751,7 @@ class DuelService:
                 "nome": snap["nome"] if snap else None,
                 "classeId": snap["classeId"] if snap else None,
                 "racaId": snap["racaId"] if snap else None,
+                "corpo": (snap.get("sheet") or {}).get("corpo") if snap else None,
                 "nivel": snap["nivel"] if snap else None,
                 "retrato": snap.get("retrato") if snap else None,
                 "vida": world.get("vida", snap["vidaMax"] if snap else None),

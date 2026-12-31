@@ -245,6 +245,7 @@ function escolha(titulo, texto, fn, cls) {
 function aplicar(d) {
   if (d.fim) {
     ultimoFim = d.fim;
+    if (window.atualizarSaguao) window.atualizarSaguao();
     voltarAGuilda();
     return;
   }

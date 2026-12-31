@@ -25,7 +25,8 @@ redesenhada (uma linha no título de `static/torre.js`).
   - `Catalogo.ultimo` (None na infinita), `existe(n)`, `concluida(andar_maximo)` e `origem_do_andar(n)`.
   - `torre_motor`, `torre_saida.escada_vencida`, `torre_grupo` e `torre_servico` usam esses no lugar de `topo`.
   - A vista da subida manda `"topo": null` e `"infinita": true`; o título da luta fica "21º andar" em vez de
-    "21º andar de 20" (`static/torre.js`, `?v=2` em `torre-entrada.js` e `torre-entrada.js?v=2` no `index.html`).
+    "21º andar de 20" (`static/torre.js`, `torre.js?v=3` em `torre-entrada.js` e `torre-entrada.js?v=3` no
+    `index.html`, depois do `v=2` do #793).
 
 ## Decisão do Erick (PROVISÓRIO)
 
@@ -54,5 +55,4 @@ Mudar qualquer número disso é publicar uma versão nova (`infinita-2`), nunca 
   mudança é pequena e de regra (guardião desperto, `existe`/`concluida`/`origem_do_andar`); o 299 deve partir dela.
 - **Cartão 375, passo 3** (Torre no núcleo TelaPartida, diff local sem PR): mexe em `static/torre.js` e
   `torre-entrada.js`. A única linha daqui na tela é o título do andar.
-- **PR #793:** também muda `torre-entrada.js` (`torre.js?v=2`) e `index.html` (`torre-entrada.js?v=2`). Quem entrar
-  depois resolve com o número seguinte (`v=3`).
+- **PR #793** (já na main): levou `torre.js` e `torre-entrada.js` para `v=2`; este PR já parte dele e usa `v=3`.
