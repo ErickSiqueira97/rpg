@@ -942,6 +942,8 @@ function blocoDeTrancadas(grupo, comAbertas) {
   const motivo = motivoDaTrava(x);
   const li = no("li", "aventuras-trancadas");
   li.dataset.trancadas = String(grupo.length);
+  li.dataset.rank = x.rank;
+  li.dataset.conteudos = grupo.map((g) => g.id).join(" "); // quais aventuras o bloco guarda (os checadores contam por aqui)
   const topo = no("p", "aventuras-trancadas-titulo");
   topo.append(rpgCarrossel.cadeado(), document.createTextNode((comAbertas ? "Mais " : "") + plural(grupo.length, "aventura", "aventuras") + " do rank " + x.rank));
   const faltam = (x.faltam || []).filter(Boolean);
