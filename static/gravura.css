@@ -3486,7 +3486,8 @@ body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex
   outline-offset: 2px;
 }
 dialog.gravura .fechar-dialogo + h2 {
-  padding-inline-end: calc(var(--toque) + var(--espaco-compacto));
+  --reserva-fechar: calc(var(--toque) + var(--espaco-compacto));
+  padding-inline-end: var(--reserva-fechar);
   overflow-wrap: anywhere;
 }
 .gravura .loja-runas .loja-minha-classe {
