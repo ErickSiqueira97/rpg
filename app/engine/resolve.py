@@ -294,9 +294,9 @@ def _resolve_action_padrao(
     now: int,
 ) -> dict:
     pre_lines: list[str] = []
-    # Cartão 395: o retrato de antes do turno, para a rede do turno parado (app/engine/falha_repetida.py).
-    parado_antes = {"turnosSemMarco": world.get("turnosSemMarco"),
-                    "progressoConclusao": dict(world.get("progressoConclusao") or {})} if isinstance(world, dict) else {}
+    from app.engine.falha_repetida import retrato_do_turno
+
+    parado_antes = retrato_do_turno(world)  # cartão 395: a rede do turno parado compara com o antes do turno
     if not abertura and action:
         # Estado mecânico de objetos e alcance de diálogo vem antes da rolagem (app/engine/objetos.py).
         from app.engine import objetos
@@ -384,17 +384,18 @@ def _resolve_action_padrao(
         _fuga_e_caca(res, character, action)
         _passagem_barrada(res, action)
     _mark_engine_progress(res.get("mundo") or {})
-    if not abertura:
-        _andar_se_parado(res, parado_antes)
+    _andar_se_parado(res, parado_antes, abertura)
     # Pedido da mesa de dados: os dados que o motor de fato rolou neste turno (ou None).
     res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
     return res
 
 
-def _andar_se_parado(res: dict, antes: dict) -> None:
+def _andar_se_parado(res: dict, antes: dict, abertura: bool) -> None:
     """Cartão 395: turnos demais sem marco, fora da luta, e a história anda no passo pendente (soft-lock)."""
     from app.engine import falha_repetida
 
+    if abertura:
+        return
     world = res.get("mundo")
     # A repetição ("Você já fez isso e nada mudou") é o jogador preso tentando de novo: conta. Inspiração, dado de
     # bônus e recusa de técnica não são ação nova.

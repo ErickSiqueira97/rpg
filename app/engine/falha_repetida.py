@@ -141,13 +141,49 @@ def _creditar(world: dict, marco_id: str, linhas: list[str], rotulo: str) -> Non
     linhas.append(f"📌 {rotulo}.")
 
 
+def _andar_na_escolha(world: dict, escolha: dict, linhas: list[str]) -> str:
+    """A escolha presa ao passo: a saída padrão do roteiro, se ele declara uma e ela já foi oferecida; senão a escolha
+    vai para a tela (a saída é do jogador)."""
+    from app import escolhas
+
+    if escolhas.disponivel(world) is None:
+        return ""
+    padrao = next((o for o in escolha["opcoes"] if o["id"] == escolha.get("padrao")), None)
+    if padrao is not None and "escolhaOferecida" in world:
+        linhas.extend(escolhas._gravar(world, escolha, padrao, padrao=True))
+        return "escolha"
+    world.setdefault("escolhaOferecida", int(world.get("turnosNaMissao") or 0))
+    linhas.append(f"⚖️ Escolha: {escolha['pergunta']}")
+    return "escolha"
+
+
+def _andar_no_ator(world: dict, chave: str, linhas: list[str]) -> str | None:
+    """O passo de um ator: a identidade pelas pistas declaradas (revelação só se não bastarem) ou a travessia "por
+    pouco". None: o passo não é de ator."""
+    from app.engine import npcs
+
+    for ator in npcs.atores(world):
+        if ator.get("marcoAoIdentificar") == chave and not ator.get("revelado"):
+            for pista in [p for p in ator.get("pistas") or [] if not p.get("revelada")]:
+                if ator.get("revelado"):
+                    break
+                npcs._liberar_pista(world, ator, pista["id"], linhas)
+            if not ator.get("revelado"):
+                npcs._revelar(world, ator, linhas, "historia")
+            return "identidade"
+        if npcs._marco_da_travessia(ator) == chave:
+            npcs._atravessar(world, ator, "porPouco", linhas)
+            return "travessia" if world["progressoConclusao"].get(chave) else ""
+    return None
+
+
 def destravar_parado(world: dict, linhas: list[str]) -> str:
     """Faz andar o passo pendente da ordem do roteiro e diz como: "identidade", "travessia", "escolha" (a escolha
     presa ao passo foi posta na tela; a saída é do jogador), "passo" (o passo livre), "viagem" (em alto-mar quem anda
     é "Seguir viagem"; nada a fazer) ou "" (não havia passo narrativo, ou nada o move: defeito do roteiro, que o
     verificador app/caminho_de_avanco.py reprova antes de a missão nascer)."""
     from app import escolhas
-    from app.engine import npcs, viagem
+    from app.engine import viagem
 
     marco = _passo_pendente(world)
     if marco is None or not isinstance(world.get("progressoConclusao"), dict):
@@ -156,31 +192,20 @@ def destravar_parado(world: dict, linhas: list[str]) -> str:
     if viagem.marco_bloqueado(world, chave):
         return "viagem"
     escolha = escolhas.da_missao(world)
-    if (escolha or {}).get("marco") == chave:
-        if escolhas.disponivel(world) is None:
-            return ""
-        padrao = next((o for o in escolha["opcoes"] if o["id"] == escolha.get("padrao")), None)
-        if padrao is not None and "escolhaOferecida" in world:
-            linhas.extend(escolhas._gravar(world, escolha, padrao, padrao=True))
-            return "escolha"
-        if "escolhaOferecida" not in world:
-            world["escolhaOferecida"] = int(world.get("turnosNaMissao") or 0)
-        linhas.append(f"⚖️ Escolha: {escolha['pergunta']}")
-        return "escolha"
-    for ator in npcs.atores(world):
-        if ator.get("marcoAoIdentificar") == chave and not ator.get("revelado"):
-            for pista in [p for p in ator.get("pistas") or [] if not p.get("revelada")]:
-                npcs._liberar_pista(world, ator, pista["id"], linhas)
-                if ator.get("revelado"):
-                    break
-            if not ator.get("revelado"):
-                npcs._revelar(world, ator, linhas, "historia")
-            return "identidade"
-        if npcs._marco_da_travessia(ator) == chave:
-            npcs._atravessar(world, ator, "porPouco", linhas)
-            return "travessia" if world["progressoConclusao"].get(chave) else ""
+    if escolha is not None and escolha.get("marco") == chave:
+        return _andar_na_escolha(world, escolha, linhas)
+    do_ator = _andar_no_ator(world, chave, linhas)
+    if do_ator is not None:
+        return do_ator
     _creditar(world, chave, linhas, str(marco.get("rotulo") or chave))
     return "passo"
+
+
+def retrato_do_turno(world: object) -> dict:
+    """O que a rede do turno parado precisa do mundo de antes do turno (o motor muda o mundo no lugar às vezes)."""
+    if not isinstance(world, dict):
+        return {}
+    return {"turnosSemMarco": world.get("turnosSemMarco"), "progressoConclusao": dict(world.get("progressoConclusao") or {})}
 
 
 def parado_demais(antes: dict, depois: dict) -> bool:
