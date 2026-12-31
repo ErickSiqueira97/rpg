@@ -2948,6 +2948,8 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 }
 .gravura .inv-boneco-icone > img, .gravura .inv-boneco-icone > svg { width: 100%; height: 100%; display: block; object-fit: cover; color: var(--icone-tinta); }
 .gravura .inv-boneco-icone.inv-previa { opacity: 0.55; }
+/* cartão 192: arma ou chapéu sem peça desenhada (a Azagaia, o capuz) aparece pela gravura do item, maior que o ícone */
+.gravura .inv-boneco-icone.inv-boneco-item { width: 18%; }
 
 /* ícone de reserva (item sem gravura): papel creme com traço de tinta, no lugar do disco preto */
 .gravura .inv-medalha:not([data-arte="ia"]) {
