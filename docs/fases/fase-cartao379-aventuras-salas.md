@@ -40,5 +40,5 @@ num PR próprio logo depois do merge do 365, já com o motivo verdadeiro no bloc
 - [—] R17 trancadas agrupadas: feito e tirado (depois do 365)
 - [x] R20 cartão da sala
 - [x] R22 subtítulo único e dica em Salas
-- [~] testes/checadores: `checar-aventuras.mjs` adaptado (Histórico sem grade, 4 abas iguais e 44 px, espera pelo painel fora de Para jogar); pytest (fase41, design_d3, grupo) segue R20/R22; rodando os 4 checadores de Aventuras sem o R17
-- [ ] gates · mapa · relatório
+- [x] testes/checadores: `checar-aventuras.mjs` 324 OK / 0 FALHA (360, 412, 1366; Histórico sem grade, 4 abas iguais de 44 px, espera pelo painel fora de Para jogar). `checar-campanha-rank` (quebra com TypeError), `checar-sobras` (3) e `checar-prova-aviso` (5) falham IGUAL na base `0e1d3dd2` (rodados lado a lado, banco novo): pré-existentes, não desta frente. Prova local de Salas (script fora do repo): cartão com capa, "Sala de espera", "1 de 8 na mesa", "Nível 1", Entrar, sem grade, dica à mostra, sem erro de JS nos 3 tamanhos. pytest: `test_fase41_aventuras` (volta ao texto de antes, sem o R17), `test_design_d3` (2 `rpgCarrossel.carta(`: a sala é o mesmo cartão) e `test_grupo` (dica em Salas) seguem o requisito novo
+- [x] gates (31/12): ruff ok · catraca ok · JS 656/656 · anti-IA sem piora · pytest da área 1216 passed + os 3 atualizados (rodada com o R17; depois de tirá-lo, os 10 arquivos de Aventuras/CSP/peso: 88 passed) · mapa marcado · relatório em comentarios/
