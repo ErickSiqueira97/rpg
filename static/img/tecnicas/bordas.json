@@ -1,21 +1,45 @@
 {
  "nota": "Gerado por scripts/arte/medir_borda_icones.py (cartão 288): raio da pedra e da ponta das gemas, em fração da largura.",
  "icones": {
-  "energia_explosao": {
-   "pedra": 0.355,
+  "aura_impacto": {
+   "pedra": 0.402,
+   "gemas": 0.441
+  },
+  "aura_onda": {
+   "pedra": 0.405,
+   "gemas": 0.456
+  },
+  "aura_pele_ferro": {
+   "pedra": 0.39,
+   "gemas": 0.425
+  },
+  "aura_punho": {
+   "pedra": 0.347,
    "gemas": 0.402
   },
-  "energia_golpe": {
-   "pedra": 0.402,
+  "aura_punho_partemuros": {
+   "pedra": 0.374,
    "gemas": 0.429
   },
-  "energia_rajada": {
+  "energia_barreira": {
+   "pedra": 0.37,
+   "gemas": 0.39
+  },
+  "energia_explosao": {
    "pedra": 0.405,
-   "gemas": 0.433
+   "gemas": 0.405
+  },
+  "energia_golpe": {
+   "pedra": 0.382,
+   "gemas": 0.417
+  },
+  "energia_rajada": {
+   "pedra": 0.386,
+   "gemas": 0.425
   },
   "energia_torrente": {
-   "pedra": 0.359,
-   "gemas": 0.417
+   "pedra": 0.39,
+   "gemas": 0.433
   },
   "fe_arma_lume": {
    "pedra": 0.386,
@@ -69,9 +93,49 @@
    "pedra": 0.378,
    "gemas": 0.394
   },
+  "folego_corpo_turvo": {
+   "pedra": 0.374,
+   "gemas": 0.417
+  },
+  "folego_dragao_trovao": {
+   "pedra": 0.386,
+   "gemas": 0.417
+  },
+  "folego_lamina_vendaval": {
+   "pedra": 0.37,
+   "gemas": 0.429
+  },
   "folego_lamina_vento": {
    "pedra": 0.386,
    "gemas": 0.448
+  },
+  "folego_passo_piscante": {
+   "pedra": 0.398,
+   "gemas": 0.441
+  },
+  "folego_respiracao_calma": {
+   "pedra": 0.366,
+   "gemas": 0.429
+  },
+  "folego_selo_brasa": {
+   "pedra": 0.378,
+   "gemas": 0.413
+  },
+  "folego_selo_fogo": {
+   "pedra": 0.362,
+   "gemas": 0.386
+  },
+  "folego_selo_golpe": {
+   "pedra": 0.362,
+   "gemas": 0.405
+  },
+  "folego_selo_sol": {
+   "pedra": 0.39,
+   "gemas": 0.425
+  },
+  "folego_selo_tempestade": {
+   "pedra": 0.402,
+   "gemas": 0.452
   },
   "grimorio_areia_relogio": {
    "pedra": 0.413,
@@ -138,8 +202,8 @@
    "gemas": 0.429
   },
   "magia_bicho_companheiro": {
-   "pedra": 0.417,
-   "gemas": 0.445
+   "pedra": 0.359,
+   "gemas": 0.405
   },
   "magia_brasa_rolante": {
    "pedra": 0.413,
@@ -165,6 +229,10 @@
    "pedra": 0.378,
    "gemas": 0.421
   },
+  "magia_corpo_nevoa": {
+   "pedra": 0.386,
+   "gemas": 0.425
+  },
   "magia_cura_basica": {
    "pedra": 0.386,
    "gemas": 0.433
@@ -178,8 +246,8 @@
    "gemas": 0.445
   },
   "magia_esfera_furta_cor": {
-   "pedra": 0.362,
-   "gemas": 0.437
+   "pedra": 0.382,
+   "gemas": 0.433
   },
   "magia_espiral_prende": {
    "pedra": 0.429,
@@ -197,6 +265,10 @@
    "pedra": 0.39,
    "gemas": 0.425
   },
+  "magia_folego_nevoa": {
+   "pedra": 0.405,
+   "gemas": 0.445
+  },
   "magia_golpe_aceso": {
    "pedra": 0.409,
    "gemas": 0.46
@@ -204,6 +276,14 @@
   "magia_golpe_consagrado": {
    "pedra": 0.382,
    "gemas": 0.445
+  },
+  "magia_gravidade": {
+   "pedra": 0.374,
+   "gemas": 0.417
+  },
+  "magia_halito_fera": {
+   "pedra": 0.409,
+   "gemas": 0.456
   },
   "magia_halo_guarda": {
    "pedra": 0.394,
@@ -213,9 +293,25 @@
    "pedra": 0.382,
    "gemas": 0.421
   },
+  "magia_invisibilidade": {
+   "pedra": 0.39,
+   "gemas": 0.421
+  },
+  "magia_lamina_brasa": {
+   "pedra": 0.398,
+   "gemas": 0.441
+  },
+  "magia_leque_fogo": {
+   "pedra": 0.425,
+   "gemas": 0.456
+  },
   "magia_nevasca_curta": {
    "pedra": 0.374,
    "gemas": 0.437
+  },
+  "magia_nuvem_raios": {
+   "pedra": 0.378,
+   "gemas": 0.417
   },
   "magia_ordem_mental": {
    "pedra": 0.445,
@@ -234,8 +330,16 @@
    "gemas": 0.409
   },
   "magia_parar_tempo": {
-   "pedra": 0.394,
-   "gemas": 0.429
+   "pedra": 0.374,
+   "gemas": 0.425
+  },
+  "magia_passo_sem_rastro": {
+   "pedra": 0.386,
+   "gemas": 0.409
+  },
+  "magia_pe_no_ar": {
+   "pedra": 0.386,
+   "gemas": 0.433
   },
   "magia_peso_ombro": {
    "pedra": 0.398,
@@ -269,6 +373,10 @@
    "pedra": 0.409,
    "gemas": 0.433
   },
+  "magia_teleporte_curto": {
+   "pedra": 0.359,
+   "gemas": 0.433
+  },
   "magia_tregua": {
    "pedra": 0.409,
    "gemas": 0.429
@@ -278,8 +386,8 @@
    "gemas": 0.402
   },
   "magia_voz_doce": {
-   "pedra": 0.394,
-   "gemas": 0.394
+   "pedra": 0.37,
+   "gemas": 0.409
   },
   "magia_zona_muda": {
    "pedra": 0.402,
