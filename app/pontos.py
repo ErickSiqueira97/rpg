@@ -292,22 +292,23 @@ def rumo_disponivel(world: dict) -> bool:
 
 
 def texto_do_rumo(world: dict) -> str:
-    """A dica do ponto pendente mais à mão; sem ponto, o próximo marco em linguagem comum."""
+    """A dica do ponto pendente mais à mão; sem ponto, o próximo marco em linguagem comum. Sem rótulo "Rumo:": o
+    texto do jogo não expõe a máquina (Nota 91); a tela marca o parágrafo pela classe ``rumo``."""
     from app.desfecho import em_desfecho, marco_final_pendente
 
     if em_desfecho(world):
         marco = marco_final_pendente(world) or {}
-        return f"Rumo: só falta decidir. {marco.get('rotulo') or 'A decisão final'}: a escolha é sua."
+        return f"Só falta decidir. {marco.get('rotulo') or 'A decisão final'}: a escolha é sua."
     from app.engine.apresentacao import cita_desconhecido
 
     # A dica cita o NPC pelo nome: só vale para quem a narração já apresentou.
     abertos = [p for p in pendentes(world) if not cita_desconhecido(world, str(p.get("dica") or ""))]
     if abertos and abertos[0].get("dica"):
-        return "Rumo: " + str(abertos[0]["dica"])
+        return str(abertos[0]["dica"])
     proximo = _proximo_marco(world)
     if proximo:
-        return "Rumo: " + proximo.rstrip(".") + "."
-    return "Rumo: siga o objetivo da missão e veja quem, na cena, pode ajudar."
+        return proximo.rstrip(".") + "."
+    return "Siga o objetivo da missão e veja quem, na cena, pode ajudar."
 
 
 def usar_rumo(world: dict) -> str:

@@ -174,7 +174,6 @@ class _Conferida:
     progresso: dict
     valida: bool
     diagnosticos: list
-    reescrita: bool
 
 
 @dataclass
@@ -473,16 +472,17 @@ class Narrator:
             conferida = await self._conferir_cena(
                 parsed, raw, memory=memory, resolved=resolved, locked_world=locked_world, abertura=abertura,
                 player_text=player_text, recuperado=recuperado, eco_contexto=eco_contexto, package=package,
-                reserva=narracao_de_reserva, turno=message_count, route=route, uso=uso, relogio=relogio, prazo=prazo)
+                reserva=narracao_de_reserva, turno=message_count, route=route, uso=uso, relogio=relogio, prazo=prazo,
+                personagem=character.name)
             parsed, texto_jogador, progresso_turno = conferida.parsed, conferida.texto_jogador, conferida.progresso
             relogio.inicio("banco")
             parsed = replace(parsed, narrative=fade_to_black(parsed.narrative))  # Fase 2, item 24
             output_refusal = await self.moderator.check(parsed.narrative, "output")
             recusada = output_refusal is not None
-            narrative, mudou = etapas.texto_da_cena(_RECUSA_DA_CENA if recusada else parsed.narrative,
+            narrative, _mudou = etapas.texto_da_cena(_RECUSA_DA_CENA if recusada else parsed.narrative,
                                                     character.name, user.username, locked_world, resolved)
-            if recusada or conferida.reescrita or mudou:
-                yield GameEvent("troca", {"texto": narrative})
+            # Nota 91: a prosa sai uma vez, já conferida; o que o jogador leu não é reescrito depois.
+            yield GameEvent("token", {"texto": narrative})
             world, patch = etapas.montar_mundo(
                 character=character, memory=memory, locked_world=locked_world,
                 patch_narrador={} if recusada else etapas.com_falantes(parsed, locked_world, texto_jogador, character.name),
@@ -568,7 +568,7 @@ class Narrator:
     async def _conferir_cena(self, parsed, raw: list[str], *, memory: dict, resolved: dict, locked_world: dict,
                              abertura: bool, player_text: str | None, recuperado: dict, eco_contexto: dict, package,
                              reserva: bool, turno: int, route: str, uso: UsoIA, relogio: "_Relogio",
-                             prazo: float) -> "_Conferida":
+                             prazo: float, personagem: str = "") -> "_Conferida":
         """Validadores da cena (motor, segredos, abertura, memória, sermão). Antes era uma
         reescrita separada para cada um (até 5 chamadas de IA em série); agora é uma só,
         com todas as correções juntas, e só se ainda houver tempo no turno."""
@@ -581,6 +581,7 @@ class Narrator:
             abertura_gravada=next((m["content"] for m in memory["mensagens"] if m.get("role") == "narrator"), ""),
             # PV antes do turno (com temporários): ferimento narrado sem PV perdido é contradição.
             vida_antes=int(memory["mundo"].get("vida") or 0) + int(memory["mundo"].get("vidaTemp") or 0),
+            personagem=personagem,
         )
         problemas_cena = {} if reserva else conferencia.problemas(parsed)
         diagnosticos = [memoria.diagnostico("recuperacao", turno, recuperado["metricas"])]
@@ -591,9 +592,8 @@ class Narrator:
             diagnosticos.append(memoria.diagnostico(
                 "validacao", turno, {"problemas": problemas_cena["memoria"], "reescrita": reescrita_ok}))
         parsed = conferencia.ocultar_segredos(parsed)
-        rewritten = bool(problemas_cena.keys() - {"contradiz", "segredo"}) or (reescrita_ok and bool(problemas_cena))
         return _Conferida(parsed=parsed, texto_jogador=texto_jogador, progresso=progresso_turno,
-                          valida=narracao_valida, diagnosticos=diagnosticos, reescrita=rewritten)
+                          valida=narracao_valida, diagnosticos=diagnosticos)
 
     def _atualizar_ficha(self, user, character, memory: dict, locked_world: dict, world: dict, saga_id: str,
                          now: int) -> tuple[list[str], dict | None]:
@@ -745,8 +745,7 @@ class Narrator:
         if unica is not None and not so_reserva and not repetida:
             cena.parsed = _narracao_da_unica(unica, intent_raw, resolved, relogio)
             if cena.parsed is not None:
-                cena.raw = [como_bloco(cena.parsed)]
-                yield GameEvent("token", {"texto": cena.parsed.narrative})
+                cena.raw = [como_bloco(cena.parsed)]  # a prosa só vai à tela depois de conferida (Nota 91)
         if cena.parsed is None and not cena.reserva and not repetida:
             relogio.marcar("tokensNarrador", package.estimated_tokens)
             yield GameEvent("pensando", {"etapa": "narrador", "texto": "O narrador está escrevendo…"})
@@ -947,7 +946,7 @@ class Narrator:
 
     async def _escrever(self, route: str, mensagens, raw: list[str], *, uso: UsoIA, relogio: "_Relogio",
                         prazo: float, curta: bool) -> AsyncIterator[GameEvent]:
-        """A narração em streaming: cada pedaço de prosa vai para a tela, e o texto bruto fica em raw."""
+        """A narração em streaming: o texto bruto fica em raw; a tela recebe a prosa só depois de conferida."""
         extractor = NarrativeExtractor()
         stream = self._stream(route, mensagens, expect="prose", sem_temperatura=True, prazo=prazo,
                               max_tokens=teto_narracao(self.settings, curta))
@@ -961,10 +960,8 @@ class Narrator:
             _anotar_uso(uso, piece)
             if piece.text:
                 raw.append(piece.text)
-                prose = extractor.push(piece.text)
-                if prose:
-                    relogio.primeiro_texto()
-                    yield GameEvent("token", {"texto": prose})
+                if extractor.push(piece.text):
+                    relogio.primeiro_texto()  # o rascunho fica no servidor até a conferência (Nota 91)
 
     async def _reescrever(self, conferencia, problemas_cena: dict, parsed, mensagens, raw: list[str], *, route: str,
                           uso: UsoIA, relogio: "_Relogio", prazo: float):
@@ -1205,6 +1202,9 @@ def _pedido_de_reescrita(problemas: dict) -> str:
                       "a partir da ação do jogador, sem recontar a chegada nem apresentar o lugar de novo.")
     if problemas.get("memoria"):
         partes.append("- A narração contradiz fatos confirmados: " + " ".join(problemas["memoria"]))
+    if problemas.get("pessoa"):
+        partes.append("- A narração trocou de pessoa: fale com o protagonista sempre em \"você\", do começo ao fim, "
+                      "sem chamá-lo pelo nome nem de \"o protagonista\" fora das falas.")
     if problemas.get("sermao"):
         partes.append("- Não repreenda nem moralize o jogador pela linguagem do personagem: "
                       "a reação vem dos NPCs e do mundo, dentro da história.")

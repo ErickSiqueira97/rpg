@@ -196,7 +196,10 @@ def test_contador_de_turnos_da_missao_e_turno_do_dia_ficam_parados():
     cena, reserva = etapas.cena_de_reserva(parse_narration("<narrativa>x</narrativa>"), repetida=True,
                                           reserva=False, encerrar=False, resolved=res, mundo=res["mundo"],
                                           texto_jogador="Uso minha inspiração.", texto_fim="")
-    assert reserva and not cena.patch and "Inspiração Heroica: d20 1 →" in cena.narrative
+    assert reserva and not cena.patch and "Inspiração Heroica" not in cena.narrative  # Nota 91: frase própria
+    assert cena.narrative.startswith("Você respira fundo e tenta outra vez.")
+    tela, _ = etapas.texto_da_cena(cena.narrative, "Herói", "u", res["mundo"], res)
+    assert tela.count("Inspiração Heroica: d20 1 →") == 1  # a linha do motor no topo, uma vez só
 
 
 # ------------------------------------------------------------------ recusar e caducar

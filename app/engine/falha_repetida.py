@@ -105,4 +105,4 @@ def linhas_da_saida(world: dict, sheet: dict) -> list[str]:
         world["opcoesRepeticao"] = opcoes_de_repeticao(world, sheet)
     if world.get("roteiroId"):
         return [texto_do_rumo(world)]
-    return ["Rumo: esse caminho emperrou. Tente outra perícia, outra pessoa da cena ou o que você já descobriu."]
+    return ["Esse caminho emperrou. Tente outra perícia, outra pessoa da cena ou o que você já descobriu."]

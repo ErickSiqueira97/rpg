@@ -69,8 +69,11 @@ def test_tres_falhas_seguidas_no_mesmo_ponto_cobram_pv_uma_vez_so():
 def test_a_segunda_falha_seguida_abre_a_saida_pelo_servidor():
     world = initial_world(_heroi(), HORTO)
     intuicao, atletismo1, atletismo2 = _jogar_sequencia(world)
-    assert not any(linha.startswith("Rumo:") for linha in intuicao["linhas"])
-    assert any(linha.startswith("Rumo:") for linha in atletismo1["linhas"])  # a pista ou a pessoa pendente
+    from app.pontos import texto_do_rumo
+
+    assert texto_do_rumo(intuicao["mundo"]) not in intuicao["linhas"]
+    assert texto_do_rumo(atletismo1["mundo"]) in atletismo1["linhas"]  # a pista ou a pessoa pendente
+    assert not any(linha.startswith("Rumo:") for res in (intuicao, atletismo1) for linha in res["linhas"])  # Nota 91
     assert atletismo1["mundo"].get("opcoesRepeticao")  # botões de outro caminho na tela
     # Cartão 312: na terceira a história anda com custo, em vez de apontar a saída de novo.
     assert atletismo2["rolagem"].get("comCusto")
@@ -86,7 +89,9 @@ def test_progresso_zera_a_conta_e_a_falha_volta_a_cobrar():
     acao, pericia, dificuldade, alvo, falha = SEQUENCIA[1]
     res = _falhar(mundo, "escalo a ribanceira escorregadia", _intent(pericia, dificuldade, "ribanceira", falha), "r")
     assert int(res["mundo"]["vida"]) < vida
-    assert not any(linha.startswith("Rumo:") for linha in res["linhas"])
+    from app.pontos import texto_do_rumo
+
+    assert texto_do_rumo(res["mundo"]) not in res["linhas"]
 
 
 def test_sucesso_zera_a_conta():
