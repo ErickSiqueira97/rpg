@@ -126,9 +126,10 @@ def test_aviso_do_caido_fica_acima_do_campo_de_acao():
     from pathlib import Path
 
     static = Path(__file__).resolve().parent.parent / "static"
-    html = (static / "index.html").read_text(encoding="utf-8")
-    assert html.index('id="aviso-caido"') < html.index('<label for="texto" class="visually-hidden">Sua ação</label>')
-    assert 'id="aviso-caido-abandonar"' in html
+    # Cartão 375: a marcação da missão nasce do componente único (static/missao-tela.js).
+    tela = (static / "missao-tela.js").read_text(encoding="utf-8")
+    assert tela.index('id: id("aviso-caido")') < tela.index('el("label", { htmlFor: id("texto"), className: "visually-hidden", textContent: "Sua ação" })')
+    assert 'id: id("aviso-caido-abandonar")' in tela
     js = (static / "app.js").read_text(encoding="utf-8")
     assert "mundo.avisoCaido" in js
 
@@ -268,7 +269,7 @@ def test_tres_falhas_na_missao_viram_derrota_e_a_tela_oferece_recomecar():
     apply_death_roll(world, 5, "missao", "normal")
     assert world["derrota"] is True and world["objetivoStatus"] == "falhou"
     static = Path(__file__).resolve().parent.parent / "static"
-    assert 'id="fim-recomecar"' in (static / "index.html").read_text(encoding="utf-8")
+    assert 'id: id("fim-recomecar")' in (static / "missao-tela.js").read_text(encoding="utf-8")
     js = (static / "app.js").read_text(encoding="utf-8")
     assert 'document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";' in js
     assert "criarMissao(fichaAtual.id, String(mundoAtual.roteiroId" in js

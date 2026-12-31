@@ -251,7 +251,10 @@ async def test_herois_de_nome_igual_trazem_o_usuario(mesa):
     js = (RAIZ / "static" / "grupo.js").read_text(encoding="utf-8")
     assert 'nome + " (" + usuario + ")"' not in js
     assert 'homonimos.set(j.usuario, j.nome + " (" + (Number(j.assento) + 1) + "º assento)")' in js
-    assert "map((j) => quem(j.nome, false, j.usuario))" in js
+    # Cartão 375: o "Faltam" é da presença do componente; o nome de cada um vem de quem() (o assento nos homônimos).
+    assert "nomeDe: (j) => quem(j.nome, true, j.usuario)" in js
+    tela = (RAIZ / "static" / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'faltam: aceitos.filter(falta).map((j) => (j.voce ? "você" : nome(j).replace(/^Um herói$/, "um herói"))),' in tela
 
 
 # --------------------------------------------------------------------------- 5) entrar duas vezes pelo link
@@ -360,7 +363,7 @@ def test_css_protege_contra_rolagem_horizontal_e_corrige_a_causa():
     assert "#lobby .pendencias ul { grid-template-columns: minmax(0, 1fr); }" in bloco
     assert "img, video, canvas, iframe, table, pre { max-width: 100%; }" in bloco
     # O nome do herói no painel (#hub-nome) saiu na limpeza do herói (21/12); o nome fica no cartão (".card > *").
-    for alvo in ("#grupo-mesa .grupo-msg", "#grupo-mesa [class*=\"chat\"] li", "#amigos .amigo-cartao", "#jogo #log", ".card > *"):
+    for alvo in ("#grupo-mesa .grupo-msg", "#grupo-mesa [class*=\"chat\"] li", "#amigos .amigo-cartao", ":is(#jogo, #grupo-partida) :is(#log, #grupo-log)", ".card > *"):
         assert alvo in bloco
     # Sem nowrap no aviso da aventura no celular.
     assert "#lobby .pendencias .pendencia p {\n  white-space: normal;" in bloco

@@ -99,7 +99,7 @@ console.log(JSON.stringify(casos));
 
 def test_a04_glifo_da_linha_do_motor_ja_e_ouro():
     css = _ler("static/gravura.css")
-    assert "#jogo #log .mecanica .glifo { color: var(--ouro-texto);" in css
+    assert ":is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mecanica .glifo { color: var(--ouro-texto);" in css
     assert "--ouro-texto: #cfa94a;" in _ler("static/styles.css")
 
 
@@ -124,7 +124,7 @@ def test_a04_nenhum_emoji_solto_nos_textos_fixos_de_tela():
 
 
 # --------------------------------------------------------------------------- A02: "motor" fora da tela do jogador
-_TELAS_DO_JOGADOR = ("static/index.html", "static/app.js", "static/grupo-ferramentas.js", "static/duelo-tela.js",
+_TELAS_DO_JOGADOR = ("static/index.html", "static/app.js", "static/missao-tela.js", "static/grupo-ferramentas.js", "static/duelo-tela.js",
                      "static/hud-missao.js", "static/grupo.js", "static/changelog.html")
 
 
@@ -148,9 +148,10 @@ def test_a02_motor_nao_aparece_nas_telas_do_jogador():
 def test_a02_textos_novos_falam_do_mestre_e_das_regras_da_guilda():
     html = _ler("static/index.html")
     assert "Os números já seguem as regras da Guilda;" in html
-    assert "o Mestre decide o teste e rola o d20" in html
-    assert '"o Mestre decide se há teste"' in _ler("static/app.js")
-    assert '"o Mestre decide se há teste"' in _ler("static/grupo-ferramentas.js")
+    # Cartão 375: a tela da missão (solo e mesa) e as notas das opções são do componente único.
+    tela = _ler("static/missao-tela.js")
+    assert "o Mestre decide o teste e rola o d20" in tela
+    assert '"o Mestre decide se há teste"' in tela
 
 
 def test_a02_linhas_e_descricoes_do_servidor_sem_motor():
@@ -276,10 +277,11 @@ def test_a13_quem_a_narracao_nao_apresentou_nao_vira_ideia():
 
 
 def test_a13_front_sem_as_ideias_genericas():
-    for arquivo in ("static/app.js", "static/grupo-ferramentas.js"):
+    # Cartão 375: as ideias da cena (solo e mesa) saem do componente único; ninguém mais as monta.
+    for arquivo in ("static/app.js", "static/grupo-ferramentas.js", "static/missao-tela.js"):
         fonte = _ler(arquivo)
         assert '"Observar a cena"' not in fonte and '"Andar sem ser visto"' not in fonte, arquivo
-        assert "mundo.ideiasDaCena" in fonte, arquivo
+    assert "mundo.ideiasDaCena" in _ler("static/missao-tela.js")
 
 
 # --------------------------------------------------------------------------- A05: veredito (narrador falso)
