@@ -15,6 +15,7 @@ from collections.abc import AsyncIterator
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from app import termo_conduta
+from app.texto_interface import texto_visivel
 from app.config import Settings
 from app.db import Store
 from app.limite_ia import limite_unico
@@ -658,7 +659,7 @@ def _character_detail(
         )
     return {
         "identidade": {
-            "nome": name,
+            "nome": (texto_visivel(name) or "Herói") if name else "",
             "raca": race_name + (f" ({variant})" if variant else ""),
             "origem": origin_name or "Não definida",
             "origemEstado": "definido" if origin_name else "nao_definido",
@@ -795,7 +796,7 @@ def _public_character(character, store: Store | None = None) -> dict:
     vida_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
     return {
         "id": character.id,
-        "nome": character.name,
+        "nome": texto_visivel(character.name) or "Herói",
         "origem": character.origin,
         "arquetipo": classe_no_genero(character.archetype, sheet),  # "Devota" (reteste do Bambu, 22/12)
         "conceito": character.concept,

@@ -37,6 +37,8 @@ import wave
 from collections import OrderedDict
 from pathlib import Path
 
+from app.texto_interface import texto_visivel
+
 log = logging.getLogger(__name__)
 
 KOKORO_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
@@ -85,7 +87,8 @@ def instalado(motor: str) -> bool:
 
 def limpar_texto(texto: str) -> str:
     texto = re.sub(r"[\x00-\x1f\x7f]", " ", str(texto or ""))
-    return re.sub(r"\s+", " ", texto).strip()
+    texto = re.sub("[•·⟶]", " ", texto)
+    return re.sub(r"\s+", " ", texto_visivel(texto)).strip()
 
 
 def taxa_edge(velocidade: float) -> str:
@@ -403,7 +406,7 @@ class Vozes:
     def publico(self) -> list[dict]:
         motores = []
         for motor_id, motor in MOTORES.items():
-            vozes = [{"id": vid, "nome": nome, "pronta": motor_id == "edge" or self.pronto(motor_id, vid)}
+            vozes = [{"id": vid, "nome": texto_visivel(nome) or "Voz", "pronta": motor_id == "edge" or self.pronto(motor_id, vid)}
                      for vid, nome in motor["vozes"].items()]
-            motores.append({"id": motor_id, "nome": motor["nome"], "instalado": instalado(motor_id), "vozes": vozes})
+            motores.append({"id": motor_id, "nome": texto_visivel(motor["nome"]) or "Vozes do jogo", "instalado": instalado(motor_id), "vozes": vozes})
         return motores

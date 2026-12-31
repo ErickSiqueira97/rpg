@@ -74,6 +74,10 @@ def _decisoes(world: dict) -> list[dict]:
             chave = _chave("decisao", "outra", escolha.get("id") or texto)
         if texto:
             saida.append({"tipo": "decisao", "chave": chave, "texto": str(texto)})
+    from app.echo_fio import linhas
+
+    # Cartão 291: a consequência tardia do ECHO, com o nome da escolha antiga que a causou.
+    saida += [{"tipo": "decisao", "chave": _chave("decisao", "eco", texto), "texto": texto} for texto in linhas(world)]
     return saida
 
 
