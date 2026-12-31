@@ -2871,6 +2871,10 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 .avisos-subtitulo { margin: 0 0 var(--espaco-minimo); font: 400 var(--fs-md)/1.2 var(--titulo); }
 .avisos-eventos { margin-bottom: var(--espaco-compacto); }
 .avisos-eventos .pendencia:first-child { border-top: 0; padding-top: 0.1rem; }
+/* Cartão 301: o nome do evento uma vez, em cima das missões dele (cada uma com o botão do portal). */
+.avisos-eventos .avisos-evento { margin: 0; padding-top: var(--espaco-compacto); border-top: 1px solid var(--filete); color: var(--tinta-suave); font-size: var(--fs-sm); }
+.avisos-eventos .avisos-evento:first-child { border-top: 0; padding-top: 0; }
+.avisos-eventos .avisos-evento + .pendencia { border-top: 0; }
 
 /* Painel direito integrado (itens 13 e 5 do Erick, 21/12): sai a borda esquerda dura que corria a
    altura inteira da mesa (gravura.css, ≥52rem) — a separação fica pelo respiro e pelas abas, sem a

@@ -142,9 +142,9 @@ async def test_quem_sai_por_ultimo_a_ficar_pronto_nao_trava_a_rodada(mesa):
 
 
 @pytest.mark.asyncio
-async def test_trinta_minutos_sem_acao_pausa_e_devolve_a_cota(mesa):
+async def test_trinta_minutos_sem_acao_pausa_e_guarda_o_pronto(mesa):
     # Fase 1d: a mesa parada não morre mais. Pausa com o estado salvo, sai do contador de campanhas rodando
-    # e o pronto que não foi narrado volta para a cota.
+    # e o pronto que não foi narrado fica guardado para a retomada (cartão 353).
     client, p, clock, app = mesa
     gid = await _iniciada(client, p)
     await _post(client, p, "novato_solo11", f"/api/grupos/{gid}/acao", {"texto": "Examino o casco", "pronto": True})
@@ -161,7 +161,11 @@ async def test_trinta_minutos_sem_acao_pausa_e_devolve_a_cota(mesa):
     assert visto["estado"] == "ativo" and visto["pausa"]["motivo"] == "inativa" and visto["resultado"] == ""
     assert any("pausada depois de 30 minutos" in m["texto"] and m["texto"].endswith("da mesma rodada.")
                for m in visto["mensagens"])  # a mensagem inteira, sem corte
-    assert store.daily_turns(uid, dia) == usados - 1  # o pronto que não foi narrado volta
+    # Cartão 353 (substitui o contrato da fase 1d, que devolvia o turno): "tudo fica salvo" vale também para o
+    # pronto que não foi narrado. Ele segue pronto e pago, e a retomada narra a rodada dele.
+    linha = store._db.execute("SELECT pronto, turno_dia FROM grupo_acoes WHERE grupo_id = ? AND user_id = ?", (gid, uid)).fetchone()
+    assert (linha[0], linha[1]) == (1, dia)
+    assert store.daily_turns(uid, dia) == usados
 
 
 @pytest.mark.asyncio

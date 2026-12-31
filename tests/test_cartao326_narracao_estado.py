@@ -41,6 +41,14 @@ async def test_mesa_entrega_o_heroi_caido_como_caido_e_sem_protagonista_do_solo(
     caida = p[nomes[0]]["uid"]
     w["grupo"]["herois"][caida]["vida"] = 0
     c5._gravar(app, gid, w)
+    # A caída age na rodada e rola contra a morte com o dado de verdade: num 20 natural (1 em 20) ela volta com 1 PV e o
+    # teste caía no CI ("vida 1/9"). O teste é sobre o que a narração recebe, não sobre o dado: o teste contra a morte
+    # sai de uma semente fixa que não dá 20 (cartao326|morte → 7).
+    from app.engine import acao_vida, rng
+
+    roller_real = acao_vida.roller
+    monkeypatch.setattr(acao_vida, "roller", lambda semente: rng.roller("cartao326|morte")
+                        if str(semente).endswith("|morte") else roller_real(semente))
     pedidos = []
     original = app.state.narrator._gather
 
