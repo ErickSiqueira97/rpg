@@ -334,6 +334,7 @@ class TreinoService:
         return self.ver(user, sessao_id)
 
     def _lance(self, row, estado: dict, seat: int, texto: str, intent: dict):
+        from app.engine import oferta_inspiracao
         from app.engine.resolve import resolve_action
         from app.pvp import _absorver_no_oponente, _character_from, _defesa_do_oponente, _ficha_com_inspiracao, \
             _proxima_vez, _sincronizar_vidas
@@ -346,8 +347,19 @@ class TreinoService:
         semente = f"treino|{row['id']}|{estado.get('reinicios') or 0}|{int(estado.get('lances') or 0)}"
         vida_antes = {k: int((v or {}).get("vida") or 0) for k, v in mundos.items()}
         now = self.now()
-        resolved = resolve_action(character=_character_from(fotos[seat]), world=world, action=texto, intent=intent,
+        # Cartão 34 (fluxo de batalha): com a oferta de Inspiração aberta, a vez fica com quem rolou. Outra carta por
+        # cima rolava um d20 novo na mesma vez e, errando, a oferta reabria e a vez não passava: a luta pedia dado sem
+        # fim. Como no duelo (cartão 150, caso 4), a carta que não responde faz a oferta caducar e vale como "Manter o
+        # resultado": a Inspiração fica guardada, a jogada que falhou fecha e a vez passa. A carta nova não sai.
+        caducou = isinstance(world.get(oferta_inspiracao.CAMPO), dict) and not oferta_inspiracao.resposta(world, texto)
+        linha_caducou = _linha_caducou(world) if caducou else ""
+        resolved = resolve_action(character=_character_from(fotos[seat]), world=world,
+                                  action=oferta_inspiracao.BOTOES[1]["texto"] if caducou else texto,
+                                  intent=_intencao("nenhum", tipo="nenhum") if caducou else intent,
                                   seed=semente, mode="missao", profile="normal", abertura=False, now=now)
+        if caducou:
+            resolved["linhas"] = [linha_caducou]
+            resolved["mundo"]["ultimaLinhas"] = [linha_caducou]
         _absorver_no_oponente(resolved, mundos[str(outro)], fotos[outro]["nome"])
         _sincronizar_vidas(estado, seat, resolved)
         nova = _ficha_com_inspiracao(fotos[seat], resolved)
@@ -405,6 +417,15 @@ class TreinoService:
              estado["instrutor"]["nome"], resultado, rodadas, int(estado.get("reinicios") or 0), now))
 
 
+def _linha_caducou(world: dict) -> str:
+    """Cartão 34: a carta jogada por cima da oferta aberta fecha a jogada que falhou, sem rolar de novo."""
+    from app.engine.oferta_inspiracao import CAMPO
+
+    rotulo = str((world.get(CAMPO) or {}).get("rotulo") or "antes")
+    return (f"✨ A oferta de Inspiração caducou: vale o resultado de {rotulo} e a Inspiração fica guardada. "
+            "A vez passa.")
+
+
 def _desfecho(estado: dict) -> str:
     """Herói a 0 PV é derrota (mesmo que o instrutor caia junto, como na Torre); instrutor a 0 PV é vitória."""
     if int(estado["mundos"]["0"].get("vida") or 0) <= 0:
@@ -416,6 +437,7 @@ def _desfecho(estado: dict) -> str:
 
 def _lutador(foto: dict, mundo: dict, assento: int, *, voce: bool) -> dict:
     from app.engine.acao_testes import pode_rerrolar
+    from app.engine.oferta_inspiracao import CAMPO as CAMPO_OFERTA
     from app.pvp import _tecnicas_do_duelo
 
     base = {
@@ -430,5 +452,6 @@ def _lutador(foto: dict, mundo: dict, assento: int, *, voce: bool) -> dict:
     if voce:
         sheet = foto.get("sheet") or {}
         base.update(tecnicas=_tecnicas_do_duelo(sheet), podeRerrolar=pode_rerrolar(sheet, mundo),
+                    ofertaInspiracao=isinstance(mundo.get(CAMPO_OFERTA), dict),
                     inspiracao=bool(sheet.get("inspiracao")))
     return base
