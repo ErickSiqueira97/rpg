@@ -72,7 +72,11 @@ export function criarTelaCheia({ caixa, faixa, area, controles, aoTocar, aoConfi
   if (typeof window !== "undefined" && typeof window.rpgPrepararAnimacao === "function") window.rpgPrepararAnimacao();
   const palco = no("rtc-palco");
   palco.setAttribute("role", "group");
-  palco.setAttribute("aria-label", "Rolagem do dado. Toque para ver o resultado.");
+  // Cartão 367: o nome do palco segue o momento. Na espera, quem decide é o Lançar (tocar no fundo não pula, cartão 320);
+  // durante o lance, tocar ou Enter, Espaço e Esc mostram o resultado na hora.
+  const NOME_ESPERA = "Rolagem do dado. Use o botão Lançar para rolar.";
+  const NOME_LANCE = "Rolagem do dado. Toque, ou aperte Enter, para ver o resultado.";
+  palco.setAttribute("aria-label", NOME_LANCE);
   const veu = no("rtc-veu");
   const mesa = no("rtc-mesa");
   const dica = no("rtc-dica");
@@ -129,6 +133,7 @@ export function criarTelaCheia({ caixa, faixa, area, controles, aoTocar, aoConfi
   function lance() {
     if (!abrir()) return false;
     delete palco.dataset.esperando;
+    palco.setAttribute("aria-label", NOME_LANCE);
     limparMomento();
     return true;
   }
@@ -138,6 +143,7 @@ export function criarTelaCheia({ caixa, faixa, area, controles, aoTocar, aoConfi
     if (!abrir()) return false;
     limparMomento();
     palco.dataset.esperando = "true";
+    palco.setAttribute("aria-label", NOME_ESPERA);
     if (controles && controles.parentNode !== palco) {
       voltaControles = { pai: controles.parentNode, antes: controles.nextSibling };
       palco.insertBefore(controles, dica);

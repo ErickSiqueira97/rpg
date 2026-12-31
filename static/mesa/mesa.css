@@ -78,8 +78,9 @@
   border-radius: 0;
   background: none;
 }
-/* Item do cartão enquanto o destaque mostra o mesmo resultado: fora da vista, lido pelo leitor de tela. */
-.mesa-placar-espera {
+/* Item do cartão enquanto o destaque mostra o mesmo resultado, e a região viva da rolagem (cartão 367): fora da vista,
+   lidos pelo leitor de tela. */
+.mesa-placar-espera, .mesa-jogo-aviso {
   position: absolute !important; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 }

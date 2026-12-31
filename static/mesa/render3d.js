@@ -205,6 +205,9 @@ export class Mesa3D {
     renderer.shadowMap.enabled = nivel.sombra > 0;
     renderer.shadowMap.type = nivel.sombraSuave ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     renderer.domElement.className = "mesa-canvas";
+    // Cartão 367: o dado 3D é só para o olho. O número sai na lista do cartão e na região viva da rolagem; o canvas
+    // sem nome era um "gráfico" mudo para o leitor de tela.
+    renderer.domElement.setAttribute("aria-hidden", "true");
     this.container.appendChild(renderer.domElement);
     this.renderer = renderer;
 
