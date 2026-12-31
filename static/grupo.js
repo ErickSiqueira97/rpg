@@ -306,6 +306,8 @@
     hudMesa(d);
     // Saguão (sala de espera) x partida (o componente, rodando ou no fim)
     $("#grupo-mesa .grupo-saguao").hidden = d.estado !== "lobby";
+    // O #grupo-preparo nasce hidden no index.html e o ux.css lê o atributo dele (largura da mesa): ele segue o saguão.
+    $("#grupo-preparo").hidden = d.estado !== "lobby";
     $("#grupo-partida").hidden = d.estado === "lobby";
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
     $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
