@@ -163,3 +163,30 @@ código apagado do `app.js` → o equivalente em `static/missao-tela.js`.
   Árvore, Diário da Guilda, perguntas em aberto, Ficha, Loja da missão (`#loja-contexto`), Bestiário (`bestiario.js`
   tardio), Poço (`hud.poco`, regra de hoje mantida).
 - Torre: FORA (3g), sem toque.
+
+## Merge da main (#773 e #774) — 31/12, resolução do conflito do PR #775
+
+A main andou com o #773 (campanhas e eventos SOLO pelo motor de mesas + barra de técnicas unificada) e o #774
+(verificador do contrato). Conflitos em 5 arquivos; os dois lados ficaram:
+
+- `static/index.html`: fica o lado do componente (o formulário estático `#grupo-acao`, `#grupo-sozinho`, `#grupo-pausa`
+  e `#grupo-fim` não existem mais: nascem do `montarTelaMissao`). O `#grupo-tecnicas-cena` do #773 já existe no
+  componente (`id("tecnicas-cena")` com prefixo `grupo-`). Pins `?v=` da main aceitos (viram hash ao servir).
+- `static/grupo.js`: fica `desenharPartida` (componente). O que o #773 fazia no formulário antigo foi para o componente:
+  `presencaDaSala` ganha a chave fechada **`solo`** (entra na lista `PRESENCA`): sem lista de presença, sem "Faltam/Todos
+  prontos", botão **Agir** enquanto não marcado e sem narração, **Encerrar partida** no lugar de "Encerrar para todos".
+  No `grupo.js`: rótulo do `#grupo-encerrar`, título "Encerrar a partida?" na confirmação de quem sobrou, e digitar
+  desmarca a técnica selecionada (`eventos.digitou`). O texto da confirmação do Encerrar (solo) veio da main sem conflito.
+  Placeholder "O que você faz?" e a dica "Enter envia" já eram do componente nos dois modos.
+- `static/grupo-ferramentas.js`: fica o lado do componente (`atualizar` só desenha a Mochila; as técnicas vêm de
+  `tecnicas(d, barra, campo)` chamado pelo componente). Do #773: a **chave** que evita redesenhar a barra a cada
+  atualização periódica (guarda a rolagem no celular) e o `ocupado` que também respeita o campo travado.
+- `static/hud-missao.css`: ficam os seletores do componente (`:is(#jogo, #grupo-partida)`). Do #773 entra a quebra em
+  linhas das técnicas no computador (`@media (min-width: 60rem)`). As regras do formulário antigo da mesa
+  (`#grupo-mesa[data-em-jogo] #grupo-acao …`, `[data-solo]`, votação fixa) saem com ele; a da linha de PE com técnicas
+  já existia no componente (linha `:is(#jogo, #grupo-partida):not(:has(…))`). A regra "esconder 'Sem ideias' quando há
+  técnicas" não se aplica: no componente esse aviso mora no painel Missão, não na bandeja.
+- `tests/test_sala_fecha_pra_todos.py`: fica o lado do componente + confere que a lista some também com `d.solo`.
+- Teste novo: `tests/js/missao-tela.test.mjs` "#773: a partida solo pelo motor de mesas fala como o solo".
+
+Commits: `5e973735` (merge) e `a678b3dc` (solo no componente).

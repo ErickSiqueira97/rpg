@@ -49,7 +49,7 @@ def test_hud_do_heroi_logo_abaixo_do_objetivo_como_na_missao():
     coluna = tela[tela.index('const coluna = el("div", { className: "coluna-log" }'):]
     assert coluna.index("cena, ...(presencaCena") < coluna.index('id: id("cena-estado")') < coluna.index('id: id("log")')
     # O que a mesa já tinha e funciona fica: frentes, ação, Marcar pronto (o mesmo botão do Agir), sair.
-    for pedaco in ('className: "grupo-frente"', 'id: id("texto")', 'className: "mt-agir"', 'b("Encerrar para todos", ev("encerrarParaTodos")'):
+    for pedaco in ('className: "grupo-frente"', 'id: id("texto")', 'className: "mt-agir"', 'b(p.solo ? "Encerrar partida" : "Encerrar para todos", ev("encerrarParaTodos")'):
         assert pedaco in tela, pedaco
     # Cartão 146: o botão da call saiu do meio da partida.
     assert 'id="grupo-discord-mesa"' not in mesa
