@@ -252,6 +252,33 @@ export function montarPainel(tela, { prefixo, rotuloMissao, diario, ancora }) {
   return painel;
 }
 
+// A Mochila da partida (mesa, duelo): só Usar e Ler. Bug 4 (15/12): a mesa sincroniza a cada poucos segundos;
+// redesenhar igual fechava o detalhe do item aberto, então ela só é redesenhada quando o que mostra mudou.
+export function desenharMochila(corpo, inventario, mochila) {
+  if (!corpo) return;
+  // Bug 4 (15/12): a mesa sincroniza a cada poucos segundos. Redesenhar a mochila igual fechava o detalhe do item
+  // que a pessoa tinha aberto; agora ela só é redesenhada quando o que ela mostra mudou.
+  const assinatura = JSON.stringify([inventario || null, mochila && mochila.titulo, mochila && mochila.aviso, !!(mochila && mochila.usar)]);
+  if (corpo) corpo.lerPergaminho = mochila && mochila.ler;
+  if (corpo && corpo.dataset.assinatura !== assinatura) {
+    corpo.dataset.assinatura = assinatura;
+    const acoes = {};
+    if (mochila && mochila.usar) acoes.usar = mochila.usar;
+    // O alvo muda sem redesenhar a mochila: o "Ler" chama sempre a versão mais nova.
+    if (mochila && mochila.ler) acoes.ler = (linha) => corpo.lerPergaminho(linha);
+    if (inventario && window.rpgInventario) {
+      corpo.replaceChildren(el("section", { className: "inventario" }));
+      // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
+      // Na partida a troca de equipamento fica fechada (bug 16): o detalhe do item diz por quê, em vez de esconder o botão.
+      window.rpgInventario.renderizar(corpo.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
+        avisoTroca: "Na partida, só Usar: o equipamento se troca antes de começar (na tela do herói).",
+        acoes });
+    } else {
+      corpo.replaceChildren(el("p", { className: "muted", textContent: "A mochila aparece quando a partida começa." }));
+    }
+  }
+}
+
 // Redesenha o conteúdo do painel com o estado da partida.
 export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, extraMissao, inventario, mochila, tecnicas, diario }) {
   const missao = tela.querySelector("#" + prefixo + "-painel-missao .tj-missao");
@@ -260,28 +287,7 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
   if (botaoMapa) {
     botaoMapa.onclick = () => (mapa && abrirMapa ? abrirMapa() : window.rpgFolhaJogo.abrir(prefixo + "-tab-missao", tela));
   }
-  const corpoMochila = tela.querySelector("#" + prefixo + "-painel-mochila");
-  // Bug 4 (15/12): a mesa sincroniza a cada poucos segundos. Redesenhar a mochila igual fechava o detalhe do item
-  // que a pessoa tinha aberto; agora ela só é redesenhada quando o que ela mostra mudou.
-  const assinatura = JSON.stringify([inventario || null, mochila && mochila.titulo, mochila && mochila.aviso, !!(mochila && mochila.usar)]);
-  if (corpoMochila) corpoMochila.lerPergaminho = mochila && mochila.ler;
-  if (corpoMochila && corpoMochila.dataset.assinatura !== assinatura) {
-    corpoMochila.dataset.assinatura = assinatura;
-    const acoes = {};
-    if (mochila && mochila.usar) acoes.usar = mochila.usar;
-    // O alvo muda sem redesenhar a mochila: o "Ler" chama sempre a versão mais nova.
-    if (mochila && mochila.ler) acoes.ler = (linha) => corpoMochila.lerPergaminho(linha);
-    if (inventario && window.rpgInventario) {
-      corpoMochila.replaceChildren(el("section", { className: "inventario" }));
-      // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
-      // Na partida a troca de equipamento fica fechada (bug 16): o detalhe do item diz por quê, em vez de esconder o botão.
-      window.rpgInventario.renderizar(corpoMochila.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
-        avisoTroca: "Na partida, só Usar: o equipamento se troca antes de começar (na tela do herói).",
-        acoes });
-    } else {
-      corpoMochila.replaceChildren(el("p", { className: "muted", textContent: "A mochila aparece quando a partida começa." }));
-    }
-  }
+  desenharMochila(tela.querySelector("#" + prefixo + "-painel-mochila"), inventario, mochila);
   const corpoTecnicas = tela.querySelector("#" + prefixo + "-painel-tecnicas");
   if (corpoTecnicas && tecnicas) desenharTecnicas(corpoTecnicas, tecnicas);
   const corpoDiario = tela.querySelector("#" + prefixo + "-painel-diario");

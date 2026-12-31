@@ -258,7 +258,8 @@ export function presencaDaSala(d, { pronto } = {}) {
   if (!d) return null;
   const aceitos = (d.jogadores || []).filter((j) => j.estado === "aceito");
   const ativa = d.estado === "ativo" && !d.narrando;
-  const falta = (j) => !j.pronto && !j.limiteIa;
+  // Quem a mesa espera nesta rodada: sem ação pronta, com turnos e de pé.
+  const falta = (j) => !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0);
   return {
     jogadores: aceitos.map((j) => ({ nome: j.nome || "Um herói", voce: Boolean(j.voce), anfitriao: Boolean(j.anfitriao),
       pronto: Boolean(j.pronto), vez: ativa && falta(j), vida: j.vida, vidaMax: j.vidaMax, frente: j.frenteNome || "" })),
@@ -313,6 +314,8 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
     opcoes: { lugar, lista: opcoes },
     missao: { objetivo: String((mundo && mundo.objetivo) || ""), marcos, temMapa: Boolean(mundo && mundo.mapa),
       // A bússola da Cena conta os marcos (o mesmo número nos dois modos) e abre o mapa.
+      // Quem está na cena agora (o Diário guarda todos os conhecidos).
+      npcs: ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false).map((n) => n.nome + (n.papel ? " · " + n.papel : "")),
       bussola: mundo && mundo.mapa ? marcos.filter((m) => m.feito).length + "/" + marcos.length : "" },
     fim: { texto: fim ? String(fim.texto || "") : "" },
     diario: diarioDaMissao(mundo, { linhaDoTempo, ecos }),
@@ -425,7 +428,7 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
     el("div", { id: id("atalhos"), className: "atalhos mt-opcoes", hidden: true }, [el("div", { className: "atalhos-lista", attrs: { role: "group", "aria-labelledby": id("atalhos-rotulo") } })]),
     el("button", { type: "button", id: id("missao-ficha"), className: "botao-contorno", textContent: "Ficha do herói", attrs: { "aria-haspopup": "dialog" } }),
     el("p", { id: id("objetivo"), className: "mt-objetivo" }),
-    el("p", { id: id("painel-local"), className: "muted" }),
+    el("p", { id: id("painel-local"), className: "muted mt-painel-local" }),
     el("p", { id: id("mundo") }),
     el("section", { id: id("missao-mapa"), className: "mt-mapa", attrs: { "aria-label": "Mapa da missão" } }),
     el("button", { type: "button", id: id("missao-mapa-tela"), className: "botao-contorno mp-abrir", textContent: "Ver em tela cheia" }),
@@ -434,7 +437,7 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
       el("select", { id: id("loja-item") }, LOJA.map(([v, t]) => el("option", { value: v, textContent: t }))),
       el("button", { type: "button", id: id("comprar"), textContent: "Comprar" })]),
     el("h3", { textContent: "NPCs" }),
-    el("ul", { id: id("npcs") }),
+    el("ul", { id: id("npcs"), className: "mt-npcs" }),
   );
   paineis[1].append(el("section", { id: id("inventario-missao"), className: "inventario", attrs: { "aria-label": "Mochila" } }));
   const folhaDiario = (nome, extra) => el("div", { id: id(nome), className: "diario-folha", ...(extra || {}) });
@@ -582,6 +585,9 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   parte(raiz, "mp-abrir").hidden = !modelo.missao.temMapa;
   // Missão (futuro)
   parte(raiz, "mt-objetivo").textContent = modelo.missao.objetivo;
+  parte(raiz, "mt-painel-local").textContent = modelo.cena.lugar;
+  parte(raiz, "mt-npcs").replaceChildren(...(modelo.missao.npcs.length ? modelo.missao.npcs.map((t) => el("li", { textContent: t }))
+    : [el("li", { className: "muted", textContent: "Ninguém por perto." })]));
   parte(raiz, "mt-marcos").replaceChildren(...modelo.missao.marcos.map((m) => el("li", {
     dados: { feito: String(m.feito), ...(m.pulado ? { pulado: "true" } : {}), ...(m.final ? { final: "true" } : {}) },
     textContent: m.rotulo + (m.pulado ? ": pulado" : "") + (m.falta ? " · Falta: " + m.falta : "") })));

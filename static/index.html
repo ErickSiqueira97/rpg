@@ -954,14 +954,8 @@
       </details>
       <div class="grupo-meta-linha"><p class="ao-vivo" aria-hidden="true">ao vivo</p><p id="grupo-meta"></p></div>
     </header>
-    <div class="mesa">
+    <div class="mesa grupo-saguao">
       <div class="coluna-log">
-        <section id="grupo-marcos" class="grupo-marcos" aria-label="Objetivo e marcos"></section>
-        <div id="grupo-estado" class="cena-estado" aria-live="polite" hidden></div>
-        <section id="grupo-ecos" class="grupo-ecos" aria-label="Seus Ecos" hidden></section>
-        <div id="grupo-combate" class="cena-combate" aria-live="polite" hidden></div>
-        <h2 class="visually-hidden">Crônica da partida</h2>
-        <div class="log-moldura"><div id="grupo-log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div></div>
         <div id="grupo-preparo" class="grupo-preparo" hidden>
           <h2 class="saguao-titulo">Sala de espera</h2>
 
@@ -1016,50 +1010,12 @@
           </details>
           </div>
         </div>
-        <div id="grupo-sozinho" class="grupo-sozinho" role="status" hidden>
-          <p>Os outros jogadores saíram. Você pode encerrar a partida aqui ou continuar sozinho: a mesa segue a cada ação sua.</p>
-          <div class="acao-botoes">
-            <button type="button" id="grupo-sozinho-continuar" class="botao-selo">Continuar sozinho</button>
-            <button type="button" id="grupo-sozinho-encerrar" class="botao-contorno">Encerrar a partida</button>
-          </div>
-        </div>
-        <div id="grupo-pausa" class="grupo-sozinho" role="status" hidden>
-          <p>A partida está pausada. Tudo ficou salvo: a mesma rodada, as fichas e o mapa.</p>
-          <button type="button" id="grupo-retomar" class="botao-selo">Retomar de onde parou</button>
-        </div>
-        <form id="grupo-acao" hidden>
-          <div id="grupo-frente-caixa" class="grupo-frente-caixa" hidden>
-            <label for="grupo-frente">Sua frente</label>
-            <select id="grupo-frente"></select>
-          </div>
-          <div id="grupo-atalhos" class="atalhos" hidden>
-            <p class="atalhos-rotulo" id="grupo-atalhos-rotulo">Ideias para esta cena</p>
-            <div class="atalhos-lista" role="group" aria-labelledby="grupo-atalhos-rotulo"></div>
-          </div>
-          <label for="grupo-texto">Sua ação nesta rodada</label>
-          <textarea id="grupo-texto" placeholder="Escreva sua ação em até 1.500 caracteres." aria-describedby="grupo-dica"></textarea>
-          <p id="grupo-dica" class="acao-dica">Enter marca pronto · Shift+Enter quebra a linha. Dá para desmarcar e mudar até todos ficarem prontos.</p>
-          <p id="grupo-status" class="grupo-status" role="status" aria-live="polite"></p>
-          <p id="grupo-limite-ia" class="grupo-limite-ia" role="status" hidden></p>
-          <div class="acao-botoes">
-            <button type="submit" id="grupo-pronto" class="botao-selo">Marcar pronto</button>
-            <button type="button" id="grupo-narrar" class="botao-contorno" hidden>Narrar agora</button>
-            <button type="button" id="grupo-pausar" class="botao-contorno" hidden>Pausar</button>
-          </div>
-        </form>
-        <div id="grupo-fim" class="fim-missao" role="status" hidden>
-          <p id="grupo-fim-texto"></p>
-          <div id="grupo-fim-amigos" class="grupo-fim-amigos" hidden></div>
-          <button type="button" id="grupo-fim-voltar" class="botao-selo">Voltar ao início</button>
-        </div>
         <p class="duelo-regras"><button type="button" id="grupo-sair" class="botao-contorno">Sair da mesa</button>
           <button type="button" id="grupo-encerrar" class="botao-contorno" hidden>Encerrar para todos</button></p>
       </div>
-      <div class="coluna-painel">
-        <h2 class="visually-hidden">O grupo</h2>
-        <div id="grupo-jogadores" class="lutadores"></div>
-      </div>
     </div>
+    <!-- Cartão 375: a partida da mesa é o componente ÚNICO da tela de missão (static/missao-tela.js), o mesmo do solo. -->
+    <div id="grupo-partida" hidden></div>
   </section>
   <section id="duelo" class="gravura" hidden>
     <header class="topo">
