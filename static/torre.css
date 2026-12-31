@@ -4,6 +4,16 @@
 /* ---------- entrada (aba Torre) ---------- */
 #tela-torre .torre-titulo { margin: 0; font: 400 var(--fs-xl, 1.6rem)/1.2 var(--titulo); color: var(--tinta); }
 #tela-torre .torre-sub, #torre .torre-sub { margin: var(--espaco-minimo) 0 var(--espaco); color: var(--tinta-suave); font-size: var(--fs-base); }
+/* R63 (cartão 387): a escada, capa da entrada. Traço sem caixa (regra 10); a cor vem do tema. */
+#tela-torre .torre-escada { max-width: 26rem; margin: var(--espaco) 0; }
+#tela-torre .torre-escada svg { display: block; width: 100%; height: auto; overflow: visible; }
+#tela-torre .torre-escada-chao, #tela-torre .torre-escada-degraus { fill: none; stroke: var(--filete); stroke-width: 1.5; stroke-linejoin: round; }
+#tela-torre .torre-escada-feito { stroke: var(--tinta); stroke-width: 2.2; }
+#tela-torre .torre-escada-alem { stroke-dasharray: 3 5; }
+#tela-torre .torre-escada-marco { fill: var(--ouro); }
+#tela-torre .torre-escada-num { fill: var(--tinta-suave); font-family: var(--texto); font-size: var(--fs-xs); text-anchor: middle; font-variant-numeric: lining-nums; }
+#tela-torre .torre-escada-guardiao { fill: var(--tinta); opacity: 0.3; }
+#tela-torre .torre-escada-legenda { margin: var(--espaco-grupo) 0 0; color: var(--tinta-suave); font-size: var(--fs-sm); line-height: 1.4; }
 #tela-torre .torre-porta { display: grid; gap: var(--espaco-grupo); justify-items: start; margin: var(--espaco) 0; }
 #tela-torre .torre-trava { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0; color: var(--carmim); }
 #tela-torre .torre-trava .carta-cadeado { width: 1.25rem; height: 1.25rem; }
