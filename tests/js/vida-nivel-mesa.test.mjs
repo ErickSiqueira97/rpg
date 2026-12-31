@@ -179,3 +179,32 @@ test("uma animação de dado só: o momento usa a mesa do jogo, não sorteia e n
   // O ritmo do perfil chega ao momento (solo e mesa em grupo passam pelo mesmo momentoDaVida).
   assert.ok(ler("app.js").includes("aoRolar: aplicarVidaRolada, visual: visualDaMesa"));
 });
+
+// Nota 91 (cartão 362): o modal dizia "PV agora 10 → 18" com a barra do herói em 13 → 21. A missão encerrada vem do
+// servidor de cheio a cheio (a barra dela mostra a vida cheia) e não conta como missão em andamento.
+async function rolarCom(missoes, sagaId) {
+  const { doc, vida } = carregarMomento();
+  const resposta = { ...RESPOSTA, rolagem: { ...RESPOSTA.rolagem, ganho: 8, vidaMaxAntes: 13, vidaMax: 21 }, missoes };
+  vida.abrir(FICHA, { api: async () => resposta, sagaId, carregarMesa: async () => { throw new Error("sem mesa"); } });
+  const console0 = console.warn;
+  console.warn = () => {};
+  try {
+    doc.body.querySelector(".vida-nivel-rolar").click();
+    await esperarMicro();
+    await esperarMicro();
+  } finally {
+    console.warn = console0;
+  }
+  return doc.body.querySelector(".vida-nivel-pv").textContent;
+}
+
+test("vida-nivel (Nota 91): o PV agora é o número da barra, também na missão que acabou de encerrar", async () => {
+  const encerrada = { sagaId: "s1", vidaAntes: 13, vida: 21, vidaMax: 21, encerrada: true };
+  assert.equal(await rolarCom([encerrada], "s1"), "PV máximo 13 → 21 · PV agora 13 → 21");
+  // Fora da missão: só missões encerradas mudaram, então nada de "missões em andamento".
+  assert.equal(await rolarCom([encerrada], ""), "PV máximo 13 → 21");
+  const andamento = { sagaId: "s2", vidaAntes: 5, vida: 13, vidaMax: 21 };
+  assert.equal(await rolarCom([encerrada, andamento], ""),
+    "PV máximo 13 → 21 · O PV atual das suas missões em andamento subiu junto.");
+  assert.equal(await rolarCom([andamento], "s2"), "PV máximo 13 → 21 · PV agora 5 → 13");
+});

@@ -157,9 +157,11 @@
     dialogo.querySelector(".vida-nivel-conta").textContent = partes.join(" · ") + " = +" + r.ganho + " PV" + minimo;
     const linhas = ["PV máximo " + r.vidaMaxAntes + " → " + r.vidaMax];
     const missoes = resposta.missoes || [];
+    // Nota 91 (cartão 362): o "PV agora" é o mesmo número da barra. O servidor manda a missão encerrada de cheio a
+    // cheio (o herói saiu dela com a vida cheia, como a barra mostra) e ela não conta como missão em andamento.
     const daqui = missoes.find((m) => sagaId && m.sagaId === sagaId);
     if (daqui) linhas.push("PV agora " + daqui.vidaAntes + " → " + daqui.vida);
-    else if (missoes.length) linhas.push("O PV atual das suas missões em andamento subiu junto.");
+    else if (missoes.some((m) => !m.encerrada)) linhas.push("O PV atual das suas missões em andamento subiu junto.");
     dialogo.querySelector(".vida-nivel-pv").textContent = linhas.join(" · ");
     if (window.rpgTom) window.rpgTom("nivel");
   }

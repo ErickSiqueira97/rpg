@@ -239,7 +239,7 @@ Na campanha, as condições dos inimigos contam uma vez por rodada do grupo (nã
 | As Sete Portas | `porta_1` a `porta_7` | mítico | história | relíquias; `portas_reunidas` conta quantas estão na mochila; com as sete, um pedido no ato final |
 | Lâmina do Primeiro Rasgo | `lamina_primeiro_rasgo` | lendário | história | só equipa quem tem o feito `primeiro_rasgo` na ficha (`feitos`); d8, d10 no nível 5, d12 no 11 |
 | Saco do Contador | `saco_contador` | incomum | loja (300 Runas) | `espaco_mochila` +10 (vale quando a mochila tiver limite; hoje não tem) |
-| Água do Relento | `agua_relento` | incomum | loja (90) | cura 2d4 + 2 e tira uma condição ruim |
+| Água do Relento | `agua_relento` | incomum | loja (90) | cura 3d4 + 3 e tira uma condição ruim (Nota 91, cartão 362: acima da Poção de Cura, comum) |
 | Tônico de Tinta | `tonico_tinta` | raro | loja (150) | tira todas as condições ruins |
 | Elixir de Bronze | `elixir_bronze` | raro | loja (150) | recupera 1d4 + 2 PE |
 | Carta que Respira | `carta_respira` | lendário | história | "abro a carta": 1 por ato, revela o próximo lugar escondido do mapa da saga (`locaisRevelados`) |

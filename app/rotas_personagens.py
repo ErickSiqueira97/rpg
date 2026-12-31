@@ -287,7 +287,13 @@ def _rota_subir(app, c) -> None:
 def aplicar_vida_nas_missoes(store, user_id: str, character_id: str, ganho: int, vida_max: int) -> list[dict]:
     """O ganho do dado de vida entra também no PV atual de cada missão solo do herói (sem passar do novo máximo).
 
-    Herói caído (0 PV) não levanta com o nível; duelo e treino usam PV nivelado e ficam de fora."""
+    Herói caído (0 PV) não levanta com o nível; duelo e treino usam PV nivelado e ficam de fora.
+
+    Nota 91 (cartão 362): na missão encerrada o herói já saiu dela com a vida cheia, e é isso que a barra mostra
+    (o HUD de missão encerrada e o cartão do herói leem o PV máximo). O PV atual dela vira o máximo novo e a linha
+    devolvida vai de cheio a cheio, marcada ``encerrada``: o modal deixa de dizer "10 → 18" com a barra em 13 → 21."""
+    from app.engine.world import mission_terminal
+
     mudou: list[dict] = []
     for saga in store.list_sagas(user_id):
         if saga.get("personagemId") != character_id or saga.get("vida") is None:
@@ -300,14 +306,19 @@ def aplicar_vida_nas_missoes(store, user_id: str, character_id: str, ganho: int,
             vida = int(world.get("vida") or 0)
             if vida <= 0:
                 return {"ok": False}
-            antes.update(vida=vida)
+            encerrada = mission_terminal(world)
+            # Encerrada: o PV de antes é o que a barra mostrava, o máximo de antes.
+            antes.update(vida=max(vida, int(world.get("vidaMax") or vida)) if encerrada else vida, encerrada=encerrada)
             world["vidaMax"] = vida_max
-            world["vida"] = min(vida_max, vida + ganho)
+            world["vida"] = vida_max if encerrada else min(vida_max, vida + ganho)
             return {"ok": True}
 
         resultado, world = store.mutate_saga_world(user_id, saga["id"], somar)
         if resultado.get("ok") and world is not None:
-            mudou.append({"sagaId": saga["id"], "vidaAntes": antes["vida"], "vida": world["vida"], "vidaMax": vida_max})
+            linha = {"sagaId": saga["id"], "vidaAntes": antes["vida"], "vida": world["vida"], "vidaMax": vida_max}
+            if antes["encerrada"]:
+                linha["encerrada"] = True
+            mudou.append(linha)
     return mudou + _aplicar_vida_na_mesa(store, user_id, character_id, ganho, vida_max)
 
 
