@@ -87,6 +87,7 @@ npcs:
 marcos:
   - id: matilhaRepelida
     rotulo: "A matilha da bruma repelida"
+    pericia: atletismo
     tipo: exploracao
     credito: teste_do_motor
     lugar: "Orla do bosque na bruma"

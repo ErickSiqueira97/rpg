@@ -36,8 +36,8 @@ def roteiro(dados: dict) -> MissionScript:
         final_enemy=(inimigo["id"], inimigo["nome"], int(inimigo["vida"]), int(inimigo["ca"])) if inimigo else None,
         final_enemy_stats=stats,
         markers=tuple((m["id"], m["rotulo"], m["tipo"]) for m in dados["marcos"]),
-        marcos_extras=((desfecho["marco"], {"opcoes": tuple(desfecho["opcoes"]), "como": desfecho["como"]}),)
-        if desfecho else (),
+        marcos_extras=tuple((m["id"], {"pericia": m["pericia"]}) for m in dados["marcos"] if m.get("pericia"))
+        + (((desfecho["marco"], {"opcoes": tuple(desfecho["opcoes"]), "como": desfecho["como"]}),) if desfecho else ()),
         ambiente=tuple((k, v) for k, v in (dados.get("ambiente") or {}).items()),
         atores=tuple(dados.get("atores") or ()),
         pontos=tuple(dados.get("pontos") or ()),

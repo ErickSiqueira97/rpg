@@ -78,17 +78,20 @@
   {
    "id": "bocaDaGruta",
    "rotulo": "A origem do canto localizada",
-   "tipo": "narrativo"
+   "tipo": "narrativo",
+   "pericia": "sobrevivencia"
   },
   {
    "id": "esporosDaEntrada",
    "rotulo": "Os esporos-zumbi da entrada vencidos",
-   "tipo": "narrativo"
+   "tipo": "narrativo",
+   "pericia": "atletismo"
   },
   {
    "id": "aldeoesEncantados",
    "rotulo": "Os aldeões encantados despertados",
-   "tipo": "narrativo"
+   "tipo": "narrativo",
+   "pericia": "persuasao"
   },
   {
    "id": "notaCerta",

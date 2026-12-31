@@ -78,7 +78,8 @@
   {
    "id": "bocaDaMina",
    "rotulo": "A causa das sombras perdidas localizada",
-   "tipo": "narrativo"
+   "tipo": "narrativo",
+   "pericia": "investigacao"
   },
   {
    "id": "tuneisVivos",
@@ -88,7 +89,8 @@
   {
    "id": "mineirosSemSombra",
    "rotulo": "Os mineiros sem sombra enfrentados ou demovidos",
-   "tipo": "narrativo"
+   "tipo": "narrativo",
+   "pericia": "persuasao"
   },
   {
    "id": "nomeEsquecido",

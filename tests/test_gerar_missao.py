@@ -343,3 +343,21 @@ def test_o_gerador_reprova_a_entrada_com_consumivel_que_nao_e_consumivel(repo, t
     assert gerar_missao.main([str(caminho), "--pacote", str(pacote), "--dry-run"]) == 1
     saida = capsys.readouterr().err
     assert "ENTRADA REPROVADA" in saida and "'broquel' é escudo, não consumível" in saida
+
+
+# Cartão 375: a perícia de reserva de um marco narrativo é dado da entrada e chega ao roteiro em marcos_extras.
+
+def test_pericia_de_reserva_do_marco_chega_ao_roteiro_e_a_desconhecida_e_recusada(repo):
+    from app.missoes_geradas import roteiro
+
+    raiz, pacote, e = repo
+    marco = e["marcos"][0]
+    marco["pericia"] = "investigacao"
+    bestiario = json.loads((RAIZ / "data/bestiario.json").read_text(encoding="utf-8"))
+    bestiario["criaturas"]["reflexo_de_teste"] = {}
+    assert not [x for x in E.validar(e, pacote, bestiario) if "pericia" in x]
+    _gerar(raiz, pacote, e)
+    dados = _missao_gerada(raiz, e)
+    assert dict(roteiro(dados).marcos_extras)[marco["id"]] == {"pericia": "investigacao"}
+    marco["pericia"] = "arcano"  # sem verbos de tentativa no motor: qualquer frase que cite o marco viraria teste
+    assert any(f"marco {marco['id']}: pericia" in x for x in E.validar(e, pacote, bestiario))

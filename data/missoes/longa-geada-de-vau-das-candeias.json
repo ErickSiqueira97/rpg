@@ -80,7 +80,8 @@
   {
    "id": "matilhaRepelida",
    "rotulo": "A matilha da bruma repelida",
-   "tipo": "narrativo"
+   "tipo": "narrativo",
+   "pericia": "atletismo"
   },
   {
    "id": "travessiaEscolhida",

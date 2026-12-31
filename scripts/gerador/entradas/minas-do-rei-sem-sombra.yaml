@@ -86,6 +86,7 @@ npcs:
 marcos:
   - id: bocaDaMina
     rotulo: "A causa das sombras perdidas localizada"
+    pericia: investigacao
     tipo: exploracao
     credito: local_alcancado
     lugar: "Boca da mina"
@@ -98,6 +99,7 @@ marcos:
     pendente: "Atravessar os túneis sem ficar preso nos desabamentos e no gás"
   - id: mineirosSemSombra
     rotulo: "Os mineiros sem sombra enfrentados ou demovidos"
+    pericia: persuasao
     tipo: social
     credito: teste_do_motor
     lugar: "Segundo nível"

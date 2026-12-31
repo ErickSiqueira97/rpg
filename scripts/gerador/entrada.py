@@ -24,6 +24,9 @@ TETO_MESA = 8  # decisão do Erick, 19/12 09:14
 # Tipo de marco da entrada -> tipo do motor (app/missions.py: narrativo, inimigo, fuga, final).
 TIPOS_MARCO = {"exploracao": "narrativo", "enigma": "narrativo", "social": "narrativo", "combate": "inimigo",
                "decisao": "final", "fuga": "fuga"}
+# Perícia de reserva opcional de um marco narrativo (vira marcos_extras): só as que têm verbos de tentativa
+# em app/desfecho._VERBOS_DA_PERICIA, senão qualquer frase que cite o marco viraria teste (cartão 375).
+PERICIAS_DE_RESERVA = ("investigacao", "percepcao", "sobrevivencia", "atletismo", "persuasao")
 # Como o motor credita cada marco (nunca "o narrador conta": lição do A2 e do M11 do playtest de 19/12).
 CREDITOS = {
     "pista_identificada": "o motor marca quando as pistas do ator chegam ao limiar (marcoAoIdentificar)",
@@ -252,6 +255,8 @@ def _marcos(e: dict, erros: list[str]) -> list[dict]:
             erros.append(f"marco {mid}: marco de {tipo} credita por {', '.join(CREDITO_DO_TIPO[tipo])}")
         elif credito == "escolha_resolvida" and not m.get("escolha"):
             erros.append(f"marco {mid}: credito escolha_resolvida sem escolha no marco")
+        if "pericia" in m and m["pericia"] not in PERICIAS_DE_RESERVA:
+            erros.append(f"marco {mid}: pericia precisa ser uma de {', '.join(PERICIAS_DE_RESERVA)}")
         if m.get("pendente_revelado") or m.get("revela_quando"):
             # Anti-spoiler: o texto revelado sai quando um marco ANTERIOR é cumprido (a cena de descoberta).
             anteriores = chaves[:chaves.index(mid)] if mid in chaves else []

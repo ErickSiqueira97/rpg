@@ -129,7 +129,8 @@ def missao_json(e: dict, info_assets: dict) -> dict:
         "ambiente": dict(e.get("ambiente") or {}),
         "atores": list(e["npcs"]),
         "pontos": list(e.get("pontos") or []),
-        "marcos": [{"id": m["id"], "rotulo": m["rotulo"], "tipo": TIPOS_MARCO[m["tipo"]]} for m in marcos],
+        "marcos": [{"id": m["id"], "rotulo": m["rotulo"], "tipo": TIPOS_MARCO[m["tipo"]],
+                    **({"pericia": m["pericia"]} if m.get("pericia") else {})} for m in marcos],
         "desfecho": {"marco": final["id"], "opcoes": list(final["desfecho"]["opcoes"]), "como": final["desfecho"]["como"]},
         "escolha": {"pergunta": esc["pergunta"], "opcoes": [
             {"id": o["id"], "rotulo": o["rotulo"], "texto": o["texto"], "palavras": list(o["palavras"]),
