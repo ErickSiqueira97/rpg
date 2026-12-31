@@ -19,8 +19,8 @@ nunca existiu no caminho da Torre. A rota `/api/torre/subidas/{id}/agir` é o ú
    (`Narrator._gather`, `story.SYSTEM_PROMPT`, `format_locked`, `parse_narration`, `limpar_prosa`, moderação de
    saída). Turno cobrado pelo contador único; teto, vaga cheia ou provedor fora → narração de reserva do solo
    (`memory.narrativa_de_reserva`), sem cobrar. O narrador não muda o mundo da Torre (sem patch).
-3. [x] `TorreService.agir` assíncrono: o motor dentro da trava, a narração fora dela; o relato grava
-   `narracao` junto das `linhas`; a resposta e a vista levam `narracao`.
+3. [x] `TorreService.agir` assíncrono: o motor dentro da trava, a narração fora dela; o relato do motor
+   segue como era e a cena vai numa ação `narracao` à parte; a resposta e a vista levam `narracao`.
 4. [x] `static/torre.js`: a narração na tela; as linhas do motor seguem embaixo, como registro.
 5. [x] Testes (API com narrador falso, reserva no teto) + gates (ruff, catraca, pytest Torre, node).
 
@@ -28,7 +28,6 @@ nunca existiu no caminho da Torre. A rota `/api/torre/subidas/{id}/agir` é o ú
 
 - Sem streaming nesta entrega: a resposta da Torre é JSON (como a mesa em grupo, que também usa `_gather`).
 - Intenção: segue o `parse_intent` do texto (sem árbitro LLM), para não mudar a mecânica dos andares.
-
 - Cobrança: a Torre antes não gastava turno nenhum; agora o turno narrado cobra 1 do contador único, como a missão.
   No teto a Torre segue (válvula 1: o teto barra começar, não continuar), com a reserva, sem cobrar.
 - A narração é gravada à parte (ação `narracao` na trilha) e não no `relato`: o relato do motor continua gravado
