@@ -3473,3 +3473,40 @@ body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex
 /* Fase 2, item 20: o crítico ganha um selo menor, que não cobre a narração nem os controles. */
 .celebracao-selo[data-tipo="critico"] { padding: var(--espaco-minimo) var(--espaco-amplo); }
 .celebracao-selo[data-tipo="critico"] strong { font-size: var(--fs-xl); color: var(--carmim); }
+
+/* Sete abas no celular. O texto pode usar a folga entre os ícones vizinhos. */
+@media (max-width: 40rem) {
+  #lobby .lobby-abas [role="tab"] .lobby-aba-rotulo { max-width: none; pointer-events: none; }
+}
+
+/* O foco acompanha a área que recebe o toque, inclusive em temas escuros. */
+:is(body, #_ #_) .fechar-x.fechar-x:focus-visible,
+.gravura .loja-runas .loja-minha-classe:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+dialog.gravura .fechar-dialogo + h2 {
+  padding-inline-end: calc(var(--toque) + var(--espaco-compacto));
+  overflow-wrap: anywhere;
+}
+.gravura .loja-runas .loja-minha-classe {
+  box-sizing: border-box;
+  min-height: var(--toque);
+  padding-inline: var(--espaco-compacto);
+  gap: var(--espaco-grupo);
+}
+.gravura .loja-runas .loja-minha-classe input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+@media (min-width: 40.01rem) and (max-width: 64rem) {
+  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  #lobby .lobby-abas [role="tab"] {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--espaco-minimo);
+    padding-inline: 0;
+    font-size: var(--fs-base);
+    letter-spacing: 0;
+  }
+}
