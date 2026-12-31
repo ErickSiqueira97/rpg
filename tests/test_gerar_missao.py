@@ -166,7 +166,7 @@ def test_dry_run_nao_escreve(repo):
 
 
 @pytest.mark.parametrize("mexer, trecho", [
-    (lambda e: e["besta"].update(vida=99), "besta.vida: 99 fora da faixa 12 a 32"),
+    (lambda e: e["besta"].update(vida=99), "besta.vida: 99 fora da faixa 16 a 32"),
     (lambda e: e["besta"].update(ca=20), "besta.ca: 20 fora da faixa"),
     (lambda e: e["besta"].update(vulnerabilidades=["contundente"]), "dano de arma"),
     (lambda e: e["assets"]["mapa"].update(conferido_visualmente=False), "conferido_visualmente: true"),

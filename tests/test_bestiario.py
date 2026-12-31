@@ -131,7 +131,7 @@ async def test_bestiario_pela_api_sem_spoiler(tmp_path, dados_no_maximo):  # noq
         missoes = next(g for g in b["grupos"] if g["id"] == "missoes")
         guardiao = next(i for i in missoes["itens"] if i["encontrada"])
         assert guardiao["nome"] == "Guardião do Farol de Véspera" and guardiao["derrotada"] is True
-        assert (guardiao["pv"], guardiao["ca"], guardiao["ataque"], guardiao["dano"]) == (8, 12, "+4", "1d6+2 contundente")
+        assert (guardiao["pv"], guardiao["ca"], guardiao["ataque"], guardiao["dano"]) == (16, 12, "+4", "1d6+2 contundente")
         assert guardiao["mundo"] == "Véspera" and guardiao["onde"] == "O sinal do farol"
 
         # Outro jogador não herda o encontro.
