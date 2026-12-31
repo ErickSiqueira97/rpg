@@ -70,7 +70,8 @@ def test_chegar_revela_e_continua_revelado_ao_remontar_o_mapa():
     assert "obj-guardiaoDerrotado" in _cobertos(FAROL, world)
     assert mover_por_texto(world, "Subo para a galeria da lanterna")
     no = _nos(FAROL, world)["obj-guardiaoDerrotado"]
-    assert no["titulo"] == "Passar pelo Guardião" and no["subtitulo"] == "Galeria da lanterna" and no["visitado"]
+    # Chegar revela o lugar; o título do Guardião espera a causa descoberta (cartão 131): até lá, o gancho.
+    assert no["titulo"] == "Passar pela figura da lanterna azul" and no["subtitulo"] == "Galeria da lanterna" and no["visitado"]
     # O herói vai embora, o mundo é gravado e lido de novo: o ponto segue revelado, e o outro segue coberto.
     mover_por_texto(world, "Volto ao cais")
     salvo = json.loads(json.dumps(world))

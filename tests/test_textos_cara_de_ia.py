@@ -23,7 +23,8 @@ def _ler(caminho: str) -> str:
 
 # --------------------------------------------------------------------------- A03: o parêntese da escolha
 def test_a03_linha_da_escolha_sem_parentese_nem_minusculas():
-    world = {"roteiroId": "livro-do-sal", "turnosNaMissao": 1}
+    # Cartão 131: a linha só sai depois que a narração apresentou Tico e Odete.
+    world = {"roteiroId": "livro-do-sal", "turnosNaMissao": 1, "apresentados": ["Tico", "Odete"]}
     linha = escolhas.registrar(world, "", abertura=True)[0]
     assert linha.startswith("⚖️ Escolha: Tico, o aprendiz")
     assert "(" not in linha and "tico" not in linha and "odete" not in linha

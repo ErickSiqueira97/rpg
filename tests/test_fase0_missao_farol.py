@@ -413,7 +413,8 @@ def test_negociar_com_o_guardiao_tem_artigo():
 
 def test_nome_de_maira_tem_uma_fonte_so():
     textos = [STARTER.objective, *STARTER.beats, STARTER.abertura]
-    assert "Maíra" in STARTER.objective
+    assert "Maíra" in STARTER.abertura
+    assert "Maíra" not in STARTER.objective  # cartão 131: o objetivo sai antes da abertura que a apresenta
     assert not any("Mafra" in t for t in textos)
 
 
