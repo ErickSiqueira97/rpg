@@ -494,12 +494,19 @@
     const assentos = [];
     // Todas as vagas levam à mesma lista. Só a primeira precisa oferecer o convite.
     let podeConvidar = d.anfitriao;
-    for (let i = 0; i < (d.maxJogadores || 8); i++) {
+    // Cartão 384 (R51): a grade mostra quem está na sala e as vagas até o mínimo + 1 (ou uma vaga além de quem já
+    // está, se for mais); as outras vagas viram uma célula só, "+N vagas". Toda vaga tem a moldura do assento ocupado.
+    const lugares = d.maxJogadores || 8;
+    const visiveis = Math.min(lugares, Math.max((d.minimo || 2) + 1, d.jogadores.length + 1));
+    let vagasAMostrar = visiveis - d.jogadores.length;
+    for (let i = 0; i < lugares; i++) {
       const j = porAssento.get(i);
       if (!j) {
+        if (vagasAMostrar <= 0) continue;
+        vagasAMostrar--;
         const livre = podeConvidar
           ? el("button", { type: "button", className: "saguao-assento-botao" }, [el("span", { className: "saguao-mais", textContent: "+" }), el("span", { className: "saguao-quem", textContent: "Convidar" })])
-          : el("div", { className: "saguao-assento-botao" }, [el("span", { className: "saguao-mais saguao-mais-vazio" }), el("span", { className: "saguao-quem muted", textContent: "Livre" })]);
+          : el("div", { className: "saguao-assento-botao" }, [el("span", { className: "saguao-mais saguao-mais-vazio", textContent: "+" }), el("span", { className: "saguao-quem muted", textContent: "Livre" })]);
         if (podeConvidar) {
           podeConvidar = false;
           livre.setAttribute("aria-label", "Assento livre: convidar alguém");
@@ -554,8 +561,17 @@
       li.append(cartao);
       assentos.push(li);
     }
+    const resto = lugares - Math.max(visiveis, d.jogadores.length);
+    if (resto > 0) {
+      const vagas = resto === 1 ? "vaga" : "vagas";
+      assentos.push(el("li", { className: "saguao-assento vazio resto" }, [
+        el("div", { className: "saguao-assento-botao" }, [
+          el("span", { className: "saguao-mais saguao-mais-vazio saguao-mais-resto", textContent: "+" + resto }),
+          el("span", { className: "saguao-quem muted", textContent: vagas })])]));
+    }
     $("#saguao-assentos").replaceChildren(...assentos);
-    $("#saguao-assentos").dataset.lugares = String(d.maxJogadores || 8);
+    // A grade se arruma pelo número de células desenhadas (2 a 8), não pelo total da mesa.
+    $("#saguao-assentos").dataset.lugares = String(assentos.length);
     // Meu herói: o convidado aceita escolhendo; quem já está pronto pode trocar.
     const meu = $("#saguao-meu");
     if (eu && document.activeElement && document.activeElement.tagName === "SELECT" && meu.contains(document.activeElement)) { /* não redesenha com o seletor aberto */ }
@@ -571,10 +587,10 @@
       } else {
         // O herói que o anfitrião escolheu ao abrir a sala vem guardado no convite: entrar só confirma (ou troca).
         if (fichas.some((f) => f.id === eu.personagemId && !f.adormecido)) sel.value = eu.personagemId;
-        // Recusar o próprio convite é fechar a sala que acabou de abrir: o mesmo "Fechar a sala", com a mesma pergunta.
-        const recusar = d.anfitriao ? () => $("#grupo-sair").click() : () => acao(async () => { await post("/sair", {}); $("#grupo-voltar").click(); });
-        meu.replaceChildren(rotulo, sel, botao("Entrar com este herói", () => acao(async () => aplicar(await post("/aceitar", { personagemId: sel.value }))), "botao-selo"),
-          botao("Recusar", recusar, "botao-contorno"));
+        // Cartão 384 (R52): o anfitrião não recusa a própria sala; quem quer desistir dela usa o "Fechar a sala" de sempre.
+        const entrar = botao("Entrar com este herói", () => acao(async () => aplicar(await post("/aceitar", { personagemId: sel.value }))), "botao-selo");
+        if (d.anfitriao) meu.replaceChildren(rotulo, sel, entrar);
+        else meu.replaceChildren(rotulo, sel, entrar, botao("Recusar", () => acao(async () => { await post("/sair", {}); $("#grupo-voltar").click(); }), "botao-contorno"));
       }
     }
     liga(d);

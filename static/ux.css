@@ -1871,11 +1871,13 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
   color: var(--tinta); font: 400 var(--fs-sm)/1.2 var(--texto); text-transform: none; letter-spacing: 0; text-align: center; }
 #grupo-mesa button.saguao-assento-botao { cursor: pointer; }
 #grupo-mesa .saguao-assento.voce .saguao-assento-botao { border: 2px solid var(--carmim); }
-#grupo-mesa .saguao-assento.vazio .saguao-assento-botao { border-style: dashed; background: transparent; }
+/* Cartão 384 (R51): a vaga tem a moldura do assento ocupado; só o "+" no lugar do retrato diz que está livre. */
+#grupo-mesa .saguao-assento.vazio { font-style: normal; }
 #grupo-mesa .saguao-assento-botao .avatar { width: 2.75rem; height: 2.75rem; }
 #grupo-mesa .saguao-mais { display: grid; place-items: center; box-sizing: border-box; width: 2.75rem; height: 2.75rem; border: 1.5px dashed var(--filete); border-radius: 50%;
   color: var(--carmim); font: 400 var(--fs-3xl)/1 var(--titulo); }
-#grupo-mesa .saguao-mais-vazio { border-color: color-mix(in srgb, var(--filete) 55%, transparent); }
+#grupo-mesa .saguao-mais-vazio { border-color: color-mix(in srgb, var(--filete) 55%, transparent); color: var(--tinta-suave); }
+#grupo-mesa .saguao-mais-resto { font-size: var(--fs-lg); }
 #grupo-mesa .saguao-assento-botao .saguao-quem { display: block; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
 #grupo-mesa .saguao-assento-botao .saguao-estado { color: var(--tinta-suave); font-size: var(--fs-xs); }
 #grupo-mesa .saguao-assento.pronto .saguao-estado { color: var(--fixo-verde-mata); }
@@ -2485,8 +2487,8 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 }
 
 /* Painel de Rankings: chave "Partida ranqueada" no saguão e pílula da liga no hub. */
-.gravura .saguao-ranqueado { margin: var(--espaco) 0 0; padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--cartao-raio);
-  background: var(--papel); }
+/* Cartão 384 (R53): "Partida ranqueada" e "Sala pública" são linhas planas, separadas por um filete; sem caixa. */
+.gravura .saguao-ranqueado { margin: var(--espaco) 0 0; padding: var(--espaco) 0 0; border: 0; border-top: 1px solid var(--filete); background: none; }
 .gravura .saguao-ranqueado[hidden] { display: none; }
 .gravura .saguao-ranqueado-linha { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco); }
 .gravura .saguao-ranqueado h4 { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
@@ -2497,9 +2499,9 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   border: 0; background: transparent; }
 .gravura .chave-ranqueada[hidden] { display: none; }
 .gravura .chave-ranqueada:hover { background: transparent; }
-.chave-ranqueada-trilho { position: relative; display: block; width: 3rem; height: 1.6rem; border: 1px solid var(--filete); border-radius: 999px;
+.chave-ranqueada-trilho { position: relative; display: block; width: 3rem; height: 1.6rem; border: 1px solid var(--filete); border-radius: var(--raio);
   background: color-mix(in srgb, var(--tinta) 10%, var(--papel)); transition: background-color var(--dur-curta) ease; }
-.chave-ranqueada-bola { position: absolute; top: 0.15rem; left: 0.15rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--papel);
+.chave-ranqueada-bola { position: absolute; top: 0.15rem; left: 0.15rem; width: 1.2rem; height: 1.2rem; border-radius: var(--raio); background: var(--papel);
   border: 1px solid var(--filete); transition: transform var(--dur-curta) ease; }
 .chave-ranqueada[aria-checked="true"] .chave-ranqueada-trilho { border-color: var(--carmim); background: var(--carmim); }
 .chave-ranqueada[aria-checked="true"] .chave-ranqueada-bola { transform: translateX(1.4rem); border-color: var(--carmim); }
