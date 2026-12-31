@@ -691,7 +691,9 @@ for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
   const vistos = {};
   for (const r of "EDCBAS") {
     await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(150);
-    vistos[r] = await p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, trancada: Boolean(e.querySelector(".carta-cadeado")) })));
+    // Cartão 379 (R17): as trancadas pelo mesmo motivo contam pelo bloco (data-conteudos), depois das cartas.
+    vistos[r] = await p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, trancada: Boolean(e.querySelector(".carta-cadeado")) }))
+      .concat([...document.querySelectorAll("#aventuras-lista > li.aventuras-trancadas")].flatMap((e) => e.dataset.conteudos.split(" ").map((id) => ({ id, trancada: true })))));
   }
   const faltam = [..."EDCBAS"].flatMap((r) => doRank(r).filter((id) => !vistos[r].some((x) => x.id === id)));
   const abertas = Object.values(vistos).flat().filter((x) => !x.trancada).map((x) => x.id);
