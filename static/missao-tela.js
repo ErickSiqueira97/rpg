@@ -300,8 +300,10 @@ export function frase(texto) {
   return !t || /[.!?…]$/.test(t) ? t : t + ".";
 }
 
+// Cartão 365: o painel é fiel à cena: só quem a narração já apresentou. O recorrente ainda não narrado (elenco da saga,
+// gente de outra noite da mesa) fica no Diário (Pessoas), não no painel como se estivesse ali.
 export function npcsDoPainel(mundo) {
-  return ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && (n.apresentado !== false || n.recorrente)).map((n) => {
+  return ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && n.apresentado !== false).map((n) => {
     const fora = n.presente === false;
     return { nome: String(n.nome), notas: String(n.notas || ""), fora, falar: !fora && n.apresentado !== false };
   });

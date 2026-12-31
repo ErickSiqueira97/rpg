@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { criarDocumento, Elemento } from "./dom-minimo.mjs";
 import {
-  PRESENCA, conferirContrato, desenharTelaMissao, linhaDeDirecao, modeloDaMissao, montarTelaMissao, opcoesDaCena,
+  PRESENCA, conferirContrato, desenharTelaMissao, diarioDaMissao, npcsDoPainel, linhaDeDirecao, modeloDaMissao, montarTelaMissao, opcoesDaCena,
   presencaDaSala, recursosDoTurno,
 } from "../../static/missao-tela.js";
 
@@ -311,15 +311,16 @@ test("a árvore do componente é a da missão-modelo: todo id da tela do solo ex
 });
 
 // 3f-4: o painel do solo (NPCs com Falar, "Ver todas" das pistas, objetivos da história) mora no componente, nos dois modos.
-test("NPCs do painel: chip com a inicial, Falar só para quem está na cena, recorrente sem Falar", () => {
+test("NPCs do painel: chip com a inicial, Falar só para quem está na cena, recorrente não narrado só no Diário", () => {
   const npcs = [{ nome: "Maíra", presente: true, notas: "moleira" }, { nome: "Conde", presente: false },
     { nome: "Oculto", apresentado: false }, { nome: "Velho Bento", apresentado: false, recorrente: true }];
   const falados = [];
   for (const ehSala of [false, true]) {
     const host = tela(modeloDaMissao({ mundo: mundoBase({ npcs }) }), { falar: (n) => falados.push(n) }, { ehSala });
     const chips = host.querySelectorAll(".npc-chip");
-    assert.deepEqual(chips.map((c) => c.querySelector(".npc-nome").textContent), ["Maíra", "Conde (fora de cena)", "Velho Bento"]);
-    assert.deepEqual(chips.map((c) => Boolean(c.querySelector(".npc-falar"))), [true, false, false]);
+    // Cartão 365: o painel é fiel à cena; o recorrente que a narração ainda não apresentou fica fora dele.
+    assert.deepEqual(chips.map((c) => c.querySelector(".npc-nome").textContent), ["Maíra", "Conde (fora de cena)"]);
+    assert.deepEqual(chips.map((c) => Boolean(c.querySelector(".npc-falar"))), [true, false]);
     assert.equal(chips[0].querySelector(".npc-avatar").textContent, "M");
     chips[0].querySelector(".npc-falar").click();
   }
@@ -470,4 +471,12 @@ test("cartão 365: marco pulado mostra o objetivo, não o resultado", () => {
   const textos = achar(tela(modeloDaMissao({ mundo })), "mt-marcos").children.map((li) => li.textContent);
   assert.equal(textos[0], "Investigar o farol: pulado");
   assert.ok(!textos.join(" ").includes("Causa do farol descoberta"));
+});
+
+test("cartão 365: recorrente não narrado sai do painel da cena e segue no Diário", () => {
+  const npcs = [{ nome: "Velho Bento", apresentado: false, recorrente: true }, { nome: "Oculto", apresentado: false }];
+  assert.deepEqual(npcsDoPainel({ npcs }), []);
+  assert.deepEqual(npcsDoPainel({ npcs: [{ ...npcs[0], apresentado: true }] }).map((n) => n.nome), ["Velho Bento"]);
+  const pessoas = diarioDaMissao({ npcs }).find((s) => s.id === "pessoas");
+  assert.ok(pessoas && pessoas.itens.some((t) => t.startsWith("Velho Bento")));
 });

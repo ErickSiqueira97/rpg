@@ -10,7 +10,7 @@ Branch `caju/cartao365-missoes` (base `main` bab9e360). Fonte: `plano-nota-91-30
 | 2 | Cadeado diz o motivo verdadeiro | feito |
 | 1 | 1ª missão 12–15 turnos, chefe não cai num golpe | feito (falta rodar a vizinhança inteira) |
 | 3 | Marco só quando a ação acontece | feito (falta rodar a vizinhança inteira) |
-| 4 | Painel de NPCs fiel à cena | em andamento |
+| 4 | Painel de NPCs fiel à cena | feito |
 | 5 | 3 saídas da Prova 3 como botões | feito |
 | 6 | Objetivos da Prova em ordem | feito |
 
@@ -65,3 +65,13 @@ Branch `caju/cartao365-missoes` (base `main` bab9e360). Fonte: `plano-nota-91-30
   O verificador nunca pegou porque a Prova fica fora do `CATALOG`.
 - Correção: a Prova entra em `validar_historias` e em `validar_mapas` (mesma regra de todo marco no mapa); o mapa
   dela ganha o ponto da chegada ("Apresentar-se a Quitéria no salão").
+
+### Item 4 — painel de NPCs fiel à cena
+- Causa raiz: `npcsDoPainel` (static/missao-tela.js, componente único solo e mesa) deixava passar `recorrente` sem
+  `apresentado`: o elenco da saga (app/sagas.py) e quem a mesa conhece de outra noite (app/grupo_rodada.py) apareciam
+  no painel da cena, sem "(fora de cena)", antes de a narração os trazer.
+- Correção: o painel lista só quem a narração apresentou; o recorrente segue no Diário (Pessoas), que já o incluía.
+- Divergência nomeada: o teste do cartão 375 afirmava o "Velho Bento" (recorrente não narrado) no painel; agora
+  afirma o contrário, como o item 4 pede.
+- Não feito: alguém que a prosa cita sem o narrador pôr na lista `npcs` do patch continua fora do painel (o servidor
+  não tem de onde tirar a ficha dele); quem é ator da missão já entra por `_atores_presentes_no_painel`.
