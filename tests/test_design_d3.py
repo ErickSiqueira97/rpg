@@ -111,17 +111,17 @@ def test_perfil_aba_e_barra_de_conquista():
 
 def test_missao_cabecalho_folhas_e_hud():
     assert ":is(#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #grupo-mesa .topo > :is(#grupo-voltar, #grupo-ficha)), :is(#jogo, #grupo-mesa) .topo .jogo-menu > summary {" in D3  # mesa espelho: o mesmo topo na mesa
-    assert "white-space: normal; overflow: visible; text-overflow: clip;" in D3.split(":is(#jogo, #grupo-mesa) .topo h1, #jogo .topo #saga-titulo {")[1]
+    assert "white-space: normal; overflow: visible; text-overflow: clip;" in D3.split(":is(#jogo, #grupo-mesa) .topo h1, :is(#jogo, #grupo-partida) .topo #saga-titulo {")[1]
     # Fase 0 (15/12): a faixa vale nas três telas de jogo e cabe Mapa + 4 ou 5 abas.
     assert ".tela-jogo .jogo-folhas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);" in D3
     assert ".tela-jogo .jogo-folha-contador:not(:empty) {\n    position: absolute;" in D3
     assert ':is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.75rem; }' in D3  # mesa espelho: o mesmo HUD
     assert '"até o nível " + (progresso.nivelSeguinte || "")' in JS
-    assert "#jogo .cena-objetivo { display: block; -webkit-line-clamp: unset; overflow: visible; }" in D3
+    assert ":is(#jogo, #grupo-partida) .cena-objetivo { display: block; -webkit-line-clamp: unset; overflow: visible; }" in D3
 
 
 def test_narracao_sem_hifen_e_com_sombra_de_rolagem():
-    assert "#jogo #log .narrador, #jogo #log .narrando { hyphens: manual; }" in D3
+    assert ":is(#jogo, #grupo-partida) :is(#log, #grupo-log) .narrador, :is(#jogo, #grupo-partida) :is(#log, #grupo-log) .narrando { hyphens: manual; }" in D3
     assert "no-repeat local" in D3 and "no-repeat scroll" in D3
 
 
@@ -129,8 +129,8 @@ def test_dado_a_vista_do_lance_ao_fim():
     mesa = _funcao(JS, "async function mostrarMesaDoTurno(pedido, atual, contexto)")
     assert 'jogo.dataset.mesaRolando = ""' in mesa
     assert "finally {\n    if (jogo) delete jogo.dataset.mesaRolando;" in mesa
-    assert "#jogo[data-mesa-rolando] #acao :is(.atalhos, .acao-campo, .acao-botoes) { display: none !important; }" in D3
-    assert "#jogo .mesa-jogo-controles { justify-content: center;" in D3
+    assert ":is(#jogo, #grupo-partida)[data-mesa-rolando] :is(#acao, #grupo-acao) :is(.atalhos, .acao-campo, .acao-botoes) { display: none !important; }" in D3
+    assert ":is(#jogo, #grupo-partida) .mesa-jogo-controles { justify-content: center;" in D3
 
 
 def test_mapa_em_pe_sem_faixa_morta():

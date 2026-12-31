@@ -43,12 +43,12 @@ def test_item1_alvo_gruda_embaixo_da_fileira_que_gruda_no_topo():
     # A regra que mostra a faixa não exige mais que ela seja filha do <body> (na missão ela mora na coluna).
     assert "> .hud-contexto:not([hidden]) { display: block; }" not in css
     assert ".hud-contexto:not([hidden]) { display: block; }" in css
-    celular = css.split("@media (max-width: 59.99rem) {\n  #jogo .coluna-log > .hud-contexto", 1)[1].split("\n}", 1)[0]
+    celular = css.split("@media (max-width: 59.99rem) {\n  :is(#jogo, #grupo-partida) .coluna-log > .hud-contexto", 1)[1].split("\n}", 1)[0]
     assert "position: sticky; top: var(--folhas-altura" in celular
     z = int(re.search(r"z-index: (\d+)", celular).group(1))
     # Abaixo da fileira (z 14, ux.css) e da ação presa embaixo (z 15).
     assert z < 14
-    assert "#jogo .coluna-log { scroll-padding-top: calc(var(--topo-coluna" in celular
+    assert ":is(#jogo, #grupo-partida) .coluna-log { scroll-padding-top: calc(var(--topo-coluna" in celular
     # A altura da fileira vem medida (ResizeObserver), não chutada.
     hud = _ler("hud-missao.js")
     assert 'coluna.style.setProperty("--folhas-altura", alturaFolhas + "px")' in hud
@@ -79,11 +79,11 @@ def test_item2_poco_abre_o_card_do_chamado_que_ja_existia():
 
 def test_item2_botao_poco_e_pequeno_e_so_aparece_com_chamado():
     css = _ler("hud-missao.css")
-    assert "#jogo .jogo-folha-poco[hidden] { display: none !important; }" in css
+    assert ":is(#jogo, #grupo-partida) .jogo-folha-poco[hidden] { display: none !important; }" in css
     # A coluna dele é do tamanho do texto; as quatro abas dividem o resto.
-    assert "#jogo .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { grid-template-columns: auto; }" in css
+    assert ":is(#jogo, #grupo-partida) .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { grid-template-columns: auto; }" in css
     # Computador: a fileira só existe com o Poço.
-    assert "#jogo .jogo-folhas > .jogo-folha-botao:not(.jogo-folha-poco) { display: none; }" in css
+    assert ":is(#jogo, #grupo-partida) .jogo-folhas > .jogo-folha-botao:not(.jogo-folha-poco) { display: none; }" in css
 
 
 def test_item3_acao_bonus_reacao_na_linha_do_pe():
@@ -96,8 +96,8 @@ def test_item3_acao_bonus_reacao_na_linha_do_pe():
     assert 'host.querySelector(":scope > .hud-pe-linha")' in hud
     css = _ler("hud-missao.css")
     # As da caixa saem de vista; sem mais nada dentro, a caixa com borda some.
-    assert "body:has(#acao .hud-turno) #cena-combate > .turno-recursos > .turno-recurso { display: none; }" in css
-    assert "body:has(#acao .hud-turno) #cena-combate > .turno-recursos:not(:has(> :not(.turno-recurso))) { display: none; }" in css
+    assert "body:has(:is(#acao, #grupo-acao) .hud-turno) :is(#cena-combate, #grupo-cena-combate) > .turno-recursos > .turno-recurso { display: none; }" in css
+    assert "body:has(:is(#acao, #grupo-acao) .hud-turno) :is(#cena-combate, #grupo-cena-combate) > .turno-recursos:not(:has(> :not(.turno-recurso))) { display: none; }" in css
 
 
 def test_item3_sem_caixa_ao_redor_regra_10():

@@ -85,9 +85,14 @@ def test_heroi_escolhido_marcado_so_pela_borda():
 
 def test_mochila_e_arvore_tem_o_mesmo_nome_no_hub_e_na_missao():
     html = _ler("index.html")
-    for hub, jogo, nome in (("mochila", "inventario", "Mochila"), ("tecnicas", "tecnicas", "Árvore")):
-        for atributo in (f'id="hub-tab-{hub}"', f'id="tab-{jogo}"', f'data-folha-aba="tab-{jogo}"'):
-            botao = html.split(atributo, 1)[1].split("</button>", 1)[0]
-            assert f">{nome}" in botao
+    for hub, nome in (("mochila", "Mochila"), ("tecnicas", "Árvore")):
+        botao = html.split(f'id="hub-tab-{hub}"', 1)[1].split("</button>", 1)[0]
+        assert f">{nome}" in botao
+    # Cartão 375: as abas e a faixa da missão (tab-* e data-folha-aba) nascem do mesmo ABAS do componente único.
+    tela = _ler("missao-tela.js")
+    abas = tela.split("const ABAS = ", 1)[1].split("\n", 1)[0]
+    assert '["inventario", "Mochila"]' in abas and '["tecnicas", "Árvore"]' in abas
+    assert 'el("button", { type: "button", id: id("tab-" + aba), textContent: rotulo' in tela
+    assert 'textContent: rotulo, dados: { folhaAba: id("tab-" + aba) }' in tela
     assert 'itemMenu("Mochila", a.inventario)' in _ler("hud-missao.js")
     assert '["tecnicas", "Árvore"]' in _ler("tela-jogo.js")

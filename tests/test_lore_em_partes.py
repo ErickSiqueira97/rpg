@@ -36,7 +36,7 @@ def test_passado_vazio_nao_entra_e_o_limite_continua():
 def test_a_lore_usa_o_corpo_da_narracao():
     ux = (RAIZ / "static/ux.css").read_text(encoding="utf-8")
     gravura = (RAIZ / "static/gravura.css").read_text(encoding="utf-8")
-    narracao = re.search(r"#jogo #log \.narrador, [^{]*\{([^}]*)\}", gravura).group(1)
+    narracao = re.search(r":is\(#jogo, #grupo-partida\) :is\(#log, #grupo-log\) \.narrador, [^{]*\{([^}]*)\}", gravura).group(1)
     assert "font-size: var(--fs-lg); line-height: 1.65" in narracao
     assert "var(--fs-lg)/1.65" in re.search(r"#ficha-aventura \.lore \{([^}]*)\}", ux).group(1)
 

@@ -58,7 +58,7 @@ def test_topo_de_fora_e_cabecalho_antigo_saem_da_missao():
     assert "body:has(> #hud-missao):has(#jogo:not([hidden])) #jogo > .topo { display: none !important; }" in css
     assert "body:has(> #hud-missao) #grupo-mesa[data-em-jogo] > .topo { display: none !important; }" in css
     # PV/XP no HUD, PE junto da ação: some do bloco da cena no solo e no espelho dele na mesa (#403).
-    assert ":is(#cena-estado, #grupo-estado) > .hud-medidor { display: none; }" in css
+    assert ":is(#cena-estado, #grupo-cena-estado) > .hud-medidor { display: none; }" in css
     # O botão de som do ⋯ antigo da mesa (#403) segue alcançável pelo ⋯ do HUD.
     assert 'alternar: clicar("#grupo-som-alternar")' in _ler("grupo.js")
 

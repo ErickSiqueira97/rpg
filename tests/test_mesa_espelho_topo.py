@@ -61,7 +61,7 @@ def test_estilos_do_topo_e_do_hud_sao_os_da_missao():
     assert ":is(#jogo, #grupo-mesa) .topo {\n  display: grid;" in gravura
     assert ":is(#jogo, #grupo-mesa) .topo {\n  flex: none;" in ux
     assert ":is(#jogo, #grupo-mesa) .topo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }" in ux
-    assert "#jogo .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }" in ux
+    assert ":is(#jogo, #grupo-partida) .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }" in ux
     assert ":is(#jogo .topo > #abrir-ficha-aventura, #grupo-mesa .topo > #grupo-ficha) { grid-column: 4; }" in ux
     assert ":is(#jogo, #grupo-mesa) .topo .jogo-menu { grid-column: 5; }" in ux
     # Início, Ficha e ⋯ com o mesmo desenho (carmim, mesma altura) nas duas telas.

@@ -37,8 +37,9 @@ def test_cidade_e_missao_usam_o_mesmo_componente_e_sem_listas_duplicadas():
                    "renderizarEquipamentos", "ficha-aventura-equipamento", "rpgManequim"):
         assert antigo not in APP and antigo not in HTML, antigo
     assert HTML.index("static/inventario.js") < HTML.index("static/app.js")
-    painel = HTML.split('id="painel-inventario"', 1)[1].split('id="painel-diario"', 1)[0]
-    assert 'id="inventario-missao"' in painel
+    # Cartão 375: a aba Mochila da missão nasce do componente único; o renderizador é o mesmo da cidade.
+    tela = (Path(__file__).resolve().parent.parent / "static" / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'paineis[1].append(el("section", { id: id("inventario-missao"), className: "inventario"' in tela
     assert 'id="cidade-inventario"' in HTML and 'id="ficha-abrir-inventario"' in HTML
 
 

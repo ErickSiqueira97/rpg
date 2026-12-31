@@ -59,7 +59,8 @@ def test_proximo_passo_amigos_online_e_aventuras_mais():
     assert 'id="proximo-passo"' not in html
     js = _ler("app.js")
     assert "function carregarAmigosOnline(" in js
-    assert "atalho-sobra" in js
+    # Cartão 375: a regra da opção que sobra sozinha na última linha é do componente único.
+    assert "atalho-sobra" in _ler("missao-tela.js")
     # A navegação por atributo data-ir-tela é proibida (test_ux3_saguao); os atalhos usam ids.
     assert "data-ir-tela" not in js
 

@@ -78,7 +78,9 @@ def test_um_renderizador_e_uma_entrada_por_tela():
     assert "window.rpgMapa = { montar, atualizar, destruir, abrir," in MAPA_JS
     # Tela cheia é o mesmo componente (montar dentro de um diálogo), não um segundo mapa.
     assert "const inst = montar({ ...op, alvo: corpo, cobrir: true });" in MAPA_JS
-    assert 'id="missao-bussola"' in HTML and "rpgMapa.abrir(" in APP
+    # Cartão 375: a bússola nasce do componente único (static/missao-tela.js).
+    tela = (Path(__file__).resolve().parent.parent / "static" / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'id: id("missao-bussola")' in tela and "rpgMapa.abrir(" in APP
     assert "fetch(" not in MAPA_JS and "innerHTML" not in MAPA_JS
     assert '"mp-camada-" + nome' in MAPA_JS and '.mp-no[data-id]' in MAPA_JS  # camada não se confunde com nó
     assert 'camadas.contador.append(s("g", { class: "mp-contador-g"' in MAPA_JS and '"aria-hidden": "true" },' in MAPA_JS  # contador fora do botão
@@ -87,7 +89,7 @@ def test_um_renderizador_e_uma_entrada_por_tela():
     assert 'class: "mp-num"' in MAPA_JS  # cada ponto sob a névoa leva o seu número
     assert "dados.letreiros || []" in MAPA_JS and 'class: "mp-letreiro"' in MAPA_JS  # letreiros da carta, decorativos
     aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
-    assert 'id="missao-mapa"' in HTML and '"prep-mapa"' in aventuras and 'tela-tab-mapa' not in HTML
+    assert 'id: id("missao-mapa")' in tela and '"prep-mapa"' in aventuras and 'tela-tab-mapa' not in HTML
     assert APP.count("rpgMapa.montar(") == 1 and aventuras.count("rpgMapa.montar(") == 1  # a missão e a prévia: o mesmo componente
     assert HTML.index("static/mapa.js") < HTML.index("static/app.js") and "static/mapa.css" in HTML
 
