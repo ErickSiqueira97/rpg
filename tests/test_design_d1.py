@@ -173,9 +173,9 @@ def test_guilda_sem_faixa_no_heroi_e_botoes_fora_de_aventuras():
 
 def test_sugestoes_em_coluna_no_celular():
     d1 = _secao_d1()
-    celular = d1.split("@media (max-width: 40rem) {\n  #jogo .atalhos")[1].split("\n}\n")[0]
+    celular = d1.split("@media (max-width: 40rem) {\n  :is(#jogo, #grupo-partida) .atalhos")[1].split("\n}\n")[0]
     assert "flex-direction: column" in celular and "width: 100%" in celular
-    assert "#jogo .atalhos:not([hidden]) {\n  flex-wrap: wrap; overflow: visible" in d1
+    assert ":is(#jogo, #grupo-partida) .atalhos:not([hidden]) {\n  flex-wrap: wrap; overflow: visible" in d1
     assert "mask-image: none" in d1  # sem a máscara que escondia a 3ª sugestão
 
 

@@ -83,7 +83,8 @@ async def test_quem_ja_jogou_nao_e_obrigado_a_fazer_o_tutorial(client):
 
 def test_a_tela_carrega_o_tutorial():
     html = Path("static/index.html").read_text(encoding="utf-8")
-    assert 'id="tutorial-dica"' in html and "Pular as dicas" in html
+    tela = Path("static/missao-tela.js").read_text(encoding="utf-8")  # cartão 375: a tela da missão é do componente
+    assert 'id: id("tutorial-dica")' in tela and "Pular as dicas" in tela
     assert "/static/tutorial.js?v=" in html
     app = Path("static/app.js").read_text(encoding="utf-8")
     assert "rpgTutorial.proximaDica" in app and "dicaVista" in app and "dicasPuladas" in app

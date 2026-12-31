@@ -10,7 +10,9 @@ assert.ok(inicio >= 0);
 const codigo = fonte.slice(inicio, fonte.indexOf("\n}\n", inicio) + 2);
 const consequencias = new Function(codigo + "; return consequenciasDoTurno;")();
 const recorte = (nome) => { const i = fonte.indexOf("function " + nome + "("); return fonte.slice(i, fonte.indexOf("\n}\n", i) + 2); };
-const direcao = new Function(recorte("rotuloObjetivo") + recorte("linhaDeDirecao") + "; return linhaDeDirecao;")();
+// Cartão 375: a linha de direção é a do componente único (static/missao-tela.js), a mesma no solo e na mesa.
+const { linhaDeDirecao } = await import("../../static/missao-tela.js");
+const direcao = (mundo) => linhaDeDirecao(mundo).texto;
 
 const PISTA = "Pegadas frescas levam ao moinho velho";
 const DICA = "Falta: seguir a pista, em Arredores de Véspera.";

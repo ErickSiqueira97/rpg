@@ -26,9 +26,9 @@ def test_aviso_do_bestiario_nao_corta_a_frase():
     ux = (STATIC / "ux.css").read_text(encoding="utf-8")
     # A chave é a última linha do seletor (o comentário de cima fica de fora).
     regras = {s.strip().splitlines()[-1].strip(): c for s, c in re.findall(r"([^{}]+)\{([^{}]*)\}", ux)}
-    aviso = regras["#jogo .bestiario-aviso"]
+    aviso = regras[":is(#jogo, #grupo-partida) .bestiario-aviso"]
     assert "nowrap" not in aviso and "min-height: 1.5rem" in aviso and re.search(r"(?<![-\w])height:", aviso) is None
-    assert "#jogo .bestiario-aviso span" not in regras, "o texto do aviso não leva reticências"
+    assert ":is(#jogo, #grupo-partida) .bestiario-aviso span" not in regras, "o texto do aviso não leva reticências"
     # Uma linha não move a narração: a margem negativa devolve a altura de uma linha.
-    assert "margin-bottom: calc(-1 * var(--espaco-largo))" in regras["#jogo .bestiario-novidade:not([hidden])"]
+    assert "margin-bottom: calc(-1 * var(--espaco-largo))" in regras[":is(#jogo, #grupo-partida) .bestiario-novidade:not([hidden])"]
     assert "--espaco-largo: 1.5rem;" in (STATIC / "styles.css").read_text(encoding="utf-8"), "a sangria tem de igualar a linha de 1.5rem"

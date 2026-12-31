@@ -612,36 +612,37 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: amigo.ficha }, amigo.token);
     await api(`/api/grupos/${sala.id}/iniciar`, {}, token);
     // A tela do anfitrião descobre sozinha que a mesa começou (consulta o servidor de tempos em tempos).
-    // Cartão 105: a mesa abre com o voto da missão aberto, e a bandeja fica recolhida atrás da folha da votação.
-    const emJogo = () => document.querySelector("#grupo-mesa[data-em-jogo]") && !document.querySelector("#grupo-acao").hidden
-      && (document.querySelector("#grupo-acao").checkVisibility() || document.querySelector("#grupo-votacao")?.checkVisibility())
-      && document.querySelectorAll("#grupo-jogadores .grupo-heroi").length === 2;
+    // Cartão 375: a mesa monta o componente único em #grupo-partida; a presença (um .grupo-heroi por herói) fica logo
+    // abaixo da Cena e a ação (#grupo-acao) segue à vista: a folha da votação e a bandeja do cartão 105 saíram.
+    const emJogo = () => document.querySelector("#grupo-mesa[data-em-jogo]") && document.querySelector("#grupo-acao")?.checkVisibility()
+      && document.querySelectorAll("#grupo-partida .mt-presenca .grupo-heroi").length === 2;
     await esperar(p, emJogo);
     ok(await p.evaluate(emJogo), `${tag}: a missão começa na mesa com 2 heróis`);
     const vazaMesa = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     ok(vazaMesa[0] <= vazaMesa[1] + 1, `${tag} mesa: nada vaza para o lado`);
     await p.screenshot({ path: `${out}/mesa-${tag}.png` });
-    // A votação da mesa (cartão 105): folha própria embaixo, com a bandeja da ação recolhida; nenhum botão de voto
-    // coberto, sem atalho "Votar na decisão" e um "Faltam" só na tela (o dos votos).
-    await esperar(p, () => { const v = [...document.querySelectorAll(".grupo-voto")]; return v.length >= 2 && v.every((b) => { const r = b.getBoundingClientRect();
-      const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return t === b || b.contains(t); }); });
-    const votos = await p.evaluate(() => [...document.querySelectorAll(".grupo-voto")].map((b) => { const r = b.getBoundingClientRect();
-      const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { livre: t === b || b.contains(t), altura: r.height }; }));
-    ok(votos.length >= 2 && votos.every((v) => v.livre && v.altura >= 44), `${tag}: os ${votos.length} votos ficam à vista e com 44 px`);
-    const folhaVoto = await p.evaluate(() => ({ bandeja: document.querySelector("#grupo-acao").checkVisibility(),
+    // Cartão 375: o voto é a escolha de "O que fazer agora" no painel Missão (no celular, a folha Missão), com a pergunta
+    // junto; nenhum botão de voto coberto, sem atalho "Votar na decisão" e um "Faltam" só na tela (o da presença).
+    await p.evaluate(() => { const f = document.querySelector('#grupo-partida .jogo-folhas [data-folha-aba="grupo-tab-missao"]'); if (f?.checkVisibility()) f.click(); });
+    const VOTO = '#grupo-partida .atalho[data-tipo="voto"]';
+    await esperar(p, (s) => { const v = [...document.querySelectorAll(s)]; return v.length >= 2 && v.every((b) => { const r = b.getBoundingClientRect();
+      const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return t === b || b.contains(t); }); }, VOTO);
+    const votos = await p.evaluate((s) => [...document.querySelectorAll(s)].map((b) => { const r = b.getBoundingClientRect();
+      const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { livre: t === b || b.contains(t), altura: r.height, rotulo: b.textContent.trim() }; }), VOTO);
+    ok(votos.length >= 2 && votos.every((v) => v.livre && v.altura >= 44), `${tag}: os ${votos.length} votos ficam à vista e com 44 px${votos.every((v) => v.livre && v.altura >= 44) ? "" : " " + JSON.stringify(votos)}`);
+    const folhaVoto = await p.evaluate(() => ({
       atalho: [...document.querySelectorAll("button")].filter((b) => b.checkVisibility() && /Votar na decis/.test(b.textContent)).length,
       faltam: [...document.querySelectorAll("#grupo-mesa *")].filter((e) => e.checkVisibility() && !e.children.length && /Faltam/.test(e.textContent)).length }));
-    ok(!folhaVoto.bandeja && folhaVoto.atalho === 0 && folhaVoto.faltam === 1,
-      `${tag}: com o voto aberto a bandeja recolhe, sem "Votar na decisão" e com um "Faltam" só (${folhaVoto.faltam})`);
-    // C-09/C-23: pergunta cortada em 2 linhas = "Ver pergunta completa" à vista (a 1ª medida perdia a corrida com o corte).
-    await esperar(p, () => { const q = document.querySelector(".grupo-votacao-pergunta"); return q && (q.scrollHeight <= q.clientHeight + 1 || document.querySelector(".grupo-votacao-inteira")?.checkVisibility()); });
-    const pergunta = await p.evaluate(() => { const q = document.querySelector(".grupo-votacao-pergunta");
-      return { cortada: q.scrollHeight > q.clientHeight + 1, botao: Boolean(document.querySelector(".grupo-votacao-inteira")?.checkVisibility()) }; });
-    ok(pergunta.botao === pergunta.cortada, `${tag}: pergunta ${pergunta.cortada ? "cortada" : "inteira"} em 2 linhas, "Ver pergunta completa" ${pergunta.botao ? "à vista" : "fora"}`);
+    ok(folhaVoto.atalho === 0 && folhaVoto.faltam === 1, `${tag}: com o voto aberto, sem "Votar na decisão" e com um "Faltam" só (${folhaVoto.faltam})`);
+    // C-09/C-23: a pergunta da votação se lê inteira junto das opções (o componente não corta a pergunta).
+    const pergunta = await p.evaluate(() => { const q = document.querySelector("#grupo-partida .mt-pergunta");
+      return q ? { vis: q.checkVisibility(), inteira: q.scrollHeight <= q.clientHeight + 1 && q.textContent.trim().length > 0 } : { vis: false, inteira: false }; });
+    ok(pergunta.vis && pergunta.inteira, `${tag}: a pergunta da votação à vista e inteira, junto dos votos`);
     await p.screenshot({ path: `${out}/votacao-${tag}.png` });
-    await p.evaluate(() => document.querySelector(".grupo-voto").click());
-    await esperar(p, () => document.querySelector(".grupo-voto")?.getAttribute("aria-pressed") === "true");
-    ok(await p.evaluate(() => document.querySelector(".grupo-voto").getAttribute("aria-pressed") === "true"), `${tag}: o voto fica marcado`);
+    await p.evaluate((s) => document.querySelector(s).click(), VOTO);
+    await esperar(p, (s) => Boolean(document.querySelector(s + '[aria-pressed="true"]')), VOTO);
+    ok(await p.evaluate((s) => Boolean(document.querySelector(s + '[aria-pressed="true"]')), VOTO), `${tag}: o voto fica marcado`);
+    await p.evaluate(() => document.querySelector("#grupo-partida .coluna-painel .folha-fechar")?.checkVisibility() && document.querySelector("#grupo-partida .coluna-painel .folha-fechar").click());
     await p.evaluate(() => document.querySelector("#grupo-voltar").click());
     await esperar(p, () => document.querySelector("#aventuras-vista-andamento")?.getAttribute("aria-selected") === "true"
       && [...document.querySelectorAll("#aventuras-lista .carta-acao")].some((e) => /mesa|Sua ação|sala/.test(e.textContent)));

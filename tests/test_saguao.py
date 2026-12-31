@@ -366,7 +366,9 @@ def test_tela_tem_aba_amigos_saguao_e_aviso_de_campanha():
     assert "Você ainda não tem amigos. Adicione alguém pelo nome ou jogue junto pelo link de uma sala." in html
     assert 'id="campanha-rolando"' in html and "Sua mesa em grupo está rolando" in html
     assert 'id="saguao-assentos"' in html and 'id="saguao-chat-texto" maxlength="300"' in html
-    assert '"Começar " + que(d)' in grupo and 'id="grupo-fim-amigos"' in html
+    # Cartão 375: o "Jogaram com você" do fim é presença do componente único (mt-fim-amigos), preenchido pelo grupo.js.
+    assert '"Começar " + que(d)' in grupo and 'className: "grupo-fim-amigos mt-fim-amigos"' in Path("static/missao-tela.js").read_text(encoding="utf-8")
+    assert '$("#grupo-partida .mt-fim-amigos")' in grupo
     # Só texto: nada de innerHTML (link no chat não vira clicável) e nenhuma notificação push.
     for js in (amigos, grupo):
         assert "innerHTML" not in js and "Notification" not in js and "serviceWorker" not in js

@@ -31,10 +31,12 @@ def test_botoes_da_auditoria_usam_o_sistema():
     esperado = {
         "saguao-copiar-link": "botao-contorno", "grupo-iniciar": "botao-selo",
         "grupo-sair": "botao-contorno", "ranqueada-entrar": "botao-contorno",
-        "missao-mapa-tela": "botao-contorno", "duelo-render": "botao-contorno", "hub-voltar": "botao-icone",
+        "duelo-render": "botao-contorno", "hub-voltar": "botao-icone",
     }
     for id_, classe in esperado.items():
         assert classe in _botao(html, id_), id_
+    # Cartão 375: o "Abrir mapa" da missão nasce do componente único.
+    assert 'el("button", { type: "button", id: id("missao-mapa-tela"), className: "botao-contorno mp-abrir"' in _ler("missao-tela.js")
     # Mesa espelho (22/12): o Início da mesa é o mesmo botão de texto do Início da missão (sem seta de ícone);
     # o desenho vem das regras do topo da missão, alargadas para a mesa (tests/test_mesa_espelho_topo.py).
     assert _botao(html, "grupo-voltar") == '<button type="button" id="grupo-voltar">'

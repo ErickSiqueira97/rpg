@@ -1,5 +1,5 @@
 // Sugestão de ação (missão solo e mesa em grupo). Cartão 327 (D11): na missão solo, tocar numa ideia PREENCHE o
-// campo (rascunho editável) e nunca envia sozinha. Na mesa em grupo ela ainda envia num toque (fora do cartão).
+// campo (rascunho editável) e nunca envia sozinha. Cartão 375: na mesa em grupo também (o componente único).
 // As duas respeitam o estado de processamento e o estado desabilitado da mesa (narrando/limite).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -76,55 +76,39 @@ function extrairFuncao(codigo, inicio, fim = "\n}\n") {
 }
 
 test("solo (cartão 327): ideia preenche o campo para editar e não envia", async () => {
+  // Cartão 375: o solo desenha as opções pelo componente único com os eventos e extras do app.js (eventosDoSolo,
+  // extrasDoSolo), recortados do arquivo real.
+  const { criarDocumento } = await import("./dom-minimo.mjs");
+  const mt = await import("../../static/missao-tela.js");
   const app = ler("static/app.js");
-  const trecho = extrairFuncao(app, "function atualizarAtalhos(mundo)");
-  const caixa = new Elemento("div");
-  const lista = new Elemento("div");
-  lista.className = "atalhos-lista";
-  caixa.append(lista);
-  const caixaGolpes = new Elemento("div");
-  const listaGolpes = new Elemento("div");
-  listaGolpes.className = "golpes-lista";
-  caixaGolpes.append(listaGolpes);
-  const campo = new Elemento("textarea");
+  const doc = criarDocumento();
+  const host = doc.createElement("section");
+  doc.body.append(host);
+  mt.montarTelaMissao(host, { prefixo: "" });
+  const campo = host.querySelector(".mt-texto");
   campo.value = "rascunho livre";
   const enviados = [];
-  const acoes = [];
   let ocupado = false;
   campo.focus = () => { campo.focado = true; };
   campo.setSelectionRange = (a, b) => { campo.cursor = [a, b]; };
-
-  const doc = {
-    createElement: (tag) => new Elemento(tag),
-    querySelector: (sel) => (sel === "#atalhos" ? caixa : sel === "#golpes" ? caixaGolpes : sel === "#texto" ? campo : null),
-  };
-
   const montar = new Function(
-    "document", "window", "envioDeAcao", "missaoEncerrada", "inimigosEmCombate", "fichaAtual",
-    "rpgPontos", "rpgConfirmar", "rpgDesfecho", "abrirFolha", "pedirRumo", "atualizarAvisoDesfecho",
-    "atualizarViagens", "comArtigo",
-    `${trecho}\nreturn atualizarAtalhos;`,
+    "document", "window", "envioDeAcao", "inimigosEmCombate", "fichaAtual", "rpgConfirmar", "rpgDesfecho", "abrirFolha",
+    "pedirRumo", "desmarcarTecnica", "irParaNoMapa", "abrirMapaMissao", "clicarInicio", "ativarAba", "medidorHud", "nomeCondicao",
+    "semEmoji", "revelarRecompensa", "mostrarGancho",
+    `${extrairFuncao(app, "function extrasDoSolo(mundo)")}${extrairFuncao(app, "function eventosDoSolo(mundo)")}\nreturn { extrasDoSolo, eventosDoSolo };`,
   );
-  const atualizarAtalhos = montar(
-    doc,
-    {},
+  const solo = montar(
+    { querySelector: (sel) => (sel === "#texto" ? campo : null) }, {},
     {
       enviar: () => { throw new Error("ideia não envia sozinha"); },
       preencher: (texto) => { campo.value = texto; enviados.push({ texto }); },
       ocupado: () => ocupado,
     },
-    () => false,
-    () => [],
-    null,
-    { ideiaRumo: () => null },
-    async () => true,
-    null,
-    (aba) => acoes.push({ aba }),
-    () => acoes.push({ rumo: true }),
-    () => {},
-    () => 0,
-    (i) => i.nome,
+    mt.inimigosEmCombate, null, async () => true, null, () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, undefined, (m, c) => c,
+    (t) => t, () => {}, () => {},
   );
+  const atualizarAtalhos = (mundo) => mt.desenharTelaMissao(host, mt.modeloDaMissao({ mundo, extras: solo.extrasDoSolo(mundo) }), solo.eventosDoSolo(mundo));
+  const caixa = host.querySelector(".mt-opcoes");
 
   atualizarAtalhos({ npcs: [{ nome: "Guardião do Farol", presente: true }] });
   const botoes = caixa.querySelectorAll(".atalho");
@@ -133,31 +117,28 @@ test("solo (cartão 327): ideia preenche o campo para editar e não envia", asyn
   const observar = botoes.find((b) => b.atributos["aria-label"] === "Observar a cena");
   assert.ok(falar && !observar);
 
-  await falar.clicar();
+  falar.click();
   assert.deepEqual(enviados, [{ texto: "Falo com Guardião do Farol." }]);
   assert.equal(campo.value, "Falo com Guardião do Farol.");
   assert.ok(campo.focado, "o foco vai ao campo, pronto para editar");
   assert.deepEqual(campo.cursor, [campo.value.length, campo.value.length], "cursor no fim do texto");
 
   // Com as ideias da cena do servidor (ideiasDaCena), são elas que viram chips; um toque preenche o texto.
-  caixa.querySelector(".atalhos-lista").replaceChildren();
   atualizarAtalhos({ ideiasDaCena: [{ rotulo: "Examinar o poste riscado", nota: "o Mestre decide se há teste",
     texto: "Examino o poste riscado de perto." }] });
   const examinar = caixa.querySelectorAll(".atalho").find((b) => b.atributos["aria-label"] === "Examinar o poste riscado");
   assert.ok(examinar);
-  await examinar.clicar();
+  examinar.click();
   assert.deepEqual(enviados.at(-1), { texto: "Examino o poste riscado de perto." });
   // Sem contexto: nenhuma ideia genérica.
-  caixa.querySelector(".atalhos-lista").replaceChildren();
   atualizarAtalhos({ ideiasDaCena: [] });
   assert.equal(caixa.querySelectorAll(".atalho").length, 0);
 
   // "Tentar de outro jeito" (depois de falhar duas vezes): entra o molde no campo, com o espaço para escrever como.
   // Nada rola nem gasta o turno; o acao.js recusa enviar o molde sem completar (tests/js/acao.test.mjs).
-  caixa.querySelector(".atalhos-lista").replaceChildren();
   atualizarAtalhos({ opcoesRepeticao: [{ id: "outro", rotulo: "Tentar de outro jeito", texto: "Tento de outro jeito: " }] });
   const outro = caixa.querySelectorAll(".atalho").find((b) => b.atributos["aria-label"] === "Tentar de outro jeito");
-  await outro.clicar();
+  outro.click();
   assert.equal(campo.value, "Tento de outro jeito: ");
   assert.equal(enviados.length, 3);
 
@@ -165,8 +146,8 @@ test("solo (cartão 327): ideia preenche o campo para editar e não envia", asyn
   ocupado = true;
   atualizarAtalhos({ npcs: [{ nome: "Guardião do Farol", presente: true }] });
   const botoesOcupados = caixa.querySelectorAll(".atalho");
-  assert.ok(botoesOcupados.every((b) => b.disabled));
-  await botoesOcupados[0].clicar();
+  assert.ok(botoesOcupados.length && botoesOcupados.every((b) => b.disabled));
+  botoesOcupados[0].click();
   assert.equal(enviados.length, 3, "botão desabilitado não preenche");
 
   // Relato do Rizzo (23/12): presente para o motor, mas nunca citado na narração, não vira sugestão.
@@ -181,120 +162,67 @@ test("solo (cartão 327): ideia preenche o campo para editar e não envia", asyn
   assert.ok(rotulos().includes("Falar com Gerlo Cardo, o lenhador-guia"));
 });
 
-test("grupo: NPC que a narração não apresentou não vira sugestão nem entra no Diário da mesa", () => {
-  const gf = ler("static/grupo-ferramentas.js");
-  const fnIdeias = extrairFuncao(gf, "export function ideiasDaCena(mundo)").replace("export ", "");
-  const fnDiario = extrairFuncao(gf, "function diarioDaMesa(mundo)");
-  const { ideiasDaCena, diarioDaMesa } = new Function("window", `${fnIdeias}\n${fnDiario}\nreturn { ideiasDaCena, diarioDaMesa };`)({});
+// Cartão 375: a mesa sugere e desenha pelo componente único (static/missao-tela.js), o mesmo do solo. O defeito A3 do
+// inventário (na mesa a ideia enviava e marcava pronto num toque) acabou: nos dois modos a ideia é rascunho (cartão 327).
+test("grupo: NPC que a narração não apresentou não vira sugestão nem entra no Diário da mesa", async () => {
+  const { opcoesDaCena, diarioDaMissao } = await import("../../static/missao-tela.js");
   const npc = { nome: "Dona Ilda", presente: true, apresentado: false };
-  const rotulos = (mundo) => ideiasDaCena(mundo).map((i) => i.rotulo);
+  const sala = { votacao: null };
+  const rotulos = (mundo) => opcoesDaCena(mundo, { presenca: sala }).opcoes.map((i) => i.rotulo);
+  const pessoas = (mundo) => diarioDaMissao(mundo).find((s) => s.id === "pessoas").itens;
   assert.ok(!rotulos({ npcs: [npc] }).includes("Falar com Dona Ilda"));
-  assert.deepEqual(diarioDaMesa({ npcs: [npc] }).pessoas, []);
-  assert.deepEqual(diarioDaMesa({ npcs: [{ ...npc, recorrente: true }] }).pessoas, ["Dona Ilda"]);
+  assert.deepEqual(pessoas({ npcs: [npc] }), []);
+  assert.deepEqual(pessoas({ npcs: [{ ...npc, recorrente: true }] }), ["Dona Ilda"]);
   assert.ok(rotulos({ npcs: [{ ...npc, apresentado: true }] }).includes("Falar com Dona Ilda"));
 });
 
-test("grupo: sugestão envia na hora via enviarAcao e fica desabilitada enquanto narra/limite/enviando", async () => {
-  const gf = ler("static/grupo-ferramentas.js");
-  const fnIdeias = extrairFuncao(gf, "export function ideiasDaCena(mundo)").replace("export ", "");
-  const fnDesenhar = extrairFuncao(gf, "function desenharIdeias(d)");
-  const caixa = new Elemento("div");
-  const lista = new Elemento("div");
-  lista.className = "atalhos-lista";
-  caixa.append(lista);
+test("grupo: sugestão preenche o campo (não envia) e fica desabilitada enquanto narra/limite/enviando", async () => {
+  const { criarDocumento } = await import("./dom-minimo.mjs");
+  const mt = await import("../../static/missao-tela.js");
+  const doc = criarDocumento();
+  const host = doc.createElement("section");
+  doc.body.append(host);
+  mt.montarTelaMissao(host, { prefixo: "grupo-", sala: true });
+  const preenchidos = [];
   const enviados = [];
-  const abertas = [];
   let enviandoAgora = false;
-
-  const el = (tag, props, filhos) => {
-    const n = new Elemento(tag);
-    Object.assign(n, props || {});
-    (filhos || []).forEach((f) => f && n.append(f));
-    return n;
-  };
   const estadoDoPronto = (d) => {
-    if (d && d.limiteIa && !(d.minhaAcao && d.minhaAcao.pronto)) {
-      return { habilitado: false, rotulo: "Marcar pronto", motivo: d.limiteIa.mensagem || "" };
-    }
-    if (d && d.narrando) return { habilitado: false, rotulo: "Aguarde a cena", motivo: "O mestre está narrando." };
+    if (d.limiteIa && !d.minhaAcao.pronto) return { habilitado: false, rotulo: "Marcar pronto", motivo: d.limiteIa.mensagem || "" };
+    if (d.narrando) return { habilitado: false, rotulo: "Aguarde a cena", motivo: "O mestre está narrando." };
     return { habilitado: true, rotulo: "Marcar pronto", motivo: "" };
   };
+  const desenhar = (extra) => {
+    const d = { estado: "ativo", narrando: false, minhaAcao: { pronto: false }, jogadores: [{ nome: "Tainá", estado: "aceito", voce: true }], ...extra };
+    const mundo = { vida: 10, vidaMax: 10, npcs: [{ nome: "Dona Ilda", presente: true }] };
+    mt.desenharTelaMissao(host, mt.modeloDaMissao({ mundo, presenca: mt.presencaDaSala(d, { pronto: estadoDoPronto(d) }) }),
+      { preencher: (t) => preenchidos.push(t), enviar: (t) => enviados.push(t), ocupado: () => enviandoAgora });
+    return host.querySelectorAll(".atalho").find((b) => b.atributos["aria-label"] === "Falar com Dona Ilda");
+  };
 
-  const montar = new Function(
-    "$", "el", "window", "estadoDoPronto", "enviando", "enviarAcao", "escreverAcao",
-    `${fnIdeias}\n${fnDesenhar}\nreturn desenharIdeias;`,
-  );
-  const desenharIdeias = montar(
-    (sel) => (sel === "#grupo-atalhos" ? caixa : null),
-    el,
-    { rpgFolhaJogo: { fechar: () => {}, abrir: (aba) => abertas.push(aba) } },
-    estadoDoPronto,
-    () => enviandoAgora,
-    (texto) => enviados.push(texto),
-    () => { throw new Error("sugestão de ação não deve preencher a caixa na mesa"); },
-  );
-
-  // Estado ativo normal: clicar envia imediatamente.
-  desenharIdeias({
-    estado: "ativo",
-    narrando: false,
-    minhaAcao: { pronto: false },
-    meuMundo: { vida: 10, npcs: [{ nome: "Dona Ilda", presente: true }] },
-  });
-  const falar = caixa.querySelectorAll(".atalho").find((b) => b.atributos["aria-label"] === "Falar com Dona Ilda");
+  // Estado ativo normal: tocar PREENCHE o campo; quem envia é o Pronto.
+  const falar = desenhar();
   assert.ok(falar && !falar.disabled);
-  await falar.clicar();
-  assert.deepEqual(enviados, ["Falo com Dona Ilda."]);
+  falar.click();
+  assert.deepEqual(preenchidos, ["Falo com Dona Ilda."]);
+  assert.deepEqual(enviados, [], "a ideia é rascunho: não envia nem marca pronto");
 
-  // Narrando: sugestões de ação ficam desabilitadas com motivo no title. Cartão 105: a votação mora na folha própria
-  // (desenharVotacao); entre as ideias não há mais o atalho "Votar na decisão".
-  desenharIdeias({
-    estado: "ativo",
-    narrando: true,
-    votacao: { meuVoto: "" },
-    minhaAcao: { pronto: false },
-    meuMundo: { vida: 10, npcs: [{ nome: "Dona Ilda", presente: true }] },
-  });
-  const btNarrando = caixa.querySelectorAll(".atalho");
-  const btVoto = btNarrando.find((b) => b.atributos["aria-label"] === "Votar na decisão");
-  const btAcao = btNarrando.find((b) => b.atributos["aria-label"] === "Falar com Dona Ilda");
-  assert.equal(btVoto, undefined, "a votação não vira ideia: é a folha da votação");
-  assert.equal(btAcao.disabled, true);
-  assert.equal(btAcao.title, "O mestre está narrando.");
-  await btAcao.clicar();
-  assert.equal(enviados.length, 1, "não envia enquanto o mestre narra");
+  // Narrando: a sugestão fica desabilitada e o title diz por quê; a votação não vira ideia.
+  const narrando = desenhar({ narrando: true });
+  assert.equal(narrando.disabled, true);
+  assert.equal(narrando.title, "O mestre está narrando.");
+  narrando.click();
+  assert.equal(preenchidos.length, 1, "não preenche enquanto o mestre narra");
+  assert.ok(!host.querySelectorAll(".atalho").some((b) => b.atributos["aria-label"] === "Votar na decisão"));
 
-  // Envio em andamento: desabilita sugestões.
+  // Sem turnos hoje: desabilitada, com o aviso do limite.
+  const limite = desenhar({ limiteIa: { mensagem: "Seus turnos de hoje acabaram." } });
+  assert.equal(limite.disabled, true);
+  assert.equal(limite.title, "Seus turnos de hoje acabaram.");
+
+  // Já marcado pronto: o campo trava e a ideia espera o Desmarcar.
+  assert.equal(desenhar({ minhaAcao: { pronto: true } }).disabled, true);
+
+  // Envio em andamento: desabilita.
   enviandoAgora = true;
-  desenharIdeias({
-    estado: "ativo",
-    narrando: false,
-    minhaAcao: { pronto: false },
-    // A13: sem NPC na cena não há ideia nenhuma; com Dona Ilda, o chip existe e fica desabilitado.
-    meuMundo: { vida: 10, npcs: [{ nome: "Dona Ilda", presente: true }] },
-  });
-  assert.ok(caixa.querySelectorAll(".atalho").length > 0);
-  assert.ok(caixa.querySelectorAll(".atalho").every((b) => b.disabled));
-
-  // Limite de IA: desabilita sugestões com a mensagem do servidor.
-  enviandoAgora = false;
-  desenharIdeias({
-    estado: "ativo",
-    narrando: false,
-    limiteIa: { mensagem: "Turnos esgotados hoje." },
-    minhaAcao: { pronto: false },
-    meuMundo: { vida: 10, npcs: [{ nome: "Dona Ilda", presente: true }] },
-  });
-  const btLimite = caixa.querySelectorAll(".atalho")[0];
-  assert.equal(btLimite.disabled, true);
-  assert.equal(btLimite.title, "Turnos esgotados hoje.");
-
-  // Já marcado pronto: faixa escondida.
-  desenharIdeias({
-    estado: "ativo",
-    narrando: false,
-    minhaAcao: { pronto: true },
-    meuMundo: { vida: 10, npcs: [] },
-  });
-  assert.equal(caixa.hidden, true);
+  assert.equal(desenhar().disabled, true);
 });

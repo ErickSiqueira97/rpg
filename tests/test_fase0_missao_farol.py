@@ -379,7 +379,11 @@ def _app_js():
 def test_sugestao_de_conversa_so_com_quem_esta_na_cena():
     # Auditoria de UX (A13): as ideias vêm de app/engine/acao_fontes.ideias_da_cena (presente e apresentado); o front
     # só filtra igual quando o mundo não traz o campo.
-    assert '.filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false)' in _app_js()
+    # Cartão 375: as opções da cena (solo e mesa) saem do componente único.
+    from pathlib import Path
+
+    tela = (Path(__file__).resolve().parent.parent / "static" / "missao-tela.js").read_text(encoding="utf-8")
+    assert '.filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false)' in tela
     from app.engine.acao_fontes import ideias_da_cena
 
     world = initial_world(_heroi(), STARTER)
@@ -467,7 +471,9 @@ def test_ficha_nao_mostra_escolha_inexistente_como_passo_faltando():
 def test_tutorial_diz_que_quem_rola_e_o_motor():
     from pathlib import Path
 
-    html = (Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(encoding="utf-8")
+    static = Path(__file__).resolve().parent.parent / "static"
+    # Cartão 375: as dicas do primeiro turno nascem com a tela da missão, no componente único.
+    html = (static / "index.html").read_text(encoding="utf-8") + (static / "missao-tela.js").read_text(encoding="utf-8")
     assert "Quando o jogo pedir, role o d20." not in html
     # Auditoria de UX (A02): quem rola é o jogo, chamado de "o Mestre" (a palavra "motor" saiu da tela).
     assert "o Mestre decide o teste e rola o d20" in html and "o motor decide" not in html

@@ -35,6 +35,15 @@ def _app():
     return (STATIC / "app.js").read_text(encoding="utf-8")
 
 
+# Cartão 375: a marcação e o desenho da missão (solo e mesa) são do componente único (static/missao-tela.js).
+def _tela():
+    return (STATIC / "missao-tela.js").read_text(encoding="utf-8")
+
+
+def _montar():
+    return _tela().split("export function montarTelaMissao", 1)[1].split("\n}\n", 1)[0]
+
+
 # ------------------------------------------------------------------ mapa: viajar em 1 toque
 
 
@@ -65,7 +74,11 @@ def test_ponto_visitado_continua_com_ir_para_ca():
 def test_cliente_envia_seguir_e_ir_para_e_mostra_chips_de_viagem():
     js = _app()
     assert 'if (!acao || !["irPara", "seguir"].includes(acao.tipo) || !acao.texto) return;' in js
-    assert "function atualizarViagens(mundo, emCombate)" in js
+    # Os chips de viagem ("Ir:", "Seguir") são opções do componente, no painel Missão, fora de combate.
+    tela = _tela()
+    assert '.filter((n) => n.acao && ["irPara", "seguir"].includes(n.acao.tipo))' in tela
+    assert '(n.acao.tipo === "seguir" ? "" : "Ir: ") + n.titulo' in tela
+    assert 'viajar: (o) => (o.acao && o.acao.tipo === "navio" ? envioDeAcao.enviar({ texto: o.texto }) : irParaNoMapa(o.acao)),' in js
     mapa = (STATIC / "mapa.js").read_text(encoding="utf-8")
     assert 'seguir: "Seguir para cá"' in mapa and 'irPara: "Ir para cá"' in mapa
     assert 'botaoDaAcao(inst, no, "botao-contorno mp-ir")' in mapa  # o botão de viagem do card do ponto
@@ -89,23 +102,26 @@ def test_ux_css_vem_por_ultimo_e_tira_o_limite_do_body():
 def test_tela_de_jogo_em_100dvh_e_so_a_narracao_rola():
     ux = _ux()
     assert "height: 100vh; height: 100dvh; overflow: hidden;" in ux
-    assert "#jogo .log-moldura > #log { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;" in ux
+    assert ":is(#jogo, #grupo-partida) .log-moldura > :is(#log, #grupo-log) { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;" in ux
 
 
 def test_agir_dentro_do_campo_e_regra_so_para_o_leitor_de_tela():
-    html = _html()
-    form = html.split('<form id="acao">', 1)[1].split("</form>", 1)[0]
-    campo = form.split('<div class="acao-campo">', 1)[1].split("</div>", 1)[0]
-    assert 'id="texto"' in campo and '<button type="submit">Agir</button>' in campo
+    montar = _montar()
+    form = montar.split('const form = el("form"', 1)[1].split("const tablist", 1)[0]
+    campo = form.split('el("div", { className: "acao-campo" }, [', 1)[1].split('el("div", { className: "acao-botoes" }', 1)[0]
+    assert "campo," in campo and 'el("button", { type: "submit", className: "mt-agir", textContent: "Agir"' in campo
+    textarea = montar.split("const campo = ", 1)[1].split("\n", 1)[0]
+    assert 'id: id("texto")' in textarea
     # Cartão 211: o "?" deu lugar ao microfone (ditado.js); a regra segue no campo, lida pelo leitor de tela.
-    assert "acao-ajuda" not in html and 'aria-describedby="acao-dica"' in campo
-    assert '<p id="acao-dica" class="acao-dica visually-hidden">' in campo
+    assert "acao-ajuda" not in _tela() and '"aria-describedby": id("acao-dica")' in textarea
+    assert 'el("p", { id: id("acao-dica"), className: "acao-dica visually-hidden" }' in campo
     # Os cartões de dica ficam fora do formulário. Cartão 189: no fluxo, entre o fim da narração e a ação (por cima dela,
     # cobriam a abertura e cortavam linhas no meio da frase).
-    assert 'id="dicas-primeiro-turno"' not in form and 'id="tutorial-dica"' not in form
-    assert html.index('class="log-moldura"') < html.index('id="dicas-primeiro-turno"') < html.index('id="tutorial-dica"') < html.index('<form id="acao">')
+    assert 'id("dicas-primeiro-turno")' not in form and 'id("tutorial-dica")' not in form
+    coluna = montar.split('const coluna = el("div", { className: "coluna-log" }, [', 1)[1].split("]);", 1)[0]
+    assert coluna.index('className: "log-moldura"') < coluna.index("fim, dicas, tutorial, form")
     ux = _ux()
-    assert "#jogo .coluna-log > .dicas-primeiro-turno { flex: none; }" in ux
+    assert ":is(#jogo, #grupo-partida) .coluna-log > .dicas-primeiro-turno { flex: none; }" in ux
     assert ".dicas-primeiro-turno:not([hidden]) { position" not in ux and ".dicas-primeiro-turno:not([hidden]) {\n  position" not in ux
 
 
@@ -118,14 +134,14 @@ def test_microfone_do_campo_fica_fora_da_primeira_tela_e_so_com_a_api():
     ditado = (STATIC / "ditado.js").read_text(encoding="utf-8")
     assert 'rec.lang = "pt-BR"' in ditado and "submit()" not in ditado and "requestSubmit" not in ditado
     ux = _ux()
-    assert '#jogo .acao-ditar[aria-pressed="true"] { color: var(--carmim); box-shadow: inset 0 0 0 2px var(--carmim); }' in ux
-    assert "animation" not in ux.split("#jogo .acao-ditar {", 1)[1].split("#jogo .acao-botoes", 1)[0]
+    assert ':is(#jogo, #grupo-partida) .acao-ditar[aria-pressed="true"] { color: var(--carmim); box-shadow: inset 0 0 0 2px var(--carmim); }' in ux
+    assert "animation" not in ux.split(":is(#jogo, #grupo-partida) .acao-ditar {", 1)[1].split(":is(#jogo, #grupo-partida) .acao-botoes", 1)[0]
 
 
 def test_caixa_de_acao_tem_tamanho_fixo_no_solo_no_grupo_e_no_duelo():
     # 22/12: arrastado ou cheio de texto, o campo engolia a tela e escondia a história.
     # A medida em tela (360, 412 e 1366) fica em scripts/ux/checar-caixa-acao.mjs.
-    solo = _ux().split("#jogo .acao-campo textarea, #jogo .acao-campo textarea:focus-visible {", 1)[1].split("}", 1)[0]
+    solo = _ux().split(":is(#jogo, #grupo-partida) .acao-campo textarea, :is(#jogo, #grupo-partida) .acao-campo textarea:focus-visible {", 1)[1].split("}", 1)[0]
     assert "min-height: var(--toque); height: var(--toque); max-height: var(--toque);" in solo and "resize: none" in solo
     gravura = (STATIC / "gravura.css").read_text(encoding="utf-8")
     assert ":is(#grupo-acao, #duelo-acao) textarea { height: 5.5rem; min-height: 0; resize: none; }" in gravura
@@ -151,34 +167,36 @@ def test_missao_salva_tem_x_e_nao_reaparece_ao_voltar_pelo_inicio():
 
 
 def test_celular_tem_folha_de_baixo_para_missao_mochila_e_diario():
-    html = _html()
-    folhas = html.split('<nav class="jogo-folhas"', 1)[1].split("</nav>", 1)[0]
-    for alvo in ['data-folha-aba="tab-missao"', 'data-folha-aba="tab-inventario"', 'data-folha-aba="tab-diario"']:
-        assert alvo in folhas
+    montar = _montar()
+    abas = _tela().split("const ABAS = ", 1)[1].split("\n", 1)[0]
+    for alvo in ['["missao", "Missão"]', '["inventario", "Mochila"]', '["diario", "Diário"]']:
+        assert alvo in abas
+    assert 'dados: { folhaAba: id("tab-" + aba) }' in montar
     # Cartão 285 (Erick, 26/12): o botão Mapa saiu da faixa; o mapa abre de dentro da aba Missão.
-    assert 'id="jogo-abrir-mapa"' not in folhas
-    assert 'id="missao-mapa-tela"' in html.split('id="painel-missao"', 1)[1].split('id="painel-inventario"', 1)[0]
-    assert 'class="folha-fechar fechar-x" data-folha-fechar' in html
+    assert "Mapa" not in abas and "jogo-abrir-mapa" not in _tela()
+    assert 'id: id("missao-mapa-tela")' in montar.split("paineis[0].append(", 1)[1].split("paineis[1].append(", 1)[0]
+    assert 'className: "folha-fechar fechar-x", textContent: "×", dados: { folhaFechar: "" }' in montar
     assert '.tela-jogo[data-folha="aberta"] .coluna-painel { transform: none; visibility: visible;' in _ux()
 
 
 def test_diario_e_linha_do_tempo_sem_repetir_a_narracao():
-    html = _html()
-    assert '<div id="diario" class="diario-folha"></div>' in html
+    montar = _montar()
+    assert 'folhaDiario("diario", { dados: { secao: "linha" } })' in montar
+    assert 'const folhaDiario = (nome, extra) => el("div", { id: id(nome), className: "diario-folha", ...(extra || {}) });' in montar
     # Cartão 141: o Diário é folha de livro, não lista (sem ul/ol nem trilho de bolinhas).
-    painel = html.split('id="painel-diario"', 1)[1].split("</div>\n      </div>", 1)[0]
-    assert "<ul" not in painel and "<ol" not in painel and "diario-linha" not in painel
+    painel = montar.split("paineis[3].append(", 1)[1].split("const coluna", 1)[0]
+    assert 'el("ul"' not in painel and 'el("ol"' not in painel and "diario-linha" not in painel
     js = _app()
     assert "function linhasDoDiario(resumo, pistas)" in js
     assert 'narrado.some((texto) => texto.includes(linha))' in js
 
 
 def test_npcs_em_chips_e_falar_so_para_quem_esta_na_cena():
-    js = _app()
-    assert 'item.className = "npc-chip";' in js
-    assert "if (!fora && npc.apresentado !== false) {" in js and 'falar.textContent = "Falar";' in js
+    tela = _tela()
+    assert 'el("li", { className: "npc-chip", dados: { presente: String(!n.fora) } }' in tela
+    assert "falar: !fora && n.apresentado !== false" in tela and 'className: "npc-falar", textContent: "Falar"' in tela
 
 
 def test_moldura_sem_narracao_nao_ocupa_lugar():
     # Cartão 189: na abertura, antes do primeiro lance, a moldura vazia era um bloco de 7rem entre as abas e a ação.
-    assert "#jogo .log-moldura:has(> #log:empty) { display: none; }" in _ux()
+    assert ":is(#jogo, #grupo-partida) .log-moldura:has(> :is(#log, #grupo-log):empty) { display: none; }" in _ux()

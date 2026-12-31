@@ -35,8 +35,19 @@ test("o reset do narrador volta à espera comum, sem 'perdeu o fio'", () => {
   assert.ok(app.includes('const TEXTO_RECUPERACAO = "O narrador está pensando…";'));
 });
 
-test("o 'N feitos' do Diário entra com espaço no texto do título", () => {
-  assert.ok(app.includes('tituloAbertos.append(" ", Object.assign(document.createElement("span"), { className: "diario-feitos"'));
+// Cartão 375: o título dos objetivos é desenhado pelo componente único (static/missao-tela.js), nos dois modos.
+test("o 'N feitos' do Diário entra com espaço no texto do título", async () => {
+  const { criarDocumento } = await import("./dom-minimo.mjs");
+  const mt = await import("../../static/missao-tela.js");
+  const doc = criarDocumento();
+  const host = doc.createElement("section");
+  doc.body.append(host);
+  mt.montarTelaMissao(host, {});
+  const abertos = { titulo: "Objetivos da história", contagem: "3 feitos", itens: [{ texto: "Achar o selo.", estado: "feito" }] };
+  mt.desenharTelaMissao(host, mt.modeloDaMissao({ mundo: { objetivo: "x", vida: 5, vidaMax: 5 }, abertos }));
+  const titulo = host.querySelector(".mt-abertos-titulo");
+  assert.equal(titulo.textContent, "Objetivos da história 3 feitos");
+  assert.equal(titulo.querySelector(".diario-feitos").textContent, "3 feitos");
 });
 
 test("a folha de baixo do celular para embaixo da fileira Missão · Mochila · Árvore · Diário", () => {

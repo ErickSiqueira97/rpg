@@ -276,7 +276,7 @@ async def test_repetir_responde_curto_sem_ia_e_sem_gastar_turno_e_texto_livre_se
 
 
 def test_tela_mostra_as_sugestoes_da_repeticao_como_botoes():
-    js = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+    js = (Path(__file__).resolve().parent.parent / "static" / "missao-tela.js").read_text(encoding="utf-8")  # cartão 375
     assert "mundo.opcoesRepeticao.forEach" in js
 
 
