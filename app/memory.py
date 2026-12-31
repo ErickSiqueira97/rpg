@@ -648,6 +648,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
     # Fase 2, item 23: alvo, atores, PV, mochila e decisão contra o motor e o Diário.
     problemas.extend(conferir_alvo_e_atores(narrativa, world, resolved))
     problemas.extend(conferir_vida_e_mochila(narrativa, world, resolved))
+    problemas.extend(conferir_de_pe_e_preso(narrativa, world))
     problemas.extend(conferir_decisao(narrativa, world))
 
     # INVENTÁRIO e OBJETOS.
@@ -899,6 +900,40 @@ def conferir_alvo_e_atores(narrativa: str, world: dict, resolved: dict) -> list[
                 problemas.append(f"ATORES: {inimigo['nome']} já caiu (confirmado). Ele não ataca nem avança; "
                                  "narre só quem está de pé.")
                 break
+    return problemas
+
+
+# Nota 91 (auditoria jogada de 30/12, Caçada do Crocodilo): a prosa dizia que o crocodilo "tomba imóvel" e ele seguia
+# na luta com 1 PV; dizia "você se solta, escapando do aperto" e o motor mantinha o herói Agarrado.
+_QUEDA_FINAL = (r"(?:tomba\w*|morre|morreu|sem vida|jaz|inerte|cai morto|desaba morto|"
+                r"(?:da|deu|solta|soltou) (?:o|seu) ultimo suspiro|para de respirar)")
+_SE_SOLTA = re.compile(r"\bvoce\s+(?:enfim\s+|finalmente\s+|consegue\s+)?(?:se solta|se livra|se desvencilha|se liberta|"
+                       r"escapa d[oa] (?:aperto|agarr\w*|mandibula|bocarra|presa|abraco)|arranca[- ]se)\b"
+                       r"|\bse solta\w*,? escapando\b|\bescapando do aperto\b")
+
+
+def conferir_de_pe_e_preso(narrativa: str, world: dict) -> list[str]:
+    """Inimigo de pé não tomba nem morre na prosa; herói Agarrado não se solta sem o motor soltar."""
+    from app.engine import condicoes as cond
+
+    problemas: list[str] = []
+    texto = _fold(narrativa)
+    frases = re.split(r"(?<=[.!?…])\s+", texto)
+    de_pe = _inimigos_de_pe(world)
+    for inimigo in de_pe:
+        if not inimigo.get("nome") or cond.tem(inimigo, "caido"):
+            continue  # Caído (Derrubar) pode tombar na prosa: está no chão, vivo
+        sozinho = len(de_pe) == 1
+        for frase in frases:
+            citado = _cita(frase, str(inimigo["nome"])) or (sozinho and re.search(r"\b" + CRIATURA + r"\b", frase))
+            if citado and re.search(r"\b" + _QUEDA_FINAL + r"\b", frase) and not re.search(NEGACAO, frase):
+                problemas.append(f"INIMIGO DE PÉ: {inimigo['nome']} segue na luta ({int(inimigo.get('vida') or 0)} PV). "
+                                 "Não narre que ele tomba, morre ou fica sem vida; narre que ele cambaleia e continua.")
+                break
+    if cond.tem(world, "agarrado") and int(world.get("vida") or 0) > 0:
+        if any(_SE_SOLTA.search(frase) and not re.search(NEGACAO, frase) for frase in frases):
+            problemas.append("AGARRADO: você continua Agarrado (o motor não soltou). Não narre que se solta ou escapa; "
+                             "narre o aperto que continua.")
     return problemas
 
 
