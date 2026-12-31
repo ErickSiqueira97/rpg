@@ -5798,11 +5798,10 @@ function atualizarCena(mundo, resumo) {
   telaSolo.desenharTelaMissao(jogoEl, telaSolo.modeloDaMissao({ mundo, desfecho: window.rpgDesfecho || null,
     heroi: telaSolo.heroiDaFicha(fichaAtual && fichaAtual.detalhamento), extras: extrasDoSolo(mundo), xp: progresso,
     // Diário: "Ver todas" as pistas, objetivos da história e a linha do tempo do motor (static/pontos.js).
-    pistasTodas: pistasTodasAbertas, abertos: rpgPontos.emAberto(mundo),
+    pistasTodas: pistasTodasAbertas, abertos: rpgPontos.emAberto(mundo), resumo,
     linhaDoTempo: rpgPontos.linhaDoTempo(mundo) || linhasDoDiario(resumo, mundo.pistas || []) }), eventosDoSolo(mundo));
   // Os chips Ação · Bônus · Reação do solo ficam na linha do PE (hud-missao.js, hud.turno), não repetidos acima do campo.
   if (window.rpgHudMissao) jogoEl.querySelector(".mt-turno").hidden = true;
-  atualizarAvisoDesfecho(mundo);
 
   const combate = document.querySelector("#cena-combate");
   const inimigos = inimigosEmCombate(mundo);
@@ -5820,18 +5819,6 @@ function atualizarCena(mundo, resumo) {
     combateEmCurso = emCombate;
   }
   desenharCombate(combate, mundo, inimigos);
-
-  const linhas = String(resumo || "").split("\n").map((linha) => linha.replace(/^\s*-\s*/, "").trim()).filter(Boolean);
-  const ateAqui = document.querySelector("#ate-aqui");
-  const lista = document.querySelector("#ate-aqui-lista");
-  lista.replaceChildren();
-  linhas.forEach((linha) => {
-    const li = document.createElement("li");
-    li.textContent = linha;
-    lista.append(li);
-  });
-  ateAqui.hidden = !linhas.length;
-  ateAqui.querySelector("summary").textContent = "Até aqui na missão (" + linhas.length + ")";
   hudSolo(mundo);
 }
 
@@ -6148,14 +6135,6 @@ function rotuloCondicao(alvo, cond) {
 }
 
 // Aviso fixo acima do campo no desfecho: "Falta uma decisão para encerrar a missão."
-function atualizarAvisoDesfecho(mundo) {
-  const aviso = document.querySelector("#aviso-desfecho");
-  if (!aviso) return;
-  const texto = window.rpgDesfecho && mundo && !missaoEncerrada(mundo) ? rpgDesfecho.aviso(mundo) : "";
-  aviso.textContent = texto;
-  aviso.hidden = !texto;
-}
-
 // O que só o solo põe na frente das opções (static/sombras.js, static/chamado.js, static/pontos.js e a Inspiração da
 // ficha); a ordem e o resto das opções são do componente (opcoesDaCena), os mesmos da mesa.
 function extrasDoSolo(mundo) {

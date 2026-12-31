@@ -354,3 +354,21 @@ test("sem mapa o espaço fica reservado (nos dois modos) e o painel mostra a Vid
     assert.equal(achar(host, "mt-painel-local").textContent, "Você está em: Ponte do Vau");
   }
 });
+
+test("Até aqui (resumo do motor) e o aviso do desfecho saem do componente, nos dois modos", () => {
+  const desfecho = { aviso: () => "Falta decidir o destino da caixa.", ideias: () => [] };
+  for (const ehSala of [false, true]) {
+    const host = tela(modeloDaMissao({ mundo: mundoBase(), desfecho, resumo: "- Cruzou a ponte\n\n- Falou com Maíra" }), {}, { ehSala });
+    const ateAqui = achar(host, "ate-aqui");
+    assert.equal(ateAqui.hidden, false);
+    assert.equal(ateAqui.querySelector("summary").textContent, "Até aqui na missão (2)");
+    assert.deepEqual([...ateAqui.querySelector("ol").childNodes].map((li) => li.textContent), ["Cruzou a ponte", "Falou com Maíra"]);
+    const aviso = achar(host, "aviso-desfecho");
+    assert.equal(aviso.textContent, "Falta decidir o destino da caixa.");
+    assert.equal(aviso.hidden, false);
+    // Sem resumo e com a missão encerrada: os dois somem.
+    const fim = tela(modeloDaMissao({ mundo: mundoBase({ objetivoStatus: "concluida" }), desfecho }), {}, { ehSala });
+    assert.equal(achar(fim, "ate-aqui").hidden, true);
+    assert.equal(achar(fim, "aviso-desfecho").hidden, true);
+  }
+});

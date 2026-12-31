@@ -363,7 +363,7 @@ export function heroiDaFicha(detalhamento) {
 
 // O modelo inteiro da tela. `presenca` null = solo. Nada do resto depende do modo.
 export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}, extras = [], xp = null, faltas = null,
-  linhaDoTempo = [], ecos = [], presenca = null, fim = null, pistasTodas = false, abertos = null } = {}) {
+  linhaDoTempo = [], ecos = [], presenca = null, fim = null, pistasTodas = false, abertos = null, resumo = "" } = {}) {
   // `fim` ({ texto }) vem de quem sabe que a partida acabou (o motor no solo, a sala encerrada ou fechada na mesa).
   const encerrada = missaoEncerrada(mundo) || Boolean(fim);
   const { lugar, opcoes } = encerrada ? { lugar: "missao", opcoes: [] } : opcoesDaCena(mundo, { desfecho, heroi, extras, presenca });
@@ -372,6 +372,10 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
     titulo,
     encerrada,
     contrato: conferirContrato(mundo),
+    // "Até aqui na missão": as linhas do resumo do motor (o solo manda o resumo da saga; a sala, nenhum).
+    ateAqui: String(resumo || "").split("\n").map((l) => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean),
+    // Aviso do desfecho para leitor de tela (static/desfecho.js, aviso), nos dois modos.
+    avisoDesfecho: !encerrada && desfecho && typeof desfecho.aviso === "function" ? String(desfecho.aviso(mundo) || "") : "",
     cena: {
       lugar: lugarDaCena(mundo),
       direcao: linhaDeDirecao(mundo, { desfecho }),
@@ -767,6 +771,13 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   tituloAbertos.replaceChildren(abertos.titulo, ...(abertos.contagem ? [" ", el("span", { className: "diario-feitos", textContent: abertos.contagem })] : []));
   tituloAbertos.hidden = !abertos.titulo;
   // Fim
+  const ateAqui = parte(raiz, "ate-aqui");
+  ateAqui.querySelector("ol").replaceChildren(...modelo.ateAqui.map((l) => el("li", { textContent: l })));
+  ateAqui.hidden = !modelo.ateAqui.length;
+  ateAqui.querySelector("summary").textContent = "Até aqui na missão (" + modelo.ateAqui.length + ")";
+  const aviso = parte(raiz, "aviso-desfecho");
+  aviso.textContent = modelo.avisoDesfecho;
+  aviso.hidden = !modelo.avisoDesfecho;
   const fim = parte(raiz, "mt-fim");
   fim.hidden = !modelo.encerrada;
   if (modelo.encerrada) desenharFim(raiz, el, fim, modelo.fim, eventos);
