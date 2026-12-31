@@ -36,6 +36,7 @@ from app.roteamento import rota_do_turno
 from app.wallet import pagar_recompensa
 from app.progressao import contar_turno
 from app import echo as eco
+from app import echo_fio
 from app import memory as memoria
 from app import turno_etapas as etapas
 from app.engine import apresentacao
@@ -92,7 +93,7 @@ zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr)
 Em combate, fugir da luta usa intencao fugir e negociar, render ou convencer o inimigo usa intencao negociar; os dois são testes: escolha a dificuldade pela cena (inimigo cercando, ponte estreita, inimigo ferido ou desesperado)."""
 
 PROTECTED_WORLD = (
-    "diarioGuilda", "reputacaoHeroi", "conviteGuilda",
+    "diarioGuilda", "ecosTardios", "reputacaoHeroi", "conviteGuilda",
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
@@ -639,23 +640,30 @@ class Narrator:
         )
         registro["conhecimentos"] += memoria.transmissoes(self.store, saga_id, world, patch, turno)
         registro["diagnosticos"] = diagnosticos
+        if not abertura:
+            self._echo_do_turno(registro, user, character, saga_id, memory, world, resolved, beat=beat,
+                                player_text=player_text, narracao_valida=narracao_valida, turno=turno)
         # Fase 2, item 22: a tela já recebe o Diário com o que o motor confirmou neste turno; a gravação na tabela
         # vem depois que o turno for salvo (_depois_de_gravar), para um turno recusado não deixar entrada.
         world["diarioGuilda"] = diario_guilda.publico(diario_guilda.previa(
             self.store, character_id=character.id, saga_id=saga_id, world=world, turno=turno))
-        if abertura:
-            return registro
-        # ECHO: escolhas, percepção, relações, rumores e consequências deste turno.
+        return registro
+
+    def _echo_do_turno(self, registro: dict, user, character, saga_id: str, memory: dict, world: dict, resolved: dict,
+                       *, beat: str, player_text: str | None, narracao_valida: bool, turno: int) -> None:
+        """ECHO: escolhas, percepção, relações, rumores e consequências deste turno."""
         registro["echo"] = eco.processar_turno(
             self.store, user_id=user.id, character=character, saga_id=saga_id, antes=memory["mundo"],
             depois=world, resolved=resolved, player_text=player_text or "",
             beat=beat if narracao_valida else "", narracao_valida=narracao_valida, turno=turno,
         )
+        # Cartão 291: a consequência que chegou agora diz qual escolha antiga a causou (vai ao Diário e ao fechamento).
+        echo_fio.anotar(self.store, world, user_id=user.id, character_id=character.id, saga_id=saga_id,
+                        consequencias=registro["echo"].get("consequencias") or [])
         saga_campanha = (world.get("campanha") or {}).get("id") if isinstance(world.get("campanha"), dict) else None
         if registro["echo"].get("reputacao") and saga_campanha:
             # Facção da saga soube de algo: a reputação da campanha muda já, com origem no rumor (grava no save_turn).
             character.sheet = ajustar_reputacao(character.sheet or {}, saga_campanha, registro["echo"]["reputacao"])
-        return registro
 
     async def _resolver_acao(self, character, memory: dict, *, saga_id: str, key: str, turno: int, script_text: str,
                              action: str, texto_acao: str, abertura: bool, encerrar: bool, now: int, route: str,

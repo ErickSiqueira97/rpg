@@ -241,9 +241,12 @@ def registrar(world: dict, texto: str, *, abertura: bool = False, resolvido: dic
 
 
 def eco(world: dict) -> list[str]:
-    """As linhas de eco da tela de recompensas: "Porque você …"."""
+    """As linhas de eco da tela de recompensas: "Porque você …". Depois da escolha consequente da missão, as
+    consequências tardias do ECHO (cartão 291): o efeito que chegou nesta missão, com a escolha antiga que o causou."""
+    from app.echo_fio import linhas
+
     return [f"Porque você {e['eco']}" for e in world.get("escolhasFeitas") or []
-            if isinstance(e, dict) and e.get("tipo") == "consequente" and e.get("eco")]
+            if isinstance(e, dict) and e.get("tipo") == "consequente" and e.get("eco")] + linhas(world)
 
 
 def linha_para_o_narrador(world: dict) -> str:

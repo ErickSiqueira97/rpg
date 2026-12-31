@@ -291,6 +291,22 @@ class EchoStoreMixin:
             rows = self._db.execute(sql, params).fetchall()
         return [self._escolha(r) for r in rows]
 
+    def echo_choices_by_dedup(self, character_id: str, dedup: str) -> list[dict]:
+        """As escolhas que uma consequência cita em ``origem_escolha`` (cartão 291: o fio da consequência tardia).
+        O ``dedup`` é único por missão, não por personagem: o mesmo ato no mesmo turno de duas missões dá duas."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT * FROM echo_choices WHERE character_id = ? AND dedup = ? ORDER BY created_at, rowid LIMIT 4",
+                (character_id, dedup),
+            ).fetchall()
+        return [self._escolha(r) for r in rows]
+
+    def saga_title(self, user_id: str, saga_id: str) -> str:
+        """O título da missão (vazio se ela não existe mais ou é de outro jogador)."""
+        with self._lock:
+            row = self._db.execute("SELECT title FROM sagas WHERE id = ? AND user_id = ?", (saga_id, user_id)).fetchone()
+        return str(row["title"]) if row else ""
+
     def echo_relation(self, character_id: str, campanha: str, alvo: str) -> dict:
         with self._lock:
             row = self._db.execute(

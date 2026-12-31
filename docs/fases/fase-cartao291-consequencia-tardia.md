@@ -21,9 +21,9 @@ A nomeação vem do dado do ECHO (`echo_consequences.origem_escolha` → `echo_c
 
 ## Passos
 
-- [ ] 1. PR/checkpoint aberto (este documento).
-- [ ] 2. `echo_fio.py` + leitura da escolha por `dedup` no store, com testes.
-- [ ] 3. Ligação no turno solo + fechamento + Diário, com testes.
+- [x] 1. Checkpoint aberto (este documento), branch no remoto.
+- [x] 2. `echo_fio.py` + `echo_choices_by_dedup`/`saga_title` no store, com testes.
+- [x] 3. Ligação no turno solo (`narrator._echo_do_turno`) + fechamento (`escolhas.eco`) + Diário (`_decisoes`); `tests/test_cartao291_consequencia_tardia.py` (9, inclui turno real pela API). ruff e catraca verdes.
 - [ ] 4. Grupo: avaliar.
 - [ ] 5. Gates (ruff, catraca, testes focados + vizinhança) e relatório.
 
