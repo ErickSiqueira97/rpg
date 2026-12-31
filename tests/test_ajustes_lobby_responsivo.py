@@ -254,7 +254,7 @@ async def test_herois_de_nome_igual_trazem_o_usuario(mesa):
     # Cartão 375: o "Faltam" é da presença do componente; o nome de cada um vem de quem() (o assento nos homônimos).
     assert "nomeDe: (j) => quem(j.nome, true, j.usuario)" in js
     tela = (RAIZ / "static" / "missao-tela.js").read_text(encoding="utf-8")
-    assert 'faltam: aceitos.filter(falta).map((j) => (j.voce ? "você" : nome(j).replace(/^Um herói$/, "um herói"))),' in tela
+    assert 'faltam: d.solo ? [] : aceitos.filter(falta).map((j) => (j.voce ? "você" : nome(j).replace(/^Um herói$/, "um herói"))),' in tela
 
 
 # --------------------------------------------------------------------------- 5) entrar duas vezes pelo link
