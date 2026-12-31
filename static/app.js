@@ -2631,6 +2631,11 @@ function cotaCom(usados, limite) {
   mostrarCota(Object.assign({}, cotaAtual, { usados: +usados, limite, turnosIa: null, turnosIaLimite: null }));
 }
 
+function textoTurnosDevolvidos(n) {
+  return n === 1 ? "A derrota devolveu 1 turno de hoje: metade do que a missão gastou."
+    : "A derrota devolveu " + n + " turnos de hoje: metade do que a missão gastou.";
+}
+
 function cotaNarradorEsgotada(limite) {
   if (!cotaAtual || limite == null) return;
   cotaCom(limite, limite);
@@ -6679,6 +6684,13 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           premio.className = "recompensa-linha";
           premio.textContent = data.recompensa;
           (contexto.lance || renderizado).after(premio);
+        }
+        // Válvula 3 (cartão 72): a derrota devolveu metade dos turnos da missão; o jogador vê quanto voltou.
+        if (data.turnosDevolvidos > 0) {
+          const volta = document.createElement("p");
+          volta.className = "recompensa-linha";
+          volta.textContent = textoTurnosDevolvidos(data.turnosDevolvidos);
+          (contexto.lance || renderizado).after(volta);
         }
         document.querySelector("#objetivo").textContent = textoObjetivo(data);
         document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
