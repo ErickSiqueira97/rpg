@@ -111,3 +111,28 @@ def limpar_prosa(texto: str, world: dict | None = None) -> str:
     """A prosa do narrador pronta para a tela: sem emoji, sem o menu da escolha entre parênteses e sem frase de
     bastidor (motor, servidor)."""
     return sem_parentese_de_escolha(sem_jargao_do_motor(sem_emoji(texto)), rotulos_da_escolha(world))
+
+
+# Nota 91 (frente Narração): a narração solo fala com o herói em "você". A cena que, fora das falas, também o chama
+# pelo nome como sujeito ("Brisa avança") ou de "o protagonista" (palavra do prompt) trocou de pessoa no meio.
+_FALAS = re.compile(r"“[^”]*”|\"[^\"]*\"|«[^»]*»|^[ \t]*[—–-].*$", re.M)
+_ANTES_DO_NOME = {"de", "da", "do", "para", "pra", "a", "com", "por", "sobre", "em", "contra", "ate", "entre"}
+_DEPOIS_DO_NOME = {"e", "de", "da", "do", "que", "na", "no", "a", "o"}
+
+
+def troca_de_pessoa(narrativa: str, personagem: str = "") -> bool:
+    """A prosa fala com o herói em "você" e, fora das falas, também conta dele na terceira pessoa."""
+    texto = _fold(_FALAS.sub(" ", narrativa or ""))
+    if not re.search(r"\bvoce\b", texto):
+        return False
+    if re.search(r"\b(?:o|a) protagonista\b", texto):
+        return True
+    nome = " ".join(_fold(personagem).split())
+    for cand in {nome, nome.split(" ")[0]} if len(nome) >= 3 else ():
+        for m in re.finditer(r"(?:\b(\w+)\s+)?\b" + re.escape(cand) + r"\s+(?:se\s+)?([a-z]+)\b", texto):
+            depois = m.group(2)
+            if m.group(1) in _ANTES_DO_NOME or depois in _DEPOIS_DO_NOME or (nome + " ").startswith(f"{cand} {depois} "):
+                continue
+            if re.search(r"(?:a|e|ou|eu|iu)$", depois):
+                return True
+    return False

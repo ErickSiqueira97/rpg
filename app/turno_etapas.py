@@ -19,7 +19,7 @@ from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_sec
 from app.engine.resolve import acao_repetida, contradicts
 from app.local_da_cena import local_recusado
 from app.narrador_unico import acao_sem_risco
-from app.prosa_limpa import limpar_prosa
+from app.prosa_limpa import limpar_prosa, troca_de_pessoa
 from app.story import (
     apply_engine_updates,
     apply_patch,
@@ -118,6 +118,7 @@ class ConferenciaCena:
     certezas: object
     abertura_gravada: str
     vida_antes: int
+    personagem: str = ""
 
     def problemas(self, cena) -> dict:
         achados: dict = {}
@@ -137,6 +138,8 @@ class ConferenciaCena:
             achados["memoria"] = memoria_problemas
         if moralizes(cena.narrative):
             achados["sermao"] = True
+        if troca_de_pessoa(cena.narrative, self.personagem):
+            achados["pessoa"] = True  # só pede a reescrita; sem ela, a cena fica (não vira a narração segura)
         return achados
 
     def corrigir(self, parsed, problemas: dict, reescrita_ok: bool):
