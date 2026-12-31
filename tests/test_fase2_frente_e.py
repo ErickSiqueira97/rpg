@@ -52,9 +52,7 @@ def test_item26_prova_cabe_em_ate_seis_turnos_do_jogador():
     assert 1 + 1 + prova.RODADAS_BONECO + 1 <= 6
 
 
-@pytest.mark.guilda
-@pytest.mark.asyncio
-async def test_item26_prova_termina_com_recompensa_e_convite_da_guilda(tmp_path):
+async def _heroi_pronto_para_a_prova(tmp_path):
     from tests.test_guilda_jornada import FICHA, Jornada
 
     j = Jornada(tmp_path)
@@ -68,9 +66,18 @@ async def test_item26_prova_termina_com_recompensa_e_convite_da_guilda(tmp_path)
     ficha.sheet = guilda.registrar_feitos(ficha.sheet, [{"tipo": "missao", "id": "farol-de-vespera", "rank": "E"}], agora=1)
     store.update_character_sheet(ficha)
     j.narrador.roteiro = None
+    return j, pid
+
+
+async def _abrir_prova(j, pid):
     saga = (await j.client.post("/api/sagas", headers=j.h, json={"personagemId": pid, "roteiroId": prova.PROVA_ID})).json()
     url = f"/api/sagas/{saga['id']}/turnos"
     await j.turno(url, abertura=True)
+    return url
+
+
+async def _jogar_prova(j, url):
+    """Chegada, teste, Boneco e decisão; devolve (último turno, turnos do jogador)."""
     turnos = 0
     for texto in ["Cumprimento Quitéria.", "Faço a tentativa.", *["Ataco o Boneco de Aferição com a espada."] * 3]:
         r = await j.turno(url, texto=texto)
@@ -78,11 +85,32 @@ async def test_item26_prova_termina_com_recompensa_e_convite_da_guilda(tmp_path)
         if r["mundo"]["progressoConclusao"].get("provaCombate"):
             break
     r = await j.turno(url, texto="Levanto a viga e protejo o recruta primeiro.")
-    turnos += 1
+    return r, turnos + 1
+
+
+@pytest.mark.guilda
+@pytest.mark.asyncio
+async def test_item26_prova_termina_com_recompensa_e_convite_da_guilda(tmp_path):
+    j, pid = await _heroi_pronto_para_a_prova(tmp_path)
+    r, turnos = await _jogar_prova(j, await _abrir_prova(j, pid))
     assert r["mundo"]["objetivoStatus"] == "concluida" and turnos <= 6
     recompensa = r["mundo"]["recompensa"]
     assert recompensa["convite"].startswith("A Guilda do Arremate te recebe como Rank")
     assert recompensa["xp"]["ganho"] > 0
+
+
+@pytest.mark.guilda
+@pytest.mark.asyncio
+async def test_cartao334_repeticao_da_prova_sem_cerimonia_e_sem_botao_das_missoes(tmp_path):
+    # Duas Provas abertas antes de qualquer uma acabar: a trava de /api/sagas só olha a ficha na criação.
+    j, pid = await _heroi_pronto_para_a_prova(tmp_path)
+    primeira, segunda = await _abrir_prova(j, pid), await _abrir_prova(j, pid)
+    r, _ = await _jogar_prova(j, primeira)
+    # 1ª vez: a cerimônia (app.js liga em mundo.conviteGuilda) e o botão "Ver as missões" (recompensa.convite).
+    assert r["mundo"]["conviteGuilda"]["rank"] and r["mundo"]["recompensa"]["convite"]
+    r, _ = await _jogar_prova(j, segunda)
+    assert r["mundo"]["objetivoStatus"] == "concluida"
+    assert "conviteGuilda" not in r["mundo"] and r["mundo"]["recompensa"]["convite"] is None
 
 
 # ---------------------------------------------------------------- item 27: retorno diário e convite de amigo
