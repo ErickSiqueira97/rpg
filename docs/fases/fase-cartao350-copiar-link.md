@@ -29,6 +29,13 @@ um só; o defeito aparece com a camada de retorno (`static/retorno.js`) sobre um
   convite diz "Copiar convite" e copia o link do convite; ">Copiar link<" existe uma vez no index.html (o do saguão);
   `#retorno-diario` mora no `#lobby` e `#saguao-copiar-link` no `#grupo-mesa`, e cada tela esconde a outra.
   Vermelho na base (3 de 4), verde com a correção.
-- [ ] 5. Gates (node --test, pytest da vizinhança, ruff, catraca).
-- [ ] 6. Verificação nos 3 tamanhos (360×640, 412×892, 1366×768).
-- [ ] 7. Push + relatório (`sasa-350-resultado.md`).
+- [x] 5. Gates: `node --test tests/js/*.test.mjs` 591/591; pytest (`-n 3 --dist loadfile`, fora do tmpfs) da vizinhança
+  58/58 (herois_tecnicas_redesenho, link_convidado, raio_unico, saguao, sala_espera, ux5_visual, peso_do_front) + 35/35
+  dos que varrem todo o static (arte, arte_ia, csp_estilo, emblemas_ligas, fontes_locais, seguranca_conta);
+  `ruff check .` limpo; `python scripts/catraca.py` rc=0.
+- [x] 6. Prova nos 3 tamanhos (`playtest-518-tools/s350/prova.mjs`, 33/33 OK, prints em
+  `~/workspace/orquestracao-claude/sasa-350-provas/`): lobby sem "Copiar link" e com 1 "Copiar convite" que copia
+  `/?convite=…`; saguão do anfitrião e da convidada com 1 botão, que copia `/?sala=<token>`; lobby com a mesa rolando
+  com 1 botão (o convite); na volta pela faixa "Voltar para a mesa", pico de 1 botão (amostra a cada 80 ms);
+  "Copiar convite" cabe numa linha no 360; sem erro de JS.
+- [x] 7. Push + relatório (`sasa-350-resultado.md`).
