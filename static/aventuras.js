@@ -645,9 +645,10 @@ function blocoDoQueSeSabe(saga) {
 function blocoDaTrava(item) {
   const caixa = no("div", "aventura-trava");
   const titulo = no("strong");
-  titulo.append(rpgCarrossel.cadeado(), document.createTextNode(rpgCarrossel.textoDaTrava(item.rank, item.rankMinimo, item.tipoDaTrava)));
+  const motivo = rpgCarrossel.motivoDaTrava(item.rank, item.rankMinimo, item.tipoDaTrava, item.faltam);
+  titulo.append(rpgCarrossel.cadeado(), document.createTextNode(motivo.titulo));
   caixa.append(titulo);
-  if (item.faltam.length) { const ul = no("ul"); ul.append(...item.faltam.map((f) => no("li", "", f))); caixa.append(ul); }
+  if (motivo.faltam.length) { const ul = no("ul"); ul.append(...motivo.faltam.map((f) => no("li", "", f))); caixa.append(ul); }
   return caixa;
 }
 
