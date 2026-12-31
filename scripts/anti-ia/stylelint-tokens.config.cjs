@@ -479,12 +479,8 @@ const excecoesTecnicas = [
   { "border-radius": ["50%"] },
   // do gravura.css § B10 arco do retrato do mestre (50% 50% 4px 4px / 38% 38% 4px 4px)
   { "border-radius": ["/", "38%", "4px"] },
-  // do gravura.css § B11 pílula residual (alça da folha)
-  { "border-radius": ["99px"] },
   // do gravura.css § B13 face do dado
   { fill: ["color-mix(in srgb, #fff 30%, var(--papel))"] },
-  // do gravura.css § B14 cor de texto sem token (cadeado)
-  { color: ["#4e3620"] },
   // do ux.css § U2 1,25rem de componente (vão das colunas no desktop)
   { gap: ["1.25rem"] },
 ];

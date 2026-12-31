@@ -62,12 +62,16 @@ body:has(:is(#acao, #grupo-acao) .hud-turno):has(#hud-contexto[data-tipo="combat
 body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-top: 0; }
 
 /* ---------------------------------------------------------------- a faixa do HUD */
+/* Cartão 380 (R72): a faixa é escura fixa (--fixo-noite) nos dois temas, e o retrato do NPC é couro fixo. Os dois
+   vestem os tokens do tema escuro (os valores de styles.css, [data-theme="dark"]): as regras usam var(--tinta) e
+   cia., e no tema claro nada inverte. Os diálogos do menu nascem no <body>, fora daqui, e seguem o tema. */
+.hud-missao, .hud-npc-retrato { --tinta: #ecdfc4; --tinta-suave: #d4bb98; --carmim: #e07a7f; --ouro: #cfa94a; }
 .hud-missao {
   --hud-altura: 56px;
   position: sticky; top: 0; z-index: 60; flex: none;
   margin: 0 calc(-1 * var(--respiro, 1rem));
   height: var(--hud-altura); box-sizing: border-box;
-  background: var(--fixo-noite); color: #ecdfc4;
+  background: var(--fixo-noite); color: var(--tinta);
   border-bottom: 1px solid #3a2f22;
   font-family: var(--texto, Georgia, serif);
 }
@@ -81,7 +85,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 .hud-missao button:hover { background: transparent; }
 .hud-missao button::before, .hud-missao button::after { content: none; }
 .hud-missao .hud-missao-voltar, .hud-missao .hud-missao-mais {
-  display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; color: #ecdfc4;
+  display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; color: var(--tinta);
 }
 .hud-missao .hud-missao-mais { font: 700 1.5rem/1 var(--texto, Georgia, serif); }
 .hud-missao-voltar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -96,27 +100,27 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 .hud-linha { position: relative; display: grid; grid-template-columns: 18px auto minmax(2.5rem, 1fr) auto; align-items: center; gap: 0 var(--espaco-compacto); min-width: 0; }
 .hud-icone { display: grid; place-items: center; width: 18px; height: 18px; }
 .hud-icone svg { width: 18px; height: 18px; overflow: visible; }
-.hud-sigla { font: 700 0.75rem/1 var(--titulo, Georgia, serif); letter-spacing: 0.06em; color: #d4bb98; }
+.hud-sigla { font: 700 0.75rem/1 var(--titulo, Georgia, serif); letter-spacing: 0.06em; color: var(--tinta-suave); }
 .hud-trilho { position: relative; display: block; height: 10px; background: #3a2f22; overflow: hidden; }
 .hud-cheio { display: block; height: 100%; width: 0; transition: width 450ms ease; }
 /* Anime.js Onda 1: a barra de XP enche na subida de nível com scaleX a partir da esquerda (a largura é a do servidor). */
 .hud-cheio { transform-origin: left center; }
-.hud-num { font: 600 0.9375rem/1 var(--texto, Georgia, serif); font-variant-numeric: tabular-nums lining-nums; color: #ecdfc4; white-space: nowrap; }
+.hud-num { font: 600 0.9375rem/1 var(--texto, Georgia, serif); font-variant-numeric: tabular-nums lining-nums; color: var(--tinta); white-space: nowrap; }
 @media (min-width: 25rem) { .hud-trilho { height: 11px; } .hud-num { font-size: var(--fs-md); } }
 
 .hud-linha-pv .hud-cheio { background: #8c1c22; }
-.hud-svg-pv .hud-coracao { fill: var(--fixo-carmim); stroke: #e07a7f; stroke-width: 1.4; stroke-linejoin: round; }
+.hud-svg-pv .hud-coracao { fill: var(--fixo-carmim); stroke: var(--carmim); stroke-width: 1.4; stroke-linejoin: round; }
 .hud-svg-pv .hud-fissura { fill: none; stroke: var(--fixo-noite); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 /* XP: estrela de 4 pontas, ouro, barra mais fina que a de PV. */
 .hud-linha-xp .hud-trilho { height: 6px; }
 @media (min-width: 25rem) { .hud-linha-xp .hud-trilho { height: 7px; } }
-.hud-linha-xp .hud-cheio { background: #cfa94a; }
-.hud-svg-xp .hud-estrela { fill: #cfa94a; stroke: #cfa94a; stroke-width: 0.8; stroke-linejoin: round; }
-.hud-linha-xp .hud-num { font-size: var(--fs-sm); color: #d4bb98; }
+.hud-linha-xp .hud-cheio { background: var(--ouro); }
+.hud-svg-xp .hud-estrela { fill: var(--ouro); stroke: var(--ouro); stroke-width: 0.8; stroke-linejoin: round; }
+.hud-linha-xp .hud-num { font-size: var(--fs-sm); color: var(--tinta-suave); }
 
 /* Crítico (≤ 25%): não só a cor — o coração racha e o número vira o vermelho de erro. Dois pulsos ao entrar, e para. */
 .hud-linha-pv[data-critico] .hud-fissura { opacity: 1; }
-.hud-linha-pv[data-critico] .hud-num { color: #e07a7f; }
+.hud-linha-pv[data-critico] .hud-num { color: var(--carmim); }
 .hud-linha-pv[data-critico] .hud-num::after { content: " crítico"; font-size: var(--fs-xs); letter-spacing: 0.02em; }
 .hud-linha-pv[data-pulso] .hud-icone svg { animation: hud-pulso 700ms ease-in-out 2; }
 @keyframes hud-pulso { 50% { transform: scale(1.22); } }
@@ -126,9 +130,9 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
   position: absolute; right: 0; bottom: 100%; padding: 0 var(--espaco-minimo); font: 700 0.8125rem/1 var(--texto, Georgia, serif);
   background: var(--fixo-noite); opacity: 0; pointer-events: none; white-space: nowrap;
 }
-.hud-delta[data-tipo="dano"] { color: #e07a7f; }
+.hud-delta[data-tipo="dano"] { color: var(--carmim); }
 .hud-delta[data-tipo="cura"] { color: var(--fixo-verde-claro); }
-.hud-delta[data-tipo="xp"] { color: #cfa94a; }
+.hud-delta[data-tipo="xp"] { color: var(--ouro); }
 .hud-delta[data-mostra] { animation: hud-delta 800ms ease-out forwards; }
 .hud-linha-xp .hud-delta { bottom: auto; top: 100%; }
 @keyframes hud-delta { 0% { opacity: 0; transform: translateY(3px); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-3px); } }
@@ -137,7 +141,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 /* Aviso do último turno: discreto, uma vez, logo abaixo da faixa (não empurra a tela). */
 .hud-aviso {
   position: absolute; left: 50%; top: 100%; transform: translateX(-50%); z-index: 1; width: max-content; max-width: min(92vw, 40rem);
-  margin: var(--espaco-compacto) 0 0; padding: var(--espaco-compacto) var(--espaco); background: #2e2014; color: #ecdfc4; font: 400 0.875rem/1.3 var(--texto, Georgia, serif);
+  margin: var(--espaco-compacto) 0 0; padding: var(--espaco-compacto) var(--espaco); background: #2e2014; color: var(--tinta); font: 400 0.875rem/1.3 var(--texto, Georgia, serif);
   border-left: 3px solid #d8b86a;
 }
 
@@ -197,7 +201,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 .hud-contexto[data-tipo="dialogo"] .hud-contexto-conteudo { flex-wrap: nowrap; gap: 0 var(--espaco-grupo); }
 .hud-npc-retrato {
   display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
-  background: var(--fixo-couro, #2e2014); color: #ecdfc4; font: 400 1.1rem/1 var(--titulo);
+  background: var(--fixo-couro, #2e2014); color: var(--tinta); font: 400 1.1rem/1 var(--titulo);
 }
 @media (min-width: 48rem) { .hud-npc-retrato { width: 44px; height: 44px; font-size: 1.3rem; } }
 .hud-npc { display: grid; margin: 0; min-width: 0; line-height: 1.2; }
@@ -251,7 +255,7 @@ dialog.hud-menu::backdrop, dialog.hud-sem-turnos::backdrop { background: rgb(18 
   dialog.hud-sem-turnos { left: 50%; right: auto; width: 30rem; transform: translateX(-50%); border: 1px solid var(--filete); border-bottom: 0; }
   .hud-menu-alca { display: none; }
 }
-.hud-menu-alca, .hud-sem-turnos-alca { width: 44px; height: 5px; margin: var(--espaco-grupo) auto var(--espaco-minimo); border-radius: 999px; background: var(--filete); touch-action: none; }
+.hud-menu-alca, .hud-sem-turnos-alca { width: 44px; height: 5px; margin: var(--espaco-grupo) auto var(--espaco-minimo); border-radius: var(--raio); background: var(--filete); touch-action: none; }
 @media (min-width: 48rem) { .hud-sem-turnos-alca { display: none; } }
 .hud-menu-topo { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--espaco); padding: var(--espaco-grupo) 0;
   background-color: var(--papel); background-image: var(--grao); touch-action: none; }

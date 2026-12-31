@@ -2408,9 +2408,10 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .celebracao-selo[data-tipo="nivel"] { border-color: var(--carmim); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--carmim), 0 10px 30px color-mix(in srgb, var(--fixo-breu) 30%, transparent); }
 .celebracao-selo[data-tipo="nivel"] strong { color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) {
-  /* F4e: a mola fica só na cerimônia (subir de nível e 20 natural); compra e Diamantes assentam sem mola. */
+  /* F4e: a curva própria fica só na cerimônia (subir de nível e 20 natural); compra e Diamantes assentam em ease-out.
+     Cartão 380 (R73): a curva da cerimônia saiu suave, sem passar do ponto (era cubic-bezier(.2, 1.4, .4, 1)). */
   .celebracao-selo { animation: carimbo 480ms ease-out both, celebracao-sai 400ms ease-in 2.4s forwards; }
-  .celebracao-selo:is([data-tipo="nivel"], [data-tipo="critico"]) { animation-timing-function: cubic-bezier(.2, 1.4, .4, 1), ease-in; }
+  .celebracao-selo:is([data-tipo="nivel"], [data-tipo="critico"]) { animation-timing-function: cubic-bezier(.2, 1, .4, 1), ease-in; }
 }
 @keyframes celebracao-sai { to { opacity: 0; transform: translateY(-0.5rem); } }
 
