@@ -23,7 +23,17 @@ Branch `caju/cartao131-anti-spoiler` (conta 2). Sem PR (pedido do Caju). Relató
 ## Passos
 
 - [x] Levantamento e reprodução (sonda do payload público no 1º turno).
-- [ ] Correções na fonte (dados + motor).
-- [ ] Testes de regressão dos três casos.
-- [ ] Gates: JS, pytest da vizinhança, ruff, catraca, checadores de spoiler/anti-IA.
-- [ ] Push + relatório.
+- [x] Correções na fonte (dados + motor).
+- [x] Testes de regressão dos três casos.
+- [x] Gates: JS, pytest da vizinhança, ruff, catraca, checadores de spoiler/anti-IA.
+- [x] Push + relatório (PR #782 aberto pela mesa).
+
+## CI vermelho do PR #782 (portão, 3.13, 3.12 grupo 2) — conta 2
+
+- [x] Suíte inteira local na ponta do PR: caiu `test_investigacao_do_zero.py::test_investigar_pelo_mapa[livro-do-sal-*]`
+  (2 casos). Teste vencido: esperava `escolhaAberta` logo após a abertura, que era justamente o vazamento (a linha
+  "⚖️ Escolha" apresentava Tico e Odete). Agora o teste afirma que a escolha NÃO abre na abertura e faz a narração
+  apresentar os dois antes de escolher. Código da correção intacto.
+- [x] `test_carga.py` cai local também no commit-base (48f74806), antes do cartão: tempo da máquina, não regressão.
+- [ ] Suíte inteira no merge com `ssh/main` (2e788cbc).
+- [ ] Push na branch do PR + `conta2-131-ci-resultado.md`.
