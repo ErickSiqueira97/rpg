@@ -131,7 +131,9 @@ export function vitaisDaCena(mundo, { xp } = {}) {
 
 const DICAS_DO_TURNO = {
   acao: { nome: "Ação", dica: "Sua ação principal da rodada: atacar, técnica, teste ou fugir." },
-  bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego)." },
+  // Nota 91: a dica citava Fúria e Retomar Fôlego (do Furioso e do Espadachim) para qualquer classe, e o Sentinela
+  // lia habilidades que não tem. A poção na luta é ação bônus para todo herói (app/engine/pocao_texto.py).
+  bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: beber uma poção na luta ou uma habilidade de bônus da sua classe)." },
   reacao: { nome: "Reação", dica: "Dispara sozinha no turno do inimigo, uma por rodada." },
 };
 
