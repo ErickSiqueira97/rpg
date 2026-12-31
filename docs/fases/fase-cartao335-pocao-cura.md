@@ -25,10 +25,13 @@ Checkpoint vivo da frente. Conta 3, branch `caju/cartao335-pocao-cura`, base `d5
 ## Passos
 
 - [x] 1. Investigação e repro (teste local descartável, fora do commit).
-- [ ] 2. Correção no servidor: `/usar` sincroniza o máximo da ficha antes de usar; a cura informa o que aplicou, com
-  PV antes → depois; cura bloqueada ou sem efeito não gasta o item.
-- [ ] 3. Teste de regressão (falha na main, passa aqui).
-- [ ] 4. Exibição: linha da poção com glifo (entra no bloco de mecânica) e antes→depois.
+- [x] 2. Correção no servidor (475390e6): `_acao_de_mochila_na_missao` (`app/rotas_sagas.py`) sincroniza o máximo
+  da ficha antes do item; `world._curar_com_pocao` diz a cura aplicada, o corte no máximo ("rolou N; parou no
+  máximo"), as parcelas ("2d4 + 2: 3 + 1 + 2") e "Vida antes → depois/máx"; `inventory._cura_que_nao_pega`: poção
+  que só cura não é gasta em quem está Amaldiçoado.
+- [x] 3. `tests/test_cartao335_pocao_cura.py` (dacd3999): 4 testes, os 4 vermelhos na main e verdes aqui.
+- [x] 4. Exibição: a poção pelo texto sai numa linha só com glifo (`🧪`, entra no bloco de mecânica do
+  `renderizarNarracao`) e "Ação bônus ·" na luta (`app/engine/pocao_texto.beber`).
 - [ ] 5. Gates: ruff, catraca, JS, pytest da vizinhança.
 - [ ] 6. Push da branch e relatório `conta3-335-resultado.md`.
 
