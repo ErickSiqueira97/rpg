@@ -55,6 +55,8 @@ const DE_OUTRO = [
   [/^Sua técnica$/, (n) => `Técnica de ${n}`],
   [/^Sua reação(.*)$/, (n, resto) => `Reação de ${n}${resto}`],
   [/^Sua (?:resistência|salvaguarda)$/, (n) => `Resistência de ${n}`],
+  // Resistência contra a ação especial do inimigo ("Sua resistência de Força contra Bote que Prende").
+  [/^Sua resistência (.+)$/, (n, resto) => `Resistência de ${n}, ${resto}`],
 ];
 // O alvo da rolagem na língua do jogador (ARV5): o contrato segue "CA"/"CD"; a tela diz "a defesa" ou "CD".
 const nomeDoAlvo = (alvo) => (alvo === "CA" ? "a defesa" : "CD");

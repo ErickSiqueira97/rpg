@@ -16,6 +16,9 @@ test("quem assiste vê o nome de quem rolou, não 'Seu ataque'", () => {
   assert.equal(rotuloDeOutro("Sua reação: Riposta", "Rizzo"), "Reação de Rizzo: Riposta");
   assert.equal(rotuloDeOutro("Ataque de Lobo", "Rizzo"), "Ataque de Lobo");
   assert.equal(rotuloDeOutro("Seu ataque", ""), "Seu ataque");
+  // Nota 91: a resistência contra a ação especial do inimigo diz de quem é e contra o quê.
+  assert.equal(rotuloDeOutro("Sua resistência de Força contra Bote que Prende", "Rizzo"),
+    "Resistência de Rizzo, de Força contra Bote que Prende");
 });
 
 test("playtest 15/12: dado sem conta do servidor nunca vira \"D63\"", () => {
