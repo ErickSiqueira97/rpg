@@ -8,7 +8,7 @@ import time
 from contextlib import asynccontextmanager
 
 from app.moderation import fade_to_black
-from app import caca, echo, mesa_couraca, mesa_escala, mesa_missoes
+from app import caca, echo, echo_fio, mesa_couraca, mesa_escala, mesa_missoes
 from app.engine.objetos import mesmo_local
 from app.engine import apresentacao, fuga
 from app.engine.resolve import format_locked, parse_intent, resolve_action
@@ -28,6 +28,7 @@ from app.grupo_comum import (
     _prompt_arbitro,
     _prompt_narrador,
     _sem_repeticao,
+    _sem_falas_inventadas,
     _teto_narracao,
     _visao,
 )
@@ -36,6 +37,7 @@ from app.grupo_rodada import guardar_diario
 from app.items import item_por_id
 from app.llm import USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, mensagem_ocupado, player_failure_text, resumo_da_ia
 from app.marco_acao import juntar_acoes
+from app.mesa_contexto import linha_do_heroi, mundo_da_mesa
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import day_key, effective_plan, llm_route
 from app.prosa_limpa import limpar_prosa
@@ -99,7 +101,9 @@ class NarracaoDaMesa:
                                 [(grupo_id, rodada, a["user_id"]) for a in barradas])
         return [a for a in acoes if a not in barradas] or None
 
-    def _gravar_echo(self, grupo_id: str, rodada: int, ecos: list, now: int) -> None:
+    def _gravar_echo(self, grupo_id: str, rodada: int, ecos: list, now: int) -> list[str]:
+        """Grava o ECHO de cada herói. Devolve as consequências tardias nomeadas (cartão 291), para o registro da mesa."""
+        tardias: list[str] = []
         # A narração é coletiva. Só o resultado do motor pertence à ação individual.
         for saga_id, uid, ficha, antes, depois, resolvido, declaracao, presentes in ecos:
             registro = echo.processar_turno(
@@ -111,8 +115,11 @@ class NarracaoDaMesa:
                 if not (depois.get("furtivo") or {}).get("escondido") and "pista deixada no local" not in escolha["evidencias"]:
                     escolha["testemunhas"].update({nome: "viu" for nome in presentes})
             self.store._echo_write(self.db, saga_id, registro, now, grupo_id=grupo_id)
+            tardias += echo_fio.anotar(self.store, {}, user_id=uid, character_id=ficha.id, saga_id=saga_id,
+                                       consequencias=registro.get("consequencias") or [], quem=ficha.name)
+        return tardias
 
-    async def _narrar(self, grupo_id: str, abertura: bool = False) -> str:
+    async def _narrar(self, grupo_id: str, abertura: bool = False, quem: str = "") -> str:
         if grupo_id in self._ocupado:
             return ""
         self._ocupado.add(grupo_id)
@@ -159,9 +166,10 @@ class NarracaoDaMesa:
             mundo_antes = json.loads(json.dumps(mundo))
             ecos = []
             resolvidos_rodada: list[dict] = []
-            # Orçamento da rodada esperando a IA, como no solo (NARRADOR_ORCAMENTO_SEGUNDOS): os árbitros dividem
-            # um prazo e a narração tem outro. Estourou ou todos os provedores falharam: o motor resolve e a cena
-            # sai pela narração de reserva, em vez de a rodada inteira cair com "tente de novo".
+            # Orçamento da rodada esperando a IA, como no solo (NARRADOR_ORCAMENTO_SEGUNDOS): um prazo só para os
+            # árbitros e a narração (cartão 158: com a narração num prazo novo, o narrador que perdia o fio prendia
+            # a mesa ~2 orçamentos com o Agir travado). Estourou ou todos os provedores falharam: o motor resolve e a
+            # cena sai pela narração de reserva, em vez de a rodada inteira cair com "tente de novo".
             orcamento = max(1.0, float(self.settings.narrador_orcamento_segundos))
             prazo = time.monotonic() + orcamento
             async with self._vaga():
@@ -213,11 +221,10 @@ class NarracaoDaMesa:
                 recente = "\n".join(
                     (f"{nomes.get(m['user_id'], 'Jogador')}: " if m["role"] == "jogador" else ("Narrador: " if m["role"] == "narrador" else "Sistema: "))
                     + m["content"] for m in reversed(historico))
+                # Cartão 326: cada herói com o estado dele (caído, condições) e o mundo sem o "protagonista" do solo.
                 grupo_txt = "\n".join(
-                    f"- {identidade_grupo(f.name, f.archetype or (f.sheet or {}).get('classeId', ''), f.sheet)}: "
-                    f"vida {mundo['grupo']['herois'][uid].get('vida')}/"
-                    f"{mundo['grupo']['herois'][uid].get('vidaMax')}"
-                    + (f" · frente: {nomes_frente.get(mundo['grupo']['herois'][uid].get('local'), '')}" if ato.frentes else "")
+                    linha_do_heroi(identidade_grupo(f.name, f.archetype or (f.sheet or {}).get('classeId', ''), f.sheet),
+                                   mundo["grupo"]["herois"][uid], nomes_frente.get(mundo["grupo"]["herois"][uid].get("local"), ""))
                     for uid, f in fichas.items() if uid in mundo["grupo"]["herois"])
                 inimigos_txt = ""
                 if ato.frentes:
@@ -242,13 +249,13 @@ class NarracaoDaMesa:
                 narracao = [
                     {"role": "system", "content": _prompt_narrador() + GRUPO_NOTA},
                     {"role": "user", "content": (f"{roteiro}\n\nGRUPO\n{grupo_txt}{inimigos_txt}{self._contexto_ecos(ato, dados, nomes)}"
-                                                 f"\n\nMUNDO\n{format_world({k: v for k, v in mundo.items() if k != 'grupo'})}"
+                                                 f"\n\nMUNDO\n{mundo_da_mesa(mundo, nomes_frente)}"
                                                  f"\n\nÚltimos acontecimentos:\n{recente or '(início)'}\n\nRODADA {rodada}\n{pedido}")},
                 ]
                 # Uma chamada de narração por rodada; o uso dela diz quem narrou (provedor, modelo, fallback).
                 uso_token = USO_DO_TURNO.set([])
                 try:
-                    bruto, modelo_ia, reserva = await self._cena_da_rodada(rota, narracao, orcamento, travados,
+                    bruto, modelo_ia, reserva = await self._cena_da_rodada(rota, narracao, prazo, travados,
                                                                            resolvidos_rodada, mundo_antes)
                     dados["ia"] = {**resumo_da_ia(USO_DO_TURNO.get(), modelo_ia, rota, reserva=reserva), "rodada": rodada}
                     sem_ia = reserva
@@ -263,6 +270,7 @@ class NarracaoDaMesa:
             if not abertura:
                 # A narração da rodada não reconta a abertura (nem repete a última cena): o log mostra cada
                 # parágrafo uma vez só. Sem reescrita (continua 1 chamada por rodada): tira os parágrafos repetidos.
+                texto = _sem_falas_inventadas(texto, travados)
                 texto = _sem_repeticao(texto, self._narracoes_do_ato(grupo_id, int(dados.get("rodadaInicioAto") or 1)))
                 if not texto:
                     texto = _cena_de_reserva(travados)
@@ -303,6 +311,8 @@ class NarracaoDaMesa:
             ordem = [uid for uid in mundo["grupo"].get("ordem") or fichas if uid in fichas]
             herois_no_ato = int(mundo["grupo"].get("n") or len(ordem))
             que = self._que(grupo)
+            linhas_pagas = self._pagar_antes_de_fechar(grupo_id, campanha, fichas, mundo, dados, por_assento, now,
+                                                       terminou=terminou, ultimo=proximo is None)
             with self.store._lock, self.db:
                 atual = self.db.execute("SELECT state, round, dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
                 if atual["state"] != "ativo" or int(atual["round"]) != rodada:
@@ -315,14 +325,14 @@ class NarracaoDaMesa:
                 if abertura and ultima is not None and ultima["content"].strip() == texto.strip():
                     salvo = True  # o mesmo texto já está no log: não grava duas vezes
                     return ""
-                self._gravar_echo(grupo_id, rodada, ecos, now)
+                tardias = self._gravar_echo(grupo_id, rodada, ecos, now)
                 for acao in por_assento:
                     self._mensagem(grupo_id, rodada, "jogador", acao["user_id"], acao["texto"], now)
                 self._mensagem(grupo_id, rodada, "narrador", None, texto, now)
                 narrada = texto
                 # Bug 1 (playtest de 15/12): o que o motor recusou chega à mesa, não só ao narrador. Sem isso, o
                 # grupo repetia "pego o diário" (mesma abordagem) e a entrega sem saber o que faltava, em loop.
-                for linha in [*linhas_sino, *avisos, *_falta_na_mesa(mundo, terminou)]:
+                for linha in [*linhas_sino, *avisos, *tardias, *_falta_na_mesa(mundo, terminou)]:
                     self._mensagem(grupo_id, rodada, "sistema", None, linha, now)
                 estado, final, ato_novo = "ativo", "", indice
                 if proximo is not None:
@@ -355,6 +365,7 @@ class NarracaoDaMesa:
                     self._mensagem(grupo_id, rodada, "sistema", None,
                                    "Na Guilda, todos se recuperaram. A queda não reduziu os PV das fichas.", now)
                     resultado = "fim"
+                self._linhas_do_sistema(grupo_id, rodada, linhas_pagas, now)  # na mesma transação do "encerrado"
                 self.db.execute(
                     """UPDATE grupos SET world_json = ?, rolagens_json = ?, dados_json = ?, round = ?, ato = ?, state = ?, resultado = ?,
                        updated_at = ? WHERE id = ?""",
@@ -379,11 +390,20 @@ class NarracaoDaMesa:
         finally:
             self._ocupado.discard(grupo_id)
             if not salvo:
-                for acao in acoes:  # rodada não gravada: a cota de todos volta e as ações continuam prontas
-                    self.store.refund_turn(acao["user_id"], acao["turno_dia"])
-                with self.store._lock, self.db:
-                    self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ?", (grupo_id, rodada))
+                self._devolver_quem_disparou(grupo_id, rodada, acoes, quem)
         return resultado
+
+    def _devolver_quem_disparou(self, grupo_id: str, rodada: int, acoes: list, quem: str) -> None:
+        """Rodada não gravada (cartão 353): só a ação de quem disparou a narração volta para editar, com o turno de
+        volta, porque só ele recebe o erro. As dos outros seguem prontas e pagas: antes, o erro de um jogador zerava o
+        pronto da rodada inteira e o outro nunca ficava sabendo (a mesa travava nele até pausar)."""
+        for acao in acoes:
+            if acao["user_id"] != quem:
+                continue
+            self.store.refund_turn(quem, acao["turno_dia"])
+            with self.store._lock, self.db:
+                self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
+                                (grupo_id, rodada, quem))
 
     @asynccontextmanager
     async def _vaga(self):
@@ -394,12 +414,13 @@ class NarracaoDaMesa:
         except (GateFull, GateTimeout) as exc:
             raise GrupoErro(429, "ocupado", mensagem_ocupado(self.settings.queue_wait_seconds)) from exc
 
-    async def _cena_da_rodada(self, rota: str, narracao: list[dict], orcamento: float, travados: list,
+    async def _cena_da_rodada(self, rota: str, narracao: list[dict], prazo: float, travados: list,
                               resolvidos: list[dict], mundo_antes: dict) -> tuple[str, str, bool]:
-        """A narração da rodada (prosa, com prazo e teto). Sem resposta depois que os dados já rolaram, a rodada
-        fecha com o que o motor resolveu (narração de reserva, como no solo); na abertura, a falha sobe."""
+        """A narração da rodada (prosa, com teto), dentro do prazo da rodada (o que os árbitros deixaram). Sem
+        resposta depois que os dados já rolaram, a rodada fecha com o que o motor resolveu (narração de reserva,
+        como no solo); na abertura, a falha sobe."""
         try:
-            bruto, modelo, *_ = await self.narrator._gather(rota, narracao, expect="prose", prazo=time.monotonic() + orcamento,
+            bruto, modelo, *_ = await self.narrator._gather(rota, narracao, expect="prose", prazo=prazo,
                                                             max_tokens=_teto_narracao(self.settings))
             return bruto, modelo, False
         except NarratorUnavailable as exc:
@@ -460,9 +481,15 @@ class NarracaoDaMesa:
 
     def _narracoes_do_ato(self, grupo_id: str, rodada_inicio: int) -> list[str]:
         """Textos do mestre já gravados neste ato (a abertura primeiro), para não repetir parágrafos."""
-        return [r["content"] for r in self._rows(
-            "SELECT content FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador' AND round >= ? ORDER BY id DESC LIMIT 6",
-            (grupo_id, rodada_inicio))][::-1]
+        # Uma rodada longa não deve expulsar a abertura da janela de comparação.
+        filtro = "FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador' AND round >= ?"
+        params = (grupo_id, rodada_inicio)
+        cenas = self._rows(f"SELECT id, content {filtro} ORDER BY id DESC LIMIT 6", params)[::-1]
+        if len(cenas) == 6:
+            primeira = self._rows(f"SELECT id, content {filtro} ORDER BY id LIMIT 1", params)
+            if primeira and primeira[0]["id"] != cenas[0]["id"]:
+                cenas = [*primeira, *cenas]
+        return [r["content"] for r in cenas]
 
     def _registrar_caca(self, mundo: dict, now: int) -> None:
         """Os sinais de caça são de quem percebeu: registra a caça de cada herói da mesa."""
@@ -523,16 +550,31 @@ class NarracaoDaMesa:
                 if e is not None and not e.get("estado"):
                     e["estado"] = "destruido"
 
+    def _linhas_do_sistema(self, grupo_id: str, rodada: int, linhas: list[str], now: int) -> None:
+        for linha in linhas:
+            self._mensagem(grupo_id, rodada, "sistema", None, linha, now)
+
+    def _pagar_antes_de_fechar(self, grupo_id: str, campanha: CampanhaGrupo, fichas: dict, mundo: dict, dados: dict,
+                               por_assento: list, now: int, *, terminou: bool, ultimo: bool) -> list[str]:
+        """O fim da missão de mesa, antes de gravar "encerrado" (cartões 316 e 352). O registro da missão fecha no
+        mesmo mundo que grava o fim, e a mesa paga antes: uma queda aqui deixa a mesa ativa e a rodada é refeita, e
+        quem já recebeu fica marcado na ficha (mesa_missoes.pagar). Devolve as linhas do pagamento (a campanha paga
+        a noite depois, em _pagar_a_noite)."""
+        if not terminou:
+            return []
+        if ultimo:
+            from app.turno_etapas import fechar_registro
+
+            fechar_registro(mundo)
+        if not mesa_missoes.e_missao(campanha):
+            return []
+        return mesa_missoes.pagar(self, grupo_id, campanha, fichas, mundo, _contagem_com_a_rodada(dados, por_assento), now)
+
     def _pagar_a_noite(self, grupo_id: str, fichas: dict, now: int, indice: int, campanha: CampanhaGrupo, *,
                        ultimo: bool, **kw) -> None:
         """Paga a noite e, se a campanha segue, relê as fichas: a noite nova vale com XP, nível e PV já pagos."""
         if mesa_missoes.e_missao(campanha):
-            contagem = kw["dados"].get(TURNOS_DO_ATO)
-            linhas = mesa_missoes.pagar(self, grupo_id, campanha, fichas, kw["mundo"], contagem if isinstance(contagem, dict) else None, now)
-            with self.store._lock, self.db:
-                for linha in linhas:
-                    self._mensagem(grupo_id, int(kw["rodada"]), "sistema", None, linha, now)
-            return
+            return  # a missão de mesa já pagou antes de fechar (_pagar_antes_de_fechar, cartão 352)
         self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=ultimo, **kw)
         if not ultimo:
             self._reler_fichas_da_noite(grupo_id)
@@ -682,6 +724,17 @@ def _guardar_inspiracao(store, ficha, resolvido: dict) -> None:
 def _avisos_do_motor(nome: str, resolvido: dict) -> list[str]:
     """Linhas do motor que o jogador precisa ver na mesa: a mesma abordagem que não rola de novo ("↺")."""
     return [f"{nome}: {linha}" for linha in resolvido.get("linhas") or [] if str(linha).startswith("↺")]
+
+
+def _contagem_com_a_rodada(dados: dict, por_assento: list) -> dict | None:
+    """As ações de cada herói no ato contando a desta rodada, que _contar_acoes_do_ato só grava depois do fechamento."""
+    contagem = dados.get(TURNOS_DO_ATO)
+    if not isinstance(contagem, dict):
+        return None
+    contagem = dict(contagem)
+    for acao in por_assento:
+        contagem[acao["user_id"]] = int(contagem.get(acao["user_id"]) or 0) + 1
+    return contagem
 
 
 def _falta_na_mesa(mundo: dict, terminou: bool) -> list[str]:

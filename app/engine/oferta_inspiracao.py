@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 
 from app.engine.acao_comum import ATTACK_WORDS, _fold
-from app.engine.rng import roll_die, roller
+from app.engine.rng import linha_da_rerrolagem, rerrolar_d20, roller
 
 CAMPO = "ofertaInspiracao"
 SALVA = "salvaguardaFalhou"  # salvaguarda imposta pelo inimigo (app/engine/acao_especial.py) que falhou nesta ação
@@ -138,17 +138,19 @@ def rerrolar_salvaguarda(world: dict, sheet: dict, salva: dict, seed: str) -> di
 
     sheet["inspiracao"] = False
     antes, bonus, cd = int(salva.get("usado") or 0), int(salva.get("bonus") or 0), int(salva.get("cd") or 10)
-    novo = roll_die(roller(seed + "|inspiracao-salvaguarda"), 20)
-    total = novo + bonus
+    # Nota 91 (cartão 364): a resistência rolada com desvantagem (Agarrado, Molhado...) segue com desvantagem.
+    modo = str(salva.get("modo") or "normal")
+    dados, usado, novo = rerrolar_d20(roller(seed + "|inspiracao-salvaguarda"), salva.get("dados"), antes, modo)
+    total = usado + bonus
     passou = total >= cd
-    linhas = [f"✨ Inspiração Heroica: d20 {antes} → {novo} ({novo - antes:+d}) → {total} vs CD {cd} — "
+    linhas = [f"✨ Inspiração Heroica: {linha_da_rerrolagem(antes, usado, novo, dados, modo)} → {total} vs CD {cd} — "
               + ("você resiste" if passou else "falha")]
     if passou:
         linhas.extend(_desfazer_falha(world, salva, cond))
-    roll = {"tipo": "teste", "salvaguarda": True, "rotulo": str(salva.get("rotulo") or "Resistência"), "dados": [novo],
-            "modo": "normal", "usado": novo, "natural": novo, "mod": bonus, "total": total, "cd": cd,
-            "resultado": "sucesso" if passou else "falha", "margem": total - cd, "bonusAplicado": True,
-            "inspiracao": {"antes": antes, "depois": novo}}
+    roll = {"tipo": "teste", "salvaguarda": True, "rotulo": str(salva.get("rotulo") or "Resistência"), "dados": dados,
+            "modo": modo if len(dados) == 2 else "normal", "usado": usado, "natural": usado, "mod": bonus, "total": total,
+            "cd": cd, "resultado": "sucesso" if passou else "falha", "margem": total - cd, "bonusAplicado": True,
+            "inspiracao": {"antes": antes, "depois": usado}}
     world["ultimaRolagem"] = roll
     return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}
 

@@ -43,7 +43,7 @@ for (const [nome, width, height] of telas) {
   // A fileira: o botão Poço e as abas Missão · Mochila · Árvore · Diário (no computador, no topo da coluna da direita).
   const medir = () => p.evaluate(() => {
     const aviso = document.querySelector("#aviso-rapido:not([hidden])");
-    const abas = [...document.querySelectorAll("#jogo:not([hidden]) .jogo-folhas > button, #jogo:not([hidden]) .jogo-folhas [role=tab], #tab-missao, #tab-inventario, #tab-tecnicas, #tab-diario")]
+    const abas = [...document.querySelectorAll("#jogo:not([hidden]) .coluna-painel > .jogo-folha-poco, #jogo:not([hidden]) .jogo-folhas > button, #jogo:not([hidden]) .jogo-folhas [role=tab], #tab-missao, #tab-inventario, #tab-tecnicas, #tab-diario")]
       .filter((e) => !e.hidden && e.getClientRects().length);
     if (!aviso || abas.length < 5) return { aviso: !!aviso, abas: abas.length };
     const a = aviso.getBoundingClientRect();

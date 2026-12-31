@@ -167,9 +167,7 @@ def chamada(evento: dict) -> dict:
 
 
 def missao_de_evento_no_ar(settings, agora: int, missao_id: str) -> bool:
-    """A missão é de um evento NO AR agora? É o selo ES com a janela aberta — a condição da abertura de rank
-    das mesas de evento (decisão do Erick, 22/12/2026): enquanto o evento está no ar, a mesa do evento abre
-    para todos os ranks; fora da janela, volta a trava de sempre."""
+    """Janela comum ao catálogo, ao solo e às mesas. Só o selo ES não libera o rank."""
     return any(missao_id in evento["missoes"] for evento in no_ar(settings, agora))
 
 

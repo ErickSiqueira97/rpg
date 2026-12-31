@@ -264,9 +264,9 @@ def test_golpe_evitado_nao_conta_como_ferimento():
 
 
 def test_tela_de_derrota_mostra_a_vida_de_saida_e_nao_o_ultimo_golpe():
-    js = (RAIZ / "static" / "app.js").read_text(encoding="utf-8")
+    js = (RAIZ / "static" / "missao-tela.js").read_text(encoding="utf-8")  # cartão 375: os vitais da Cena, solo e mesa
     assert "const vida = encerrada ? vidaMax : Number(mundo.vida || 0);" in js
-    assert "const critico = !encerrada && vida <= Math.ceil(vidaMax / 4);" in js
+    assert "critico: !encerrada && vida <= Math.ceil(vidaMax / 4)," in js
 
 
 def test_caido_fora_de_combate_nao_fala_em_fim_da_luta():

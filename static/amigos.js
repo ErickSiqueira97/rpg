@@ -32,8 +32,36 @@
   }
 
   function selo(a) {
-    const s = el("span", { className: "amigo-status amigo-" + (STATUS_CLASSE[a.status] || "offline"), textContent: a.statusRotulo });
-    return s;
+    // Cartão 349: o amigo sentado numa sala pública aparece "Em sala" com a missão (a sala privada nunca aparece).
+    if (a.sala) return el("span", { className: "amigo-status amigo-campanha", textContent: "Em sala · " + a.sala.titulo });
+    return el("span", { className: "amigo-status amigo-" + (STATUS_CLASSE[a.status] || "offline"), textContent: a.statusRotulo });
+  }
+
+  // "Pedir pra entrar" (cartão 349): o pedido chega ao anfitrião no saguão; aqui só se espera a resposta, com aviso
+  // discreto. Aceito, a sala abre sozinha, sem link.
+  const pedindo = new Set(); // salas com pedido seu esperando resposta
+  const avisar = (texto, tipo) => (window.rpgAviso ? rpgAviso.mostrar(texto, tipo) : say(texto));
+  function botaoPedir(sala) {
+    if (sala.voce) return botao("Ir para a sala", () => window.rpgGrupo && rpgGrupo.abrir(sala.id), "botao-contorno");
+    if (sala.cheia || pedindo.has(sala.id)) {
+      return el("button", { type: "button", className: "botao-contorno", disabled: true, textContent: sala.cheia ? "Sala cheia" : "Pedido enviado" });
+    }
+    return botao("Pedir pra entrar", async () => {
+      const d = await post("/api/grupos/" + sala.id + "/pedir");
+      pedindo.add(sala.id);
+      avisar("Pedido enviado. O anfitrião tem " + Math.max(1, Math.round(d.segundos / 60)) + " min para responder.");
+      if (ultimo) desenhar(ultimo);
+      const vez = setInterval(async () => {
+        let r;
+        try { r = await api("/api/grupos/" + sala.id + "/pedido"); } catch (e) { r = { estado: "erro" }; }
+        if (r.estado === "pendente") return;
+        clearInterval(vez);
+        pedindo.delete(sala.id);
+        if (r.estado === "aceito" && window.rpgGrupo) { await rpgGrupo.abrir(sala.id); avisar("Pedido aceito: você entrou na sala."); }
+        else avisar(r.mensagem || "O pedido não foi aceito.");
+        carregar().catch(() => {});
+      }, 4000);
+    }, "botao-selo");
   }
 
   function cartaoAmigo(a) {
@@ -53,7 +81,8 @@
         await carregar();
       }, "botao-contorno"),
       botaoBloquear(a.usuario));
-    li.append(info, mais);
+    if (a.sala) li.append(info, el("div", { className: "amigo-botoes" }, [botaoPedir(a.sala)]), mais);
+    else li.append(info, mais);
     return li;
   }
 
@@ -131,10 +160,13 @@
   }
 
   // ------------------------------------------------------------------ aviso do lobby e reconexão
+  let pedidoDeAvisos = 0; // só a resposta do pedido mais novo pinta: a volta de 45 s que saiu antes de um Sair não reacende o banner
   async function avisos() {
     if ($("#lobby").hidden) return null;
+    const meu = ++pedidoDeAvisos;
     let d;
     try { d = await api("/api/amigos/avisos"); } catch (e) { return null; }
+    if (meu !== pedidoDeAvisos) return null;
     const cont = document.querySelector('[data-contador="amigos"]');
     if (cont) {
       cont.textContent = String(d.total);
@@ -213,6 +245,10 @@
     }
   }
   new MutationObserver(aoAbrirLobby).observe($("#lobby"), { attributes: true, attributeFilter: ["hidden"] });
+  // Cartão 325: a lista de mesas da conta chegou de novo (Abandonar ou Sair da mesa em Aventuras, Recusar, a volta da
+  // mesa). O banner "Sua mesa em grupo está rolando" e o contador de convites são a mesma conta do servidor: conferem
+  // na hora, e quem saiu da mesa não fica com um "Voltar para a mesa" que não leva a lugar nenhum.
+  document.addEventListener("rpg:mesas", () => { avisos(); });
   setInterval(() => { if (document.visibilityState === "visible") avisos(); }, INTERVALO);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") avisos(); });
   $("#tela-tab-amigos").addEventListener("click", () => atualizarTudo().catch((erro) => say(erro.message)));

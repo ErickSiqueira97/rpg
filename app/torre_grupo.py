@@ -200,7 +200,7 @@ def abrir_andar(store, subida_id: str, *, now: int) -> dict:
     torre_marcos.alcancar(store, subida_id, now=now)  # PR 05: recupera um alcance que a queda do processo perdeu
     cat = torre_motor._catalogo_da_subida(subida)
     numero = int(subida["andar_atual"])
-    if numero > cat.topo:
+    if not cat.existe(numero):
         raise AcaoRecusada(f"A escada {cat.versao} acaba no andar {cat.topo}")
     escala = subida["escala"]
     guardiao = torre_motor.montar_guardiao(numero, cat.versao)
@@ -364,7 +364,7 @@ def rodada(store, subida_id: str, acoes: dict[str, str], *, now: int) -> dict:
     vale_alcance = estado == VITORIA and not quedas_pendentes(subida)
     marcos = torre_marcos.alcancar(store, subida_id, now=now) if vale_alcance else []
     saida = {"estado": estado, "linhas": linhas, "subida": subida, "marcos": marcos, "caidos": novos}
-    if vale_alcance and int(subida["andar_maximo"]) >= torre_motor._catalogo_da_subida(subida).topo:
+    if vale_alcance and torre_motor._catalogo_da_subida(subida).concluida(int(subida["andar_maximo"])):
         # PR 08: vencer o topo sem queda pendente conclui a mesa (100% para quem está de pé, recorde da mesa). Com
         # queda pendente, a conclusão vem quando a última queda é aplicada (``torre_grupo_saida.cair``).
         from app import torre_grupo_saida

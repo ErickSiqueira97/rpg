@@ -190,9 +190,13 @@ def _negociar(character, world, sheet, intent, action, seed, mode, profile, pref
         linhas.append(f"🤝 {nome} baixa a guarda e aceita o acordo: deixa de ser obstáculo.")
         progresso = world.get("progressoConclusao")
         if alvo.get("final") and isinstance(progresso, dict):
+            from app.story_progresso import chefe_creditado_pelo_motor
+
+            antes = dict(progresso)
             for marco in mission_markers(world):
                 if marco.get("tipo") == "inimigo":
                     progresso[marco["id"]] = True
+            chefe_creditado_pelo_motor(world, antes)  # cartão 342
         if (world.get("iniciativa") or {}).get("ativa") and not [e for e in world.get("inimigos") or []
                                                                   if e is not alvo and _segue_lutando(e)]:
             world["iniciativa"] = {**world["iniciativa"], "ativa": False}

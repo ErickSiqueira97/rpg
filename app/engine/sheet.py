@@ -467,7 +467,9 @@ def _signed(value: int) -> str:
 def _base_da_classe(class_id: str, agi: int, vig: int, per: int) -> tuple[int, str]:
     """A proteção que a classe usa (armadura implícita), antes de armadura vestida, marcos e escudo."""
     if class_id == "sentinela":
-        return 17, "proteção da classe 17 (já inclui escudo)"
+        # A base já conta o escudo da classe (SHIELD_IN_BASE_AC), mas a ficha não diz "escudo": o herói sem escudo
+        # equipado lia "já inclui escudo" e a prosa inventava o escudo (Nota 91, auditoria jogada de 30/12).
+        return 17, "proteção da classe 17"
     if class_id == "espadachim":
         return 16, "proteção da classe 16"
     if class_id == "punho_de_aura":

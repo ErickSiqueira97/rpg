@@ -20,7 +20,7 @@ from app.engine import itens_golpe
 from app.engine import magias_srd
 from app.engine import usos
 from app.engine import tatica
-from app.engine.rng import _REGISTRO, anotar, roll_d20, roll_die, roller
+from app.engine.rng import _REGISTRO, anotar, linha_da_rerrolagem, rerrolar_d20, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, proficiency_bonus
 from app.engine.acao_comum import _active_enemies, _bonus_and_sides, _enemy_key, _fold, _merge_advantage, _roll_d20_for, _roll_dominion, _signed, _spend_inspiration, _wants_inspiration
 from app.engine.acao_vida import _combat_target, _finish
@@ -437,7 +437,8 @@ def _origem_do_bonus(character, world: dict, sheet: dict, a, g, notas_extra: lis
 
 
 def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, target: dict, linhas: list[str],
-              seed: str, mode: str, action: str, d20_forcado: int | None = None) -> dict:
+              seed: str, mode: str, action: str, d20_forcado: int | None = None,
+              dados_forcados: list[int] | None = None, modo_forcado: str = "normal") -> dict:
     """Um golpe da ação de ataque: d20 contra a CA do alvo, dano, linha do registro e a rolagem para a mesa."""
     from types import SimpleNamespace
 
@@ -458,7 +459,8 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
         extra, notas_extra = magias_srd.somar_ataque(world, g.seed)  # Bênção do Lume e Bicho Companheiro (Lote M2)
     else:  # Fase 2, item 2: rerrolagem com Inspiração depois do golpe que errou (o d20 novo vale, mesmo se pior)
         # Fase 2, Prompt 1: só o d20 muda; o bônus é o do golpe original (a.flat), sem rolar a Bênção de novo.
-        dice, used, modo = [d20_forcado], d20_forcado, "normal"
+        # Nota 91 (cartão 364): com desvantagem (ou vantagem), o par rerrolado vai à mesa com o modo de antes.
+        dice, used, modo = (list(dados_forcados), d20_forcado, modo_forcado) if dados_forcados else ([d20_forcado], d20_forcado, "normal")
         extra, notas_extra = 0, []
     g.notes.extend(notas_extra)
     insp_line = None
@@ -521,12 +523,15 @@ def rerrolar_ataque(character, world: dict, sheet: dict, last: dict, seed: str) 
     a.aimed, a.breath_blow, a.cover_ac = False, False, 0
     _golpes_e_critico(world, sheet, a, "")
     sheet["inspiracao"] = False
-    novo = roll_die(roller(seed + "|inspiracao-ataque"), 20)
     antes = int(errado.get("usado") or 0)
-    linhas = [f"✨ Inspiração Heroica: d20 {antes} → {novo} ({novo - antes:+d})"]
+    # Nota 91 (cartão 364): o golpe dado com desvantagem (escuro, Agarrado...) é rerrolado com desvantagem.
+    modo = str(errado.get("modo") or "normal")
+    dados, usado, novo = rerrolar_d20(roller(seed + "|inspiracao-ataque"), errado.get("dados"), antes, modo)
+    linhas = [f"✨ Inspiração Heroica: {linha_da_rerrolagem(antes, usado, novo, dados, modo)}"]
     swing = int(errado.get("golpe") or 0)
-    roll = _um_golpe(character, world, sheet, {}, a, swing, alvo, linhas, seed + "|insp", "missao", "", d20_forcado=novo)
-    roll.update({"bonusAplicado": True, "inspiracao": {"antes": antes, "depois": novo}})
+    roll = _um_golpe(character, world, sheet, {}, a, swing, alvo, linhas, seed + "|insp", "missao", "", d20_forcado=usado,
+                     dados_forcados=dados if len(dados) == 2 else None, modo_forcado=modo)
+    roll.update({"bonusAplicado": True, "inspiracao": {"antes": antes, "depois": usado}})
     if roll["resultado"] == "sucesso" and sheet.get("traco") == "forjado_na_luta":
         world["forjadoAcumulo"] = 0  # o golpe acertou: o acúmulo da falha some (acao_vida._finish)
     world["ultimaRolagem"] = roll

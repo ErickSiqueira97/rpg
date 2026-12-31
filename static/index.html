@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <script src="/pwa-register.js" defer></script>
   <link rel="stylesheet" href="/static/styles.css?v=14">
-  <link rel="stylesheet" href="/static/gravura.css?v=127">
+  <link rel="stylesheet" href="/static/gravura.css?v=128">
   <link rel="stylesheet" href="/static/mapa.css?v=25" media="print" data-tardio>
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=26" media="print" data-tardio>
   <link rel="stylesheet" href="/static/ux.css?v=32">
@@ -112,9 +112,9 @@
           <label for="voz-fonte">De onde vem a voz</label>
           <select id="voz-fonte">
             <option value="navegador">Voz do aparelho</option>
-            <option value="edge">Microsoft Edge (Francisca, Antônio, Thalita)</option>
-            <option value="kokoro">Kokoro (no servidor)</option>
-            <option value="piper">Piper (no servidor)</option>
+            <option value="edge">Vozes do jogo (Francisca, Antônio, Thalita)</option>
+            <option value="kokoro">Vozes do jogo (Santa, Dora, Alex)</option>
+            <option value="piper">Vozes do jogo (Faber, Cadu, Jeff)</option>
           </select>
           <label for="voz-escolha">Voz</label>
           <select id="voz-escolha"></select>
@@ -260,7 +260,7 @@
       <button type="button" role="tab" id="aventuras-vista-jogar" aria-controls="aventuras-painel" aria-selected="true">Para jogar</button>
       <button type="button" role="tab" id="aventuras-vista-andamento" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Em andamento <small class="segmentado-conta" id="aventuras-andamento-conta"></small> <span class="contador" data-contador="grupo" hidden></span></button>
       <button type="button" role="tab" id="aventuras-vista-historico" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Histórico</button>
-      <button type="button" role="tab" id="aventuras-vista-todas" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Todas</button>
+      <button type="button" role="tab" id="aventuras-vista-salas" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Salas</button>
     </div>
     <div role="tabpanel" id="aventuras-painel" aria-labelledby="aventuras-vista-jogar">
       <div id="aventuras-ranks" class="aventuras-ranks" role="group" aria-label="Rank das aventuras">
@@ -283,6 +283,11 @@
         <div class="aventuras-rank-topo"><h3 id="aventuras-rank-titulo"></h3> <button type="button" id="aventuras-livro" class="botao-contorno">Livro dos Achados</button></div>
         <ul id="aventuras-lista" class="aventuras-lista"></ul>
         <p id="aventuras-lista-vazia" class="muted" hidden></p>
+      </section>
+      <section id="aventuras-salas" aria-labelledby="salas-titulo" hidden>
+        <div class="aventuras-rank-topo"><h3 id="salas-titulo"></h3></div>
+        <ul id="salas-lista" class="mesas-lista"></ul>
+        <p id="salas-vazia" class="muted" hidden></p>
       </section>
       <div class="vazio-cta" id="aventuras-vazio" hidden>
         <img src="/static/art/banners/farol-de-vespera-768.webp?v=1" width="768" height="256" alt="" decoding="async" loading="lazy">
@@ -574,7 +579,7 @@
                 <p id="nome-sugestao" class="nome-sugestao" hidden>Sugestão: <button type="button" id="nome-sugestao-usar" class="link"></button></p>
                 <p id="nome-protegido" class="aviso-regra" role="status" hidden></p>
                 <label for="idade">Idade</label>
-                <input id="idade" name="idade" type="number" inputmode="numeric" min="1" max="999" step="1" required autocomplete="off" placeholder="Anos" aria-describedby="idade-erro">
+                <input id="idade" name="idade" type="number" inputmode="numeric" min="1" max="999" step="1" value="20" required autocomplete="off" placeholder="Anos" aria-describedby="idade-erro">
                 <p id="idade-erro" class="campo-erro" hidden>Diga a idade do herói, de 1 a 999 anos.</p>
                 <label for="conceito">Conceito <span class="rotulo-opcional">(opcional)</span></label>
                 <textarea id="conceito" name="conceito" maxlength="400" rows="3" placeholder="Em uma ou duas frases, quem é e o que busca"></textarea>
@@ -791,145 +796,12 @@
       </details>
       <p id="meta-jogo"></p>
     </header>
-    <div class="mesa">
-      <div class="coluna-log">
-        <nav class="jogo-folhas" aria-label="Painéis da missão">
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-missao" aria-controls="painel-missao">Missão</button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-inventario" aria-controls="painel-inventario">Mochila</button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-tecnicas" aria-controls="painel-tecnicas">Árvore</button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-diario" aria-controls="painel-diario">Diário</button>
-        </nav>
-        <section id="cena" class="cena" aria-label="Situação atual">
-          <p id="cena-local" class="cena-local"></p>
-          <p id="cena-objetivo" class="cena-objetivo"></p>
-          <button type="button" id="missao-bussola" class="mp-bussola" hidden aria-label="Abrir o mapa da missão">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 5 L14.5 12 L12 19 L9.5 12 Z"/><path d="M12 5 L14.5 12 L9.5 12 Z" fill="currentColor"/></svg>
-            <span class="mp-bussola-contador">0/0</span>
-          </button>
-          <details id="ate-aqui" class="ate-aqui" hidden>
-            <summary>Até aqui na missão</summary>
-            <ol id="ate-aqui-lista"></ol>
-          </details>
-        </section>
-
-        <div id="cena-estado" class="cena-estado" aria-live="polite"></div>
-
-        <div id="cena-combate" class="cena-combate" aria-live="polite" hidden></div>
-        <div id="bestiario-novidade" class="bestiario-novidade" hidden></div>
-        <h2 class="visually-hidden">Narração</h2>
-        <div class="log-moldura"><div id="log" tabindex="0" role="log" aria-label="Narração da missão" aria-live="polite" aria-relevant="additions"></div></div>
-        <div id="fim-missao" class="fim-missao" role="status" hidden>
-          <p id="fim-missao-texto"></p>
-          <div class="fim-missao-acoes">
-            <button type="button" id="fim-recomecar" class="botao-selo" hidden>Recomeçar a missão</button>
-            <button type="button" id="fim-voltar" class="botao-selo">Voltar à cidade</button>
-          </div>
-          <section id="fim-gancho" class="fim-gancho" aria-labelledby="fim-gancho-titulo" hidden>
-            <h3 id="fim-gancho-titulo">O que vem depois</h3>
-            <p id="fim-gancho-frase"></p>
-            <p id="fim-gancho-proximo" class="fim-gancho-proximo"></p>
-          </section>
-        </div>
-        <aside id="dicas-primeiro-turno" class="dicas-primeiro-turno" aria-labelledby="dicas-primeiro-turno-titulo" hidden>
-          <h3 id="dicas-primeiro-turno-titulo">Como jogar um turno</h3>
-          <ol>
-            <li>Escreva o que você faz ou toque numa sugestão.</li>
-            <li>Se houver risco, o Mestre decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.</li>
-            <li>O resultado muda a história.</li>
-          </ol>
-          <button type="button" id="dicas-primeiro-turno-ok" class="botao-selo">Entendi</button>
-        </aside>
-        <aside id="tutorial-dica" class="dicas-primeiro-turno tutorial-dica" aria-labelledby="tutorial-dica-titulo" aria-live="polite" hidden>
-          <h3 id="tutorial-dica-titulo"></h3>
-          <p id="tutorial-dica-texto"></p>
-          <div class="tutorial-dica-botoes">
-            <button type="button" id="tutorial-dica-ok" class="botao-selo">Entendi</button>
-            <button type="button" id="tutorial-dica-pular" class="link">Pular as dicas</button>
-          </div>
-        </aside>
-        <form id="acao">
-          <div id="voz-faixa" class="voz-faixa" role="group" aria-label="Voz do narrador" hidden>
-            <span class="voz-faixa-rotulo" aria-hidden="true">Narrador lendo</span>
-            <button type="button" id="voz-pausar" aria-pressed="false">Pausar</button>
-            <button type="button" id="voz-parar">Parar</button>
-          </div>
-          <div id="atalhos" class="atalhos" hidden>
-            <p class="atalhos-rotulo visually-hidden" id="atalhos-rotulo">Ideias para esta cena (um toque envia a ação)</p>
-            <div class="atalhos-lista" role="group" aria-labelledby="atalhos-rotulo"></div>
-          </div>
-          <p id="aviso-desfecho" class="aviso-desfecho" role="status" aria-live="polite" hidden></p>
-          <p id="acao-dado" class="acao-dado" role="status" aria-live="polite" hidden></p>
-          <div id="aviso-caido" class="aviso-caido" role="status" aria-live="polite" hidden>
-            <p class="aviso-caido-texto"></p>
-            <button type="button" id="aviso-caido-abandonar" class="botao-secundario">Abandonar missão</button>
-          </div>
-          <p id="acao-aviso" class="acao-aviso" role="status" aria-live="polite" hidden></p>
-
-          <div class="acao-campo">
-            <label for="texto" class="visually-hidden">Sua ação</label>
-            <textarea id="texto" name="texto" rows="1" maxlength="1500" placeholder="O que você faz?" aria-describedby="acao-dica"></textarea>
-            <p id="acao-dica" class="acao-dica visually-hidden"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O Mestre decide se há teste, rola os dados e conta o que aconteceu.</p>
-            <button type="submit">Agir</button>
-          </div>
-          <div class="acao-botoes">
-            <button type="button" id="comecar">Abrir a cena</button>
-          </div>
-        </form>
-      </div>
-      <div class="folha-fundo" data-folha-fechar hidden></div>
-      <div class="coluna-painel" id="coluna-painel">
-        <button type="button" class="folha-fechar fechar-x" data-folha-fechar aria-label="Fechar o painel">×</button>
-        <div role="tablist" aria-label="Informações da mesa">
-          <button type="button" role="tab" id="tab-missao" aria-controls="painel-missao" aria-selected="true">Missão</button>
-          <button type="button" role="tab" id="tab-inventario" aria-controls="painel-inventario" aria-selected="false">Mochila</button>
-          <button type="button" role="tab" id="tab-tecnicas" aria-controls="painel-tecnicas" aria-selected="false">Árvore</button>
-          <button type="button" role="tab" id="tab-diario" aria-controls="painel-diario" aria-selected="false">Diário</button>
-        </div>
-        <div role="tabpanel" id="painel-missao" aria-labelledby="tab-missao">
-          <div id="painel-vitais" class="vitais" aria-live="polite"></div>
-          <button type="button" id="missao-ficha" class="botao-contorno" aria-haspopup="dialog">Ficha do herói</button>
-          <p id="objetivo"></p>
-          <p id="painel-local" class="muted"></p>
-          <p id="mundo"></p>
-          <section id="missao-mapa" aria-label="Mapa da missão"></section>
-          <button type="button" id="missao-mapa-tela" class="botao-contorno mp-abrir">Ver em tela cheia</button>
-          <ul id="painel-marcos" class="marcos" aria-label="Marcos da missão"></ul>
-          <div id="loja-contexto" hidden>
-            <h3>Loja</h3>
-            <label for="loja-item">Item</label>
-            <select id="loja-item">
-              <option value="pocao_cura">Poção de Cura (50)</option>
-              <option value="pocao_maior">Poção de Cura Maior (200)</option>
-              <option value="tonico">Tônico Instável (50)</option>
-              <option value="elixir_furia">Elixir de Fúria (80)</option>
-              <option value="casa">Casa, descanso seguro (100)</option>
-            </select>
-            <button type="button" id="comprar">Comprar</button>
-          </div>
-          <h3>NPCs</h3>
-          <ul id="npcs"></ul>
-        </div>
-        <div role="tabpanel" id="painel-inventario" aria-labelledby="tab-inventario" hidden>
-          <section id="inventario-missao" class="inventario" aria-label="Mochila"></section>
-        </div>
-        <div role="tabpanel" id="painel-tecnicas" aria-labelledby="tab-tecnicas" hidden></div>
-        <div role="tabpanel" id="painel-diario" aria-labelledby="tab-diario" hidden>
-          <h3 id="painel-pergunta-titulo" hidden>A pergunta desta história</h3>
-          <p id="painel-pergunta" class="painel-pergunta" hidden></p>
-          <h3>Pistas achadas</h3>
-          <div id="painel-pistas" class="diario-folha"></div>
-          <button type="button" id="painel-pistas-todas" class="botao-link" hidden>Ver todas</button>
-          <p id="painel-pistas-vazio" class="muted">Nenhuma pista ainda.</p>
-          <h3 id="painel-abertos-titulo" hidden></h3>
-          <div id="painel-abertos" class="diario-folha" hidden></div>
-          <div id="painel-guilda" hidden></div>
-          <h3 id="painel-perguntas-titulo" hidden>Perguntas em aberto</h3>
-          <div id="painel-perguntas" class="diario-folha" hidden></div>
-          <h3>Linha do tempo</h3>
-          <div id="diario" class="diario-folha"></div>
-          <p id="diario-vazio">O diário ainda está em branco.</p>
-        </div>
-      </div>
+    <!-- Cartão 375: a mesa da missão é o componente único (static/missao-tela.js), montado pelo app.js ao abrir a missão.
+         A faixa da voz é de quem estiver na tela (solo, mesa ou duelo): mora aqui até o app.js levá-la ao campo. -->
+    <div id="voz-faixa" class="voz-faixa" role="group" aria-label="Voz do narrador" hidden>
+      <span class="voz-faixa-rotulo" aria-hidden="true">Narrador lendo</span>
+      <button type="button" id="voz-pausar" aria-pressed="false">Pausar</button>
+      <button type="button" id="voz-parar">Parar</button>
     </div>
   </section>
   <section id="grupo-mesa" class="gravura" hidden>
@@ -946,14 +818,8 @@
       </details>
       <div class="grupo-meta-linha"><p class="ao-vivo" aria-hidden="true">ao vivo</p><p id="grupo-meta"></p></div>
     </header>
-    <div class="mesa">
+    <div class="mesa grupo-saguao">
       <div class="coluna-log">
-        <section id="grupo-marcos" class="grupo-marcos" aria-label="Objetivo e marcos"></section>
-        <div id="grupo-estado" class="cena-estado" aria-live="polite" hidden></div>
-        <section id="grupo-ecos" class="grupo-ecos" aria-label="Seus Ecos" hidden></section>
-        <div id="grupo-combate" class="cena-combate" aria-live="polite" hidden></div>
-        <h2 class="visually-hidden">Crônica da partida</h2>
-        <div class="log-moldura"><div id="grupo-log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div></div>
         <div id="grupo-preparo" class="grupo-preparo" hidden>
           <h2 class="saguao-titulo">Sala de espera</h2>
 
@@ -964,6 +830,10 @@
             <button type="button" id="saguao-novo-link" class="botao-contorno saguao-novo-link" hidden>Gerar novo link</button>
           </p>
           <p id="grupo-preparo-texto"></p>
+          <section id="saguao-pedidos" class="saguao-pedidos" aria-labelledby="saguao-pedidos-titulo" hidden>
+            <h3 id="saguao-pedidos-titulo">Pedidos para entrar</h3>
+            <ul id="saguao-pedidos-lista" class="amigos-lista" aria-live="polite"></ul>
+          </section>
           <ol id="saguao-assentos" class="saguao-assentos" aria-label="Assentos da sala"></ol>
           <div id="saguao-meu" class="saguao-meu"></div>
           <section id="saguao-ranqueado" class="saguao-ranqueado" aria-labelledby="saguao-ranqueado-titulo" hidden>
@@ -975,6 +845,15 @@
               <button type="button" id="saguao-ranqueado-chave" class="chave-ranqueada" role="switch" aria-checked="false" aria-labelledby="saguao-ranqueado-titulo"><span class="chave-ranqueada-trilho" aria-hidden="true"><span class="chave-ranqueada-bola"></span></span></button>
             </div>
             <p id="saguao-ranqueado-motivo" class="saguao-ranqueado-motivo muted"></p>
+          </section>
+          <section id="saguao-publica" class="saguao-ranqueado" aria-labelledby="saguao-publica-titulo" hidden>
+            <div class="saguao-ranqueado-linha">
+              <div>
+                <h4 id="saguao-publica-titulo">Sala pública</h4>
+                <p id="saguao-publica-vale" class="saguao-ranqueado-vale"></p>
+              </div>
+              <button type="button" id="saguao-publica-chave" class="chave-ranqueada" role="switch" aria-checked="false" aria-labelledby="saguao-publica-titulo"><span class="chave-ranqueada-trilho" aria-hidden="true"><span class="chave-ranqueada-bola"></span></span></button>
+            </div>
           </section>
           <button type="button" id="grupo-iniciar" class="botao-selo" aria-describedby="grupo-iniciar-aviso">Começar</button>
           <p id="grupo-iniciar-aviso" class="saguao-aviso" hidden></p>
@@ -995,50 +874,12 @@
           </details>
           </div>
         </div>
-        <div id="grupo-sozinho" class="grupo-sozinho" role="status" hidden>
-          <p>Os outros jogadores saíram. Você pode encerrar a partida aqui ou continuar sozinho: a mesa segue a cada ação sua.</p>
-          <div class="acao-botoes">
-            <button type="button" id="grupo-sozinho-continuar" class="botao-selo">Continuar sozinho</button>
-            <button type="button" id="grupo-sozinho-encerrar" class="botao-contorno">Encerrar a partida</button>
-          </div>
-        </div>
-        <div id="grupo-pausa" class="grupo-sozinho" role="status" hidden>
-          <p>A partida está pausada. Tudo ficou salvo: a mesma rodada, as fichas e o mapa.</p>
-          <button type="button" id="grupo-retomar" class="botao-selo">Retomar de onde parou</button>
-        </div>
-        <form id="grupo-acao" hidden>
-          <div id="grupo-frente-caixa" class="grupo-frente-caixa" hidden>
-            <label for="grupo-frente">Sua frente</label>
-            <select id="grupo-frente"></select>
-          </div>
-          <div id="grupo-atalhos" class="atalhos" hidden>
-            <p class="atalhos-rotulo" id="grupo-atalhos-rotulo">Ideias para esta cena</p>
-            <div class="atalhos-lista" role="group" aria-labelledby="grupo-atalhos-rotulo"></div>
-          </div>
-          <label for="grupo-texto">Sua ação nesta rodada</label>
-          <textarea id="grupo-texto" placeholder="Escreva sua ação em até 1.500 caracteres." aria-describedby="grupo-dica"></textarea>
-          <p id="grupo-dica" class="acao-dica">Enter marca pronto · Shift+Enter quebra a linha. Dá para desmarcar e mudar até todos ficarem prontos.</p>
-          <p id="grupo-status" class="grupo-status" role="status" aria-live="polite"></p>
-          <p id="grupo-limite-ia" class="grupo-limite-ia" role="status" hidden></p>
-          <div class="acao-botoes">
-            <button type="submit" id="grupo-pronto" class="botao-selo">Marcar pronto</button>
-            <button type="button" id="grupo-narrar" class="botao-contorno" hidden>Narrar agora</button>
-            <button type="button" id="grupo-pausar" class="botao-contorno" hidden>Pausar</button>
-          </div>
-        </form>
-        <div id="grupo-fim" class="fim-missao" role="status" hidden>
-          <p id="grupo-fim-texto"></p>
-          <div id="grupo-fim-amigos" class="grupo-fim-amigos" hidden></div>
-          <button type="button" id="grupo-fim-voltar" class="botao-selo">Voltar ao início</button>
-        </div>
         <p class="duelo-regras"><button type="button" id="grupo-sair" class="botao-contorno">Sair da mesa</button>
           <button type="button" id="grupo-encerrar" class="botao-contorno" hidden>Encerrar para todos</button></p>
       </div>
-      <div class="coluna-painel">
-        <h2 class="visually-hidden">O grupo</h2>
-        <div id="grupo-jogadores" class="lutadores"></div>
-      </div>
     </div>
+    <!-- Cartão 375: a partida da mesa é o componente ÚNICO da tela de missão (static/missao-tela.js), o mesmo do solo. -->
+    <div id="grupo-partida" hidden></div>
   </section>
   <section id="duelo" class="gravura" hidden>
     <header class="topo">
@@ -1307,8 +1148,9 @@
   <script defer src="/static/mapa.js?v=23"></script>
   <script defer src="/static/banner.js?v=4"></script>
   <script defer src="/static/historias.js?v=6"></script>
-  <script defer src="/static/carrossel.js?v=3"></script>
-  <script defer src="/static/acao.js?v=8"></script>
+  <script defer src="/static/carrossel.js?v=4"></script>
+  <script defer src="/static/acao.js?v=9"></script>
+  <script defer src="/static/conexao.js?v=1"></script>
   <script defer src="/static/desfecho.js?v=2"></script>
   <script defer src="/static/pontos.js?v=2"></script>
   <script defer src="/static/sombras.js?v=1"></script>
@@ -1316,12 +1158,12 @@
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
   <script defer src="/static/lore.js?v=1"></script>
-  <script defer src="/static/app.js?v=130"></script>
-  <script defer src="/static/duelos.js?v=40"></script>
-  <script defer src="/static/grupo.js?v=37"></script>
+  <script defer src="/static/app.js?v=134"></script>
+  <script defer src="/static/duelos.js?v=41"></script>
+  <script defer src="/static/grupo.js?v=40"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
-  <script defer src="/static/rankings-entrada.js?v=12"></script>
-  <script defer src="/static/torre-entrada.js?v=1"></script>
+  <script defer src="/static/rankings-entrada.js?v=13"></script>
+  <script defer src="/static/torre-entrada.js?v=3"></script>
 </body>
 </html>

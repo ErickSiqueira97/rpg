@@ -40,7 +40,7 @@ def test_rerrolar_com_inspiracao_guarda_o_dado_novo_e_mostra_a_diferenca():
 
 def test_inspiracao_no_ataque_aparece_nos_atalhos_do_duelo_e_da_missao():
     duelo = Path("static/duelo-tela.js").read_text(encoding="utf-8")
-    missao = Path("static/app.js").read_text(encoding="utf-8")
+    missao = Path("static/missao-tela.js").read_text(encoding="utf-8")  # cartão 375: as opções da missão, solo e mesa
     assert "Atacar com Inspiração" in duelo and "usando minha inspiração" in duelo
     assert "Atacar com Inspiração" in missao
 

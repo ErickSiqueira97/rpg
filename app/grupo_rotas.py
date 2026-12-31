@@ -14,6 +14,21 @@ from app.grupo_comum import (
 )
 
 
+def _rota_criar_grupo(app, servico: GrupoService, run, read_body) -> None:
+    @app.post("/api/grupos")
+    async def grupos_criar(request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            historia = str(body.get("historiaId") or "")
+            personagem = str(body.get("personagemId") or "")
+            if body.get("solo") is True:
+                return await servico.jogar_solo(user, historia, personagem)
+            convidados = body.get("convidados")
+            return servico.criar(user, historia, personagem, convidados if isinstance(convidados, list) else [])
+        return await run(request, fn)
+
+
 def _rotas_aviso_convite(app, servico: GrupoService, run) -> None:
     """Aviso de convite na tela do amigo: convites ainda não vistos e o "Agora não (5 min)"."""
     @app.get("/api/grupos/convites-novos")
@@ -29,6 +44,56 @@ def _rotas_aviso_convite(app, servico: GrupoService, run) -> None:
         return await run(request, fn)
 
 
+def _rotas_das_salas(app, servico: GrupoService, run, read_body) -> None:
+    """Salas públicas (cartão 351) e o "Pedir pra entrar" de amigo (cartão 349): app/grupo_salas.py."""
+    @app.get("/api/grupos/salas")
+    async def grupos_salas(request: Request):
+        async def fn(user):
+            return servico.salas_publicas(user)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/publica")
+    async def grupos_publica(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.publica(user, grupo_id, bool(body.get("ligada")))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/entrar")
+    async def grupos_entrar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.entrar_publica(user, grupo_id)
+        return await run(request, fn)
+
+    _rotas_dos_pedidos(app, servico, run, read_body)
+
+
+def _rotas_dos_pedidos(app, servico: GrupoService, run, read_body) -> None:
+    """"Pedir pra entrar" (cartão 349): quem pede, quem acompanha a resposta e o anfitrião que aceita ou recusa."""
+    @app.post("/api/grupos/{grupo_id}/pedir")
+    async def grupos_pedir(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.pedir(user, grupo_id)
+        return await run(request, fn)
+
+    @app.get("/api/grupos/{grupo_id}/pedido")
+    async def grupos_pedido(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.pedido(user, grupo_id)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/pedidos/{acao}")
+    async def grupos_responder_pedido(grupo_id: str, acao: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            if acao not in {"aceitar", "recusar"}:
+                raise GrupoErro(404, "pedido", "Ação desconhecida.")
+            return servico.responder_pedido(user, grupo_id, str(body.get("usuario") or ""), acao == "aceitar")
+        return await run(request, fn)
+
+
 def _rotas_da_pausa(app, servico: GrupoService, run) -> None:
     """Fase 1d: o anfitrião pausa a campanha; qualquer jogador sentado retoma de onde parou."""
 
@@ -41,7 +106,9 @@ def _rotas_da_pausa(app, servico: GrupoService, run) -> None:
     @app.post("/api/grupos/{grupo_id}/retomar")
     async def grupos_retomar(grupo_id: str, request: Request):
         async def fn(user):
-            return servico.retomar(user, grupo_id)
+            servico.retomar(user, grupo_id)
+            await servico.seguir_rodada_pendente(grupo_id)  # cartão 353: a ação guardada na pausa não se perde
+            return servico.ver(user, grupo_id)
         return await run(request, fn)
 
 
@@ -99,16 +166,9 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
             return servico.listar(user)
         return await run(request, fn)
 
-    @app.post("/api/grupos")
-    async def grupos_criar(request: Request):
-        body = await read_body(request)
-
-        async def fn(user):
-            convidados = body.get("convidados") if isinstance(body.get("convidados"), list) else []
-            return servico.criar(user, str(body.get("historiaId") or ""), str(body.get("personagemId") or ""), convidados)
-        return await run(request, fn)
-
+    _rota_criar_grupo(app, servico, run, read_body)
     _rotas_aviso_convite(app, servico, run)  # antes de /api/grupos/{grupo_id}, que pegaria "convites-novos"
+    _rotas_das_salas(app, servico, run, read_body)  # idem: "salas"
 
     @app.get("/api/grupos/{grupo_id}")
     async def grupos_ver(grupo_id: str, request: Request):

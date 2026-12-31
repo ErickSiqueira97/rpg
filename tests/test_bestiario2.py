@@ -292,5 +292,5 @@ def test_tela_tem_filtros_colecao_e_aviso():
     for trecho in ('["mundo", "Mundo"]', '["rank", "Rank"]', '["tipo", "Tipo"]', '"Sombras"', "Coleção e prêmios",
                    "/api/bestiario/mundos/recompensa", "Nova entrada no bestiário", "SELO_ETAPA"):
         assert trecho in js, trecho
-    assert 'id="bestiario-novidade"' in html
+    assert 'id: id("bestiario-novidade")' in (RAIZ / "static" / "missao-tela.js").read_text(encoding="utf-8")  # cartão 375
     assert "rpgBestiario.verificarNovas(" in app_js

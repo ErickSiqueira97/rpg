@@ -38,7 +38,7 @@ Regras:
 - Se a ação contiver RESULTADO_TRAVADO, esse resultado é a verdade: narre sucesso ou falha como fato do mundo e nunca escreva essa marca, "motor", "servidor" nem "sistema". Não invente rolagem, CD, dano, ferimento sem PV perdido, item, XP nem morte.
 - Teste: justifique a CD numa frase curta ("pedra molhada: CD 13"; use "motivoCd").
 - Falha não trava a aventura nem se repete: a história anda com um custo (tempo, barulho, cansaço, recurso) ou outro caminho; nunca peça o mesmo teste de novo. Falha nunca dá a pista do marco nem a solução. Campo "pista": "parcial" = como o obstáculo funciona, com custo na cena; "ambiente" = detalhe do lugar que abre outro caminho. No máximo uma em "pistas".
-- "repetida": true: mostre na ficção por que repetir igual não muda nada e sugira o que mudaria (outra perícia, ferramenta, ajuda, tempo, pista). "comCusto": true: passou após 2 falhas; narre o sucesso e um custo pequeno, sem PV.
+- "repetida": true: mostre na ficção por que repetir igual não muda nada e sugira o que mudaria (outra perícia, ferramenta, ajuda, tempo, pista). "comCusto": true: passou depois de falhas seguidas; narre o sucesso e o custo, só o PV de "custoPv" (0 = tempo ou barulho).
 - Perigo que pode ferir (queda, armadilha, ambiente): avise na prosa antes e registre em "perigos".
 - Pistas descobertas e desafios resolvidos continuam valendo: não os apague nem volte um desafio ao início.
 - Resolver uma ação não encerra a cena. Termine com a cena viva (consequência, reação do mundo ou NPCs, algo novo se couber). Não ofereça listas numeradas de opções; o jogador age livremente (no máximo uma pergunta aberta; no DESFECHO, apresente a decisão final).
@@ -542,6 +542,19 @@ def _local_do_evento(world: dict, local: object, progresso: dict | None) -> bool
     return ponto_do_local(str(world["roteiroId"]), local) is not None
 
 
+def e_a_regiao(world: dict, local: object) -> bool:
+    """A região inteira da missão ("Porto de Véspera e as Salinas do Relento") não é um lugar da cena."""
+    return bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
+
+
+def local_aceito(world: dict, local: object, *, moved: bool, progresso: dict | None) -> bool:
+    """O local do <estado> do narrador vira o local da cena? Só com movimento declarado (ou evento do motor no turno).
+    O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a muda de novo. A região inteira
+    não substitui o ponto atual."""
+    return bool(local) and (moved or _local_do_evento(world, local, progresso)) \
+        and not world.get("_movidoPeloMotor") and not e_a_regiao(world, local)
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
                             progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
@@ -569,10 +582,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     updates: dict = {}
 
     local = patch.pop("local", None)
-    regiao = bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
-    # O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a muda de novo.
-    # A região inteira ("Porto de Véspera") não é um lugar da cena: não substitui o ponto atual.
-    if local and (moved or _local_do_evento(world, local, progresso)) and not world.get("_movidoPeloMotor") and not regiao:
+    if local_aceito(world, local, moved=moved, progresso=progresso):
         updates["local"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
@@ -651,6 +661,10 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
     _marco_pelo_teste(world, player_text, accepted, progresso, abertura)
+    from app.engine.passo_da_cena import credita_chegada, credita_passo
+
+    credita_passo(world, player_text, accepted, progresso, abertura)  # cartão 345: o crédito "teste_do_motor" é do motor
+    credita_chegada(world, updates.get("local"), accepted, abertura)  # cartão 358: o crédito "local_alcancado" também
     marcos_por_evento(world, folded, avancou and not so_movimento(world, player_text), moved, progress, accepted, abertura)
     _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text, progresso)
     progress.update(accepted)
@@ -1131,11 +1145,14 @@ REGRA_NOMES = (
 
 
 def format_world(world: dict) -> str:
+    from app.engine.npcs import atores, nome_em_cena
     from app.engine.objetos import npcs_presentes
 
     npcs = world.get("npcs") or []
-    # Fonte única da verdade sobre quem está na cena: a mesma lista que o motor usa.
-    presentes = npcs_presentes(world)
+    # Fonte única da verdade sobre quem está na cena: a mesma lista que o motor usa. Cartão 131: o ator com gancho
+    # entra pelo gancho até a revelação ("a figura da lanterna azul", não o título).
+    ganchos = {str(a.get("nomePublico")): nome_em_cena(world, a) for a in atores(world) if a.get("gancho")}
+    presentes = [ganchos.get(nome, nome) for nome in npcs_presentes(world)]
 
     def _nome_npc(npc: dict) -> str:
         ator = _nome_do_ator(world, npc)
@@ -1209,6 +1226,7 @@ def format_world(world: dict) -> str:
             str(entry.get("nome") if isinstance(entry, dict) else entry) for entry in (world.get("equipados") or {}).values()
         ) or "nada"),
         _linha_golpe(world),
+        *_linha_protecao(world),
         "Pistas já descobertas (não esqueça nem contradiga): " + ("; ".join(world.get("pistas") or []) or "nenhuma"),
         "Desafios em andamento: " + ("; ".join(_challenge_lines(world)) or "nenhum"),
         *(["Perigos já avisados ao jogador: " + "; ".join(world["perigosAvisados"])] if world.get("perigosAvisados") else []),
@@ -1271,6 +1289,21 @@ def _linha_golpe(world: dict) -> str:
     return f"Ataque do protagonista: {golpe['texto']} (é a arma equipada; não troque por outra arma)."
 
 
+def _linha_protecao(world: dict) -> list[str]:
+    """Nota 91 (auditoria jogada de 30/12): o Sentinela sem armadura nem escudo lia na prosa "o peso da sua armadura"
+    e "o movimento do escudo". Na luta, uma linha curta diz ao narrador o que o protagonista veste de verdade (fora
+    dela, fica de fora para não pesar no contexto)."""
+    from app.engine.acao_comum import _in_combat
+    from app.engine.equipment import equipped_item
+
+    if not _in_combat(world):
+        return []
+    armadura, escudo = equipped_item(world, "armadura"), equipped_item(world, "escudo")
+    veste = [f"veste {armadura['nome']}" if armadura else "sem armadura", f"usa {escudo['nome']}" if escudo else "sem escudo"]
+    falta = " nem ".join(n for n, item in (("armadura", armadura), ("escudo", escudo)) if not item)
+    return [f"Proteção: {', '.join(veste)}" + (f" (não narre {falta} dele)." if falta else ".")]
+
+
 def _describe_object(item: dict) -> str:
     from app.engine.objetos import descrever
 
@@ -1282,7 +1315,7 @@ def _challenge_lines(world: dict) -> list[str]:
     lines = []
     for entry in list(challenges.values())[-6:]:
         state = "resolvido" if entry.get("resolvido") else f"{entry.get('tentativas', 0)} tentativa(s) sem sucesso"
-        lines.append(f"{entry.get('alvo')} ({entry.get('teste')}, CD {entry.get('cd')}): {state}")
+        lines.append(f"{entry.get('nome') or entry.get('alvo')} ({entry.get('teste')}, CD {entry.get('cd')}): {state}")
     return lines
 
 
@@ -1470,11 +1503,20 @@ def update_summary(current: str, beat: str, max_tokens: int) -> str:
     return text.strip()
 
 
-def _clip_message(text: str, max_tokens: int) -> str:
+def _clip_message(text: str, max_tokens: int, *, fim: bool = False) -> str:
+    """Corta a mensagem do histórico no teto. ``fim=True`` (a cena do narrador) guarda o FIM, a partir do começo de
+    uma frase: é onde a cena parou (a última fala, o gancho). Cartão 329: guardar o começo entregava ao narrador as
+    linhas do motor do topo e o 1º parágrafo, e ele perdia o fio e reescrevia a partir do começo da cena anterior."""
     max_chars = max_tokens * 4
     if len(text) <= max_chars:
         return text
-    return text[: max_chars - 1] + "…"
+    if not fim:
+        return text[: max_chars - 1] + "…"
+    resto = text[-(max_chars - 1):]
+    frase = re.search(r"(?:[.!?…]\s+|\n+)(?=\S)", resto)
+    if frase and frase.end() < len(resto) // 2:
+        resto = resto[frase.end():]
+    return "…" + resto.lstrip()
 
 
 def assemble_context(
@@ -1526,14 +1568,16 @@ def assemble_context(
         ]
         for item in chosen:
             role = "user" if item.role == "player" else "assistant"
-            messages.append({"role": role, "content": _clip_message(item.content, message_max_tokens)})
+            messages.append({"role": role, "content": _clip_message(item.content, message_max_tokens,
+                                                                    fim=role == "assistant")})
         messages.append({"role": "user", "content": action})
         return messages
 
     memory = summary
     if history_max_tokens is not None:
         def historico(chosen: list[StoryMessage], mem: str) -> int:
-            return estimate_tokens(mem) + sum(estimate_tokens(_clip_message(m.content, message_max_tokens)) for m in chosen)
+            return estimate_tokens(mem) + sum(estimate_tokens(_clip_message(m.content, message_max_tokens,
+                                                                            fim=m.role != "player")) for m in chosen)
 
         # As mensagens mais antigas saem primeiro (o resumo já guarda o que aconteceu nelas);
         # a última troca (ação + narração) fica sempre.

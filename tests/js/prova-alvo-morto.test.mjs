@@ -8,7 +8,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../../static/app.js", import.meta.url), "utf8");
-const gf = await readFile(new URL("../../static/grupo-ferramentas.js", import.meta.url), "utf8");
 const trecho = (fonte, inicio) => {
   const i = fonte.indexOf(inicio);
   assert.ok(i >= 0, "não achei: " + inicio);
@@ -30,18 +29,19 @@ test("prova superada: o boneco que recuou, mesmo ferido, não está mais em comb
 });
 
 test("prova superada: sem faixa \"Alvo\" no topo", () => {
-  const contextoDaCena = new Function("window", "missaoEncerrada", "inimigosEmCombate", "nomeCondicao",
+  const alvoDaCena = new Function(trecho(app, "function alvoDaCena(") + "return alvoDaCena;")();
+  const contextoDaCena = new Function("window", "missaoEncerrada", "inimigosEmCombate", "nomeCondicao", "alvoDaCena",
     trecho(app, "function contextoDaCena(") + "return contextoDaCena;")(
-    { rpgHudMissao: { npcEmConversa: () => null } }, () => false, inimigosEmCombate, (_a, c) => c);
+    { rpgHudMissao: { npcEmConversa: () => null } }, () => false, inimigosEmCombate, (_a, c) => c, alvoDaCena);
   assert.equal(contextoDaCena(mundoNaDecisao(), ""), null);
   // Controle: com o boneco ainda na luta, a faixa aparece com ele como alvo.
   const naLuta = { ...mundoNaDecisao(), inimigos: [{ ...bonecoQueTravou(), ativo: true, recuou: undefined }] };
   assert.equal(contextoDaCena(naLuta, "").alvo.nome, "Boneco de Aferição");
 });
 
-test("prova superada: a mesa não sugere atacar nem esconder-se do boneco", () => {
-  const ideiasDaCena = new Function("window", trecho(gf, "export function ideiasDaCena(mundo)").replace("export ", "")
-    + "return ideiasDaCena;")({ inimigosEmCombate, comArtigo: (i) => "o " + i.nome });
-  const rotulos = ideiasDaCena(mundoNaDecisao()).map((i) => i.rotulo);
+test("prova superada: a mesa não sugere atacar nem esconder-se do boneco", async () => {
+  // Cartão 375: a mesa sugere pelo componente único (static/missao-tela.js), o mesmo do solo.
+  const { opcoesDaCena } = await import("../../static/missao-tela.js");
+  const rotulos = opcoesDaCena(mundoNaDecisao(), { presenca: { votacao: null } }).opcoes.map((i) => i.rotulo);
   assert.ok(!rotulos.some((r) => /Boneco/.test(r)), rotulos.join(" | "));
 });

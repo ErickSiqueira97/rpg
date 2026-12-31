@@ -122,8 +122,8 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - **Pódio**: os 3 primeiros lado a lado (2º, 1º, 3º), com degrau de prata, ouro e bronze; o 1º mais alto e com retrato maior. Cada um com avatar, emblema da liga, nome e valor. Toque abre o perfil.
 - **Linhas do 4º em diante**: posição, avatar de 36 px com a cor da liga, nome e herói, valor e o chip da liga ("Guardião II", "Lendas · 4", "Trono") numa linha só. ▲▼ só quando a posição mudou (sem "–").
 - **Sua linha presa**: mora junto das linhas do 4º em diante, então nunca cobre o pódio; some quando a linha de verdade está à vista.
-- **Minha posição** (sem repetir o carrossel): o seu número grande (15º) com ▲▼, a divisão e o total da temporada; o mini-duelo com quem está logo acima ("Supere wendel por 2 Fragmentos", toque abre o perfil dele) ou "Você lidera a liga"; as últimas 5 em bolinhas V, D e A; escudos; e o botão "Jogar ranqueada", que leva à fila em Duelos. No celular sem emblema (ele já está no cartão).
-- **Vazio**: emblema apagado e "Seja o primeiro da liga" com "Jogar agora" na Liga; nos outros, só o emblema apagado e o recado.
+- **Minha posição** (sem repetir o carrossel): o seu número grande (15º) com ▲▼, a divisão e o total da temporada; o mini-duelo com quem está logo acima ("Supere wendel por 2 Fragmentos", toque abre o perfil dele) ou "Você lidera a liga"; as últimas 5 em bolinhas V, D e A; escudos; e o botão "Ir para a fila", que leva à fila em Duelos (lá o botão é "Entrar na fila"). No celular sem emblema (ele já está no cartão).
+- **Vazio**: emblema apagado e "Seja o primeiro da liga" com "Ir para a fila" na Liga; nos outros, só o emblema apagado e o recado.
 - **API**: `/api/rankings/eu` traz `rival` (quem está logo acima na Liga, a posição dele e quantos Fragmentos faltam para passar; empate fica com quem chegou antes, por isso +1). As listas dos outros 5 rankings trazem `liga`, `posicaoNome` e `trono` de cada um. O cliente só desenha.
 
 ## Foto de perfil e perfil público (Rankings com cara de jogo, Fase 4)

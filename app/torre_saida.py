@@ -68,8 +68,8 @@ def _subida(store, subida_id: str) -> dict:
 
 
 def escada_vencida(subida: dict) -> bool:
-    """O herói venceu o topo da escada da subida (andar 20 no piloto)."""
-    return int(subida["andar_maximo"]) >= torre_motor._catalogo_da_subida(subida).topo
+    """O herói venceu o topo da escada da subida (andar 20 no piloto). Nunca na Torre infinita (cartão 336)."""
+    return torre_motor._catalogo_da_subida(subida).concluida(int(subida["andar_maximo"]))
 
 
 def resultado(store, subida: dict) -> dict:

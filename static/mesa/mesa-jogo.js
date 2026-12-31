@@ -55,6 +55,8 @@ const DE_OUTRO = [
   [/^Sua técnica$/, (n) => `Técnica de ${n}`],
   [/^Sua reação(.*)$/, (n, resto) => `Reação de ${n}${resto}`],
   [/^Sua (?:resistência|salvaguarda)$/, (n) => `Resistência de ${n}`],
+  // Resistência contra a ação especial do inimigo ("Sua resistência de Força contra Bote que Prende").
+  [/^Sua resistência (.+)$/, (n, resto) => `Resistência de ${n}, ${resto}`],
 ];
 // O alvo da rolagem na língua do jogador (ARV5): o contrato segue "CA"/"CD"; a tela diz "a defesa" ou "CD".
 const nomeDoAlvo = (alvo) => (alvo === "CA" ? "a defesa" : "CD");
@@ -678,7 +680,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     resumo.hidden = false;
     const item = no("li", "mesa-jogo-placar-item");
     item.dataset.quem = "jogador";
-    if (rotulo) item.append(no("span", "mesa-placar-quem", rotulo));
+    // Cartão 330: o título do cartão já diz "Teste de Atletismo"; repetir o rótulo logo abaixo duplicava a linha.
+    if (rotulo && rotulo !== titulo.textContent) item.append(no("span", "mesa-placar-quem", rotulo));
     item.append(resumo);
     lista.append(item);
     if (placar) esperarDestaque(item);

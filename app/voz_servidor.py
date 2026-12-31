@@ -37,26 +37,31 @@ import wave
 from collections import OrderedDict
 from pathlib import Path
 
+from app.texto_interface import texto_visivel
+
 log = logging.getLogger(__name__)
 
 KOKORO_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 KOKORO_ARQUIVOS = ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin")
 PIPER_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/"
 
+# Achado jogando em 30/12: a tela mostrava o nome do motor ("Kokoro", "Piper", "Microsoft Edge"), que não diz nada ao
+# jogador, e duas vozes "Santa (narrador)" e "Santa". Os nomes abaixo são os da tela: as vozes que cada fonte tem, e a
+# mistura do narrador (70% Santa, 30% Onyx) como "Santa grave". O id continua o mesmo, e as fichas salvas seguem valendo.
 MOTORES: dict[str, dict] = {
     "edge": {
-        "nome": "Microsoft Edge (na nuvem)",
+        "nome": "Vozes do jogo (Francisca, Antônio, Thalita)",
         "modulo": "edge_tts",
         "vozes": {"pt-BR-FranciscaNeural": "Francisca", "pt-BR-AntonioNeural": "Antônio",
                   "pt-BR-ThalitaMultilingualNeural": "Thalita"},
     },
     "kokoro": {
-        "nome": "Kokoro (no servidor)",
+        "nome": "Vozes do jogo (Santa, Dora, Alex)",
         "modulo": "kokoro_onnx",
-        "vozes": {"santa_narrador": "Santa (narrador)", "pm_santa": "Santa", "pf_dora": "Dora", "pm_alex": "Alex"},
+        "vozes": {"santa_narrador": "Santa grave", "pm_santa": "Santa", "pf_dora": "Dora", "pm_alex": "Alex"},
     },
     "piper": {
-        "nome": "Piper (no servidor)",
+        "nome": "Vozes do jogo (Faber, Cadu, Jeff)",
         "modulo": "piper",
         "vozes": {"pt_BR-faber-medium": "Faber", "pt_BR-cadu-medium": "Cadu", "pt_BR-jeff-medium": "Jeff"},
     },
@@ -82,7 +87,8 @@ def instalado(motor: str) -> bool:
 
 def limpar_texto(texto: str) -> str:
     texto = re.sub(r"[\x00-\x1f\x7f]", " ", str(texto or ""))
-    return re.sub(r"\s+", " ", texto).strip()
+    texto = re.sub("[•·⟶]", " ", texto)
+    return re.sub(r"\s+", " ", texto_visivel(texto)).strip()
 
 
 def taxa_edge(velocidade: float) -> str:
@@ -400,7 +406,7 @@ class Vozes:
     def publico(self) -> list[dict]:
         motores = []
         for motor_id, motor in MOTORES.items():
-            vozes = [{"id": vid, "nome": nome, "pronta": motor_id == "edge" or self.pronto(motor_id, vid)}
+            vozes = [{"id": vid, "nome": texto_visivel(nome) or "Voz", "pronta": motor_id == "edge" or self.pronto(motor_id, vid)}
                      for vid, nome in motor["vozes"].items()]
-            motores.append({"id": motor_id, "nome": motor["nome"], "instalado": instalado(motor_id), "vozes": vozes})
+            motores.append({"id": motor_id, "nome": texto_visivel(motor["nome"]) or "Vozes do jogo", "instalado": instalado(motor_id), "vozes": vozes})
         return motores

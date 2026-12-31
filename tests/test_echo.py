@@ -487,3 +487,18 @@ def test_migracao_grupo_preserva_testemunho_solo(tmp_path, monkeypatch):
         assert s._db.execute("SELECT COUNT(*) FROM echo_grupo_knowledge").fetchone()[0] == 0
         assert not s._db.execute("PRAGMA foreign_key_check").fetchall()
         s.close()
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("Decido o destino da caixa.", False),
+    ("Contorno o guarda.", False),
+    ("Não vou poupar o guarda.", False),
+    ("Poupo o guarda.", True),
+])
+def test_superar_nao_inventa_clemencia(texto, esperado):
+    guarda = {"id": "guarda", "nome": "Guarda", "vida": 5}
+    escolhas = echo.classificar_escolhas(
+        antes={"inimigos": [guarda]}, depois={"inimigos": [{**guarda, "superado": True}]},
+        resolved={}, player_text=texto, beat="", turno=1, personagem="Lia", narracao_valida=False,
+    )
+    assert any(e["tipo"] == "poupar" for e in escolhas) is esperado

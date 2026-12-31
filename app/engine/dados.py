@@ -42,6 +42,10 @@ ORIGENS = {
     "derrubar": ("Resistência do inimigo", "inimigo"),
     "viagem": ("Dia de viagem", "jogador"),
     "fuga": ("Teste de Furtividade", "jogador"),
+    # Ação especial do inimigo (app/engine/acao_especial.py): quem rola o d20 é o herói, numa resistência; não é
+    # um ataque contra a Defesa. Antes caía em "inimigos" e a mesa mostrava "Ataque de Crocodilo: d20 = 5" seguido de
+    # dano, como se um ataque que errou tirasse vida (auditoria jogada de 30/12, Bote que Prende).
+    "especial": ("Sua resistência", "jogador"),
 }
 
 # Rolagens que nascem dentro de outra (reação do herói no turno do inimigo, eco aliado,
@@ -135,6 +139,15 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
     return ORIGENS.get(origem, ("Rolagem", "jogador"))
 
 
+def _rotulo_da_especial(efeito: bool, nome: str, nota: dict) -> tuple[str, str]:
+    """Ação especial do inimigo: o d20 é a resistência do herói; o outro dado, o dano da ação."""
+    acao = str(nota.get("especial") or "") or (f"a ação de {nome}" if nome else "a ação especial")
+    if efeito:
+        return f"Dano de {acao}", "inimigo"
+    atributo = NOMES_ATRIBUTO.get(str(nota.get("atributo") or ""), "")
+    return (f"Sua resistência de {atributo} contra {acao}" if atributo else f"Sua resistência contra {acao}"), "jogador"
+
+
 def _motivo_do_corte(dano: dict, bruto: int) -> str:
     """Por que o total do dado não é o dano: a resistência, o teto do golpe da mesa (o Krampus) ou os dois."""
     if not dano.get("teto"):
@@ -186,7 +199,8 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         origem = _origem(semente, base)
         nota = notas.get(semente, {})
         fase = "d20" if lados == 20 else "efeito"
-        rotulo, quem = _rotular(origem, fase, str(nota.get("nome") or ""), rolagem)
+        rotulo, quem = (_rotulo_da_especial(fase == "efeito", str(nota.get("nome") or ""), nota) if origem == "especial"
+                        else _rotular(origem, fase, str(nota.get("nome") or ""), rolagem))
         rotulo = _rotulo_do_golpe(rotulo, semente, base, origem, fase, rolagem)
         chave = f"{semente}|{fase if origem in COM_FASES else ''}"
         if atual is None or atual["chave"] != chave:

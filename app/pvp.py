@@ -14,6 +14,7 @@ O duelo é separado das missões: vida e itens do duelo não afetam a saga.
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import uuid
@@ -750,6 +751,7 @@ class DuelService:
                 "nome": snap["nome"] if snap else None,
                 "classeId": snap["classeId"] if snap else None,
                 "racaId": snap["racaId"] if snap else None,
+                "corpo": (snap.get("sheet") or {}).get("corpo") if snap else None,
                 "nivel": snap["nivel"] if snap else None,
                 "retrato": snap.get("retrato") if snap else None,
                 "vida": world.get("vida", snap["vidaMax"] if snap else None),
@@ -766,6 +768,8 @@ class DuelService:
                 # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
                 **({"mochila": agrupar(list(world.get("inventario") or [])), "inventario": _painel_do_duelo(snap, world),
                     "podeRerrolar": pode_rerrolar((snap or {}).get("sheet") or {}, world),
+                    # Cartão 34: com a oferta aberta, a tela mostra só "Rerrolar" e "Manter" (outra ação a faz caducar).
+                    "ofertaInspiracao": isinstance(world.get(OFERTA_CAMPO), dict),
                     "tecnicas": _tecnicas_do_duelo((snap or {}).get("sheet") or {}),
                     "inspiracao": bool(((snap or {}).get("sheet") or {}).get("inspiracao"))} if p["user_id"] == user_id else {}),
             })
@@ -1050,14 +1054,61 @@ def conferir_narracao_do_duelo(narrativa: str, resolved: dict, antes: dict, joga
 
 
 def _sincronizar_vidas(state: dict, seat: int, resolved: dict) -> None:
-    """O mundo de quem jogou volta ao estado e a vida dos dois fica igual nos dois mundos (o oponente é o inimigo)."""
+    """O mundo de quem jogou volta ao estado e a vida dos dois fica igual nos dois mundos (o oponente é o inimigo).
+    As condições também: a que o golpe pôs no retrato do oponente vale no mundo dele (`_condicoes_no_oponente`)."""
     new_world = resolved["mundo"]
     other_world = state["mundos"][str(1 - seat)]
     proxy = (new_world.get("inimigos") or [{}])[0]
     other_world["vida"] = max(0, int(proxy.get("vida") or 0))
+    _condicoes_no_oponente(proxy, other_world)
     if other_world.get("inimigos"):
         other_world["inimigos"][0]["vida"] = max(0, int(new_world.get("vida") or 0))
+        _copiar_condicoes(new_world, other_world["inimigos"][0])
+    _copiar_condicoes(other_world, proxy)
     state["mundos"][str(seat)] = new_world
+
+
+# Nota 91, frente Motor (auditoria jogada de 30/12, Treino): cada assento luta no próprio mundo e o oponente é um
+# retrato (`_proxy`). O motor punha a condição no retrato (Enfraquecer: "desvantagem no próximo ataque") e ela nunca
+# chegava ao mundo do oponente, que atacava sem desvantagem. Agora o retrato espelha as condições do mundo do outro.
+CAMPOS_DE_CONDICAO = ("condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "condicaoMagica")
+
+
+def _copiar_condicoes(origem: dict, destino: dict) -> None:
+    for campo in CAMPOS_DE_CONDICAO:
+        valor = origem.get(campo)
+        if valor:
+            destino[campo] = copy.deepcopy(valor)
+        else:
+            destino.pop(campo, None)
+
+
+def _condicoes_no_oponente(proxy: dict, other_world: dict) -> None:
+    """Leva ao mundo do oponente o que a ação mudou nas condições do retrato dele.
+
+    Antes da ação o retrato espelhava esse mundo; a diferença é o que a ação fez. Condição nova (ou renovada para
+    mais rodadas) ganha uma rodada a mais: o mundo do oponente desconta uma rodada no começo da vez dele, e na missão
+    o inimigo ataca ainda na rodada em que levou a condição. Rodada a menos no retrato é só o desconto do começo da
+    vez de quem jogou e não vale de novo; condição que sumiu do retrato saiu (ou acabou) e sai também do mundo."""
+    from app.engine import condicoes as cond
+
+    antes = set(cond.ativas(other_world))
+    timers_antes = dict(other_world.get("condicaoRodadas") or {})
+    depois = cond.ativas(proxy)
+    timers_proxy = dict(proxy.get("condicaoRodadas") or {})
+    timers = {}
+    for cid in depois:
+        rodadas = int(timers_proxy.get(cid) or 0)
+        if cid not in antes or rodadas > int(timers_antes.get(cid) or 0):
+            if rodadas:
+                timers[cid] = rodadas + 1
+        elif cid in timers_antes:
+            timers[cid] = int(timers_antes[cid])
+    _copiar_condicoes(proxy, other_world)
+    if timers:
+        other_world["condicaoRodadas"] = timers
+    else:
+        other_world.pop("condicaoRodadas", None)
 
 
 def _proxima_vez(resolved: dict, duel, state: dict, seat: int) -> tuple[int, int]:

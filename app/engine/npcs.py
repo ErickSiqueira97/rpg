@@ -221,6 +221,19 @@ def _nome(ator: dict) -> str:
     return identidade_conhecida(ator) if ator.get("revelado") else str(ator.get("nomePublico") or "alguém")
 
 
+def nome_em_cena(world: dict, ator: dict) -> str:
+    """O nome que a cena e a tela usam (cartão 131, Sol): o ``gancho`` do ator ("a figura da lanterna azul") até a
+    revelação — o marco que o identifica, a identidade descoberta ou o encontro com ele em luta —; depois, o público."""
+    from app.objetivo_revelado import _chefe_em_cena
+
+    publico = str(ator.get("nomePublico") or "alguém")
+    gancho = str(ator.get("gancho") or "")
+    if not gancho or ator.get("revelado") or (world.get("progressoConclusao") or {}).get(ator.get("marcoAoIdentificar")):
+        return publico
+    inimigo = _inimigo(world, ator)
+    return publico if inimigo and _chefe_em_cena(inimigo) else gancho
+
+
 def identidade_conhecida(ator: dict) -> str:
     """O nome real com a descrição. Ator sem ``nomeReal`` (Brum, Ostrel, o sineiro) atende pelo nome público."""
     return str(ator.get("nomeReal") or ator.get("nomePublico") or "alguém")
@@ -239,9 +252,19 @@ def ator_do_inimigo(world: dict, enemy: dict | None) -> dict | None:
     return next((a for a in atores(world) if a.get("inimigoId") and a.get("inimigoId") == enemy.get("id")), None)
 
 
+def acompanha(ator: dict | None) -> bool:
+    """Cartão 345: o guia que a missão declara (``acompanha``) segue o herói de cena em cena, desde a abertura. Só um
+    evento do motor o tira dali (a fuga). Antes, Gerlo ficava "fora de cena" na vila e na orla e surgia do nada no campo
+    de neve, porque a presença era só a lista fixa de ``locais``."""
+    return ator is not None and ator.get("acompanha") is True and not ator.get("fugiu")
+
+
 def em_cena(ator: dict, world: dict, folded_action: str = "") -> bool:
     """O NPC está onde o protagonista está. Quem fugiu só volta quando o jogador chega ao novo local."""
     if ator.get("emCena"):
+        return True
+    if acompanha(ator):
+        ator["emCena"] = True
         return True
     local = _fold(world.get("local") or "")
     chaves = [_fold(item) for item in ator.get("locais") or [] if item]
@@ -1298,7 +1321,8 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
 
     if alvo is not None and contexto is not None and roll and not roll.get("repetida"):
         _aplicar_metodo(world, alvo, contexto, roll, g, situacao, estimulos, linhas, notas)
-        if g in {"sucesso", "critico"} and _acao_cumpre_o_marco(world, alvo, contexto, folded):
+        # Cartão 312: o sucesso com custo é a falha nos dados; ele libera a pista, não fecha a identidade de uma vez.
+        if g in {"sucesso", "critico"} and not roll.get("comCusto") and _acao_cumpre_o_marco(world, alvo, contexto, folded):
             _revelar(world, alvo, linhas, "pistas")
     _travessia_as_claras(world, folded, contexto, tipo_acao, estimulos, linhas)
 
@@ -1735,10 +1759,12 @@ def contexto_narrador(world: dict) -> list[str]:
         else:
             identidade = (
                 f"SEGREDO (o jogador NÃO sabe; não revele, não insinue o nome nem a profissão): {ator.get('identidade')}. "
-                f"Chame-o só de \"{ator.get('nomePublico')}\" até o motor revelar"
+                f"Chame-o só de \"{nome_em_cena(world, ator)}\" até o motor revelar"
             )
+        cena = nome_em_cena(world, ator)  # cartão 131: antes da revelação, nem o título vai ao narrador
+        quem = _quem_e(ator) if cena == str(ator.get("nomePublico") or "alguém") else cena
         linhas.append(
-            f"- {_quem_e(ator)} ({presente}): {identidade}. Segredo que protege: {ator.get('segredo') or '—'}. "
+            f"- {quem} ({presente}): {identidade}. Segredo que protege: {ator.get('segredo') or '—'}. "
             f"Comportamento: {perfil.get('descricao')}. Estado: {ator.get('estado')}; percebe o protagonista: {ator.get('percebe')}. "
             f"Pistas que o jogador já tem sobre ele: {'; '.join(reveladas) or 'nenhuma'}. "
             "Ele só age como o motor decidir; não ataca, não foge e não confessa por conta própria."

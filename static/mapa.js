@@ -666,6 +666,7 @@
     inst.estadosAntes = inst.dados ? estados(inst.dados) : null;
     inst.antes = inst.dados;
     inst.dados = dados;
+    inst.svg.setAttribute("aria-label", "Mapa: " + dados.titulo + ", " + dados.lugar);
     if (inst.sel && !dados.nos.some((n) => n.id === inst.sel)) inst.sel = null;
     const resumo = inst.alvo.querySelector(".mp-resumo");
     if (resumo) resumo.textContent = dados.resumo || resumoDoMapa(dados);
@@ -749,7 +750,12 @@
   }
   // Atualiza o mapa em tela cheia (ex.: a missão avançou com o mapa aberto).
   function atualizarTelaCheia(dados) {
-    return telaCheia ? atualizar(telaCheia.corpo, dados) : null;
+    if (!telaCheia) return null;
+    const { dialogo, corpo } = telaCheia;
+    dialogo.setAttribute("aria-label", "Mapa: " + dados.titulo);
+    dialogo.querySelector(".mp-tela-titulo").textContent = dados.titulo;
+    dialogo.querySelector(".mp-tela-lugar").textContent = dados.lugar;
+    return atualizar(corpo, dados);
   }
 
   window.rpgMapa = { montar, atualizar, destruir, abrir, fechar: () => fecharTelaCheia(true), atualizarTelaCheia };

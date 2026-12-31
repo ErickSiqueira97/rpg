@@ -16,7 +16,8 @@ def _ler(nome):
 
 def _sala():
     html = _ler("index.html")
-    return html[html.index('<div id="grupo-preparo"'):html.index('id="grupo-sozinho"')]
+    # Cartão 375: a sala de espera é o que sobrou da marcação estática da mesa; a partida é o componente único.
+    return html[html.index('<div id="grupo-preparo"'):html.index('<p class="duelo-regras"><button type="button" id="grupo-sair"')]
 
 
 def test_copiar_link_whatsapp_e_discord_na_mesma_linha_de_convites():

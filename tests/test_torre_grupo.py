@@ -27,7 +27,7 @@ from app.config import Settings
 from app.db import Store
 from app.engine.sheet import blank_sheet
 from app.grupo import GrupoService
-from app.torre_catalogo import PILOTO_1
+from app.torre_catalogo import INFINITA_1
 from app.torre_grupo import abrir_andar, abrir_subida_grupo, escala_da_mesa, quedas_pendentes, rodada
 from app.torre_motor import AcaoRecusada
 from app.torre_store import MesaComSubidaAtiva, ParticipacaoAtiva, RevisaoDesatualizada, TorreErro
@@ -143,7 +143,8 @@ def test_entrada_da_mesa_grava_participantes_e_a_escala_uma_vez(store, mesas, n)
     mesa_id = sentar(mesas, herois)
     subida = abrir_subida_grupo(store, mesa_id, temporada=T1, now=NOW)
     assert (subida["modalidade"], subida["mesa_id"], subida["anfitriao_user_id"]) == ("grupo", mesa_id, herois[0]["user_id"])
-    assert (subida["catalogo_versao"], subida["catalogo_impressao"]) == ("piloto-1", PILOTO_1.impressao())
+    # Cartão 336: subida nova começa na versão atual, a Torre infinita.
+    assert (subida["catalogo_versao"], subida["catalogo_impressao"]) == ("infinita-1", INFINITA_1.impressao())
     # Todos entram, na ordem dos assentos, com a ficha real (PV/PE cheios) e o retrato dos próprios consumíveis.
     assert [p["personagem_id"] for p in subida["participantes"]] == [h["personagem_id"] for h in herois]
     assert [p["assento"] for p in subida["participantes"]] == list(range(1, n + 1))

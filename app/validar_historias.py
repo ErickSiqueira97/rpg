@@ -1,7 +1,8 @@
 """Validador de histórias (missões avulsas e atos de saga): a segunda barreira antes de publicar.
 
 Confere o que o motor precisa para a história ser jogável e o que a docs/referencias/README.md proíbe:
-- campos obrigatórios (título, lugar, objetivo, cenas, nível) e exatamente um marco final;
+- campos obrigatórios (título, lugar, objetivo, cenas, nível) e os marcos de conclusão, com exatamente um marco
+  final e ele por último (cartão 359);
 - o rótulo do marco final cita o objeto da decisão (senão o jogador não consegue decidir com palavras);
 - o inimigo final, se houver, tem vida e CA dentro da faixa do nível recomendado;
 - todo marco aparece no mapa da missão (validar_mapas);
@@ -50,9 +51,23 @@ def _termos(onde: str, *valores) -> list[str]:
     return [f"{onde}: termo protegido {t}" for t in achados]
 
 
-def validar_roteiro(script) -> list[str]:
+def _contrato_de_conclusao(rid: str, marcos) -> list[str]:
+    """Cartão 359: os marcos são o contrato de conclusão que a missão leva ao mundo (marcosConclusao), no solo e na
+    mesa. Sem eles o motor não tem o que avaliar; a decisão final fecha a lista (o resto precisa vir antes dela)."""
     from app.story import _PALAVRAS_GENERICAS_MARCO
 
+    if not marcos:
+        return [f"{rid}: sem marcos de conclusão", f"{rid}: precisa de exatamente um marco final"]
+    finais = [m for m in marcos if m[2] == "final"]
+    if len(finais) != 1:
+        return [f"{rid}: precisa de exatamente um marco final"]
+    if marcos[-1] is not finais[0]:
+        return [f"{rid}: o marco final não é o último"]
+    palavras = [w for w in re.findall(r"\w+", _fold(finais[0][1])) if len(w) >= 4 and w not in _PALAVRAS_GENERICAS_MARCO]
+    return [] if palavras else [f"{rid}: o marco final não cita o objeto da decisão"]
+
+
+def validar_roteiro(script) -> list[str]:
     rid = getattr(script, "id", "") or "?"
     erros = []
     for campo in ("id", "title", "place", "objective"):
@@ -63,13 +78,7 @@ def validar_roteiro(script) -> list[str]:
     nivel = int(getattr(script, "recommended_level", 0) or 0)
     if not 1 <= nivel <= NIVEL_MAX:
         erros.append(f"{rid}: nível recomendado fora de 1 a {NIVEL_MAX}")
-    finais = [m for m in script.markers if m[2] == "final"]
-    if len(finais) != 1:
-        erros.append(f"{rid}: precisa de exatamente um marco final")
-    else:
-        palavras = [w for w in re.findall(r"\w+", _fold(finais[0][1])) if len(w) >= 4 and w not in _PALAVRAS_GENERICAS_MARCO]
-        if not palavras:
-            erros.append(f"{rid}: o marco final não cita o objeto da decisão")
+    erros += _contrato_de_conclusao(rid, script.markers)
     chaves = [m[0] for m in script.markers]
     if len(chaves) != len(set(chaves)):
         erros.append(f"{rid}: marcos repetidos")

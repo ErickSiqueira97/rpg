@@ -200,7 +200,7 @@ const lista = (p) => p.evaluate(() => {
       selecionadas: vistas.filter((x) => x.getAttribute("aria-selected") === "true").length };
   });
   ok(m.telas <= 2, `1440x900 Aventuras (a antiga Missão) em ${m.telas.toFixed(2)} telas (meta ≤ 2; eram 7,1)`);
-  ok(m.vistas.includes("Todas") && m.ranks.join("") === "EDCBAS" && m.primeira, `1440x900 visões e ranks na primeira tela: ${m.vistas.join(", ")} · ${m.ranks.join(" ")}`);
+  ok(m.vistas.includes("Salas") && m.ranks.join("") === "EDCBAS" && m.primeira, `1440x900 visões e ranks na primeira tela: ${m.vistas.join(", ")} · ${m.ranks.join(" ")}`);
   // 2. Um aviso só da Prova: nenhum, fora do cartão dela (#368/#379).
   const soltas = await provaSolta(p);
   ok(soltas.length === 0, `1440x900 nenhum botão nem aviso da Prova fora do cartão dela (faixa da Guilda saiu, #368/#379) (${soltas.join(", ") || "nenhum"})`);
@@ -220,10 +220,10 @@ const lista = (p) => p.evaluate(() => {
   await p.screenshot({ path: `${out}/aventuras-1440.png`, fullPage: true });
   const cob = await coberturaDoFixo(p);
   ok(cob.n > 0 && cob.foco === 0 && cob.fim === 0, `1440x900 o que fica fixo (${cob.fixos || "nada"}) não cobre nenhum dos ${cob.n} "Detalhes" (ao rolar até ele: ${cob.foco}px; no fim: ${cob.fim}px)`);
-  // "Todas": a lista inteira do rank, também sem nada escondido.
-  await aventuras(p, "todas", "E");
+  // "Para jogar": a lista inteira do rank, também sem nada escondido (a visão Todas saiu no cartão 351).
+  await aventuras(p, "jogar", "E");
   const t = await lista(p);
-  ok(t.n === t.conta && t.filtrados === 0 && t.verMais === 0, `1440x900 "Todas" mostra os ${t.n}/${t.conta} cartões do rank`);
+  ok(t.n === t.conta && t.filtrados === 0 && t.verMais === 0, `1440x900 "Para jogar" mostra os ${t.n}/${t.conta} cartões do rank`);
   const cobTodas = await coberturaDoFixo(p);
   ok(cobTodas.foco === 0 && cobTodas.fim === 0, `1440x900 com a lista inteira, o que fica fixo não cobre nenhum "Detalhes" (ao rolar até ele: ${cobTodas.foco}px; no fim: ${cobTodas.fim}px)`);
 
@@ -236,7 +236,7 @@ const lista = (p) => p.evaluate(() => {
 
   // 4. Campanha → Aventuras: as visões são o seletor de modos (um por vez), sem o formulário de código, e a campanha é um
   // cartão na lista do rank dela.
-  await aventuras(p, "todas", "E");
+  await aventuras(p, "jogar", "E");
   const c = await p.evaluate(() => {
     const vistas = [...document.querySelectorAll("#aventuras-vistas > [role=tab]")].filter((x) => x.checkVisibility());
     const camp = document.querySelector('#aventuras-lista > li[data-conteudo="grupo-corvo-marinho"]');
@@ -244,7 +244,7 @@ const lista = (p) => p.evaluate(() => {
       codigo: Boolean(document.querySelector("#amigos-codigo-form")), campanha: Boolean(camp?.checkVisibility() && camp.querySelector(".carta-detalhes")),
       telas: document.documentElement.scrollHeight / innerHeight };
   });
-  ok(c.modos && !c.codigo, "1440x900 Campanha (em Aventuras): Para jogar | Em andamento | Histórico | Todas, um modo por vez, sem o formulário de código (convite pelo link do saguão)");
+  ok(c.modos && !c.codigo, "1440x900 Campanha (em Aventuras): Para jogar | Em andamento | Histórico | Salas, um modo por vez, sem o formulário de código (convite pelo link do saguão)");
   ok(c.campanha, `1440x900 Campanha: o Corvo-Marinho é um cartão na lista do rank E, com "Detalhes" · ${c.telas.toFixed(2)} telas`);
   await p.screenshot({ path: `${out}/campanha-1440.png`, fullPage: true });
   await ctx.close();

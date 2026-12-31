@@ -149,7 +149,7 @@ async function vista(b, [w, h, toque]) {
     await tela(p, "arvore-carta", { espera: "#tecnicas-hub .arv-carta:not([data-vazia])", raiz: "[data-arvore-cheia]" });
     await clicar(p, "#hub-painel-tecnicas .arv-fechar");
     await p.evaluate(() => window.rpgAbrirTelaHeroi?.(false));
-    for (const v of ["jogar", "andamento", "todas"]) {
+    for (const v of ["jogar", "andamento", "salas"]) {
       await clicar(p, "#tela-tab-aventuras"); await clicar(p, "#aventuras-vista-" + v);
       await tela(p, "aventuras-" + v, { espera: "#tela-aventuras", cheia: true });
     }

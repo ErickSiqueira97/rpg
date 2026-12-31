@@ -206,13 +206,25 @@ def resolve_action(
             resposta = oferta_inspiracao.responder(character, world, sheet, action, seed)
         if resposta is not None:
             resposta["mesa"] = montar_pedido(registro, seed, resposta.get("rolagem"))
-            return _no_genero(resposta, character)
+            return _no_genero(_marcar_escopo(world, resposta), character)
     res = _resolver(character=character, world=world, action=action, intent=intent, seed=seed, mode=mode,
                     profile=profile, abertura=abertura, now=now)
     if not abertura:
         ficha = res.get("sheet")
         oferta_inspiracao.oferecer(res, ficha if isinstance(ficha, dict) else (character.sheet or {}))
-    return _no_genero(res, character)
+    return _no_genero(_marcar_escopo(world, res), character)
+
+
+def _marcar_escopo(world, res: dict) -> dict:
+    """Cartão 355: na mesa, a última ação guarda de que herói e rodada é; repetir o texto só vira "nada mudou" na
+    mesma rodada (app/engine/acao_fontes.acao_repetida). No solo nada muda."""
+    from app.engine.acao_fontes import ESCOPO_DA_ULTIMA
+    from app.engine.testes import escopo_da_tentativa
+
+    mundo = res.get("mundo")
+    if isinstance(world, dict) and world.get("heroiChave") and isinstance(mundo, dict):
+        mundo[ESCOPO_DA_ULTIMA] = escopo_da_tentativa(world)
+    return res
 
 
 def _no_genero(res: dict, character) -> dict:
@@ -439,15 +451,19 @@ def _npc_hook(res: dict, *, character, action: str, intent: dict, seed: str) -> 
 def _mark_engine_progress(world: dict) -> None:
     """Marcos que só o motor pode afirmar (ex.: o Guardião caiu de fato)."""
     from app.story import mission_markers
+    from app.story_progresso import chefe_creditado_pelo_motor
 
     progress = world.get("progressoConclusao")
     if not isinstance(progress, dict):
         return
+    antes = dict(progress)
     for enemy in world.get("inimigos") or []:
         if enemy.get("final") and int(enemy.get("vida") or 0) <= 0:
             for item in mission_markers(world):
                 if item.get("tipo") == "inimigo":
                     progress[item["id"]] = True
+    if progress != antes:
+        chefe_creditado_pelo_motor(world, antes)  # cartão 342
 
 
 def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str, character=None) -> dict | None:
@@ -578,6 +594,10 @@ def _ler_intencao(c, intent: dict) -> dict | None:
 
     # Cartão 315: o golpe declarado no inimigo da luta é ataque, mesmo que o árbitro tenha dito perícia ou nada.
     intent = intencao.ataque_declarado(world, intent, c.folded)
+    # Cartão 345: o golpe livre no lugar de um passo de obstáculo é o teste desse passo, não o atalho ao chefe.
+    from app.engine.passo_da_cena import golpe_no_passo
+
+    intent = golpe_no_passo(world, c.action, intent)
     # Marco narrativo sem beco: a ação cita um marco pendente e caiu "sem teste" (app/desfecho.py).
     c.intent = teste_do_marco(world, c.action, intent)
     # Ponto de interesse examinado "sem teste": o motor pede o teste da pista (app/pontos.py, reteste do Bambu).

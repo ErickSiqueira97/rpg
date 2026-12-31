@@ -156,7 +156,8 @@ def _aplicar_efeito(world: dict, efeito: dict) -> list[str]:
         # O atalho reduz a força inicial. PV abaixo do máximo indicam combate em saves antigos.
         if efeito.get("reduzirVidaMax"):
             chefe["vidaMax"] = max(1, int(chefe["vidaMax"]) - perda)
-        linhas.append(f"{chefe.get('nome') or 'O chefe'} vai chegar à luta com {perda} PV a menos.")
+        # Cartão 131: a linha sai antes do encontro; o nome do chefe, não (como na fração negativa, abaixo).
+        linhas.append(f"O que espera no fim do caminho vai chegar à luta com {perda} PV a menos.")
     elif fracao < 0 and chefe and int(chefe.get("vida") or 0) > 0:
         # Fração negativa: o chefe chega MAIS forte (a rota que custa caminho). Ele segue inteiro (vida = vidaMax,
         # os dois sobem) e a linha não diz o nome: o herói ainda não sabe quem espera no fim da trilha.
@@ -228,12 +229,8 @@ def registrar(world: dict, texto: str, *, abertura: bool = False, resolvido: dic
     padrao = None if abertura else _padrao_do_marco(world, escolha, texto, resolvido)
     if padrao is not None:
         return _gravar(world, escolha, padrao, padrao=True)
-    if world.get("escolhaOferecida"):
+    if world.get("escolhaOferecida") or not _pode_oferecer(world, escolha):
         return []
-    # Cartão 159: a linha NÃO espera ``revelada``. Ela entra no topo do texto da cena (turno_etapas.texto_da_cena) e
-    # a pergunta é escrita como cena ("Tico, o aprendiz, implora…"): é ela que apresenta quem nomeia, e o registro de
-    # quem o jogador leu (apresentacao.registrar, depois do turno) passa a contar com isso. Prender a linha à revelação
-    # era circular: sem narrador que citasse Tico, a escolha nunca abria (item 18). Os chips seguem presos (``aberta``).
     world["escolhaOferecida"] = int(world.get("turnosNaMissao") or 0)
     # Auditoria de UX (A03): a pergunta já diz as duas saídas e os botões trazem os rótulos; o antigo
     # "(proteger tico ou contar a odete)" no fim repetia os botões em minúsculas, nome próprio inclusive.
@@ -241,16 +238,27 @@ def registrar(world: dict, texto: str, *, abertura: bool = False, resolvido: dic
 
 
 def eco(world: dict) -> list[str]:
-    """As linhas de eco da tela de recompensas: "Porque você …"."""
+    """As linhas de eco da tela de recompensas: "Porque você …". Depois da escolha consequente da missão, as
+    consequências tardias do ECHO (cartão 291): o efeito que chegou nesta missão, com a escolha antiga que o causou."""
+    from app.echo_fio import linhas
+
     return [f"Porque você {e['eco']}" for e in world.get("escolhasFeitas") or []
-            if isinstance(e, dict) and e.get("tipo") == "consequente" and e.get("eco")]
+            if isinstance(e, dict) and e.get("tipo") == "consequente" and e.get("eco")] + linhas(world)
+
+
+def _pode_oferecer(world: dict, escolha: dict) -> bool:
+    """Cartão 131 (Sol): a escolha só é OFERECIDA (a linha "⚖️ Escolha:" e o pedido ao narrador) depois que a narração
+    apresentou quem ela nomeia. Antes, a linha saía na abertura e ela mesma apresentava Tico e entregava o papel dele
+    ("deixou o cofre aberto") antes de a investigação chegar a ele. Quem apresenta é o roteiro, no passo dele. Escolha
+    presa a um marco sai sempre: o marco só se cumpre por ela (``_padrao_do_marco`` exige a oferta)."""
+    return bool(da_missao(world).get("marco")) or revelada(world, escolha)
 
 
 def linha_para_o_narrador(world: dict) -> str:
-    """A escolha em aberto, para o narrador apresentar na cena sem decidir por ninguém. É a do motor (``disponivel``):
-    é a narração que apresenta quem a escolha nomeia, e só depois a tela mostra os chips."""
+    """A escolha em aberto, para o narrador apresentar na cena sem decidir por ninguém, depois que a narração
+    apresentou quem ela nomeia (``_pode_oferecer``); só então a tela mostra os chips."""
     escolha = disponivel(world)
-    if escolha is None:
+    if escolha is None or not _pode_oferecer(world, escolha):
         return ""
     opcoes = "; ".join(o["rotulo"] for o in escolha["opcoes"])
     return (f"ESCOLHA EM ABERTO (apresente na cena, com as duas saídas; quem escolhe é o jogador, o motor registra): "

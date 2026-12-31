@@ -142,9 +142,9 @@ async def test_quem_sai_por_ultimo_a_ficar_pronto_nao_trava_a_rodada(mesa):
 
 
 @pytest.mark.asyncio
-async def test_trinta_minutos_sem_acao_pausa_e_devolve_a_cota(mesa):
+async def test_trinta_minutos_sem_acao_pausa_e_guarda_o_pronto(mesa):
     # Fase 1d: a mesa parada não morre mais. Pausa com o estado salvo, sai do contador de campanhas rodando
-    # e o pronto que não foi narrado volta para a cota.
+    # e o pronto que não foi narrado fica guardado para a retomada (cartão 353).
     client, p, clock, app = mesa
     gid = await _iniciada(client, p)
     await _post(client, p, "novato_solo11", f"/api/grupos/{gid}/acao", {"texto": "Examino o casco", "pronto": True})
@@ -161,7 +161,11 @@ async def test_trinta_minutos_sem_acao_pausa_e_devolve_a_cota(mesa):
     assert visto["estado"] == "ativo" and visto["pausa"]["motivo"] == "inativa" and visto["resultado"] == ""
     assert any("pausada depois de 30 minutos" in m["texto"] and m["texto"].endswith("da mesma rodada.")
                for m in visto["mensagens"])  # a mensagem inteira, sem corte
-    assert store.daily_turns(uid, dia) == usados - 1  # o pronto que não foi narrado volta
+    # Cartão 353 (substitui o contrato da fase 1d, que devolvia o turno): "tudo fica salvo" vale também para o
+    # pronto que não foi narrado. Ele segue pronto e pago, e a retomada narra a rodada dele.
+    linha = store._db.execute("SELECT pronto, turno_dia FROM grupo_acoes WHERE grupo_id = ? AND user_id = ?", (gid, uid)).fetchone()
+    assert (linha[0], linha[1]) == (1, dia)
+    assert store.daily_turns(uid, dia) == usados
 
 
 @pytest.mark.asyncio
@@ -247,7 +251,10 @@ async def test_herois_de_nome_igual_trazem_o_usuario(mesa):
     js = (RAIZ / "static" / "grupo.js").read_text(encoding="utf-8")
     assert 'nome + " (" + usuario + ")"' not in js
     assert 'homonimos.set(j.usuario, j.nome + " (" + (Number(j.assento) + 1) + "º assento)")' in js
-    assert "map((j) => quem(j.nome, false, j.usuario))" in js
+    # Cartão 375: o "Faltam" é da presença do componente; o nome de cada um vem de quem() (o assento nos homônimos).
+    assert "nomeDe: (j) => quem(j.nome, true, j.usuario)" in js
+    tela = (RAIZ / "static" / "missao-tela.js").read_text(encoding="utf-8")
+    assert 'faltam: d.solo ? [] : aceitos.filter(falta).map((j) => (j.voce ? "você" : nome(j).replace(/^Um herói$/, "um herói"))),' in tela
 
 
 # --------------------------------------------------------------------------- 5) entrar duas vezes pelo link
@@ -356,7 +363,7 @@ def test_css_protege_contra_rolagem_horizontal_e_corrige_a_causa():
     assert "#lobby .pendencias ul { grid-template-columns: minmax(0, 1fr); }" in bloco
     assert "img, video, canvas, iframe, table, pre { max-width: 100%; }" in bloco
     # O nome do herói no painel (#hub-nome) saiu na limpeza do herói (21/12); o nome fica no cartão (".card > *").
-    for alvo in ("#grupo-mesa .grupo-msg", "#grupo-mesa [class*=\"chat\"] li", "#amigos .amigo-cartao", "#jogo #log", ".card > *"):
+    for alvo in ("#grupo-mesa .grupo-msg", "#grupo-mesa [class*=\"chat\"] li", "#amigos .amigo-cartao", ":is(#jogo, #grupo-partida) :is(#log, #grupo-log)", ".card > *"):
         assert alvo in bloco
     # Sem nowrap no aviso da aventura no celular.
     assert "#lobby .pendencias .pendencia p {\n  white-space: normal;" in bloco

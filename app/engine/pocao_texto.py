@@ -75,6 +75,11 @@ def beber(world: dict, nome: str, seed: str, em_combate: bool) -> list[str]:
     if em_combate and turno.usado(world, "bonus"):
         return [turno.recusa(world, "bonus")]
     resultado = usar(world, nome, seed + "|pocao-texto")
-    if resultado.get("ok") and em_combate:
+    linhas = list(resultado.get("linhas") or [])
+    if not resultado.get("ok"):
+        return linhas
+    if em_combate:
         turno.gastar(world, "bonus", nome[:40])
-    return list(resultado.get("linhas") or [])
+    # Cartão 335: uma linha de mecânica só (o glifo põe a poção no bloco do resultado, junto do ataque), com a ação
+    # bônus nomeada. Sem glifo, a linha virava prosa e a cura sumia no meio da narração.
+    return ["🧪 " + ("Ação bônus · " if em_combate else "") + " ".join(linhas)]

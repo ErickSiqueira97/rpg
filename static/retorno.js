@@ -47,8 +47,9 @@
       const bloco = no("div", "convite-amigo");
       const link = new URL(convite.link, location.origin).href;
       // Cartão 188: a URL não aparece na tela (era um campo com "127.0.0.1:8795/?convit…"). Fica a frase e o botão.
+      // Cartão 350: "Copiar link" no jogo é só o link da sala (#saguao-copiar-link); este copia o convite de amigo.
       const pronto = no("span", "muted", "Seu link de convite está pronto para enviar.");
-      const copiar = no("button", "botao-contorno", "Copiar link");
+      const copiar = no("button", "botao-contorno", "Copiar convite");
       copiar.type = "button";
       copiar.addEventListener("click", async () => {
         if (await copiarLink(link)) { copiar.textContent = "Copiado"; return; }

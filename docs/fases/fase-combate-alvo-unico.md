@@ -127,3 +127,31 @@ O dono não entendeu "Ação ✓ / Bônus ○ / Reação ○". Correção sem al
   main. Num A/B intercalado de `app.carga.simular`, a main deu p95 de 41,2 a 41,6 s e o merge deu 39,6 a 42,8 s, com
   pressão de IO da máquina em ~40%. No CI, o grupo 1 do `a8bc6b75` passou. O teste não foi afrouxado. JS 478/478,
   `ruff check .` limpo, catraca exit 0. Diário: `orquestracao-claude/diag-614-g2.log`.
+
+## Depois do #614: a faixa segue o inimigo atacado e o bônus é de cada herói (31/12)
+
+Retoma os rascunhos #670 (faixa) e #673 (bônus da mesa), parados desde 28/12, numa branch nova a partir da main
+`f37f6c4` (já com o Componente MASTER, #775/#786).
+
+1. **Alvo que a ação ataca.** Com mais de um inimigo, a faixa "Alvo" ficava sempre no primeiro e o PV dele parado
+   (veredito do Quati na mesa). `alvoDaCena` (`static/app.js`) escolhe: o inimigo citado na ação, pelo nome inteiro antes
+   de uma palavra do nome ("Capanga 2" não cai no "Capanga 1"), como `app/engine/acao_fontes._pick_target`; sem nome
+   na ação ("ataco de novo"), o que o último golpe acertou (`ultimaRolagem.alvoChave`, a chave do servidor, que o #670
+   não lia); senão o primeiro vivo.
+2. **Caixa sem o inimigo duplicado.** O #670 só mudava a faixa; a caixa "Em combate" continuava escondendo o 1º da
+   lista. Com a faixa no 2º, o 2º aparecia duas vezes e o 1º sumia dos dois lugares. Agora `desenharCombate` marca
+   `data-alvo` no MESMO inimigo de `alvoDaCena`, com a mesma ação (solo: `ultimaAcaoSolo`; mesa: `minhaUltimaAcao(d)`).
+3. **Bônus do próximo teste por herói (mesa).** `bonusProximoTeste` e `vantagemProximoTeste` entram em `SO_DO_HEROI`
+   (`app/grupo_comum.py`), como no #673; o teste `tests/test_cartao296_proximo_teste_mesa.py` vem de lá sem mudança.
+
+Fora daqui: o texto da dica do chip Bônus é do #790 (Nota 91); Ordem compacto e chips que se explicam já estão na main
+pelo #614.
+
+### Checkpoint
+
+- [x] Teste: `tests/js/cartao212-alvo-segue-o-golpe.test.mjs` desenha a caixa real (`desenharCombate`) num DOM mínimo e
+  confere que o cartão escondido é o mesmo da faixa em 4 ações; `tests/js/prova-alvo-morto.test.mjs` passa a injetar
+  `alvoDaCena`; `tests/test_combate_alvo_unico.py` cobra a escolha única.
+- [x] Gates locais: JS 641/641; `ruff check .` limpo; `scripts/catraca.py` exit 0 (sem `--gravar`).
+- [ ] Python inteiro, `test_peso_do_front` (o app.js ganha ~0,3 KB gzip) e telas: no CI do PR (a sessão não tinha as
+  dependências do servidor instaladas).

@@ -80,6 +80,13 @@ def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None,
         if world.get("inimigos"):
             return None, ["Não há inimigo de pé para atacar."]
         return _ensure_enemy(world), []
+    # Cartão 345: o chefe em outro ponto do mapa só vem ao golpe que o nomeia (o atalho); "ataco golpe direto" na
+    # Orla do bosque não puxa Rimo-Pardo do Altar de Gelo, nem diz o nome dele.
+    from app.engine.passo_da_cena import chefe_longe
+
+    enemies = [item for item in enemies if not chefe_longe(world, item, folded)]
+    if not enemies:
+        return None, ["Não há inimigo ao seu alcance aqui. Nada foi rolado."]
     wanted = _fold(str(intent.get("alvo") or ""))
     pelo_nome = intencao.inimigo_pelo_nome(world, intent.get("alvo"), so_vivos=True)  # "Elói" é o Guardião revelado
     for enemy in enemies:

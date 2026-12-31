@@ -35,7 +35,11 @@ def test_item19_revelacao_carrega_tarde_e_tem_destaque_por_raridade():
     for rar in ("incomum", "raro", "epico", "lendario", "mitico"):
         assert f'data-raridade="{rar}"' in css
     js = Path("static/app.js").read_text(encoding="utf-8")
-    assert 'const RECOMPENSA_JS = "/static/recompensa.js?v=6";' in js and "rpgRecompensa.revelar(host, mundo.recompensa, prova && {" in js
+    assert 'const RECOMPENSA_JS = "/static/recompensa.js?v=6";' in js and "rpgRecompensa.revelar(host, recompensa, prova && {" in js
+    # Cartão 375: o componente chama a revelação (eventos.revelar) uma vez por recompensa; o solo a liga.
+    assert "revelar: revelarRecompensa," in js
+    tela = Path("static/missao-tela.js").read_text(encoding="utf-8")
+    assert "eventos.revelar(host, f.recompensa, f.prova)" in tela
 
 
 def test_item20_nivel_tem_momento_proprio_com_o_que_destravou():

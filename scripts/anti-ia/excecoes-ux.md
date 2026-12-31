@@ -115,7 +115,7 @@ Há dois registros, e os dois valem:
   celular, `dialog.confirmar`, `dialog.folha-baixo`, `dialog.mp-tela-cheia .mp-tela-topo`), sangria
   negativa de token (`.folha-fechar`, `.arquetipos-rapidos`, o seletor de
   raça da ficha, `.loja-moeda-ajuda`, `.folha-baixo-topo` no desktop e no celular,
-  `.loja-miniatura` dos encaixes, `.gravura .tec-topo .tec-voltar`, `#jogo .bestiario-aviso`), soma
+  `.loja-miniatura` dos encaixes, `.gravura .tec-topo .tec-voltar`, `#jogo .bestiario-novidade`, cartão 328), soma
   de dois passos (`.retorno-diario`, `.herois-amigos`, `.card-personagem` no celular, o hub de
   Técnicas no desktop, `.inv-arranjo`, `.tec-col-detalhe`) e a reserva das setas do carrossel
   (`#lobby .carrossel-bolinhas`, `calc(var(--toque) + var(--espaco-minimo))`).

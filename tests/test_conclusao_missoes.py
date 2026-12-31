@@ -132,6 +132,11 @@ def test_ataque_com_alvo_acorda_o_unico_inimigo_mas_nao_um_npc():
     npc = resolve_action(character=hero, world=json.loads(json.dumps(world)), action="ataco o Tico",
                          intent={**base, "alvo": "Tico"}, seed="a", mode="missao", profile="normal", abertura=False, now=0)
     assert npc["mundo"]["inimigos"][0]["ativo"] is False and npc["rolagem"] is None
+    # Cartão 345: da Entrada do mercado, o golpe descrito não puxa o chefe dos Becos dos fundos (nem diz o nome dele).
+    longe = resolve_action(character=hero, world=json.loads(json.dumps(world)), action="ataco a figura encapuzada",
+                           intent={**base, "alvo": "figura encapuzada"}, seed="b", mode="missao", profile="normal", abertura=False, now=0)
+    assert longe["mundo"]["inimigos"][0]["ativo"] is False and longe["rolagem"] is None
+    world["local"] = "Becos dos fundos"  # no lugar dele, o golpe descrito acorda o único inimigo, como antes
     fight = resolve_action(character=hero, world=json.loads(json.dumps(world)), action="ataco a figura encapuzada",
                            intent={**base, "alvo": "figura encapuzada"}, seed="b", mode="missao", profile="normal", abertura=False, now=0)
     assert fight["mundo"]["inimigos"][0]["ativo"] is True

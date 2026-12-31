@@ -799,14 +799,11 @@ def rotulo_reputacao(valor: int) -> str:
 
 
 def aviso_de_nivel(sugerido: int | None, sheet: dict | None) -> dict:
-    """Fase 1d: o ato acima do nível do herói avisa no cartão, antes de entrar (antes, só se descobria lá dentro)."""
-    if not sheet or not sugerido:
-        return {}
-    nivel = int(sheet.get("nivel") or 1)
-    if int(sugerido) <= nivel:
-        return {}
-    return {"avisoNivel": f"Acima do seu nível: ato para o nível {sugerido}, seu herói está no {nivel}. "
-                          "Os inimigos batem mais forte."}
+    """Fase 1d: o ato acima do nível do herói avisa no cartão, antes de entrar (antes, só se descobria lá dentro).
+    A régua mora em app/guilda.py (cartão 324): a mesma conta vale para missão, campanha e mesa de evento."""
+    from app.guilda import aviso_de_nivel as regua
+
+    return regua(sugerido, sheet, alvo="ato")
 
 
 def publica(saga: Saga, sheet: dict | None) -> dict:

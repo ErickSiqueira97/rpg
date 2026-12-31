@@ -21,6 +21,7 @@ async def test_investigar_pelo_mapa(tmp_path, d20_em_15, opcao, rid, alvo, obj, 
     app.state.narrator.gateway = app.state.gateway = NarradorRoteirizado([
         ("observo", _p("percepcao", "percepcao"), {}, "Observa."),
         ("investigo", _p("investigacao", "intelecto"), {}, "Investiga."),
+        ("converso", None, {}, "A mestra Odete conta o roubo do cofre. Tico, o aprendiz, torce as mãos ao lado dela."),
     ])
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         token = (await client.post("/api/cadastro", json={"usuario": "admin", "senha": "segredo1"})).json()["token"]
@@ -41,6 +42,10 @@ async def test_investigar_pelo_mapa(tmp_path, d20_em_15, opcao, rid, alvo, obj, 
 
         mundo = await agir({"abertura": True})
         assert len(mundo["marcosConclusao"]) == 3 and not any(mundo["progressoConclusao"].values())
+        if rid == "livro-do-sal":
+            # Cartão 131: a escolha nomeia Tico e Odete, e só abre depois que a narração os apresenta.
+            assert mundo["escolhaAberta"] is None
+            mundo = await agir("Converso com quem está na sala da guilda.")
         mundo = await agir(mundo["escolhaAberta"]["opcoes"][opcao]["texto"])
         vida = mundo["vida"]
         mundo = await agir(seguir(mundo))

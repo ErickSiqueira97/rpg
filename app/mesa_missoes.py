@@ -17,6 +17,9 @@ from app.mesa_escala import TETO_HEROIS
 
 CAMPO_SELOS = "selosDeMesa"
 MEMORIAS_GUARDADAS = 20
+# Cartão 352: as conclusões de mesa já pagas a este herói (a chave da mesa e do herói), na mesma escrita do XP.
+CAMPO_PAGAS = "mesasPagas"
+PAGAS_GUARDADAS = 40
 
 
 @lru_cache(maxsize=1)
@@ -69,7 +72,8 @@ def e_missao(campanha: CampanhaGrupo | None) -> bool:
     return campanha is not None and campanha.id not in HISTORIAS
 
 
-def recusa(ficha, roteiro_id: str, *, abrindo: bool, dia: str, adm: bool = False) -> tuple[str, str] | None:
+def recusa(ficha, roteiro_id: str, *, abrindo: bool, dia: str, adm: bool = False,
+           evento_no_ar: bool = False) -> tuple[str, str] | None:
     """(código, motivo) quando o herói não pode sentar nesta missão. O porteiro é por assento, como no solo.
     `adm`: a conta dona deste herói é ADM (playtest): a régua de rank não trava (a ordem dos atos e o quadro
     de rotina seguem valendo, como no solo)."""
@@ -84,7 +88,7 @@ def recusa(ficha, roteiro_id: str, *, abrindo: bool, dia: str, adm: bool = False
         return "rotina_fora_do_quadro", "Esse contrato de rotina não está no quadro de hoje deste herói."
     minimo, contrato, ato = guilda.rank_minimo_de_roteiro(roteiro_id)
     acesso = guilda.acesso(sheet, minimo, contrato=contrato, comecada=ato > 1, attributes=ficha.attributes,
-                           roteiro_id=roteiro_id, adm=adm)
+                           roteiro_id=roteiro_id, adm=adm, evento_no_ar=evento_no_ar)
     return None if acesso["liberada"] else ("rank_insuficiente", acesso["motivo"])
 
 
@@ -135,7 +139,10 @@ def _mundo_do_heroi(mundo: dict, uid: str, ficha, turnos: int | None, n: int) ->
 
 
 def pagar(servico, grupo_id: str, campanha: CampanhaGrupo, fichas: dict, mundo: dict, turnos: dict | None, now: int) -> list[str]:
-    """Paga a conclusão a cada herói, uma vez (chave da mesa e do herói). Devolve as linhas da mesa."""
+    """Paga a conclusão a cada herói, uma vez (chave da mesa e do herói). Devolve as linhas da mesa.
+
+    Refazer depois de uma queda no meio não paga de novo: a ficha guarda a chave junto do XP (CAMPO_PAGAS), as Runas e
+    os itens têm chave idempotente."""
     from app.poderes_mundo import entregar_na_mochila
     from app.turno_etapas import pagar_conclusao, pagar_guardiao
 
@@ -144,6 +151,9 @@ def pagar(servico, grupo_id: str, campanha: CampanhaGrupo, fichas: dict, mundo: 
     linhas = []
     for uid, ficha in fichas.items():
         chave = f"grupo:{grupo_id}:{uid}"
+        if chave in ((ficha.sheet or {}).get(CAMPO_PAGAS) or []):
+            linhas.append(f"Recompensa de {ficha.name}: já entregue.")  # rodada refeita depois de uma queda
+            continue
         visao = _mundo_do_heroi(mundo, uid, ficha, None if turnos is None else int(turnos.get(uid) or 0), n)
         dono = servico._usuario(uid)
         # Só o pagamento desta chamada entra na recompensa, mesmo ao retomar uma mesa antiga.
@@ -155,6 +165,7 @@ def pagar(servico, grupo_id: str, campanha: CampanhaGrupo, fichas: dict, mundo: 
         antes = list(visao.get("inventario") or [])
         sheet = pagar_conclusao(servico.store, servico.settings, dono, ficha, visao, {"tipo": tipo, "mundo": visao}, chave, sheet, now)
         sheet, extras = _selo_de_mesa(sheet, campanha, [f.name for u, f in fichas.items() if u != uid])
+        sheet[CAMPO_PAGAS] = [*(sheet.get(CAMPO_PAGAS) or []), chave][-PAGAS_GUARDADAS:]
         ficha.sheet = sheet
         servico.store.update_character_sheet(ficha)
         novos = _a_mais(antes, list(visao.get("inventario") or []))

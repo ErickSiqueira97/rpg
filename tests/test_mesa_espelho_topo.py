@@ -42,12 +42,18 @@ def test_topo_da_mesa_tem_os_mesmos_botoes_e_a_mesma_ordem_da_missao():
 def test_hud_do_heroi_logo_abaixo_do_objetivo_como_na_missao():
     html = _ler("index.html")
     mesa = html.split('<section id="grupo-mesa"')[1].split("</section>\n  <section")[0]
-    objetivo = mesa.index('id="grupo-marcos"')
-    hud = mesa.index('<div id="grupo-estado" class="cena-estado" aria-live="polite" hidden></div>')
-    assert objetivo < hud < mesa.index('id="grupo-log"')
-    # O que a mesa já tinha e funciona fica: frentes, ação, Marcar pronto, sair.
-    for pedaco in ('id="grupo-frente"', 'id="grupo-texto"', 'id="grupo-pronto"', 'id="grupo-sair"'):
-        assert pedaco in mesa, pedaco
+    # Cartão 375: a partida é o componente único (o mesmo do solo): o PV/PE/XP fica logo abaixo da Cena (lugar e
+    # linha de direção) e acima da narração, na mesma árvore nos dois modos.
+    assert '<div id="grupo-partida" hidden></div>' in mesa and 'id="grupo-sair"' in mesa
+    tela = _ler("missao-tela.js")
+    coluna = tela[tela.index('const coluna = el("div", { className: "coluna-log" }'):]
+    assert coluna.index("[folhas, cena,") < coluna.index('id: id("cena-estado")') < coluna.index('id: id("log")')
+    # Erick, 31/12: a presença (heróis na mesa) mora no painel Missão, nunca na coluna da Cena.
+    painel = tela[tela.index("paineis[0].append("):tela.index("paineis[1].append(")]
+    assert 'className: "mt-presenca"' in painel and "mt-presenca" not in coluna[:coluna.index("fim, dicas, tutorial, form")]
+    # O que a mesa já tinha e funciona fica: frentes, ação, o Agir (o mesmo botão do solo), sair.
+    for pedaco in ('className: "grupo-frente"', 'id: id("texto")', 'className: "mt-agir"', 'b(p.solo ? "Encerrar partida" : "Encerrar para todos", ev("encerrarParaTodos")'):
+        assert pedaco in tela, pedaco
     # Cartão 146: o botão da call saiu do meio da partida.
     assert 'id="grupo-discord-mesa"' not in mesa
 
@@ -58,7 +64,7 @@ def test_estilos_do_topo_e_do_hud_sao_os_da_missao():
     assert ":is(#jogo, #grupo-mesa) .topo {\n  display: grid;" in gravura
     assert ":is(#jogo, #grupo-mesa) .topo {\n  flex: none;" in ux
     assert ":is(#jogo, #grupo-mesa) .topo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }" in ux
-    assert "#jogo .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }" in ux
+    assert ":is(#jogo, #grupo-partida) .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }" in ux
     assert ":is(#jogo .topo > #abrir-ficha-aventura, #grupo-mesa .topo > #grupo-ficha) { grid-column: 4; }" in ux
     assert ":is(#jogo, #grupo-mesa) .topo .jogo-menu { grid-column: 5; }" in ux
     # Início, Ficha e ⋯ com o mesmo desenho (carmim, mesma altura) nas duas telas.
@@ -83,12 +89,11 @@ def test_mesa_desenha_o_hud_e_a_foto_com_as_pecas_da_missao():
     # O mesmo medidor da missão, exposto para a mesa (com a memória de piscar de cada tela).
     assert "function medidorHud(tipo, rotulo, valor, maximo, extra, memoria = hudAnterior) {" in app
     assert "window.rpgMedidorHud = medidorHud;" in app
-    hud = grupo[grupo.index("function desenharHud(d)"):]
-    hud = hud[:hud.index("\n  }\n") + 4]
-    assert "const medidor = window.rpgMedidorHud;" in hud
-    assert 'medidor("vida", "Vida", vida, vidaMax,' in hud and 'medidor("pe", "PE",' in hud and 'medidor("xp", "XP",' in hud
-    assert "d.meuMundo" in hud and "d.meuTopo" in hud  # PV/PE desta noite; XP do topo da mesa (mesma fonte do lobby)
-    assert "desenharHud(d);" in grupo
+    # Cartão 375: o componente desenha o PV/PE/XP com esse medidor (eventos.medidor) e a memória da mesa.
+    assert "medidor: window.rpgMedidorHud ? (tipo, rotulo, valor, maximo, extra) => window.rpgMedidorHud(tipo, rotulo, valor, maximo, extra, hudMemoria) : null," in grupo
+    tela = _ler("missao-tela.js")
+    assert 'med("vida", "Vida", v.vida, v.vidaMax,' in tela and 'med("pe", "PE",' in tela and 'med("xp", "XP",' in tela
+    assert "mundo: d.meuMundo" in grupo and "d.meuTopo" in grupo  # PV/PE desta noite; XP do topo da mesa (mesma fonte do lobby)
     # A foto do topo é o herói que o jogador levou para a mesa; ao sair, volta ao herói ativo.
     assert "window.rpgHeroiDoTopo = (id) => {" in app and "const daMesa = heroiDoTopo && mesaAberta" in app
     assert "window.rpgHeroiDoTopo(meuNaMesa && meuNaMesa.personagemId);" in grupo

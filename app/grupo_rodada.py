@@ -215,7 +215,21 @@ class RodadaDaMesa:
         return mundo
 
     # ------------------------------------------------------------------ começar
-    async def iniciar(self, user, grupo_id: str) -> dict:
+    async def jogar_solo(self, user, historia_id: str, personagem_id: str) -> dict:
+        from app.grupo_historias import HISTORIAS
+
+        if historia_id not in HISTORIAS:
+            raise GrupoErro(400, "historia", "Use a entrada solo da missão.")
+        gid = self.criar(user, historia_id, personagem_id, [])["id"]
+        try:
+            self.aceitar(user, gid, personagem_id)
+            return await self.iniciar(user, gid, solo=True)
+        except Exception:
+            if self._grupo(gid)["state"] == "lobby":
+                self.sair(user, gid)
+            raise
+
+    async def iniciar(self, user, grupo_id: str, *, solo: bool = False) -> dict:
         self._expirar(grupo_id)
         grupo = self._grupo(grupo_id)
         if grupo["host_user_id"] != user.id:
@@ -227,12 +241,15 @@ class RodadaDaMesa:
         if all(m["user_id"] != user.id for m in aceitos):  # cartão 147: sem o anfitrião dentro, a partida não começa
             raise GrupoErro(409, "anfitriao_fora", f"Entre na mesa com o seu herói antes de começar a {self._que(grupo)}.")
         campanha = self._campanha(grupo)
-        if len(aceitos) < max(MIN_JOGADORES, campanha.minimo):
+        if not solo and len(aceitos) < max(MIN_JOGADORES, campanha.minimo):
             raise GrupoErro(400, "poucos", f"Precisa de pelo menos {max(MIN_JOGADORES, campanha.minimo)} jogadores que aceitaram.")
         fichas = {m["user_id"]: self._personagem(m["user_id"], m["character_id"]) for m in aceitos}
         ordem = [m["user_id"] for m in aceitos]
         # Os links de cada pronto seguem com a mesa em jogo: o !narrar do Discord aceita qualquer um (cartão 147, parte 2).
         dados = {"rodadaInicioAto": 1, "escolhas": {}, "invocados": 0, "links": self._dados(grupo).get("links") or {}}
+        if solo:
+            dados["sozinho"] = user.id
+            dados["solo"] = True
         if any(a.ecos for a in campanha.atos):
             dados["ecos"] = self._preparar_ecos(fichas, ordem)
         mundo = self._montar_ato(campanha, 0, fichas, ordem, dados)
@@ -269,24 +286,49 @@ class RodadaDaMesa:
             return self.ver(user, grupo_id)  # Fase 2, Prompt 1: resposta à oferta, fora da rodada e sem gastar turno
         rodada = int(grupo["round"])
         atual = self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ?", (grupo_id, rodada, user.id))
-        ja_pronto = bool(atual and atual[0]["pronto"])
         now = self.now()
-        dia = atual[0]["turno_dia"] if ja_pronto else ""
-        if pronto and not ja_pronto:
-            dia = await self._entrar_na_rodada(user, texto, now)
-        if not pronto and ja_pronto:
-            self.store.refund_turn(user.id, dia)
-            dia = ""
-        with self.store._lock, self.db:
-            self.db.execute(
-                """INSERT INTO grupo_acoes (grupo_id, round, user_id, texto, pronto, turno_dia, updated_at) VALUES (?,?,?,?,?,?,?)
-                   ON CONFLICT(grupo_id, round, user_id) DO UPDATE SET texto = excluded.texto, pronto = excluded.pronto,
-                   turno_dia = excluded.turno_dia, updated_at = excluded.updated_at""",
-                (grupo_id, rodada, user.id, texto, 1 if pronto else 0, dia, now))
-            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (now, grupo_id))  # houve ação: não está parada
+        pago = ""  # o turno que ESTA chamada consumiu (só no "Marcar pronto" de quem ainda não estava pronto)
+        if pronto and not (atual and atual[0]["pronto"]):
+            pago = await self._entrar_na_rodada(user, texto, now)
+        self._gravar_acao(grupo_id, rodada, user.id, texto, pronto, pago, now)
         if pronto and self._todos_prontos(grupo_id, rodada):
-            await self._rodada_completa(grupo_id)
+            await self._rodada_completa(grupo_id, quem=user.id)
         return self.ver(user, grupo_id)
+
+    def _gravar_acao(self, grupo_id: str, rodada: int, user_id: str, texto: str, pronto: bool, pago: str, now: int) -> None:
+        """Grava a ação do herói, atômica por herói (cartão 353). A moderação do "Marcar pronto" espera (await), e nesse
+        meio a mesa pode ter mudado (a rodada andou, a narração começou, a mesa pausou) ou outro envio do mesmo herói
+        já ter gravado. Por isso a decisão e a gravação saem juntas, sob a trava, do estado consolidado de agora, nunca
+        da leitura de antes da espera. ``pago`` é o dia do turno que esta chamada consumiu ("" se não consumiu): se ele
+        não virar pronto, volta. Mesa mudou: nada é gravado e a resposta é 409 (o jogador manda de novo)."""
+        devolver: list[str] = []
+        with self.store._lock, self.db:
+            vivo = self.db.execute("SELECT state, round, dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
+            mudou = (vivo is None or vivo["state"] != "ativo" or int(vivo["round"]) != rodada or grupo_id in self._ocupado
+                     or json.loads(vivo["dados_json"] or "{}").get(CAMPO_PAUSA))
+            if not mudou:
+                linha = self.db.execute("SELECT pronto, turno_dia FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ?",
+                                        (grupo_id, rodada, user_id)).fetchone()
+                ja_pronto = bool(linha and linha["pronto"])
+                dia = linha["turno_dia"] if ja_pronto else ""
+                if pronto and not ja_pronto:
+                    dia, pago = pago, ""
+                elif not pronto and ja_pronto:
+                    devolver.append(dia)  # desmarcou: o turno desta rodada volta
+                    dia = ""
+                self.db.execute(
+                    """INSERT INTO grupo_acoes (grupo_id, round, user_id, texto, pronto, turno_dia, updated_at) VALUES (?,?,?,?,?,?,?)
+                       ON CONFLICT(grupo_id, round, user_id) DO UPDATE SET texto = excluded.texto, pronto = excluded.pronto,
+                       turno_dia = excluded.turno_dia, updated_at = excluded.updated_at""",
+                    (grupo_id, rodada, user_id, texto, 1 if pronto else 0, dia, now))
+                self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (now, grupo_id))  # houve ação: não está parada
+        if pago:
+            devolver.append(pago)  # o turno pago não virou pronto (a mesa mudou, ou outro envio já tinha pago)
+        for dia_pago in devolver:
+            self.store.refund_turn(user_id, dia_pago)
+        if mudou:
+            raise GrupoErro(409, "rodada", "A mesa mudou enquanto sua ação era conferida. Ela não foi gravada: "
+                                           "leia a cena e mande de novo.")
 
     async def _entrar_na_rodada(self, user, texto: str, now: int) -> str:
         """A ação marcada como pronta: termo de conduta, moderação, limite do narrador e o turno do dia. Devolve o dia."""
@@ -400,8 +442,10 @@ class RodadaDaMesa:
         if json.loads(grupo["dados_json"] or "{}").get(CAMPO_PAUSA):
             raise GrupoErro(409, "pausada", f"A {self._que(grupo)} está pausada. Toque em \"Retomar de onde parou\" para seguir.")
 
-    async def _rodada_completa(self, grupo_id: str) -> None:
-        resultado = await self._narrar(grupo_id)
+    async def _rodada_completa(self, grupo_id: str, quem: str = "") -> None:
+        """Narra a rodada. ``quem`` é o jogador cuja confirmação disparou a narração: se ela cair, só a ação dele volta
+        para editar (ele recebe o erro); as dos outros seguem prontas (cartão 353)."""
+        resultado = await self._narrar(grupo_id, quem=quem)
         if resultado == "proximo_ato":
             try:
                 await self._narrar(grupo_id, abertura=True)

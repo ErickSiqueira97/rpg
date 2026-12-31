@@ -214,10 +214,10 @@ async function abrirRank(p, vista, rank) {
   await p.evaluate((v) => document.querySelector("#aventuras-vista-" + v).click(), vista); await p.waitForTimeout(250);
   await p.evaluate((r) => document.querySelector(`#aventuras-ranks [data-rank="${r}"]`).click(), rank); await p.waitForTimeout(400);
 }
-// A janela do detalhe de uma aventura, aberta pelo "Detalhes" do cartão dela (Todas, no rank que o servidor diz).
+// A janela do detalhe de uma aventura, aberta pelo "Detalhes" do cartão dela (Para jogar, no rank que o servidor diz).
 async function detalheDe(p, id) {
   const rank = ((await api("/api/aventuras", null, tok, "GET")).itens || []).find((x) => x.id === id)?.rank || "E";
-  await abrirRank(p, "todas", rank);
+  await abrirRank(p, "jogar", rank);
   await p.evaluate((x) => [...document.querySelectorAll("#aventuras-lista > li")].find((e) => e.dataset.conteudo === x)?.querySelector(".carta-detalhes").click(), id);
   await p.waitForFunction(() => document.querySelector("#aventura-janela")?.open, null, { timeout: 8000 }).catch(() => {});
 }

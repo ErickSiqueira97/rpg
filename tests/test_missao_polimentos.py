@@ -22,7 +22,7 @@ def test_rolagem_para_acima_da_barra_de_baixo():
 
 
 def test_preparar_e_iniciar_sempre_confirma_e_continuar_nao():
-    clique = AVENTURAS.split("async function iniciar(roteiroId, b) {")[1].split("\n}\n")[0]
+    clique = AVENTURAS.split("async function iniciar(roteiroId, b, campanhaSolo) {")[1].split("\n}\n")[0]
     # "Continuar" abre a partida direto, sem a pergunta.
     assert '{ texto: "Continuar", aoClicar: () => Promise.resolve(abrirSaga(s.id, { retomando: true })).then(saindo) }' in AVENTURAS
     assert "abrirSaga(" not in clique
@@ -31,6 +31,8 @@ def test_preparar_e_iniciar_sempre_confirma_e_continuar_nao():
     assert "missaoIniciarConfirmada" not in AVENTURAS + APP
     # A confirmação vem antes de criar a aventura.
     assert clique.index("rpgConfirmar(") < clique.index("if (!ok) return;") < clique.index("criarMissao(")
+    assert clique.index("if (!ok) return;") < clique.index("if (campanhaSolo)") < clique.index('api("/api/grupos"')
+    assert "solo: true" in clique and "await irAMesa(d.id)" in clique
 
 
 def test_polimentos_reteste_14c5fb7():

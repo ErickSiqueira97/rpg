@@ -108,7 +108,7 @@ def _ator_na_cena(ator: dict, world: dict) -> bool:
     """Mesma regra de app.engine.npcs.em_cena, sem marcar nada no mundo (só consulta)."""
     if ator.get("fugiu"):
         return False
-    if ator.get("emCena"):
+    if ator.get("emCena") or ator.get("acompanha") is True:  # o guia segue o herói (app/engine/npcs.acompanha)
         return True
     local = _fold(world.get("local") or "")
     return any(_fold(chave) and _fold(chave) in local for chave in ator.get("locais") or [] if chave)

@@ -774,8 +774,11 @@ def _nome_do_ponto(no: dict) -> str:
 def pontos_da_missao(roteiro_id: str) -> list[dict]:
     """Os lugares da missão, na ordem do mapa: [{id, nome, nomes, apelidos}]. Vazio sem mapa."""
     dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
-    if not dados:
-        return []
+    return pontos_do_mapa(dados) if dados else []
+
+
+def pontos_do_mapa(dados: dict) -> list[dict]:
+    """Os pontos de um mapa de missão no formato de data/mapas (o portão do importador lê o mapa antes de gravar)."""
     entrada = {**dados["entrada"], "id": "entrada"}
     brutos = [entrada, *({**o, "id": "obj-" + o["marco"]} for o in dados["objetivos"])]
     return [{"id": b["id"], "nome": _nome_do_ponto(b), "nomes": _nomes_do_no(b),
@@ -839,11 +842,21 @@ def _palavras(texto: object) -> list[str]:
     return [w for w in re.findall(r"\w+", _fold(texto)) if len(w) >= 4 and w not in _PALAVRAS_VAZIAS]
 
 
+def _lugar(ponto: dict) -> tuple[str, ...]:
+    """O lugar de um ponto: os nomes dele. Dois pontos com os mesmos nomes são o mesmo lugar."""
+    return tuple(_fold(n) for n in ponto.get("nomes") or [])
+
+
 def _chaves_dos_pontos(roteiro_id: str) -> dict[str, set[str]]:
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    return chaves_do_mapa(dados) if dados else {}
+
+
+def chaves_do_mapa(dados: dict) -> dict[str, set[str]]:
     """Palavras que identificam cada ponto: as dos nomes que só aquele ponto tem (fora a região), mais os
-    apelidos do mapa (campo opcional "apelidos" em data/mapas). "farol" está em dois pontos: não decide."""
-    pontos = pontos_da_missao(roteiro_id)
-    dados = _dados(f"missao-{roteiro_id}") or {}
+    apelidos do mapa (campo opcional "apelidos" em data/mapas). "farol" está em dois pontos: não decide.
+    Ponto sem chave não é destino de botão nem de frase: só a narração o alcança."""
+    pontos = pontos_do_mapa(dados)
     regiao = set(_palavras(dados.get("lugar")))
     # Fora também a palavra que casa com a região pelo prefixo (a mesma regra de destino_declarado): "Capela de cinza"
     # não pode atender por "Ruínas de Cinzário", nem "Casa azul do alto da ladeira" por "Ladeiras da Aquarela".
@@ -853,8 +866,11 @@ def _chaves_dos_pontos(roteiro_id: str) -> dict[str, set[str]]:
         return w in regiao or (len(w) >= 5 and w[:5] in prefixos)
 
     por_ponto = {p["id"]: {w for nome in p["nomes"] for w in _palavras(nome) if not _da_regiao(w)} for p in pontos}
+    # Cartão 358 (Caverna dos Cogumelos): dois marcos no mesmo lugar ganham dois pontos com o mesmo nome ("Primeira
+    # câmara da gruta"). É um lugar só: a palavra conta uma vez por lugar, senão nenhum ponto tinha chave e o botão
+    # do mapa não movia o herói na missão inteira.
     contagem: dict[str, int] = {}
-    for palavras in por_ponto.values():
+    for palavras in {_lugar(p): por_ponto[p["id"]] for p in pontos}.values():
         for w in palavras:
             contagem[w] = contagem.get(w, 0) + 1
     chaves = {pid: {w for w in palavras if contagem[w] == 1} for pid, palavras in por_ponto.items()}
@@ -878,8 +894,8 @@ def destino_declarado(world: dict, texto: str) -> dict | None:
     palavras = _palavras(folded)
     achados = [pid for pid, chaves in _chaves_dos_pontos(roteiro_id).items()
                if any(p == c or (len(c) >= 5 and p[:5] == c[:5]) for c in chaves for p in palavras)]
-    if len(achados) == 1:
-        return pontos[achados[0]]
+    if achados and len({_lugar(pontos[pid]) for pid in achados}) == 1:
+        return pontos[achados[0]]  # um lugar só (pode ter dois pontos: dois marcos no mesmo lugar, cartão 358)
     if achados:
         return None  # dois lugares citados: a narração decide
     # Sem lugar citado: ir até um NPC que está num ponto conhecido ("volto até Maíra").

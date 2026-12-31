@@ -13,7 +13,7 @@ const estadoDoPronto = new Function(fonte.slice(inicio, fim) + "\nreturn estadoD
 const mesa = (extra) => ({ minhaAcao: { pronto: false }, narrando: false, limiteIa: null, ...extra });
 
 test("com a voz lendo (o servidor já narrou), o pronto segue ativo", () => {
-  assert.deepEqual(estadoDoPronto(mesa()), { habilitado: true, rotulo: "Marcar pronto", motivo: "" });
+  assert.deepEqual(estadoDoPronto(mesa()), { habilitado: true, rotulo: "Agir", motivo: "" });
   assert.equal(estadoDoPronto(mesa({ minhaAcao: { pronto: true } })).rotulo, "Desmarcar pronto");
 });
 

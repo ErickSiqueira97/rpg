@@ -122,7 +122,7 @@ def test_dados_da_campanha_no_padrao_da_missao():
     raiz = Path(__file__).resolve().parent.parent / "static"
     js = (raiz / "grupo.js").read_text(encoding="utf-8")
     assert 'id="grupo-dados"' not in (raiz / "index.html").read_text(encoding="utf-8")
-    encenar = js.split("function encenar(host, rolagens, cena, texto)")[1].split("\n  }\n")[0]
+    encenar = js.split("function encenar(host, rolagens, cena, texto, depois = [])")[1].split("\n  }\n")[0]
     assert "await mesaModulo.jogarPedido(host, r.mesa, r.voce" in encenar
     assert "semClique: true" in encenar.split("r.voce")[1].split(":", 1)[1]  # só a dos outros rola sozinha
     assert "cena.hidden = false;" in encenar.split("finally")[1]
@@ -202,15 +202,18 @@ def test_ficha_mochila_mapa_e_ideias_na_mesa():
     html = (raiz / "index.html").read_text(encoding="utf-8")
     topo = html.split('<section id="grupo-mesa"')[1].split("</header>")[0]
     assert '<button type="button" id="grupo-ficha" aria-haspopup="dialog" hidden>Ficha</button>' in topo
-    assert 'id="grupo-atalhos" class="atalhos"' in html and 'id="grupo-combate" class="cena-combate"' in html
-    assert 'import("/static/grupo-ferramentas.js?v=' in (raiz / "grupo.js").read_text(encoding="utf-8")
+    # Cartão 375: a partida da mesa é o componente único da tela de missão (o mesmo do solo), com o prefixo grupo-.
+    grupo = (raiz / "grupo.js").read_text(encoding="utf-8")
+    assert '<div id="grupo-partida" hidden></div>' in html
+    assert 'import("/static/missao-tela.js?v=' in grupo and 'mt.montarTelaMissao(host, { prefixo: "grupo-", sala: true })' in grupo
+    assert 'import("/static/grupo-ferramentas.js?v=' in grupo
     js = (raiz / "grupo-ferramentas.js").read_text(encoding="utf-8")
-    assert 'import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js' in js
-    assert 'montarPainel(tela, { prefixo: "grupo"' in js and "usarNaMesa(nome)" in js
+    assert 'import { atualizarPainel, desenharMochila, desenharTecnicas, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js' in js
+    assert 'desenharMochila($("#grupo-inventario-missao")' in js and "usarNaMesa(nome)" in js
     assert '"/api/grupos/" + atual.id + "/usar"' in js and "window.rpgFichaAventura(" in js
-    painel = (raiz / "tela-jogo.js").read_text(encoding="utf-8")
-    for aba in ('["missao", rotuloMissao]', '["mochila", "Mochila"]', '["tecnicas", "Árvore"]', '["diario", "Diário"]'):
-        assert aba in painel
+    tela = (raiz / "missao-tela.js").read_text(encoding="utf-8")
+    assert '[["missao", "Missão"], ["inventario", "Mochila"], ["tecnicas", "Árvore"], ["diario", "Diário"]]' in tela
+    assert 'id: id("golpes"), className: "golpes mt-golpes"' in tela and 'id: id("cena-combate"), className: "cena-combate mt-combate"' in tela
     assert "window.rpgFichaAventura = (ficha, mundo) =>" in (raiz / "app.js").read_text(encoding="utf-8")
 
 
@@ -219,7 +222,11 @@ async def test_acao_longa_preserva_o_fim_e_recusa_excesso_sem_cortar(mesa):
     from pathlib import Path
 
     html = (Path(__file__).parents[1] / "static/index.html").read_text(encoding="utf-8")
-    assert "maxlength" not in html.split('<textarea id="grupo-texto"', 1)[1].split(">", 1)[0]
+    # Cartão 375: o campo da mesa é o do componente único; o limite dele é o MESMO do servidor (1.500), então a ação
+    # válida mais longa chega inteira e só o excesso é recusado (antes a mesa não tinha limite no campo).
+    tela = (Path(__file__).parents[1] / "static/missao-tela.js").read_text(encoding="utf-8")
+    assert 'el("textarea", { id: id("texto"), name: "texto", className: "mt-texto", rows: 1, maxLength: 1500,' in tela
+    assert 'id="grupo-texto"' not in html
     client, p, _, _ = mesa
     gid, _ = await _mesa_iniciada(client, p)
     rota = f"/api/grupos/{gid}"

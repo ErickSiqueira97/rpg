@@ -1,4 +1,8 @@
-"""Cartão 294: falhar de novo no mesmo ponto não drena PV e abre a saída (Horto Borrado, 27/12). Motor puro."""
+"""Cartão 294: falhar de novo no mesmo ponto não drena PV e abre a saída (Horto Borrado, 27/12). Motor puro.
+
+Cartão 312 (desenho do Erick, falhar move a história): a terceira falha seguida no ponto passa com custo, e o
+primeiro avanço custa tempo e barulho, sem PV. A terceira tentativa do relato vira esse avanço: o PV segue cobrado
+uma vez só, e a saída (Rumo) sai na segunda, porque na terceira a história já andou."""
 
 import json
 
@@ -36,7 +40,8 @@ def _falhar(world, acao, intent, prefixo):
         res = resolve_action(character=_heroi(), world=json.loads(json.dumps(world)), action=acao, intent=intent,
                              seed=f"{prefixo}{n}", mode="missao", profile="normal", abertura=False, now=0)
         rolagem = res.get("rolagem") or {}
-        if rolagem.get("resultado") == "falha" and rolagem.get("dados"):
+        # A falha nos dados; a partir da 3ª seguida no ponto o motor a passa com custo (cartão 312).
+        if rolagem.get("dados") and (rolagem.get("resultado") == "falha" or rolagem.get("comCusto")):
             return res
     pytest.fail(f"nenhuma semente falhou em {acao!r}")
 
@@ -58,15 +63,18 @@ def test_tres_falhas_seguidas_no_mesmo_ponto_cobram_pv_uma_vez_so():
     assert int(atletismo1["mundo"]["vida"]) < vida0
     assert int(atletismo2["mundo"]["vida"]) == int(atletismo1["mundo"]["vida"])
     assert any("sem perder PV" in linha for linha in atletismo2["linhas"])
+    assert atletismo2["rolagem"].get("comCusto")  # cartão 312: a terceira falha seguida move a história
 
 
 def test_a_segunda_falha_seguida_abre_a_saida_pelo_servidor():
     world = initial_world(_heroi(), HORTO)
     intuicao, atletismo1, atletismo2 = _jogar_sequencia(world)
     assert not any(linha.startswith("Rumo:") for linha in intuicao["linhas"])
-    for res in (atletismo1, atletismo2):
-        assert any(linha.startswith("Rumo:") for linha in res["linhas"])  # a pista ou a pessoa pendente
-        assert res["mundo"].get("opcoesRepeticao")  # botões de outro caminho na tela
+    assert any(linha.startswith("Rumo:") for linha in atletismo1["linhas"])  # a pista ou a pessoa pendente
+    assert atletismo1["mundo"].get("opcoesRepeticao")  # botões de outro caminho na tela
+    # Cartão 312: na terceira a história anda com custo, em vez de apontar a saída de novo.
+    assert atletismo2["rolagem"].get("comCusto")
+    assert any(linha.startswith("↷ Depois de 3 falhas") for linha in atletismo2["linhas"])
 
 
 def test_progresso_zera_a_conta_e_a_falha_volta_a_cobrar():

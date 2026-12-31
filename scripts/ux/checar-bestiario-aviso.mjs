@@ -1,6 +1,8 @@
 // Wendel (20/12): o aviso pós-derrota do bestiário ("Eco de Escombro no bestiário: vencida. Ver ficha") ocupava uma
 // faixa larga e espremia a narração. Em 360×640, 412×892 e 1366×768, nos temas claro e escuro, confere que ele cabe
 // numa linha, tem a largura do conteúdo, não move a narração, e que "Ver ficha" abre a folha da criatura.
+// Cartão 328 (Quati, 29/12): a frase nunca corta com reticências. Nome comprido no celular quebra em 2 linhas e
+// toma só essa linha a mais da coluna; com 1 linha, a narração continua sem descer nem encolher.
 // A resposta de /api/bestiario é de mentira; o aviso sai do verificarNovas de verdade.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-bestiario-aviso.mjs [pasta-de-capturas]
@@ -66,12 +68,14 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) for (const tema of [
       const toca = (dy) => document.elementFromPoint(cx, cy + dy) === botao;
       let alvo = 0; for (let dy = -50; dy <= 50; dy++) if (toca(dy)) alvo++;
       return { largura: a.width, altura: a.height, coluna: log.clientWidth, desce: l.top - semTopo, perde: semAltura - l.height,
-        alvo, sobre, dentro: r.right <= a.right + 1 && r.bottom <= a.bottom + 13, janela: document.documentElement.scrollWidth, texto: aviso.textContent };
+        alvo, sobre, inteira: [...aviso.querySelectorAll("span")].every((s) => s.scrollWidth <= s.clientWidth + 1 && s.scrollHeight <= s.clientHeight + 1), dentro: r.right <= a.right + 1 && r.bottom <= a.bottom + 13, janela: document.documentElement.scrollWidth, texto: aviso.textContent };
     }, caso.antes);
     console.log("     " + tag + " " + nome + " " + JSON.stringify(m));
     await p.screenshot({ path: `${out}/${nome}-${tag}.png` });
-    ok(m.altura <= 30, `${tag} ${nome}: cabe numa linha (${m.altura.toFixed(0)} px)`);
-    ok(Math.abs(m.desce) <= 1 && Math.abs(m.perde) <= 1, `${tag} ${nome}: a narração não desce nem encolhe (${m.desce.toFixed(0)} / ${m.perde.toFixed(0)} px)`);
+    ok(m.inteira && m.altura <= 54, `${tag} ${nome}: a frase inteira, sem reticências, em até 2 linhas (${m.altura.toFixed(0)} px)`);
+    const linhaExtra = m.altura > 30 ? 24 : 0;
+    ok(nome !== "vencida" || m.altura <= 30, `${tag} ${nome}: o aviso curto cabe numa linha (${m.altura.toFixed(0)} px)`);
+    ok(Math.abs(m.desce) <= linhaExtra + 1 && Math.abs(m.perde) <= linhaExtra + 1, `${tag} ${nome}: a narração só perde a 2ª linha do aviso, quando há (${m.desce.toFixed(0)} / ${m.perde.toFixed(0)} px)`);
     ok(m.sobre <= 0, `${tag} ${nome}: não cobre o que está acima (${m.sobre.toFixed(0)} px)`);
     ok(nome !== "vencida" || m.largura < m.coluna * 0.95, `${tag} ${nome}: largura do conteúdo (${m.largura.toFixed(0)} de ${m.coluna})`);
     ok(m.largura <= m.coluna + 1 && m.dentro && m.janela <= w + 1, `${tag} ${nome}: nada vaza, "Ver ficha" inteiro`);

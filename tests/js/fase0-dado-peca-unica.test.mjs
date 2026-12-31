@@ -92,6 +92,25 @@ test("durante o lance o resultado aparece num lugar só; no fim, só no cartão"
   assert.equal(host.querySelector(".mesa-jogo-lancar"), null);
 });
 
+// Cartão 330 (playtest do Quati, 29/12): "Teste de Atletismo" aparecia duas vezes no cartão final, no título e no
+// rótulo do seu resultado logo abaixo. O título fica; o rótulo de quem rolou só aparece quando é outro (o inimigo).
+test("o cartão final diz o nome do teste uma vez só", async () => {
+  const abrirMesa = async () => ({ modo: "falsa", lancar: async () => {}, pular: () => {}, limpar: () => {}, fechar: () => {} });
+  const contar = (no, texto) => (no.children.length ? no.children.reduce((s, c) => s + contar(c, texto), 0) : Number(no.textContent === texto));
+  const teste = {
+    grupos: [{ rotulo: "Teste de Atletismo", quem: "jogador", lado: "jogador", dados: [{ tipo: "d20", valor: 12 }] }],
+    resumo: { tipo: "teste", dados: [12], modo: "normal", natural: 12, total: 15, cd: 13, resultado: "sucesso", modificadores: [{ rotulo: "Força", valor: 3 }] },
+  };
+  const host = document.createElement("div");
+  await jogarPedido(host, teste, { abrirMesa, semClique: true, ritmo: "rapido", pausas: { passo: 0, veredito: 0, destaque: 0 } });
+  assert.equal(contar(host, "Teste de Atletismo"), 1);
+  // Com o ataque do inimigo depois, o rótulo dele continua (é outro nome); o seu ("Seu ataque") vai só no título.
+  const host2 = document.createElement("div");
+  await jogarPedido(host2, ataque, { abrirMesa, semClique: true, ritmo: "rapido", pausas: { passo: 0, veredito: 0, destaque: 0 } });
+  assert.equal(contar(host2, "Seu ataque"), 1);
+  assert.equal(contar(host2, "Ataque de Goblin"), 1);
+});
+
 test("a animação nunca prende: passado o teto, o lance é encerrado como no Pular", async () => {
   let pulou = 0;
   const preso = new Promise(() => {});

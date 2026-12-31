@@ -66,6 +66,7 @@ class TelaDaMesa:
         dados = json.loads(grupo["dados_json"] or "{}")
         total = len(campanha.atos) if campanha else 1
         return {
+            "solo": bool(dados.get("solo")),
             "id": grupo["id"], "historiaId": grupo["script_id"],
             # Fase 4.2+4.4: "campanha" (história feita para grupo) ou "missao" (qualquer missão aberta como mesa).
             "tipo": "missao" if e_missao(campanha) else "campanha",
@@ -361,6 +362,9 @@ class TelaDaMesa:
             "chat": chat,
             "fechaEm": int(grupo["updated_at"]) + SALA_INATIVA_SEGUNDOS if grupo["state"] == "lobby" else 0,
             "ranqueado": self._liga_saguao(user, grupo, campanha),
+            # Cartões 351/349 (app/grupo_salas.py): a sala na lista pública e os pedidos de entrada para o anfitrião.
+            "publica": bool(self._dados(grupo).get("publica")),
+            "pedidos": self._pedidos_do_saguao(user, grupo),
         }
 
     # ------------------------------------------------------------------ Liga Ranqueada (app/liga.py)
@@ -442,7 +446,7 @@ class TelaDaMesa:
                           (SELECT COUNT(*) FROM grupo_membros m WHERE m.grupo_id = g.id AND m.state = 'aceito') AS jogando,
                           (SELECT MAX(a.updated_at) FROM grupo_acoes a WHERE a.grupo_id = g.id) AS ultima_acao
                    FROM grupos g WHERE g.state = 'ativo'""").fetchall()
-            mexidas = []
+            encerradas = []
             for g in paradas:
                 if g["id"] in self._ocupado:
                     continue  # o mestre está narrando agora
@@ -450,12 +454,14 @@ class TelaDaMesa:
                 dados = json.loads(g["dados_json"] or "{}")
                 if int(g["jogando"] or 0) == 0:
                     self._encerrar_sem_lock(g["id"], g["round"], "abandonada", f"Todos deixaram a mesa. A {self._que(g)} foi encerrada.", now)
+                    encerradas.append((g["id"], int(g["round"])))
                 elif dados.get(CAMPO_PAUSA) or now - ultima < CAMPANHA_INATIVA_SEGUNDOS:
                     continue
                 else:
+                    # Cartão 353: a pausa por inatividade guarda a ação pendente (pronta e paga). Na retomada, a
+                    # rodada segue dela (seguir_rodada_pendente); antes, o pronto zerava aqui e a ação se perdia.
                     self._pausar_campanha_sem_lock(g, dados, "inativa", None, now)
-                mexidas.append((g["id"], int(g["round"])))
-        for gid, rodada in mexidas:
+        for gid, rodada in encerradas:
             self._devolver_prontos(gid, rodada)
 
     def _pausar_campanha_sem_lock(self, grupo, dados: dict, motivo: str, quem: str | None, now: int) -> None:
@@ -598,6 +604,10 @@ class TelaDaMesa:
             raise GrupoErro(410, "link_fechou", LINK_ENCERROU if grupo["state"] == "encerrado" else LINK_FECHOU)
         if expira <= self.now():
             raise GrupoErro(410, "link_vencido", LINK_VENCIDO)
+        return self._entrar_sentando(user, grupo, "entrou pelo link.")
+
+    def _entrar_sentando(self, user, grupo, recado: str) -> dict:
+        """Senta quem chega sem convite (link, lista de salas públicas ou pedido aceito) e já aceita com um herói que serve."""
         ativos = [m for m in self._membros(grupo["id"]) if m["state"] in {"convidado", "aceito"}]
         if len(ativos) >= self._lugares(historia_por_id(grupo["script_id"])):
             raise GrupoErro(409, "lotada", "Essa sala já está cheia.")
@@ -620,7 +630,7 @@ class TelaDaMesa:
         if not ja_avisado:
             # Auditoria de UX (A10): o recado sai depois de sentar, com o nome do herói ("Lia entrou pelo link.");
             # sem herói que sirva, "Um herói entrou pelo link." O login da conta nunca aparece.
-            self._chat_sistema(grupo["id"], f"{self._nome_na_mesa(grupo['id'], user.id)} entrou pelo link.")
+            self._chat_sistema(grupo["id"], f"{self._nome_na_mesa(grupo['id'], user.id)} {recado}")
         return self._pelo_link(user, grupo["id"])
 
     def _pelo_link(self, user, grupo_id: str) -> dict:

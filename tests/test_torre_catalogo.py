@@ -48,9 +48,11 @@ def _troca_andar(cat: Catalogo, numero: int, **campos) -> Catalogo:
 # ----- o piloto carrega e valida contra o jogo -----
 
 def test_piloto_carrega_e_valida_contra_o_jogo():
-    cat = tc.exigir_valido()
+    cat = tc.exigir_valido("piloto-1")
     assert cat is tc.PILOTO_1
     assert tc.validar(cat) == []
+    # Cartão 336: a versão atual é a Torre infinita, com a mesma escada e os mesmos marcos.
+    assert tc.exigir_valido() is tc.INFINITA_1 and tc.validar(tc.INFINITA_1) == []
 
 
 def test_escada_e_a_do_lote_aprovado_com_os_numeros_reais():
@@ -63,12 +65,12 @@ def test_escada_e_a_do_lote_aprovado_com_os_numeros_reais():
 
 
 def test_ficha_do_andar_traz_atributos_e_afinidades_do_bestiario():
-    ficha = tc.ficha_do_andar(10)
+    ficha = tc.ficha_do_andar(10, "piloto-1")
     real = bestiario.criatura_do_inimigo({"id": "juiz_mor"}).ficha()
     assert {k: ficha[k] for k in real} == real
     assert ficha["invocador"] is True and ficha["marco"]["runas"] == 50 and ficha["versao"] == "piloto-1"
-    assert tc.ficha_do_andar(3)["marco"] is None
-    assert tc.ficha_do_andar(0) is None and tc.ficha_do_andar(21) is None
+    assert tc.ficha_do_andar(3, "piloto-1")["marco"] is None
+    assert tc.ficha_do_andar(0, "piloto-1") is None and tc.ficha_do_andar(21, "piloto-1") is None
 
 
 def test_marcos_e_runas_do_lote_piloto():
@@ -180,13 +182,17 @@ def test_exigir_valido_levanta_com_os_problemas(monkeypatch):
 # ----- versionamento (R14) -----
 
 def test_versao_exposta():
-    r = tc.resumo()
-    assert r == {"versao": "piloto-1", "impressao": tc.PILOTO_1.impressao(), "atual": True, "andares": 20,
-                 "intervaloMarco": 5, "marcos": [{"andar": 5, "runas": 25, "extra": ""},
+    r = tc.resumo("piloto-1")
+    assert r == {"versao": "piloto-1", "impressao": tc.PILOTO_1.impressao(), "atual": False, "andares": 20,
+                 "infinita": False, "intervaloMarco": 5, "marcos": [{"andar": 5, "runas": 25, "extra": ""},
                                                  {"andar": 10, "runas": 50, "extra": "Título «Vigia do 10º Andar»"},
                                                  {"andar": 15, "runas": 75, "extra": ""},
                                                  {"andar": 20, "runas": 100, "extra": "Troféu de andar para a casa"}]}
-    assert tc.VERSAO_ATUAL == "piloto-1" and "piloto-1" in tc.versoes()
+    # Cartão 336: a atual é a Torre infinita; o piloto-1 segue publicado para as subidas que começaram nele.
+    assert tc.VERSAO_ATUAL == "infinita-1" and {"piloto-1", "infinita-1"} <= set(tc.versoes())
+    infinita = tc.resumo()
+    assert (infinita["versao"], infinita["atual"], infinita["infinita"]) == ("infinita-1", True, True)
+    assert infinita["marcos"] == r["marcos"] and infinita["andares"] == 20
 
 
 def test_toda_versao_registrada_esta_publicada_e_valida():

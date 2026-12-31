@@ -332,65 +332,120 @@
     });
   }
 
-  // Narração se revelando (Onda 3): a prosa já está inteira no DOM (voz e leitor de tela leem tudo); cada frase ganha um
-  // <span> e surge por opacity, 110 ms entre frases, teto de 2,4 s. Um relógio por lance: o rascunho (token) começa; o
-  // texto trocado (troca) e o final (done) continuam de onde estava, sem piscar nem reencenar; frase cujo horário passou
-  // já nasce pronta. Toque ou tecla encerra e o lance fica revelado. No fim os <span> saem e o parágrafo volta ao que
-  // era. Nó sem prosa (o "pensando") não conta. Devolve true se animou.
-  const FRASE = 110;
-  const SURGE = 280;
-  const TETO_FRASES = 2400;
-  const FIM_FRASE = /[.!?…]["'”»’)]*\s*$/;
+  // Narração se revelando (Onda 3; cartão 322: palavra a palavra, uma vez só). A prosa já está inteira no DOM (voz e
+  // leitor de tela leem tudo); cada palavra ganha um <span> e surge por opacity, PALAVRA ms depois da anterior. Um
+  // relógio por lance guarda o horário de cada palavra, dado na primeira vez que ela aparece: o rascunho (token), o
+  // pedaço novo do streaming, o texto trocado (troca) e o final (done) reusam os horários pela ordem, então o que já
+  // apareceu nunca volta a se esconder (o cartão 322 era o final escondendo o rascunho inteiro e voltando em bloco) e
+  // a palavra que chega depois do horário surge logo atrás da última. A palavra por vir nasce oculta (opacity inline)
+  // no mesmo passo que a embrulha, antes de qualquer pintura. Toque ou tecla encerra e o lance fica revelado; sem o
+  // Anime.js ou com movimento reduzido, a primeira prosa entra inteira e o lance também fica revelado (o final não
+  // reencena o que já estava à vista). No fim os <span> saem e o parágrafo volta ao que era. Nó sem prosa (o
+  // "pensando") não conta; recomecar() zera o lance (a tentativa que caiu). Devolve true se animou.
+  const PALAVRA = 30;
+  const SURGE = 180;
   const lances = new WeakMap();
-  function embrulhar(p, frases, k) {
-    [...p.childNodes].forEach((n) => {
-      if (n.nodeType !== 3) { frases.push([n, k]); return; }
-      const partes = n.data.match(/[^.!?…]*[.!?…]+["'”»’)]*\s*|[^.!?…]+$/g) || [];
-      if (partes.join("") !== n.data) return;
-      partes.forEach((t) => {
+  // Cada trecho sem espaço antes dele (", baixo." logo depois do nome realçado) é da mesma palavra que o anterior:
+  // o rascunho tem "Maíra," e o final "<strong>Maíra</strong>, baixo.", e as duas contam igual.
+  function embrulhar(no, palavras, estado) {
+    [...no.childNodes].forEach((n) => {
+      if (n.nodeType === 1) { embrulhar(n, palavras, estado); return; }
+      if (n.nodeType !== 3) return;
+      (n.data.match(/\s+|\S+\s*/g) || []).forEach((t) => {
+        if (!t.trim()) { n.before(t); estado.espaco = true; return; }
         const s = document.createElement("span");
         s.textContent = t;
         n.before(s);
-        frases.push([s, k, true]);
-        if (FIM_FRASE.test(t)) k += 1;
+        if (estado.espaco || !palavras.length) palavras.push([]);
+        palavras[palavras.length - 1].push(s);
+        estado.espaco = /\s$/.test(t);
       });
       n.remove();
     });
-    return k;
   }
-  function desembrulhar(frases) {
-    const pais = new Set(frases.map(([s]) => s.parentNode));
-    frases.forEach(([s, , criado]) => { if (criado) s.replaceWith(s.textContent); });
+  function desembrulhar(palavras) {
+    const pais = new Set(palavras.map((s) => s.parentNode));
+    palavras.forEach((s) => s.replaceWith(s.textContent));
     pais.forEach((p) => p && p.normalize());
   }
+  const prosaDe = (raiz) => (raiz.matches(".narrador") ? [raiz]
+    // A cena do narrador na crônica da mesa em grupo (Onda 4): o texto está no <span> da linha.
+    : raiz.matches(".grupo-narrador") ? [raiz.querySelector("span")].filter(Boolean)
+      : [...raiz.querySelectorAll(".prosa .narrador")]).filter((p) => /\S/.test(p.textContent));
+  // Opacidade de quem está no meio do surgimento (a mesma curva out(2)), para o redesenho continuar sem salto.
+  const meio = (p) => 1 - (1 - p) * (1 - p);
+  // O rascunho da chamada única traz as linhas do motor (zona, escolha) antes da prosa; o final as tira para
+  // .mecanica. Onde a prosa nova começa no texto velho (3 palavras iguais, ou 2 se o final reescreveu a frase): é dali
+  // que os horários continuam.
+  function desvio(velhas, novas) {
+    if (!velhas.length || velhas[0] === novas[0]) return 0;
+    for (let n = Math.min(3, novas.length); n >= 2; n--) {
+      for (let k = 1; k + n <= velhas.length; k++) {
+        let igual = true;
+        for (let i = 0; i < n && igual; i++) igual = velhas[k + i] === novas[i];
+        if (igual) return k;
+      }
+    }
+    return 0;
+  }
   function revelar(raiz) {
-    if (!raiz || !raiz.isConnected || !motor() || quieto()) return false;
+    if (!raiz || !raiz.isConnected) return false;
     const chave = raiz.closest(".lance") || raiz;
-    const relogio = lances.get(chave) || { t0: 0 };
+    const relogio = lances.get(chave) || { horarios: [] };
     if (relogio.item) { relogio.troca = true; encerrar(relogio.item); relogio.troca = false; }
     if (relogio.feito) return false;
-    const frases = [];
-    // A cena do narrador na crônica da mesa em grupo (Onda 4): o texto está no <span> da linha.
-    const ps = raiz.matches(".narrador") ? [raiz] : raiz.matches(".grupo-narrador") ? [raiz.querySelector("span")].filter(Boolean)
-      : [...raiz.querySelectorAll(".prosa .narrador")];
-    ps.reduce((k, p) => embrulhar(p, frases, k), 0);
-    if (!frases.length) return false;
-    relogio.t0 = relogio.t0 || Date.now();
+    const ps = prosaDe(raiz);
+    if (!ps.length) return false;
     lances.set(chave, relogio);
-    const passou = Date.now() - relogio.t0;
-    const atraso = new Map();
-    frases.forEach(([s, k]) => { const em = Math.min(k * FRASE, TETO_FRASES - SURGE) - passou; if (em >= 0) atraso.set(s, em); });
-    const fim = () => { relogio.item = null; desembrulhar(frases); if (!relogio.troca) relogio.feito = true; };
-    if (!atraso.size) { fim(); return false; }
-    relogio.item = animar([...atraso.keys()], {
-      opacity: { from: 0 }, duration: SURGE, ease: "out(2)", delay: (el) => atraso.get(el),
-    }, Math.max(...atraso.values()) + SURGE, fim);
+    if (!motor() || quieto()) { relogio.feito = true; return false; }
+    const palavras = [];
+    ps.forEach((p) => embrulhar(p, palavras, { espaco: true }));
+    const spans = palavras.flat();
+    const agora = Date.now();
+    const textos = palavras.map((w) => w.map((s) => s.textContent).join("").trim());
+    const corte = desvio(relogio.textos || [], textos);
+    const horarios = relogio.horarios.slice(corte);
+    // As linhas do motor que saíram (agora em .mecanica, na hora) não seguram a prosa: a próxima palavra surge já.
+    const vez = horarios.findIndex((h) => h > agora);
+    const folga = corte && vez >= 0 ? horarios[vez] - agora : 0;
+    for (let i = vez; folga > PALAVRA && i < horarios.length; i++) horarios[i] -= folga;
+    Object.assign(relogio, { horarios, textos });
+    const plano = new Map();
+    palavras.forEach((w, i) => {
+      if (horarios[i] === undefined) horarios[i] = Math.max(agora, i ? horarios[i - 1] + PALAVRA : agora);
+      const falta = horarios[i] - agora;
+      if (falta + SURGE <= 0) return;
+      const de = falta >= 0 ? 0 : meio(-falta / SURGE);
+      w.forEach((s) => {
+        s.style.opacity = String(de);
+        plano.set(s, { de, atraso: Math.max(0, falta), dura: falta >= 0 ? SURGE : SURGE + falta });
+      });
+    });
+    const fim = () => {
+      relogio.item = null;
+      desembrulhar(spans);
+      if (!relogio.troca && !relogio.natural) relogio.feito = true;
+      relogio.natural = false;
+    };
+    if (!plano.size) { desembrulhar(spans); return false; }
+    const v = (k) => (el) => plano.get(el)[k];
+    relogio.item = rodar((a, fecho) => a.animate([...plano.keys()], {
+      opacity: { from: v("de"), to: 1 }, duration: v("dura"), delay: v("atraso"), ease: "out(2)",
+      onComplete: () => { relogio.natural = true; fecho(); },
+    }), horarios[palavras.length - 1] - agora + SURGE, fim);
     return Boolean(relogio.item);
+  }
+  function recomecar(raiz) {
+    const chave = raiz && (raiz.closest(".lance") || raiz);
+    const relogio = chave && lances.get(chave);
+    if (!relogio) return;
+    lances.delete(chave);
+    if (relogio.item) { relogio.troca = true; encerrar(relogio.item); }
   }
 
   document.addEventListener("pointerdown", encerrarTodas, { capture: true, passive: true });
   document.addEventListener("keydown", encerrarTodas, true);
   document.addEventListener("visibilitychange", () => { if (document.hidden) encerrarTodas(); });
 
-  window.rpgAnimar = { preparar, cascata, danoFlutuante, contar, sequencia, revelar, descobrir, acenderRamo, vez, gasto, encerrarTodas };
+  window.rpgAnimar = { preparar, cascata, danoFlutuante, contar, sequencia, revelar, recomecar, descobrir, acenderRamo, vez, gasto, encerrarTodas };
 })();

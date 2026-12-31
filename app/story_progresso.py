@@ -304,7 +304,9 @@ def falta_do_marco(world: dict, item: dict, progress: dict | None = None) -> str
         if ator.get("marcoAoIdentificar") == chave and not ator.get("revelado"):
             reveladas = sum(int(p.get("peso") or 1) for p in ator.get("pistas") or [] if p.get("revelada"))
             precisa = int(ator.get("pistasParaIdentificar") or 1)
-            return f"identificar {ator.get('nomePublico') or 'alguém'} ({min(reveladas, precisa)}/{precisa} pistas)"
+            from app.engine.npcs import nome_em_cena
+
+            return f"identificar {nome_em_cena(world, ator)} ({min(reveladas, precisa)}/{precisa} pistas)"
         if (ator.get("travessia") or {}).get("marco") == chave:
             return f"passar por {ator.get('nomePublico') or 'quem guarda o lugar'} (Furtividade; às claras, ele vem em alerta; ou à força)"
     if tipo == "inimigo":
@@ -398,6 +400,14 @@ def registrar_ordem(world: dict, antes: dict | None) -> list[str]:
     world["marcosOrdem"] = _ordem_do_turno(ordem, turno, marcos)
     world["progressoConclusao"] = progresso
     return pulados
+
+
+def chefe_creditado_pelo_motor(world: dict, antes: dict) -> None:
+    """Cartão 342: o motor creditou o chefe (dano, convencido, negociado). Pelo atalho pago (app/engine/chefe.py), os
+    passos narrativos que o herói foi direto ultrapassar viram "pulado": sem isto a Praga ficava com o rastro 0/1 para
+    sempre. Sem atalho o passo segue aberto e ainda se cumpre depois do chefe (o diário do Corvo-Marinho, bug 1)."""
+    if world.get("atalhoChefePago"):
+        registrar_ordem(world, antes)
 
 
 def como_creditou(world: dict, aceitos: dict, progresso: dict | None) -> dict[str, str]:

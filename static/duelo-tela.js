@@ -109,7 +109,7 @@
 
   // ------------------------------------------------------------------ duelo
   // Ficha e painel do herói (Mochila, Técnicas e o lugar do mapa), no mesmo lugar que na missão (static/tela-jogo.js).
-  const ferramentas = () => import("/static/grupo-ferramentas.js?v=8");
+  const ferramentas = () => import("/static/grupo-ferramentas.js?v=9");
   $("#duelo-ficha").onclick = () => ferramentas().then((m) => m.fichaDoDuelo(dueloAtual)).catch((e) => say(e.message));
   function escreverJogada(texto) {
     const campo = $("#duelo-texto");
@@ -229,13 +229,16 @@
     caixa.dataset.critico = vida <= Math.ceil(max / 4) ? "true" : "false";
     // Retrato redondo (UX5-02, R8): o placar é o único lugar dos lutadores; o toque abre o perfil do jogador.
     const retrato = el("button", { type: "button", className: "placar-retrato" });
-    retrato.setAttribute("aria-label", "Ver o perfil de " + (f.usuario || "jogador"));
+    const identidade = f.nome || (f.voce ? "seu herói" : "oponente");
+    retrato.setAttribute("aria-label", (f.usuario ? "Ver o perfil de " : "Retrato de ") + identidade);
     const fig = el("figure", { className: "retrato retrato-pequeno" });
-    if (window.rpgRetrato && f.nome) rpgRetrato.mostrar(fig, f.retrato || null, { nome: f.nome, racaId: f.racaId, classeId: f.classeId });
+    if (window.rpgRetrato) rpgRetrato.mostrar(fig, f.retrato || null, {
+      nome: identidade, racaId: f.racaId, corpo: f.corpo, classeId: f.classeId, semEstudo: true,
+    });
     retrato.append(fig);
     if (f.usuario) retrato.addEventListener("click", () => window.rpgDuelos.perfil(f.usuario));
     else retrato.disabled = true;
-    const quem = el("p", { className: "placar-quem", textContent: f.voce ? "Você" : f.nome || "Oponente" });
+    const quem = el("p", { className: "placar-quem", textContent: f.voce ? "Você" : "Oponente" });
     const nome = el("p", { className: "placar-nome", textContent: f.nome || "?" });
     const pv = el("p", { className: "placar-pv" });
     pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
@@ -244,7 +247,7 @@
     if (f.furia) pv.append(document.createTextNode(" · Em Fúria"));
     const barra = el("div", { className: "barra-vida" });
     barra.setAttribute("role", "meter");
-    barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));
+    barra.setAttribute("aria-label", "Vida de " + identidade);
     barra.setAttribute("aria-valuemin", "0");
     barra.setAttribute("aria-valuemax", String(max));
     barra.setAttribute("aria-valuenow", String(vida));
@@ -438,7 +441,10 @@
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + ".", carta: "esconder" });
     // Bug 21 (15/12): depois de um teste que falhou, a Inspiração rerrola sem passar a vez.
     // Fase 2, Prompt 1: com a oferta aberta a vez fica com você; aceitar ou recusar fecha a jogada que falhou.
-    if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · não gasta turno", texto: "Uso minha inspiração.", carta: "inspiracao_usar" }, { rotulo: "Manter o resultado", nota: "guarda a Inspiração · não gasta turno", texto: "Mantenho o resultado e guardo a inspiração.", carta: "inspiracao_manter" });
+    // Cartão 34: com a oferta aberta, a jogada que falhou ainda não fechou. Atacar, técnica ou esconder por cima
+    // faziam a oferta caducar (ou, no treino, rolavam outro d20 na mesma vez): só as duas respostas ficam.
+    if (eu.ofertaInspiracao) ideias.length = 0;
+    if (eu.ofertaInspiracao || eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · não gasta turno", texto: "Uso minha inspiração.", carta: "inspiracao_usar" }, { rotulo: "Manter o resultado", nota: "guarda a Inspiração · não gasta turno", texto: "Mantenho o resultado e guardo a inspiração.", carta: "inspiracao_manter" });
     ideias.forEach((ideia) => {
       const botao = el("button", { type: "button", className: "atalho" });
       botao.append(el("span", { textContent: ideia.rotulo }), el("small", { textContent: ideia.nota }));

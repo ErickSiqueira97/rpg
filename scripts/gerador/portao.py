@@ -15,6 +15,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import NamedTuple
 
+from app.mapas import chaves_do_mapa
 from app.prosa_limpa import JARGAO_DO_MOTOR
 from app.termos import termos_proibidos
 from scripts.gerador.entrada import CREDITOS
@@ -129,6 +130,10 @@ def _sem_gatilho(m: dict, mapa: dict | None, mid: str, credito: str | None) -> s
         return "ponto_achado sem ponto de interesse que o alimente"
     if credito == "local_alcancado" and not any(p.get("marco") == mid for p in (mapa or {}).get("objetivos") or []):
         return "local_alcancado sem ponto no mapa para chegar"
+    if credito == "local_alcancado" and mapa and mapa.get("entrada") and not chaves_do_mapa(mapa).get("obj-" + mid):
+        # Cartão 358: o nome do ponto não tem palavra só dele (é o da partida, ou cabe nela): o botão do mapa não leva
+        # até lá, e a chegada nunca acontece.
+        return "local_alcancado num ponto sem nome próprio no mapa (o botão não leva lá)"
     if credito == "escolha_resolvida" and (_molde(m).get("escolha") or {}).get("marco") != mid:
         return "escolha_resolvida sem a escolha apontando para o marco"
     return None

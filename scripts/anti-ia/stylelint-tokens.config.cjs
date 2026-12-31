@@ -261,6 +261,8 @@ const excecoesUx = [
       "calc(-1 * var(--espaco-minimo))",
       "calc(var(--espaco-grupo) + var(--espaco-compacto))",
     ],
+    // cartão 328: o aviso do bestiário fica fora do fluxo com 1 linha (sangria = line-height 1,5rem)
+    "margin-bottom": ["calc(-1 * var(--espaco-largo))"],
     "margin-right": ["calc(-1 * var(--espaco-amplo))", "calc(-1 * var(--espaco-minimo))"],
     "margin-top": ["calc(var(--espaco-grupo) + var(--espaco-compacto))"],
     padding: [

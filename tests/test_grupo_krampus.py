@@ -547,3 +547,23 @@ def test_cartao_da_campanha_em_aventuras_leva_a_sigla():
     js = (Path(__file__).resolve().parents[1] / "static" / "aventuras.js").read_text(encoding="utf-8")
     campanha = js[js.index("function daCampanha"):js.index("function conteudos")]
     assert "sigla: c.sigla || null" in campanha
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("historia", sorted(HISTORIAS))
+async def test_campanha_solo_sem_saguao(mesa8, historia):
+    client, p, app = mesa8
+    ficha = app.state.store.get_character(p["ana"]["uid"], p["ana"]["c"])
+    ficha.sheet["guilda"]["rank"] = "S"
+    app.state.store.update_character_sheet(ficha)
+    h = p["ana"]["h"]
+    resposta = await client.post("/api/grupos", headers=h, json={
+        "historiaId": historia, "personagemId": p["ana"]["c"], "solo": True})
+    assert resposta.status_code == 200, resposta.text
+    mesa = resposta.json()
+    assert mesa["estado"] == "ativo" and mesa["solo"] and mesa["sozinhoDecidido"]
+    assert len(mesa["jogadores"]) == 1
+    url = "/api/grupos/" + mesa["id"]
+    rodada = await client.post(url + "/acao", headers=h, json={"texto": "Examino a praça.", "pronto": True})
+    assert rodada.json()["rodada"] == 2, rodada.text
+    assert (await client.get(url, headers=h)).json()["solo"]

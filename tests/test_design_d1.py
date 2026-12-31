@@ -114,7 +114,7 @@ def test_preparacao_segue_o_cartao_a_vista():
     assert 'const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id === id && x.status !== "bloqueada") || null;' in mod
     assert "const d = detalhe(item, vista);" in mod.split("function preencherJanela(item, vista) {")[1].split("\n}\n")[0]
     acao = mod.split("function blocoDaAcao(item, vista) {")[1].split("\n}\n")[0]
-    assert 'item.status !== "bloqueada" && item.iniciar && comHeroi' in acao and "() => iniciar(item.iniciar, principal)" in acao
+    assert 'item.status !== "bloqueada" && item.iniciar && comHeroi' in acao and "() => iniciar(item.iniciar, principal, item.campanhaSolo)" in acao
     assert "liberada: m.liberada !== false" in mod and 'if (!item.liberada) return "bloqueada";' in mod
     assert "Escolhida para a preparação" not in _js() + mod  # regra 7: não repetir o que o detalhe já mostra
 
@@ -173,9 +173,9 @@ def test_guilda_sem_faixa_no_heroi_e_botoes_fora_de_aventuras():
 
 def test_sugestoes_em_coluna_no_celular():
     d1 = _secao_d1()
-    celular = d1.split("@media (max-width: 40rem) {\n  #jogo .atalhos")[1].split("\n}\n")[0]
+    celular = d1.split("@media (max-width: 40rem) {\n  :is(#jogo, #grupo-partida) .atalhos")[1].split("\n}\n")[0]
     assert "flex-direction: column" in celular and "width: 100%" in celular
-    assert "#jogo .atalhos:not([hidden]) {\n  flex-wrap: wrap; overflow: visible" in d1
+    assert ":is(#jogo, #grupo-partida) .atalhos:not([hidden]) {\n  flex-wrap: wrap; overflow: visible" in d1
     assert "mask-image: none" in d1  # sem a máscara que escondia a 3ª sugestão
 
 
