@@ -10,19 +10,19 @@
 .convite-mesa[hidden] { display: none; }
 .convite-mesa-topo { display: flex; align-items: flex-start; gap: var(--espaco-minimo); }
 .convite-mesa-titulo { flex: 1; margin: var(--espaco-compacto) 0 0; }
-.convite-mesa-titulo strong { color: #f3d58a; }
-.convite-mesa-meta { margin: var(--espaco-minimo) 0 0; font-size: var(--fs-min, 0.875rem); color: #d9c9a6; }
-.convite-mesa-rotulo { display: block; margin: var(--espaco-grupo) 0 var(--espaco-minimo); font-size: var(--fs-min, 0.875rem); color: #d9c9a6; }
-.convite-mesa-heroi { width: 100%; min-height: 2.75rem; }
+.convite-mesa-titulo strong { color: var(--fixo-ouro-areia); }
+.convite-mesa-meta { margin: var(--espaco-minimo) 0 0; font-size: var(--fs-min, 0.875rem); color: var(--fixo-areia); }
+.convite-mesa-rotulo { display: block; margin: var(--espaco-grupo) 0 var(--espaco-minimo); font-size: var(--fs-min, 0.875rem); color: var(--fixo-areia); }
+.convite-mesa-heroi { width: 100%; min-height: var(--toque); }
 .convite-mesa-fechar {
-  display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: calc(-1 * var(--espaco-minimo)) calc(-1 * var(--espaco-compacto)) 0 0; padding: 0;
+  display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; min-height: var(--toque); margin: calc(-1 * var(--espaco-minimo)) calc(-1 * var(--espaco-compacto)) 0 0; padding: 0;
   border-width: 0; border-radius: var(--raio); background: transparent; color: var(--fixo-pergaminho-escuro); cursor: pointer;
 }
 .convite-mesa-fechar:hover { background: rgb(255 255 255 / 8%); }
 .convite-mesa-fechar:focus-visible { outline: 3px solid var(--fixo-ouro-claro); outline-offset: 0; }
 .convite-mesa-fechar svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .convite-mesa-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espaco-compacto); margin-top: var(--espaco-grupo); }
-.convite-mesa-botoes button { min-height: 2.75rem; margin: 0; padding: 0 var(--espaco-grupo); }
+.convite-mesa-botoes button { min-height: var(--toque); margin: 0; padding: 0 var(--espaco-grupo); }
 .convite-mesa-botoes .botao-selo { grid-column: 1 / -1; }
 .convite-mesa .botao-contorno { color: var(--fixo-linho); border-color: var(--fixo-ouro-claro); background: transparent; }
 .convite-mesa-entra { animation: convite-entra 200ms ease-out; }
