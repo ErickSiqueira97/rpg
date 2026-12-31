@@ -388,6 +388,6 @@ dialog:is(.tec-folha)[open] button:not(.fechar-x) {
 .gravura .tecnicas-hub .tec-hub[data-com-topo="true"] > .tec-resumo { display: flex; }
 }
 @media (min-width: 60rem) {
-.gravura .tec-carta-resumo { max-width: 70ch; line-height: 1.5; }
+.gravura .tec-carta-resumo { max-width: 55ch; line-height: 1.5; }
 .gravura .tec-det-descricao { line-height: 1.5; }
 }
