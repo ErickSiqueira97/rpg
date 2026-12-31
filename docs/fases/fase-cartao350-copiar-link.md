@@ -11,9 +11,24 @@ um só; o defeito aparece com a camada de retorno (`static/retorno.js`) sobre um
   - Botão B: criado por static/retorno.js:51 dentro de `#retorno-diario` (no `#lobby`, aba Heróis): copia o
     **link de convite de amigo** (`/api/convite`), não o da sala.
   - No HTML eles estão em telas irmãs (`#lobby` × `#grupo-mesa`); `grupo.js` esconde o lobby ao abrir a mesa.
-- [ ] 2. Reproduzir no navegador real (voltar para uma sala em andamento).
-- [ ] 3. Correção.
-- [ ] 4. Teste de regressão.
+- [x] 2. Reprodução no navegador real (servidor falso próprio, porta 8935, banco em `~/tmp-sasa350/`; sonda
+  `playtest-518-tools/s350/sonda.mjs`, conta os "Copiar link" com `checkVisibility()` e amostra a cada 80 ms nas
+  transições). Cenários em 412×892 e 1366×768: anfitrião no lobby; no saguão; sai pelo Início e volta; convidada pelo
+  `/?sala=`; mesa rolando; lobby com o banner "Sua mesa em grupo está rolando"; volta pelo banner; convidada no lobby
+  com a mesa rolando; mesa pausada (lobby e reabrir); convite pendente por nome (lobby e sala).
+  **Resultado: nunca há dois "Copiar link" visíveis ao mesmo tempo na main 663957c9.** O do retorno só aparece no
+  lobby (aba Heróis); o do saguão só na sala. A premissa do diagnóstico (camada de retorno sobre a sala) não se
+  confirma no código atual: `grupo.js` `abrir()` esconde `#lobby` e `mostrarLobby()` esconde `#grupo-mesa`.
+- [x] 3. Correção (rota escolhida): o botão do retorno passa a dizer **"Copiar convite"**. Motivo:
+  - "aposentar o do retorno" apagaria o convite de amigo (link e recompensa próprios, `/api/convite`); o do saguão
+    copia o link da sala e não cobre esse caso;
+  - "esconder o do saguão enquanto o retorno estiver visível" é código morto: as duas camadas nunca coexistem;
+  - o que existia de fato eram dois botões com o MESMO rótulo copiando links diferentes. Com o rótulo novo, o jogo tem
+    um "Copiar link" só (o da sala) e nenhuma tela pode mostrar dois.
+- [x] 4. Teste de regressão `tests/js/copiar-link-unico.test.mjs` (roda o retorno.js real com DOM de mentira): o
+  convite diz "Copiar convite" e copia o link do convite; ">Copiar link<" existe uma vez no index.html (o do saguão);
+  `#retorno-diario` mora no `#lobby` e `#saguao-copiar-link` no `#grupo-mesa`, e cada tela esconde a outra.
+  Vermelho na base (3 de 4), verde com a correção.
 - [ ] 5. Gates (node --test, pytest da vizinhança, ruff, catraca).
 - [ ] 6. Verificação nos 3 tamanhos (360×640, 412×892, 1366×768).
 - [ ] 7. Push + relatório (`sasa-350-resultado.md`).
