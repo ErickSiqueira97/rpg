@@ -20,6 +20,7 @@ from app.eventos import missao_de_evento_no_ar
 from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, travar_atos_pelo_rank
 from app.banners import banner as banner_da_historia
 from app.limite_ia import no_teto
+from app.estimativa_turnos import estimativa
 from app.progressao import vezes_concluido
 from app.narrator import new_saga_world
 from app.plans import (
@@ -331,6 +332,7 @@ def _rota_missoes_disponiveis(app, c) -> None:
                 "lugar": script.place,
                 "objetivo": objetivo_publico(script),
                 "duracao": script.span,
+                "turnosEstimados": estimativa(script.span),  # cartão 72: custo por etapa e o "cabe hoje"
                 "nivelSugerido": script.recommended_level,
                 # Campos novos (opcionais): o mapa da missão em prévia e o lugar no mundo.
                 "mapaId": "missao-" + script.id,

@@ -74,7 +74,7 @@ def test_f2c_turno_com_narrador_e_nao_turno_de_ia():
     for arquivo in ("static/aventuras.js", "static/duelo-tela.js", "static/cota.js", "app/treino_patio.py"):
         fonte = _ler(arquivo)
         assert "turno com IA" not in fonte and "turno de IA" not in fonte, arquivo
-    assert "Isso gasta 1 turno com narrador: o mestre narra a abertura da aventura." in _ler("static/aventuras.js")
+    assert "A abertura não gasta turno com narrador: os turnos contam a partir da sua primeira ação." in _ler("static/aventuras.js")
 
 
 def test_f2d_sem_dungeon_no_texto_do_jogador():

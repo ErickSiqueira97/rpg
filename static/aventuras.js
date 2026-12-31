@@ -222,7 +222,7 @@ function daMissao(m) {
   return { id: m.id, tipoDaTrava: "Missão", titulo: semTipo(m.titulo), rank: normalizarRank(m.rank), nivel: m.nivelSugerido, banner: m.banner, antes: m.lugar,
     liberada: m.liberada !== false, faltam: m.faltam || [], rankMinimo: m.rankMinimo, sugerida: Boolean(m.sugerida),
     eventoNoAr: m.eventoNoAr, sigla: m.sigla || null, // missão de evento: o losango mostra a sigla (ES) no lugar da letra do rank
-    texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", m.avisoNivel], recompensa: m.recompensa,
+    texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", window.rpgCota.textoCustoMissao(m.turnosEstimados, cotaTurnosHoje), m.avisoNivel], recompensa: m.recompensa,
     aviso: m.rotina ? "Só hoje. " + (m.rotinaRestantesHoje ? m.rotinaRestantesHoje + " de 3 ainda pagam." : "As 3 que pagam já foram.") : "",
     mapas: m.mapa ? [((missoesProgresso[m.id] || {}).mapa) || m.mapa] : [], iniciar: m.id, mesa: m.lugares >= 2 ? m.id : null, refaz: true,
     etapas: (m.objetivos || []).map((o) => { const feita = etapaFeita(m.id, o.id);
@@ -392,7 +392,7 @@ function seloDaPartida(p) {
   return m.pausada ? "Pausada" : m.suaVez ? "Sua vez" : "Em andamento";
 }
 
-// Começar a narração gasta 1 turno com narrador: confere o deck e os turnos do dia e pergunta antes. Um clique basta: o botão
+// Começar a narração não gasta turno (válvula 2, #612): confere o deck e os turnos do dia e pergunta antes. Um clique basta: o botão
 // mostra que está preparando e não aceita o segundo.
 async function iniciar(roteiroId, b, campanhaSolo) {
   if (b.dataset.ocupado === "true" || !(await conferirDeck(cidadePersonagemId))) return;
@@ -402,7 +402,7 @@ async function iniciar(roteiroId, b, campanhaSolo) {
   }
   const ok = await rpgConfirmar({
     titulo: "Começar agora?",
-    texto: campanhaSolo ? "Você vai jogar sozinho com o herói selecionado." : "Isso gasta 1 turno com narrador: o mestre narra a abertura da aventura." + restamTurnosHoje(),
+    texto: campanhaSolo ? "Você vai jogar sozinho com o herói selecionado." : "A abertura não gasta turno com narrador: os turnos contam a partir da sua primeira ação." + restamTurnosHoje(),
     confirmar: "Começar a aventura",
     cancelar: "Agora não",
   });
