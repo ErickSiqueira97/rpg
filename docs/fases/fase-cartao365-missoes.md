@@ -8,11 +8,26 @@ Branch `caju/cartao365-missoes` (base `main` bab9e360). Fonte: `plano-nota-91-30
 | # | Item | Estado |
 |---|------|--------|
 | 2 | Cadeado diz o motivo verdadeiro | feito |
-| 1 | 1ª missão 12–15 turnos, chefe não cai num golpe | feito (falta rodar a vizinhança inteira) |
-| 3 | Marco só quando a ação acontece | feito (falta rodar a vizinhança inteira) |
+| 1 | 1ª missão 12–15 turnos, chefe não cai num golpe | feito |
+| 3 | Marco só quando a ação acontece | feito |
 | 4 | Painel de NPCs fiel à cena | feito |
 | 5 | 3 saídas da Prova 3 como botões | feito |
 | 6 | Objetivos da Prova em ordem | feito |
+
+## Retomada pós-reboot (31/12)
+
+- A vizinhança inteira rodou e achou 11 quebras; nenhuma afrouxada, todas pela causa:
+  - Item 3 largo demais: rendição/negociação também pulavam o marco e quebravam a regra do 20 natural
+    (`test_chefe_cara_a_cara`: render cara a cara paga XP cheio). Agora só **cair em combate** (0 PV, sem render) pula;
+    quem se rende ou cede confessa e cumpre.
+  - Item 1 pegou as 65 Caçadas (criaturas do SRD, faixa da conversão de `scripts/srd52_bestiario.py`): o piso novo
+    vale para chefes de história; a Caçada (inimigo `srd_*`) fica em `faixa_da_cacada` (4n a 10n+2). Divergência nomeada.
+  - Relatório do 375 regravado: entra o Caranguejo-Rei (grupo-corvo-marinho, 12 PV no nível 1) para revisão. Ele está
+    na escada da Torre aprovada pelo Erick (impressão digital), então o PV não foi mexido aqui: gate criativo.
+  - Fixtures com o número novo: Guardião 16 PV (bambu, bestiário), faixa do nível 3 16 a 32 (gerar_missao), textos do
+    pulado pelo objetivo (fim_liberado), marco pulado exato `CONTORNADO` na queda (farol, furtividade).
+- Merge da `main` (1b2580a9) na branch: conflito só em `tests/js/missao-tela.test.mjs` (dois testes novos, os dois
+  ficaram).
 
 ## Notas por item
 
