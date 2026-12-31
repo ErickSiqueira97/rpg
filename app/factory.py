@@ -57,6 +57,7 @@ from app.cabecalhos import CabecalhosDeSeguranca
 from app import rotas_conta
 from app import rotas_personagens
 from app import rotas_arvore
+from app import rotas_evolucao
 from app import rotas_sagas
 from app import rotas_voz
 from app import rotas_bot
@@ -347,6 +348,7 @@ def create_app(
 
     rotas_personagens.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
     rotas_arvore.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))  # só com a flag ligada
+    rotas_evolucao.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))  # cartão 122
 
     rotas_mesa.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
 
