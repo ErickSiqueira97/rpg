@@ -1,0 +1,25 @@
+# Cartão 338 — Verbos sem custo de PE (checkpoint vivo)
+
+Branch `caju/cartao338-verbos-pe` (Conta 3), base `5f217f8c`. Sem PR aberto por mim: a mesa abre.
+
+## Mapa (sondas em `../338-tmp/`, fora do repositório)
+
+| Caminho | Resultado |
+|---|---|
+| Técnica do catálogo citada (texto da barra 348/360 "Uso X contra Y.") — 65 técnicas pagas × 4 intenções do árbitro (ataque, técnica, nenhum, perícia), em combate e fora | cobra o custo uma vez, sempre |
+| 12 frases livres ("Lanço X no Rato", "X no Rato.", "Ataco o Rato com X", duas vezes na mesma frase, ...) × Árvore e deck legado × 4 turnos seguidos | cobra uma vez por turno; sem PE recusa com "PE insuficiente" |
+| Solo pela API (`/api/sagas/{id}/turnos`), Lança de Luz 3 turnos | PE 6→5→4→3 |
+| Mesa (`_visao` + `resolve_action` + `_devolver`, 2 heróis, 4 rodadas) | PE de cada um 6→4→2→0, 4ª rodada recusada sem cobrar |
+| Eco (4 PE), sombras (3/2 PE), reações com custo | já cobertos por testes (`test_fontes_de_poder`, `test_sombras_pastor`) |
+| **A. Técnica genérica** (sem técnica do catálogo: deck vazio) | **o custo sai do `circulo` que a IA (árbitro) escreveu: `circulo: 0` ⇒ "Técnica (Fé, grátis)" — ataque 2d6 ou cura de graça, todo turno** |
+| **B. Herói sem Via e sem reserva** (Espadachim/Furioso sem Via, PE 0/0) | **o `via` da intenção da IA passa a trava "a ficha não tem Via": técnica genérica sai de graça (tier 0 ⇒ custo 0)** |
+
+Os dois são a IA decidindo o preço; o servidor é o juiz.
+
+## Passos
+
+- [x] Mapa e provas (sondas)
+- [ ] Testes de regressão (falham na base)
+- [ ] Correção em `app/engine/acao_tecnicas.py`
+- [ ] Gates: ruff, catraca, JS, pytest da vizinhança
+- [ ] Push + relatório `conta3-338-resultado.md`
