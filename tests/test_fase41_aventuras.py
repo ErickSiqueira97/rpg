@@ -47,7 +47,7 @@ def test_busca_por_nome_so_dentro_do_rank_aberto():
     assert '$("#aventuras-achar").hidden = !rank || !doRank.length;' in desenhar
     toque = MOD.split('querySelectorAll("#aventuras-ranks > button").forEach((b) => b.addEventListener("click"')[1].split("}));")[0]
     assert 'campoBusca.value = "";' in toque and "if (tranca) { avisar(tranca); return; }" in toque
-    assert "semAcento(x.titulo).includes(p)" in MOD
+    assert "semAcento([x.titulo, ...eventos.map((e) => e.titulo)]" in MOD
 
 
 def test_detalhe_na_ordem_pedida_sem_dificuldade():
@@ -125,7 +125,7 @@ def test_campanhas_vem_do_catalogo_de_aventuras_e_o_andamento_das_mesas():
 def test_painel_baixa_so_quando_abre():
     # A primeira tela é Heróis: o módulo de Aventuras não entra no carregamento inicial.
     assert "aventuras.js" not in HTML
-    assert 'import("/static/aventuras.js?v=8")' in APP
+    assert 'import("/static/aventuras.js?v=9")' in APP
 
 
 def test_ci_roda_o_painel():
