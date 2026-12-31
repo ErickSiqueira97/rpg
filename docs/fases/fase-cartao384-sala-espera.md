@@ -27,5 +27,5 @@ Fonte: `auditoria-108-rodada-nova-30-12.md`, seções 3.8 e 6 (frente F6: R50, R
 - [x] R52 sem "Recusar" para o anfitrião
 - [x] R53 linhas planas e chave com o raio do token
 - [x] testes/checadores que fixavam a grade de 8 e o "Recusar" do anfitrião seguem o desenho novo — `checar-saguao-link.mjs` 123 OK / 0 FALHA nos 3 tamanhos (360, 412, 1366)
-- [ ] gates: ruff + catraca + JS + pytest da área + stylelint/anti-IA dos CSS tocados
-- [ ] mapa-do-que-falta marcado · relatório em comentarios/
+- [x] gates (31/12): ruff ok · catraca ok · JS 656/656 · anti-IA (stylelint+Vale) sem piora · pytest da área 91 arquivos + CSP/peso/cota: 1549 passed, 1 failed → `test_convite_propria_sala` fixava o "Recusar" do anfitrião (= fechar a sala); passou a fixar o requisito novo (anfitrião sem Recusar, convidado com Recusar que sai da sala): 9/9
+- [x] mapa-do-que-falta marcado · relatório em comentarios/ (`384-conta2-20261231-*.md`)

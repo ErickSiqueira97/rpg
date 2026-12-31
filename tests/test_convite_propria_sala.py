@@ -188,10 +188,14 @@ def test_saguao_mostra_o_proprio_convite_e_comecar_espera_o_anfitriao():
     # O texto do convite vale para quem abriu a sala também, antes do texto do anfitrião.
     assert 'const convite = Boolean(eu && eu.estado === "convidado");' in saguao
     assert saguao.index('convite ? "Escolha o herói que vai levar para entrar na mesa."') < saguao.index("prontos. Comece quando")
-    # O herói da criação vem escolhido; o aceite é o mesmo /aceitar; Recusar do anfitrião é o "Fechar a sala".
+    # O herói da criação vem escolhido; o aceite é o mesmo /aceitar. Cartão 384 (R52): o anfitrião não tem "Recusar"
+    # na própria sala (fechar é o "Fechar a sala" de sempre); o convidado segue com o "Recusar", que sai da sala.
     assert "sel.value = eu.personagemId" in saguao and 'post("/aceitar", { personagemId: sel.value })' in saguao
     assert saguao.count('post("/aceitar"') == 1
-    assert 'd.anfitriao ? () => $("#grupo-sair").click()' in saguao
+    assert "if (d.anfitriao) meu.replaceChildren(rotulo, sel, entrar);" in saguao
+    convidado = saguao.split("if (d.anfitriao) meu.replaceChildren(rotulo, sel, entrar);")[1].split("\n")[1]
+    assert convidado.lstrip().startswith('else meu.replaceChildren(rotulo, sel, entrar, botao("Recusar"')
+    assert 'post("/sair", {})' in convidado and saguao.count('botao("Recusar"') == 1
     assert "iniciar.disabled = convite ||" in saguao and "Entre na mesa com o seu herói para começar." in saguao
     # Na lista de Aventuras, a sala própria é "Ir para a sala", não "Convite de".
     assert 'const convidado = m.meuEstado === "convidado" && !m.anfitriao;' in js
