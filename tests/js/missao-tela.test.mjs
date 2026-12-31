@@ -58,7 +58,7 @@ function tela(modelo, eventos = {}, { ehSala = false } = {}) {
 }
 
 // Serializa a árvore sem os nós de presença: tag, classes, dados, atributos, hidden, disabled e texto. O único nó
-// fora deles que a presença toca é o rótulo do botão de envio (Agir × Marcar pronto, classe b): ele marca isso em
+// fora deles que a presença toca é o rótulo do botão de envio (Agir × Desmarcar pronto, classe b): ele marca isso em
 // data-rotulo-envio e só o TEXTO dele sai da comparação (lugar, classe e envio continuam conferidos).
 function arvore(no) {
   if (!(no instanceof Elemento)) return { texto: no.textContent };
@@ -80,7 +80,8 @@ test("o mesmo mundo dá a MESMA tela no solo e na sala, tirando só a presença 
   const p = presencaDaSala(sala());
   const solo = tela(modeloDaMissao({ mundo }));
   const grupo = tela(modeloDaMissao({ mundo, presenca: p }), {}, { ehSala: true });
-  assert.equal(achar(grupo, "mt-agir").textContent, "Marcar pronto");
+  // Erick, 31/12: a ação da mesa sai pelo Agir, igual ao solo.
+  assert.equal(achar(grupo, "mt-agir").textContent, "Agir");
   assert.equal(solo.dataset.modo, "solo");
   assert.equal(grupo.dataset.modo, "sala");
   assert.deepEqual(arvore(grupo.firstChild), arvore(solo.firstChild));
@@ -111,7 +112,7 @@ test("a camada de presença só tem chaves da lista fechada", () => {
   }
 });
 
-test("a sala mostra a presença: faixa de jogadores, Faltam e o botão Pronto no lugar do Agir", () => {
+test("a sala mostra a presença: faixa de jogadores, Faltam e o Agir (que vira Desmarcar pronto depois de agir)", () => {
   const d = sala();
   const host = tela(modeloDaMissao({ mundo: mundoBase(), presenca: presencaDaSala(d) }), {}, { ehSala: true });
   const faixa = achar(host, "mt-presenca");
@@ -119,7 +120,8 @@ test("a sala mostra a presença: faixa de jogadores, Faltam e o botão Pronto no
   assert.equal(faixa.children.length, 2);
   assert.match(faixa.children[1].textContent, /Ravi.*Pronto/);
   assert.match(achar(host, "mt-faltam").textContent, /Faltam 1 de 2: você\./);
-  assert.equal(achar(host, "mt-agir").textContent, "Marcar pronto");
+  assert.equal(achar(host, "mt-agir").textContent, "Agir");
+  assert.equal(presencaDaSala(sala({ minhaAcao: { texto: "x", pronto: true } })).pronto.rotulo, "Desmarcar pronto");
   assert.ok(achar(host, "mt-sala-botoes").textContent.includes("Narrar agora"));
 });
 
@@ -398,4 +400,64 @@ test("caído a 0 PV: o aviso do motor sai do componente; Abandonar só com event
     assert.equal(botao.hidden, ehSala);
     if (!ehSala) { botao.click(); assert.equal(abandonou, 1); }
   }
+});
+
+// ------------------------------------------------------------------ correção de 31/12 (mesa ao vivo do Erick)
+// Mesa = solo + presença, e a presença mora no painel Missão; a Cena (narração, barra, campo e Agir) é a do solo.
+
+test("31/12: a presença da sala (heróis, Faltam, botões da sala) fica no painel Missão, nunca na Cena/narração", () => {
+  const host = tela(modeloDaMissao({ mundo: mundoBase(), presenca: presencaDaSala(sala()) }), {}, { ehSala: true });
+  const painelMissao = achar(host, "mt-painel-missao");
+  const coluna = achar(host, "coluna-log");
+  for (const classe of ["mt-presenca", "mt-faltam", "mt-sala-botoes"]) {
+    const no = achar(host, classe);
+    assert.ok(no.closest(".mt-painel-missao") === painelMissao, classe + " fora do painel Missão");
+    assert.equal(no.closest(".coluna-log"), null, classe + " dentro da coluna da Cena");
+  }
+  // Na Cena só sobra o "Jogaram com você" do cartão de fim, escondido durante a partida.
+  assert.deepEqual(coluna.querySelectorAll("[data-presenca]").map((n) => [n.dataset.presenca, n.hidden]), [["amigosNoFim", true]]);
+  assert.match(achar(host, "mt-presenca").textContent, /Tainá.*Ravi/);
+});
+
+test("31/12: a mesa tem o campo 'O que você faz?' e o Agir; a técnica marcada sai pelo Agir com o texto", () => {
+  const enviados = [];
+  let campo = null;
+  // A barra real (tela-jogo.js, barraDeTecnicas): o toque só põe a técnica no campo (envio.preencher); quem envia é o Agir.
+  const tecnicas = (barra, c) => {
+    campo = c;
+    const b = Object.assign(barra.ownerDocument.createElement("button"), { className: "golpe-tecnica", type: "button" });
+    b.addEventListener("click", () => { c.value = "Uso Chama Curta contra o Guarda da Ponte."; b.setAttribute("aria-pressed", "true"); });
+    barra.replaceChildren(b);
+  };
+  const host = tela(modeloDaMissao({ mundo: mundoEmCombate(), presenca: presencaDaSala(sala()) }), { tecnicas, enviar: (t) => enviados.push(t) }, { ehSala: true });
+  const form = achar(host, "mt-acao");
+  const texto = host.querySelector(".mt-texto");
+  const agir = achar(host, "mt-agir");
+  assert.equal(form.hidden, false);
+  assert.equal(texto.placeholder, "O que você faz?");
+  assert.equal(texto.disabled, false);
+  assert.equal(agir.textContent, "Agir");
+  assert.equal(agir.disabled, false);
+  assert.ok(campo === texto, "a barra de técnicas recebe o campo da ação");
+  // Barra, campo e Agir na mesma ordem do solo, dentro do formulário da ação.
+  assert.ok(achar(host, "mt-tecnicas").closest(".mt-acao") === form && agir.closest(".mt-acao") === form);
+  achar(host, "mt-tecnicas").querySelector(".golpe-tecnica").click();
+  assert.deepEqual(enviados, [], "o toque na técnica não envia sozinho");
+  form.dispatch("submit");
+  assert.deepEqual(enviados, ["Uso Chama Curta contra o Guarda da Ponte."]);
+});
+
+test("31/12: a mesa em jogo usa o quadro do solo (altura da tela) e a barra de técnicas rola para o lado", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = (nome) => readFileSync(new URL("../../static/" + nome, import.meta.url), "utf8").replace(/\s+/g, " ");
+  const hud = css("hud-missao.css");
+  // O quadro do solo (ux.css: body:has(#jogo…) na altura da tela, sem rolagem da página) vale para a mesa em jogo.
+  assert.ok(css("ux.css").includes("body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }"));
+  assert.ok(hud.includes("body:has(#grupo-mesa[data-em-jogo]:not([hidden]) #grupo-partida:not([hidden])) { height: var(--vv-altura, 100dvh); overflow: hidden; display: flex; flex-direction: column; padding-top: 0; padding-bottom: 0; }"));
+  assert.ok(hud.includes("#grupo-mesa[data-em-jogo]:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }"));
+  // A barra: a mesma regra nos dois modos, 6 à vista e o resto pela rolagem lateral (sem corte).
+  const barra = hud.match(/:is\(#jogo, #grupo-partida\) :is\(#tecnicas-cena, #grupo-tecnicas-cena\):not\(:empty\) \{([^}]*)\}/);
+  assert.ok(barra, "a regra da barra vale para #grupo-tecnicas-cena");
+  assert.match(barra[1], /overflow-x: auto/);
+  assert.match(barra[1], /grid-auto-columns: calc\(\(100% - 5 \* var\(--vao\)\) \/ 6\)/);
 });

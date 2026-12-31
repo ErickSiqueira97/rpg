@@ -69,7 +69,7 @@ function montar() {
     "marcarHomonimos", "quem", "el", "estadoDoPronto", "que", "fimAmigos", "avisoSalaFechada"];
   const codigo = `
     let dadosNaFila = 0, mesaNaTela = null, mesaVista = null, filaDados = Promise.resolve(), desenhos = 0, estadoVisto = "",
-      ultimaMensagem = 0, mesaAtual = null, homonimos = new Map(), hudMesaLigado = false, semTurnosAvisado = "", lerCenas = true;
+      ultimaMensagem = 0, mesaAtual = null, homonimos = new Map(), hudMesaLigado = false, semTurnosAvisado = "", lerCenas = true, pistasTodasAbertas = false;
     const mensagensVistas = new Set(), narracoesVistas = new Set(), hudMemoria = {}, vistasAgora = [];
     const ROTULO_ECO = {}, enviandoAcao = false, ferramentasModulo = null;
     const acao = () => {}, aplicar = () => {}, post = () => {}, enviarAcao = () => {}, narrar = () => {}, pausar = () => {},

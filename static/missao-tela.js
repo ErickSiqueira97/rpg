@@ -332,8 +332,8 @@ export function presencaDaSala(d, { pronto, nomeDe } = {}) {
       convidado: j.estado === "convidado", pronto: Boolean(j.pronto), vez: ativa && j.estado === "aceito" && falta(j), selo: j.selo || "",
       vida: j.vida, vidaMax: j.vidaMax, vidaTemp: Number(j.vidaTemp || 0), furia: Boolean(j.furia), frente: j.frenteNome || "" })),
     faltam: d.solo ? [] : aceitos.filter(falta).map((j) => (j.voce ? "você" : nome(j).replace(/^Um herói$/, "um herói"))),
-    pronto: { marcado: Boolean(d.minhaAcao && d.minhaAcao.pronto), ...(pronto || { rotulo: d.minhaAcao && d.minhaAcao.pronto ? "Desmarcar pronto" : "Marcar pronto", habilitado: ativa, motivo: "" }),
-      ...(d.solo && !(d.minhaAcao && d.minhaAcao.pronto) && !d.narrando ? { rotulo: "Agir" } : {}) },
+    // A ação sai pelo Agir, como no solo (Erick, 31/12); depois de agir, o mesmo botão desmarca até a rodada fechar.
+    pronto: { marcado: Boolean(d.minhaAcao && d.minhaAcao.pronto), ...(pronto || { rotulo: d.minhaAcao && d.minhaAcao.pronto ? "Desmarcar pronto" : "Agir", habilitado: ativa, motivo: "" }) },
     votacao: d.estado === "ativo" && !d.pausa ? d.votacao || null : null,
     podeRerrolar: Boolean(d.podeRerrolar),
     ordemPorAssento: aceitos.map((j) => (j.voce ? "Você" : nome(j))),
@@ -463,7 +463,6 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
     bussola,
     el("details", { id: id("ate-aqui"), className: "ate-aqui", hidden: true }, [el("summary", { textContent: "Até aqui na missão" }), el("ol", { id: id("ate-aqui-lista") })]),
   ]);
-  const presencaCena = sala ? el("div", { className: "mt-presenca", dados: { presenca: "jogadores" }, attrs: { role: "list", "aria-label": "Quem está na mesa" } }) : null;
   const fim = el("div", { id: id("fim-missao"), className: "fim-missao mt-fim", hidden: true, attrs: { role: "status" } }, [
     el("p", { id: id("fim-missao-texto"), className: "mt-fim-texto" }),
     // O cartão da revelação da recompensa (static/recompensa.js) mora logo abaixo do texto; vazio, fica escondido.
@@ -501,12 +500,10 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
       el("label", { htmlFor: id("texto"), className: "visually-hidden", textContent: "Sua ação" }), campo,
       el("p", { id: id("acao-dica"), className: "acao-dica visually-hidden" }, [el("span", { className: "acao-dica-teclas", textContent: "Enter envia · Shift+Enter quebra a linha. " }),
         "Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O Mestre decide se há teste, rola os dados e conta o que aconteceu."]),
-      // (b) Na sala o mesmo botão diz Marcar pronto / Desmarcar: o rótulo é da presença, o lugar e o envio não.
+      // (b) Na sala o mesmo botão diz Agir e, depois de agir, Desmarcar pronto: o rótulo é da presença, o lugar e o envio não.
       el("button", { type: "submit", className: "mt-agir", textContent: "Agir", dados: { rotuloEnvio: "" } }),
     ]),
     el("div", { className: "acao-botoes" }, [el("button", { type: "button", id: id("comecar"), hidden: true, textContent: "Abrir a cena" })]),
-    ...(sala ? [el("p", { className: "grupo-status mt-faltam", dados: { presenca: "faltam" }, attrs: { role: "status", "aria-live": "polite" } }),
-      el("div", { className: "acao-botoes mt-sala-botoes", dados: { presenca: "narrarAgora" } })] : []),
   ]);
   const tablist = el("div", { attrs: { role: "tablist", "aria-label": "Informações da mesa" } });
   const paineis = ABAS.map(([aba, rotulo], i) => {
@@ -515,6 +512,10 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
   });
   paineis[0].append(
     el("div", { id: id("painel-vitais"), className: "vitais", attrs: { "aria-live": "polite" } }),
+    // Presença (só a sala): quem está na mesa mora no painel Missão, nunca no texto da Cena (Erick, 31/12).
+    ...(sala ? [el("div", { className: "mt-presenca", dados: { presenca: "jogadores" }, attrs: { role: "list", "aria-label": "Quem está na mesa" } }),
+      el("p", { className: "grupo-status mt-faltam", dados: { presenca: "faltam" }, attrs: { role: "status", "aria-live": "polite" } }),
+      el("div", { className: "acao-botoes mt-sala-botoes", dados: { presenca: "narrarAgora" } })] : []),
     el("h3", { className: "atalhos-titulo", id: id("atalhos-rotulo"), textContent: "O que fazer agora" }),
     el("div", { id: id("atalhos"), className: "atalhos mt-opcoes", hidden: true }, [el("div", { className: "atalhos-lista", attrs: { role: "group", "aria-labelledby": id("atalhos-rotulo") } })]),
     el("button", { type: "button", id: id("missao-ficha"), className: "botao-contorno", textContent: "Ficha do herói", attrs: { "aria-haspopup": "dialog" } }),
@@ -546,7 +547,7 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
     el("h3", { textContent: "Linha do tempo" }), folhaDiario("diario", { dados: { secao: "linha" } }),
     el("p", { id: id("diario-vazio"), dados: { secaoVazio: "linha" }, textContent: "O diário ainda está em branco." }),
   );
-  const coluna = el("div", { className: "coluna-log" }, [folhas, cena, ...(presencaCena ? [presencaCena] : []),
+  const coluna = el("div", { className: "coluna-log" }, [folhas, cena,
     el("div", { id: id("cena-estado"), className: "cena-estado mt-estado", attrs: { "aria-live": "polite" } }),
     el("div", { id: id("cena-combate"), className: "cena-combate mt-combate", hidden: true, attrs: { "aria-live": "polite" } }),
     el("div", { id: id("bestiario-novidade"), className: "bestiario-novidade", hidden: true }),
