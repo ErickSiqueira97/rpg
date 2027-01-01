@@ -33,6 +33,14 @@ def test_quebra_identifica_roteiro_campo_e_familia(dados, familia, trecho):
     assert any(chave == s.id and trecho in msg for _, chave, _, msg in achados[familia])
 
 
+def test_chefe_fora_das_frentes_do_ato(monkeypatch):
+    """Cartão 442: ato de grupo com final_frente fora das frentes não teria herói nascendo onde está o chefe."""
+    ato = auditor.ATOS_DE_GRUPO["grupo-patibulo-1"]
+    monkeypatch.setitem(auditor.ATOS_DE_GRUPO, ato.script.id, replace(ato, final_frente=""))
+    achados = auditor.auditar([("Grupo", ato.script.id, ato.script)])
+    assert any(chave == ato.script.id and "final_frente" in msg for _, chave, _, msg in achados["Frentes"])
+
+
 def test_formato_invalido_nao_oculta_proximo_roteiro():
     ruim = replace(STARTER, markers=(("incompleto",),))
     outro = replace(STARTER, id="outro", rank="X")
