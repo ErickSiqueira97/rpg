@@ -18,6 +18,7 @@ Configure no **Environment** do serviço e implante uma réplica após a altera�
 | `ADMIN_USUARIOS` | Usuários autorizados a abrir `/admin`. |
 | `RPG_PROXY_IPS` | IP do proxy do Easypanel para limites por IP. |
 | `RPG_MINIFICAR` | `1` em produção. |
+| `RPG_LIGA_INICIO` | Início da Temporada 1 da Liga Ranqueada (`AAAA-MM-DD`, meia-noite de Brasília). Vazia, a liga não começa: o duelo ranqueado não vale Fragmento e os Rankings mostram as ligas sem jogadores (cartão 424). A data é decisão do dono. |
 | chave de IA | Ao menos uma das chaves de provedor listadas em `.env.example`. |
 
 Não use `RPG_LLM_FAKE=1`, `RPG_DEBUG=1`, `ALLOW_DEV_PLAN_TOGGLE=1` ou
