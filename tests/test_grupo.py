@@ -89,6 +89,11 @@ async def test_so_narra_quando_todos_ficam_prontos(mesa):
     r3 = await client.post(f"/api/grupos/{gid}/acao", headers=p["teemo"]["h"], json={"texto": "Vigio os saqueadores", "pronto": True})
     mesa_ = r3.json()
     assert mesa_["rodada"] == 2 and not any(j["pronto"] for j in mesa_["jogadores"])
+    atrasada = await client.post(f"/api/grupos/{gid}/acao", headers=p["rizzo"]["h"],
+                                json={"texto": "Examino o casco", "pronto": True, "rodadaGeral": r1.json()["rodadaGeral"]})
+    assert atrasada.status_code == 409 and atrasada.json()["codigo"] == "rodada_mudou"
+    atual = (await client.get(f"/api/grupos/{gid}", headers=p["rizzo"]["h"])).json()
+    assert atual["minhaAcao"] == {"pronto": False, "texto": ""}
     jogadas = [m for m in mesa_["mensagens"] if m["papel"] == "jogador"]
     assert [m["nome"] for m in jogadas] == ["Rizzo", "Sasa", "Teemo"]  # na ordem dos assentos
     assert mesa_["mensagens"][-1]["papel"] == "narrador"

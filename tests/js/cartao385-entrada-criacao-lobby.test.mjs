@@ -147,3 +147,22 @@ test("R16: Vida e XP usam o mesmo desenho de barra; só a cor muda", () => {
   assert.ok(barra.includes("height: 0.5rem") && barra.includes("display: block"));
   assert.ok(!/barra-xp[^{]*\{[^}]*height/.test(BLOCO), "a barra de XP não ganha altura própria");
 });
+
+test("433: resposta antiga de vagas não esconde a criação do primeiro herói", async () => {
+  const botao = { hidden: true }, assento = { hidden: false };
+  let resolver;
+  const ctx = vm.createContext({
+    fichasAtuais: [{ id: "anterior" }],
+    document: { querySelector: (id) => id === "#abrir-ficha" ? botao : assento },
+    api: () => new Promise((resolve) => { resolver = resolve; }),
+  });
+  vm.runInContext(trecho("assentoDoPro") + "\nasync " + trecho("atualizarAssentoNovo"), ctx);
+  const antigo = ctx.atualizarAssentoNovo();
+  ctx.fichasAtuais = [];
+  await ctx.atualizarAssentoNovo();
+  resolver({ podeCriar: false, assinante: false, assinatura: 3 });
+  await antigo;
+  assert.equal(botao.hidden, false);
+  assert.equal(assento.hidden, true);
+  assert.match(HTML, /data-vazio-acao="herois">Criar meu primeiro herói grátis/);
+});
