@@ -25,3 +25,12 @@ Os dois são a IA decidindo o preço; o servidor é o juiz.
 - [x] Gates: ruff ok; catraca ok (exit 0); JS 624/624
 - [x] pytest da vizinhança (356 arquivos, -n 3, fora do tmpfs): 6807 passed, 103 skipped, 0 falhas (29 min 29 s); a jornada E→S da Guilda ficou de fora (lenta, não toca técnica)
 - [ ] Push + relatório `conta3-338-resultado.md`
+
+## Correção do CI (01/01/2027, vigia 16:56)
+
+O CI do head `893bfd50` ficou vermelho só no `python 3.13`, que falhou no passo pytest, e no portão que depende
+dele. Lint, 3.12 grupos 1 e 2, telas e cobertura passaram. O log pede login, então o teste exato não aparece.
+
+- [x] Rebase na main `2052113e` (25 commits; conflito só no `mapa-do-que-falta.md`, as duas linhas ficaram; `#PENDENTE` → `#785`)
+- [x] venv 3.13 (`../venv-313`, mesmo install do job); `test_cartao338_verbos_pe` + `test_bambu_a3_tecnica_generica` 50/50 em 3.13
+- [ ] Suíte cheia em 3.13 (`-n 4 --dist loadfile`, como o job): em andamento, log em `../338-tmp/suite313.log`
