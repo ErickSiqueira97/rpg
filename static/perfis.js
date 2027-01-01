@@ -166,6 +166,7 @@
         $("#perfil-campo-moldura").replaceChildren(...p.opcoes.molduras.map((m) => el("option", { value: m, textContent: nomes[m] || m })));
         $("#perfil-campo-moldura").value = p.moldura;
         $("#perfil-campo-bio").value = p.bio || "";
+        campoEmail();
       }
       if (!dialog.open) dialog.showModal();
     } catch (error) {
@@ -244,9 +245,44 @@
   }
   Object.keys(ABAS_PERFIL).forEach((nome) => $(ABAS_PERFIL[nome][0]).addEventListener("click", () => abaPerfil(nome)));
 
+  // Cartão 369: e-mail opcional para recuperar a senha, no Editar perfil. Pôr ou trocar pede a senha atual
+  // (o servidor confere); apagar o campo tira o e-mail da conta. Os campos nascem aqui, não no index.html (peso).
+  let emailSalvo = null;
+  function campoEmail() {
+    const form = $("#perfil-editar");
+    if (!$("#perfil-campo-email")) {
+      const email = el("input", { id: "perfil-campo-email", type: "email", maxLength: 254, autocomplete: "email", autocapitalize: "none", spellcheck: false });
+      const senha = el("input", { id: "perfil-campo-senha", type: "password", maxLength: 72, autocomplete: "current-password" });
+      const linhaSenha = [el("label", { htmlFor: "perfil-campo-senha", textContent: "Sua senha atual (para pôr ou trocar o e-mail)" }), senha];
+      email.addEventListener("input", () => {
+        const pede = email.value.trim() !== "" && email.value.trim().toLowerCase() !== (emailSalvo || "");
+        linhaSenha.forEach((n) => { n.hidden = !pede; });
+      });
+      linhaSenha.forEach((n) => { n.hidden = true; });
+      form.querySelector("[type=submit]").before(
+        el("label", { htmlFor: "perfil-campo-email", textContent: "E-mail para recuperar a senha (opcional)" }), email,
+        el("p", { className: "muted", textContent: "Só para mandar o código se você esquecer a senha. Nunca aparece no perfil." }),
+        ...linhaSenha);
+    }
+    api("/api/eu/email").then((r) => {
+      emailSalvo = r.email;
+      $("#perfil-campo-email").value = r.email || "";
+      $("#perfil-campo-email").dispatchEvent(new Event("input"));
+    }).catch(() => {});
+  }
+
+  async function salvarEmail() {
+    const email = $("#perfil-campo-email") ? $("#perfil-campo-email").value.trim() : (emailSalvo || "");
+    if (email.toLowerCase() === (emailSalvo || "")) return;
+    const r = await api("/api/eu/email", { method: "POST", body: JSON.stringify({ email, senha: $("#perfil-campo-senha").value }) });
+    emailSalvo = r.email;
+    $("#perfil-campo-senha").value = "";
+  }
+
   $("#perfil-editar").addEventListener("submit", async (event) => {
     event.preventDefault();
     try {
+      await salvarEmail();
       await api("/api/perfil", {
         method: "POST",
         body: JSON.stringify({ titulo: $("#perfil-campo-titulo").value || null, moldura: $("#perfil-campo-moldura").value, bio: $("#perfil-campo-bio").value }),

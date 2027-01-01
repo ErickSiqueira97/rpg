@@ -466,9 +466,9 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
-      # Sem xdist aqui de propósito: os três arquivos dividem o MESMO banco PostgreSQL do serviço;
+      # Sem xdist aqui de propósito: os arquivos dividem o MESMO banco PostgreSQL do serviço;
       # paralelizar poderia fazer um arquivo limpar a tabela que o outro está usando.
-      - run: python -m pytest -q tests/test_postgresql_migration.py tests/test_postgresql_upsert.py tests/test_postgresql_fase1d.py
+      - run: python -m pytest -q tests/test_postgresql_migration.py tests/test_postgresql_upsert.py tests/test_postgresql_fase1d.py tests/test_postgresql_recuperacao.py
 
   # Trava do Padrão Anti-IA (cartão 108, docs/padrao-anti-ia.md): catraca por arquivo, SÓ nos arquivos
   # mudados. CSS mudado passa pelo stylelint de tokens (scripts/anti-ia/stylelint-tokens.config.cjs);

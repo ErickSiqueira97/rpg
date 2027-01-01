@@ -96,3 +96,32 @@ class LimiteCadastro:
     def criou(self, ip: str, agora: int) -> None:
         if self.maximo and ip:
             self._registro.anotar("cadastro_ip", ip, agora, agora - self.janela)
+
+
+class LimiteRecuperacao:
+    """Cartão 369: pedidos de código por IP e por e-mail, e tentativas de troca por IP, numa janela de 1 h.
+
+    Mesma tabela do login. Passou do limite, o pedido recebe a mesma resposta neutra de sempre e nada sai.
+    """
+
+    def __init__(self, por_ip: int = 10, por_email: int = 3, trocas_ip: int = 20, janela: int = 3600, store=None):
+        self.por_ip, self.por_email, self.trocas_ip, self.janela = por_ip, por_email, trocas_ip, janela
+        self._registro = _Registro(store)
+
+    def pedir(self, ip: str, email: str, agora: int) -> bool:
+        """Anota o pedido e diz se ele pode seguir (``False``: passou do limite)."""
+        desde = apagar = agora - self.janela
+        if (ip and self._registro.contar("recuperar_ip", ip, desde) >= self.por_ip
+                or self._registro.contar("recuperar_email", email, desde) >= self.por_email):
+            return False
+        if ip:
+            self._registro.anotar("recuperar_ip", ip, agora, apagar)
+        self._registro.anotar("recuperar_email", email, agora, apagar)
+        return True
+
+    def troca_bloqueada(self, ip: str, agora: int) -> bool:
+        return bool(ip) and self._registro.contar("recuperar_troca_ip", ip, agora - self.janela) >= self.trocas_ip
+
+    def troca_falhou(self, ip: str, agora: int) -> None:
+        if ip:
+            self._registro.anotar("recuperar_troca_ip", ip, agora, agora - self.janela)

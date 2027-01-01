@@ -16,6 +16,7 @@ from pathlib import Path
 
 from app.admin_herois_store import AdminHeroisStoreMixin
 from app.admin_store import AdminStoreMixin
+from app.recuperacao_store import RecuperacaoStoreMixin
 from app.db_esquema import ESQUEMA_BASE, ORDEM_DAS_MENSAGENS
 from app.db_target import resolve_database_target
 from app.engine import apresentacao
@@ -131,7 +132,7 @@ class User:
 
 
 class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMixin, AdminHeroisStoreMixin,
-            TorreStoreMixin, EvolucaoStoreMixin):
+            TorreStoreMixin, EvolucaoStoreMixin, RecuperacaoStoreMixin):
     def __init__(self, path: str, database_url: str | None = None):
         target = resolve_database_target(path, database_url)
         self._lock = threading.RLock()
@@ -165,6 +166,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                 self._migrate_reserva_curta()
                 self._migrate_torre()  # Torre Infinita (PR 02): migração versionada torre_v1
                 self._migrate_evolucao()  # Sistema de Evolução (cartão 122): pedras da conta, evolucao_v1
+                self._migrate_recuperacao()  # cartão 369: e-mail opcional e códigos de recuperação da senha
         except BaseException:
             self._db.close()
             raise

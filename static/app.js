@@ -1273,6 +1273,7 @@ async function entrar(path) {
       senha: document.querySelector("#senha").value,
       termo: path === "/api/cadastro" && document.querySelector("#termo-aceite").checked,
       convite: path === "/api/cadastro" ? new URLSearchParams(location.search).get("convite") || "" : "",
+      email: path === "/api/cadastro" ? document.querySelector("#email").value.trim() : "",
     }),
   });
   token = "1";
@@ -1299,6 +1300,11 @@ function modoAcesso(modo) {
   document.querySelector("#auth-erro").textContent = "";
 }
 document.querySelectorAll(".auth-modos [role=tab]").forEach((aba) => aba.addEventListener("click", () => modoAcesso(aba.dataset.modo)));
+// Cartão 369: recuperar a senha pelo e-mail (static/recuperar.js, fora da primeira tela). O link do e-mail traz ?recuperar=.
+const recuperar = (codigo) => carregarTardio("/static/recuperar.js?v=1").then(() => rpgRecuperar.abrir(codigo)).catch((e) => say(e.message));
+document.querySelector("#esqueci-email").addEventListener("click", () => recuperar(""));
+const codigoDoLink = new URLSearchParams(location.search).get("recuperar"); // depois do app.js inteiro (carregarTardio)
+if (codigoDoLink) document.addEventListener("DOMContentLoaded", () => recuperar(codigoDoLink));
 // Fase 2, item 27: quem chega pelo link de convite já cai em "Criar conta".
 if (new URLSearchParams(location.search).get("convite")) modoAcesso("criar");
 // Mesma regra do servidor (app/factory.py, USERNAME): avisa no campo, antes do envio (Fase 0, item 12).
