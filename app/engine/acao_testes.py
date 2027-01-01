@@ -365,6 +365,39 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     return {"linhas": lines, "rolagem": roll, "mundo": world, "sheet": sheet}
 
 
+def _espera_social_vale(world: dict) -> bool:
+    """Cartão 414 (QA, Caverna dos Cogumelos): a espera de 24 h depois de uma falha social é da história livre.
+
+    Numa missão em andamento, "Convenço os aldeões a sair" falhava uma vez e o passo social (crédito do motor) ficava
+    trancado por 24 h reais, com a chave "npc" (o alvo vazio) travando também Ivo e a Madre. A missão dura uma sessão
+    e já tem a própria regra para a falha repetida: a mesma frase não rola de novo (acao_repetida), e a terceira falha
+    seguida no ponto passa com custo (app/engine/falha_repetida.py). A espera trancava antes de essas tentativas se
+    esgotarem. Sem roteiro, ou com a missão já encerrada, a espera segue valendo (e, na mesa, é de quem falhou)."""
+    if not world.get("roteiroId"):
+        return True
+    return world.get("objetivoStatus") in {"concluida", "falhou"}
+
+
+def _influencia_recusada(world: dict, sheet: dict, target_key: str, now: int) -> dict | None:
+    """A recusa do Influenciar ainda na espera de 24 h depois da última falha com esse alvo, ou None."""
+    if not _espera_social_vale(world):
+        return None
+    last_fail = dict(world.get("influenciarBloqueado") or {}).get(target_key)
+    if last_fail is None or now - int(last_fail) >= 24 * 3600:
+        return None
+    return {
+        "linhas": ["Influenciar recusado: aguarde 24 horas após a última falha com esse alvo."],
+        "rolagem": None,
+        "mundo": world,
+        "sheet": sheet,
+    }
+
+
+def _marcar_falha_social(world: dict, target_key: str, now: int) -> None:
+    if _espera_social_vale(world):
+        world["influenciarBloqueado"] = {**dict(world.get("influenciarBloqueado") or {}), target_key: now}
+
+
 def _chave_influencia(world: dict, intent: dict) -> str:
     target_key = _fold(str(intent.get("alvo") or "npc")) or "npc"
     if world.get("heroiChave"):
@@ -376,16 +409,9 @@ def _chave_influencia(world: dict, intent: dict) -> str:
 def _check(character, world, sheet, intent, seed, mode, profile, action, now: int = 0) -> dict:
     is_influence = intent.get("intencao") == "influenciar" or intent.get("pericia") in SOCIAL
     target_key = _chave_influencia(world, intent)
-    if is_influence:
-        cooldowns = dict(world.get("influenciarBloqueado") or {})
-        last_fail = cooldowns.get(target_key)
-        if last_fail is not None and now - int(last_fail) < 24 * 3600:
-            return {
-                "linhas": ["Influenciar recusado: aguarde 24 horas após a última falha com esse alvo."],
-                "rolagem": None,
-                "mundo": world,
-                "sheet": sheet,
-            }
+    recusa = _influencia_recusada(world, sheet, target_key, now) if is_influence else None
+    if recusa is not None:
+        return recusa
 
     if intent.get("tipo") == "pericia" and intent.get("pericia"):
         ability = SKILLS[intent["pericia"]]
@@ -461,9 +487,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     # 20 e 1 naturais não decidem testes nem salvaguardas; a exceção é convencer o chefe (app/engine/chefe.py).
     success = chefe.sucesso(total, dc, used, intent)
     if is_influence and not success:
-        cooldowns = dict(world.get("influenciarBloqueado") or {})
-        cooldowns[target_key] = now
-        world["influenciarBloqueado"] = cooldowns
+        _marcar_falha_social(world, target_key, now)
     dice_txt = f"[{', '.join(str(n) for n in dice)}]" if len(dice) > 1 else str(dice[0])
     modo_txt = f", {modo} {dice_txt}" if modo != "normal" else ""
     shown = dice[0] if modo == "normal" else used
