@@ -267,7 +267,8 @@ class RodadaDaMesa:
         return self.ver(user, grupo_id)
 
     # ------------------------------------------------------------------ rodada
-    async def acao(self, user, grupo_id: str, texto: str, pronto: bool, frente: str = "") -> dict:
+    async def acao(self, user, grupo_id: str, texto: str, pronto: bool, frente: str = "", *,
+                   rodada_esperada: int | None = None) -> dict:
         grupo = self._grupo(grupo_id)
         membro = self._membro(grupo_id, user.id)
         if grupo["state"] != "ativo" or membro["state"] != "aceito":
@@ -275,6 +276,8 @@ class RodadaDaMesa:
         self._barrar_pausada(grupo)
         if grupo_id in self._ocupado:
             raise GrupoErro(429, "ocupado", "O mestre está narrando a rodada. Espere um instante.")
+        if rodada_esperada is not None and rodada_esperada != int(grupo["round"]):
+            raise GrupoErro(409, "rodada_mudou", "A rodada mudou. Confira a cena antes de enviar sua ação.")
         texto = " ".join(str(texto or "").split())
         if len(texto) > 1500:
             raise GrupoErro(400, "acao_longa", "A ação pode ter até 1500 caracteres.")

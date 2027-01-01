@@ -219,7 +219,8 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
         body = await read_body(request)
 
         async def fn(user):
-            return await servico.acao(user, grupo_id, str(body.get("texto") or ""), bool(body.get("pronto")), str(body.get("frente") or ""))
+            return await servico.acao(user, grupo_id, str(body.get("texto") or ""), bool(body.get("pronto")), str(body.get("frente") or ""),
+                                      rodada_esperada=body.get("rodadaGeral"))
         return await run(request, fn)
 
     @app.post("/api/grupos/{grupo_id}/remover")

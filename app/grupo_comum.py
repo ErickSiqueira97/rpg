@@ -169,7 +169,8 @@ CREATE INDEX IF NOT EXISTS grupo_mensagens_grupo ON grupo_mensagens(grupo_id, id
 
 GRUPO_NOTA = """
 MESA EM GRUPO
-- Há vários protagonistas: o GRUPO listado abaixo, cada um com o nome da própria ficha. Narre a rodada inteira: a ação de cada herói, na ordem dada, com o RESULTADO_TRAVADO de cada um, e o que a cena faz em resposta.
+- Há vários protagonistas: o GRUPO listado abaixo, cada um com o nome da própria ficha. Narre apenas as ações declaradas nesta rodada em <acao_do_jogador>, na ordem dada, com o RESULTADO_TRAVADO de cada uma, e a resposta da cena.
+- A lista GRUPO indica presença. Na abertura e para quem não enviou ação nesta rodada, não invente ações, falas, votos ou decisões. Não repita como nova uma ação do histórico.
 - Continue a partir da última cena sem repetir a abertura. Só atribua fala direta ao herói se ele escreveu essas palavras na própria ação. NPCs podem falar.
 - Quem está escondido ao fim da rodada continua sem ser visto. Um aliado à vista não denuncia automaticamente os demais.
 - Chame cada herói pelo nome. Não decida o que nenhum deles faz depois; termine com a cena aberta para a próxima rodada do grupo.
