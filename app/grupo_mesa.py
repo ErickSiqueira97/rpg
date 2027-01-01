@@ -331,6 +331,14 @@ class TelaDaMesa:
         visao = _visao(mundo, heroi)
         visao["heroiChave"] = user_id  # na mesa, a cena de fuga oferece distrair a ameaça por um colega
         no_mundo_do_heroi(visao, user_id, rotulos_de_voto(str(mundo.get("roteiroId") or "")))
+        membro = self._membro(grupo["id"], user_id)
+        ficha = self.store.get_character(user_id, membro["character_id"]) if membro and membro["character_id"] else None
+        if ficha is not None:
+            # Cartão 390: o Poço da ficha de quem olha, pelo mesmo chamado.publico do solo (app/engine/resolve.py).
+            from app.engine import chamado
+            from app.engine.resolve import _in_combat
+
+            visao["chamado"] = chamado.publico(visao, ficha.sheet or {}, _in_combat(visao), self.now())
         return mundo_publico(visao)
 
     def _saguao(self, user, grupo) -> dict:
