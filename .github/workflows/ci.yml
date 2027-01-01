@@ -314,7 +314,7 @@ jobs:
     # Cartão 272 (31/12): a Loja na tela cheia. Moedas tocadas no carregamento abrem a Loja da cidade (R21), a Loja da
       # cidade na régua do saguão com um recuo só e a da missão cobrindo a tela, em 360, 412 e 1366.
       - name: Loja na tela cheia
-          if: matrix.grupo == 'paineis'
+        if: matrix.grupo == 'paineis'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-loja-tela-cheia.mjs /tmp/telas-ci/loja-tela-cheia
       - name: log do servidor
         if: failure()
