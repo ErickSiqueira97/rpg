@@ -212,7 +212,7 @@ async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo, monkeypatc
         print(f"FIM: rank {g['rank']}, contratos {sorted(feitos)}, rotinas {rotinas}, "
               f"dias {dias + j.dias_de_cota}, rotinas até cada rank {rotinas_ate}, dias até cada rank {dias_ate}")
         assert g["rank"] == "S"
-        # Subiu uma letra por vez, sempre pela reavaliação, e nunca caiu.
+        # Subiu uma letra por vez (sozinha desde o cartão 417, ou pela reavaliação) e nunca caiu.
         assert [(x["de"], x["para"]) for x in g["historico"]] == [
             (None, "E"), ("E", "D"), ("D", "C"), ("C", "B"), ("B", "A"), ("A", "S")]
         # Para A: os contratos B e o chefe de um deles. Para S: os contratos A e o chefe de um deles.
