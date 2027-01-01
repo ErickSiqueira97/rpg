@@ -447,6 +447,14 @@
   // porte: reservado para variar o boneco por raça ou porte no futuro ("<corpo>-<porte>" no mapa,
   // ex.: "masculino-pequeno"). Hoje só existe o porte "medio", que usa o poses.json do corpo.
   const PORTE_PADRAO = "medio";
+  // Cartão 192: cada espaço tem uma peça desenhada só (a espada, o elmo), e ela valia para qualquer item do
+  // espaço: a Azagaia virava espada e o capuz virava elmo. A peça fica para o item que ela desenha; os outros
+  // aparecem pela gravura do próprio item, no ponto do corpo (como mãos e acessório).
+  const PECA_SERVE = {
+    arma: (item) => !item.genero || item.genero === "espadas",
+    cabeca: (item) => !item.forma || item.forma === "elmo_fechado",
+  };
+  const servePeca = (slot, item) => !PECA_SERVE[slot] || PECA_SERVE[slot](item);
   function posesDoBoneco(corpo, porte) {
     const b = window.rpgArteIA && window.rpgArteIA.boneco;
     const poses = b && ((porte && b[corpo + "-" + porte]) || b[corpo] || b.masculino);
@@ -477,8 +485,12 @@
     const conjunto = poses.visuais[visual];
     const mostrar = {};
     conjunto.camadas.forEach((nome) => { mostrar[nome] = visual === "sem_armadura" ? "corpo" : "armadura"; });
+    const noCorpo = (poses.iconeNoCorpo || []).slice();
+    const semPeca = new Set();
     Object.keys(poses.espacos || {}).forEach((slot) => {
-      if (vestido[slot]) poses.espacos[slot].forEach((nome) => { mostrar[nome] = slot; });
+      if (!vestido[slot]) return;
+      if (servePeca(slot, vestido[slot])) poses.espacos[slot].forEach((nome) => { mostrar[nome] = slot; });
+      else { noCorpo.push(slot); semPeca.add(slot); }
     });
     const pecas = Object.keys(PECA_NO_TEXTO).filter((slot) => vestido[slot] && (poses.espacos || {})[slot]).map((slot) => PECA_NO_TEXTO[slot]);
     const texto = textoDoBoneco(visual, pecas);
@@ -524,11 +536,11 @@
     });
     // Mãos, acessório e distância não têm peça vestida: o ícone do item fica, discreto, no ponto do
     // corpo (âncora do poses.json).
-    (poses.iconeNoCorpo || []).forEach((slot) => {
+    noCorpo.forEach((slot) => {
       const item = vestido[slot];
       const a = (poses.ancoras || {})[slot];
       if (!item || !a) return;
-      const marca = html("span", "inv-boneco-icone");
+      const marca = html("span", "inv-boneco-icone" + (semPeca.has(slot) ? " inv-boneco-item" : ""));
       marca.dataset.espaco = slot;
       marca.setAttribute("aria-hidden", "true");
       if (previa && previa.slot === slot) marca.classList.add("inv-previa");
