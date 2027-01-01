@@ -1,6 +1,6 @@
 """Rotas da mesa e do acervo: cosméticos da mesa 3D, catálogo, bestiário, biblioteca de criações, busca de
-referências no AniList, pedidos de conteúdo (quero) e arena de treino. O Treino jogável (o antigo "professor", que
-resolvia a luta inteira na entrada) mora em ``app/rotas_treino.py``.
+referências no AniList e pedidos de conteúdo (quero). O Treino jogável (o antigo "professor", que resolvia a luta
+inteira na entrada) e a Arena (cartão 440: também resolvia a luta inteira) moram em ``app/rotas_treino.py``.
 
 Saíram do ``app/factory.py`` na Fase 3 do plano de melhoria, sem mudar caminho nem resposta.
 """
@@ -23,14 +23,7 @@ from app.items import cosmeticos_da_mesa
 from app.mesa_cosmeticos import CosmeticoErro, escolher as escolher_mesa, vitrine as vitrine_mesa
 from app.wallet import WalletError, gastar_diamantes
 
-from app.rotas_comum import _body, _erro, _treino, _user
-
-
-def _rota_arena(app, c) -> None:
-    store, clock, settings = c.store, c.clock, c.settings
-    @app.post("/api/arena")
-    async def arena(request: Request):
-        return await _treino(request, store, clock, settings, kind="arena")
+from app.rotas_comum import _body, _erro, _user
 
 
 def _rota_catalogo(app, _c) -> None:
@@ -270,7 +263,6 @@ def _rota_quero(app, c) -> None:
 
 
 def instalar(app, c) -> None:
-    _rota_arena(app, c)
     _rota_catalogo(app, c)
     _rota_bestiario(app, c)
     _rota_bestiario_recompensa_mundo(app, c)

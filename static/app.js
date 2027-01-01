@@ -2984,7 +2984,6 @@ function limparCidadeAnterior() {
   leituraTopo++;
   cidadeData = null;
   atualizarHudMoedas();
-  limparArena();
 }
 
 async function buscarCidade(heroi) {
@@ -4353,35 +4352,14 @@ document.querySelector("#traco").addEventListener("change", atualizarAvisosRegra
 document.querySelector("#via").addEventListener("change", atualizarAvisosRegras);
 
 
-let simulacaoArena = 0;
-function limparArena() {
-  simulacaoArena++;
-  document.querySelector("#treino-log").textContent = "";
-}
-document.querySelectorAll(".treino-arena select").forEach((campo) => campo.addEventListener("change", limparArena));
-
-async function lutar(path) {
-  limparArena();
-  const pedido = simulacaoArena;
-  const personagem = cidadePersonagemId;
-  if (!personagem) {
-    say("Selecione um personagem no hub antes de treinar.");
-    return;
-  }
-  const data = await api(path, {
-    method: "POST",
-    body: JSON.stringify({
-      personagemId: personagem,
-      nivel: Number(document.querySelector("#treino-nivel").value),
-      dificuldade: document.querySelector("#treino-dif").value,
-      oponente: document.querySelector("#treino-tipo").value,
-    }),
-  });
-  if (pedido !== simulacaoArena || personagem !== cidadePersonagemId) return;
-  const oponente = document.querySelector("#treino-tipo").selectedOptions[0].textContent;
-  const cabecalho = oponente + " · nível " + data.nivelOponente + "\n";
-  document.querySelector("#treino-log").textContent = cabecalho + (data.avisoNivel ? "Aviso: " + data.avisoNivel + "\n" : "") + (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
-  say(data.vencedor === "jogador" ? "Vitória." : "Derrota.");
+// Cartão 440: a Arena não simula mais a luta inteira de uma vez (a partida andava e acabava sem nenhuma jogada de
+// quem joga). Ela abre a mesma luta turno a turno do Treino, com o nível, a dificuldade e o oponente escolhidos aqui.
+function opcoesDaArena() {
+  return {
+    nivel: Number(document.querySelector("#treino-nivel").value),
+    dificuldade: document.querySelector("#treino-dif").value,
+    oponente: document.querySelector("#treino-tipo").value,
+  };
 }
 
 // Treino (UX-3): nível, dificuldade e oponente como chips de toque. O select continua no DOM
@@ -4476,7 +4454,8 @@ document.querySelector("#treinar").addEventListener("click", () => {
   window.rpgDuelos.abrirTreino(cidadePersonagemId).catch((error) => say(error.message));
 });
 document.querySelector("#arena").addEventListener("click", () => {
-  lutar("/api/arena").catch((error) => say(error.message));
+  if (!cidadePersonagemId) return say("Selecione um personagem no hub antes de treinar.");
+  window.rpgDuelos.abrirArena(cidadePersonagemId, opcoesDaArena()).catch((error) => say(error.message));
 });
 
 aoMontarSolo(() => { document.querySelector("#comprar").addEventListener("click", async () => {
