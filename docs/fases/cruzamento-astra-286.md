@@ -8,7 +8,7 @@ Brief: `briefs-fila-01-01/brief-conta2-286-astra.md`. Auditoria de código, **se
 - [x] 1. Achar a lista da pilha A e o resultado da Astra.
 - [x] 2. Provar no código os itens nomeados "a confirmar" e "parcial".
 - [x] 3. Tabela dos 77 cartões da pilha A contra a main `2f85c8c6`.
-- [ ] 4. Push da branch + relatório em `comentarios/`.
+- [x] 4. Push da branch + relatório em `comentarios/286-conta2-20270101-1600.md`.
 
 ## Divergência do brief (aviso principal)
 
