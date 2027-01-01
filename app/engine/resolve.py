@@ -612,6 +612,7 @@ def _ler_intencao(c, intent: dict) -> dict | None:
     from app.desfecho import teste_do_marco
 
     world = c.world
+    arbitro = dict(intent)
     intent = _force_risky(c.action, intent, world)
     c.folded = _fold(c.action)
     intent = _sanity_intent(intent, c.folded, c.sheet)
@@ -619,6 +620,8 @@ def _ler_intencao(c, intent: dict) -> dict | None:
 
     # Cartão 315: o golpe declarado no inimigo da luta é ataque, mesmo que o árbitro tenha dito perícia ou nada.
     intent = intencao.ataque_declarado(world, intent, c.folded)
+    # Cartão 415: o golpe fora da lista que o árbitro leu como ataque, contra o inimigo presente, é ataque básico.
+    intent = intencao.ataque_do_arbitro(world, arbitro, intent, c.folded)
     # Cartão 345: o golpe livre no lugar de um passo de obstáculo é o teste desse passo, não o atalho ao chefe.
     from app.engine.passo_da_cena import golpe_no_passo
 

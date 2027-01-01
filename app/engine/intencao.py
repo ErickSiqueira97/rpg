@@ -267,6 +267,51 @@ def ataque_declarado(world: dict, intent: dict, folded: str) -> dict:
     return novo
 
 
+# Cartão 415 (decisão do dono, 01/01): verbos que podem ser golpe ou não ("empurro", "seguro", "agarro", "derrubo").
+# Fora da lista de golpes, eles nunca viram ataque pelo árbitro: vale o que a conferência decidiu.
+VERBO_AMBIGUO = (
+    r"\b(empurr\w*|segur\w*|agarr\w*|pux\w*|derrub\w*|prend\w*|amarr\w*|imobiliz\w*|pego|pega|pegar|toc\w*|"
+    r"encost\w*|aponto|aponta|apontar|ameac\w*|assust\w*|distra\w*|provoc\w*|cerc\w*|bloque\w*|desarm\w*|"
+    r"mord\w*|arranh\w*|abrac\w*|beij\w*|afast\w*|rasteira|chamo|grito|xingo|cuspo|jogo|joga|jogar|"
+    r"finjo|fingir|espero|aguardo|recuo|fujo|corro|escondo|esquiv\w*|desvi\w*|"
+    r"canaliz\w*|conjur\w*|invoc\w*|evoc\w*|concentr\w*)\b"
+)
+# "Ele", "a criatura": o inimigo presente sem o nome, quando só há um na luta.
+INIMIGO_SEM_NOME = (
+    r"\b(ele|ela|nele|nela|dele|dela|o inimigo|a criatura|o bicho|a fera|o monstro|o adversario|o oponente)\b"
+)
+
+
+def ataque_do_arbitro(world: dict, arbitro: dict, intent: dict, folded: str) -> dict:
+    """Cartão 415, decisão do dono: em combate, o golpe que o árbitro leu como ataque, com um verbo claramente ofensivo
+    fora da lista do motor ("fatio", "degolo" antes do #859) e contra um inimigo presente, é ataque básico do motor:
+    alvo, rolagem e dano registrados, sem custo extra.
+
+    Nunca vira técnica (técnica é só pela barra + AGIR): se a conferência chegou a técnica, fica técnica. Verbo ambíguo
+    ("empurro", "seguro"), golpe negado, proteção, busca, conversa, furtividade ou deslocamento não convertem."""
+    arbitro_ataca = (arbitro.get("tipo") == "ataque" or arbitro.get("intencao") == "atacar") and not arbitro.get("forcado")
+    if not arbitro_ataca or intent.get("corrigido") != "ataque_sem_pedido" or _ofensiva(intent):
+        return intent
+    ativos = _active_enemies(world)
+    if not ativos:
+        return intent
+    nomeado = any(_posicoes(str(e.get("nome") or ""), folded) for e in ativos)
+    if not nomeado and not (len(ativos) == 1 and re.search(INIMIGO_SEM_NOME, folded)):
+        return intent
+    from app.engine.combate_vivo import NEGOCIO_RE, fuga_pedida
+
+    # Negociar ("proponho uma trégua") e fugir na luta têm rolagem própria (combate_vivo), nunca o golpe.
+    if (re.search(VERBO_AMBIGUO, folded) or re.search(r"\b(nao|nem|nunca|jamais|sem)\b", folded)
+            or re.search(NEGOCIO_RE, folded) or fuga_pedida(folded)
+            or protege(folded) or familias_do_texto(folded) or acao_declarada(intent, folded) is not None
+            or re.search(STEALTH_WORDS, folded) or re.search(MOVE_WORDS, folded)):
+        return intent
+    novo = {**intent, "tipo": "ataque", "intencao": "atacar", "atributo": arbitro.get("atributo") or "forca",
+            "pericia": "", "corrigido": "ataque_do_arbitro"}
+    novo.pop("dispensado", None)
+    return novo
+
+
 def sem_ataque(intent: dict, folded: str) -> dict:
     """O árbitro (IA) disse ataque e o texto não ataca: vale a ação que o jogador declarou (cartão 213).
 
