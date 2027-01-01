@@ -72,3 +72,9 @@ então o teste exato não aparece (anotação só diz "exit code 1").
   saíram para `app/grupo_resposta_motor.py`; `grupo_narracao.py` 798 linhas. ruff ok, catraca exit 0,
   `test_modulos_divididos` + `test_cartao338_tecnica_mesa` 27/27 em 3.12 e 3.13
 - [x] Push `11646011` (force-with-lease sobre `891b2064`; rebase na main `bae6b669`). Veredito: CI do PR #846
+- [x] CI do `a554bb20`: `python 3.12 · grupo 2` e `python 3.13` **verdes** (correção confirmada). Vermelho novo só em
+  `testes de tela (paineis)`, passo "Loja na tela cheia" (cartão 272). A branch não toca `static/` nem a Loja.
+  Local (porta própria, `RPG_LLM_FAKE=1`): as mesmas 2 FALHAs do 360 R21 ("tocar nas moedas durante o carregamento
+  abre a Loja como tela da cidade" e "abas de Runas à vista") saem 3/3 no head do PR **e 2/2 na main `bae6b669`**:
+  é a corrida R21 da main (nota do cartão 200), fora desta frente. No CI é intermitente (passou no #785). Pedido à
+  mesa: `rerun --failed` do job paineis e cartão próprio para a R21
