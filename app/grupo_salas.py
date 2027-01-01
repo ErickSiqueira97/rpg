@@ -211,6 +211,8 @@ class SalasDaMesa:
             self._entrar_sentando(alvo, grupo, "entrou a pedido.")
         except GrupoErro as exc:  # sala cheia ou quem pediu já sentou em outra mesa: os dois ficam sabendo
             fechar_pedido({"r": "erro", "msg": exc.mensagem})
+            if exc.codigo == "rank_insuficiente":
+                raise GrupoErro(409, exc.codigo, "O jogador ainda não tem o rank necessário para esta sala.") from None
             raise GrupoErro(409, exc.codigo, "Não deu para sentar esse jogador: a sala encheu ou ele entrou em outra mesa.") from None
         fechar_pedido(None)
         return self.ver(user, grupo_id)

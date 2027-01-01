@@ -612,6 +612,7 @@ class TelaDaMesa:
         if len(ativos) >= self._lugares(historia_por_id(grupo["script_id"])):
             raise GrupoErro(409, "lotada", "Essa sala já está cheia.")
         self._exigir_mesa_unica(user.id, grupo["id"])  # antes de sentar: não deixa convite nem recado para trás
+        heroi = self._heroi_para_a_sala(user.id, grupo["script_id"])
         self._sentar(grupo["id"], user.id, visto=True)  # entrou sozinho: já está escolhendo o herói
         # "Entrou pelo link" aparece uma vez por pessoa nesta sala: entrar de novo (duas abas, link
         # aberto duas vezes, voltar depois de sair) não repete o recado no chat.
@@ -624,7 +625,6 @@ class TelaDaMesa:
                 self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?", (json.dumps(dados, ensure_ascii=False), grupo["id"]))
         # Quem entra pelo link já senta com um herói que pode jogar esta aventura (o primeiro que serve); dá para
         # trocar o herói no saguão até começar. Sem herói que sirva, fica como convidado e escolhe na tela.
-        heroi = self._heroi_para_a_sala(user.id, grupo["script_id"])
         if heroi is not None:
             self.aceitar(user, grupo["id"], heroi)
         if not ja_avisado:
@@ -638,12 +638,18 @@ class TelaDaMesa:
         return {"sala": "mesa", **self.ver(user, grupo_id)}
 
     def _heroi_para_a_sala(self, user_id: str, script_id: str) -> str | None:
+        # 411: não ocupar vaga nem publicar entrada se o rank impedir todas as opções.
+        barrada = None
         for ficha in self.store.list_characters(user_id):
             try:
                 self._personagem(user_id, ficha.id, script_id)
-            except GrupoErro:
+            except GrupoErro as erro:
+                if erro.codigo == "rank_insuficiente":
+                    barrada = erro
                 continue
             return ficha.id
+        if barrada is not None:
+            raise barrada
         return None
 
     async def chat(self, user, grupo_id: str, texto: str) -> dict:
