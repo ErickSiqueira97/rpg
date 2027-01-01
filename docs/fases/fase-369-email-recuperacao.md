@@ -28,3 +28,12 @@ Branch `caju/cartao369-email-recuperacao` (conta3). O PR é aberto pela mesa (br
 - [x] 3. Tela: campo no cadastro, "Esqueci a senha" com pedir/trocar, e-mail no perfil; privacidade
 - [x] 4. Testes do fluxo inteiro (`tests/test_recuperacao_email.py`, 12 verdes)
 - [ ] 5. Gates (ruff, catraca, focados + vizinhança), push, relatório
+
+## Estado (01/01/2027, conta3)
+
+- Commits: fase → backend+testes → tela → PG no CI. Gates locais: ruff ok; catraca ok (54 funções acima de 12,
+  igual à base; mypy 0); `test_recuperacao_email.py` 14 verdes; PG 16 local (`test_postgresql_*`, 4 arquivos) verde;
+  trava anti-IA sem piora; `checar-termo-a1` ok; primeira tela com 847 B de folga (era 1 056).
+- Divergência do plano: o job `postgresql` do CI ganhou `tests/test_postgresql_recuperacao.py` na lista.
+- O que falta para produção: provedor de e-mail em `app/correio.py::_entregar` + credencial em variável de
+  ambiente, e `RPG_SITE_URL` no `.env` para o e-mail levar o link.
