@@ -248,6 +248,9 @@ async def test_a_mesa_queda_no_pagamento_nao_fecha_a_mesa_e_refazer_paga_cada_um
     store = app.state.store
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         gid, jogadores = await _recado_ate_a_decisao(client, app, narrador)
+        # O XP de antes da decisão: as rodadas da busca e da volta podem já ter dado XP a um herói ou aos dois (varia
+        # de uma rodada de testes para outra). O pagamento da conclusão é o que sobe a partir daqui.
+        base = {p["u"]: _xp(app, p) for p in jogadores}
         gravar = store.update_character_sheet
         chamadas = []
 
@@ -264,7 +267,7 @@ async def test_a_mesa_queda_no_pagamento_nao_fecha_a_mesa_e_refazer_paga_cada_um
         # A mesa não fecha com alguém sem a recompensa: segue ativa para a rodada ser refeita.
         assert _estado_da_mesa(app, gid)[0] == "ativo"
         pago_antes = {p["u"]: (_xp(app, p), _runas(app, p)) for p in jogadores}
-        assert sum(1 for xp, _r in pago_antes.values() if xp > 0) == 1  # só o primeiro chegou a receber
+        assert sum(1 for u, (xp, _r) in pago_antes.items() if xp > base[u]) == 1  # só o primeiro chegou a receber
 
         await _rodada(client, gid, jogadores, "Devolvo o recado lacrado à Guilda")
         assert _estado_da_mesa(app, gid) == ("encerrado", "vitoria")
@@ -272,6 +275,6 @@ async def test_a_mesa_queda_no_pagamento_nao_fecha_a_mesa_e_refazer_paga_cada_um
         depois = {p["u"]: (_xp(app, p), _runas(app, p)) for p in jogadores}
     store.close()
     # Quem já tinha recebido não recebe de novo; o outro recebe agora, o mesmo valor.
-    pago, faltou = sorted(jogadores, key=lambda p: -pago_antes[p["u"]][0])
+    pago, faltou = sorted(jogadores, key=lambda p: -(pago_antes[p["u"]][0] - base[p["u"]]))
     assert depois[pago["u"]] == pago_antes[pago["u"]]
-    assert depois[faltou["u"]][0] > 0 and depois[faltou["u"]][1] > 0
+    assert depois[faltou["u"]][0] > pago_antes[faltou["u"]][0] and depois[faltou["u"]][1] > 0
