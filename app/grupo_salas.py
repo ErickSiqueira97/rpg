@@ -77,12 +77,25 @@ class SalasDaMesa:
         return sum(1 for m in membros if m["state"] in SENTADOS), self._lugares(historia_por_id(grupo["script_id"]))
 
     # ------------------------------------------------------------------ a lista de Aventuras, Salas
+    def _candidatas_publicas(self):
+        # 403: uma página inteira pode estar lotada. O limite é de salas visíveis.
+        cursor = None
+        while True:
+            sql = """SELECT * FROM grupos WHERE state = 'lobby' AND dados_json LIKE '%"publica"%' """
+            args = []
+            if cursor:
+                sql += "AND (updated_at < ? OR (updated_at = ? AND id < ?)) "
+                args.extend([cursor["updated_at"], cursor["updated_at"], cursor["id"]])
+            pagina = self._rows(sql + "ORDER BY updated_at DESC, id DESC LIMIT ?", (*args, SALAS_NA_LISTA))
+            yield from pagina
+            if len(pagina) < SALAS_NA_LISTA:
+                return
+            cursor = pagina[-1]
+
     def salas_publicas(self, user) -> dict:
         self._fechar_paradas()
         saida = []
-        # O LIKE só pré-filtra; quem decide é o _aberta_para.
-        for g in self._rows("SELECT * FROM grupos WHERE state = 'lobby' AND dados_json LIKE '%\"publica\": true%' "
-                            "ORDER BY updated_at DESC LIMIT ?", (SALAS_NA_LISTA,)):
+        for g in self._candidatas_publicas():
             membros = self._membros(g["id"])
             na_mesa, lugares = self._vagas(g, membros)
             campanha = historia_por_id(g["script_id"])
@@ -92,6 +105,8 @@ class SalasDaMesa:
                           "rank": _ranks().get(g["script_id"], "E"), "anfitriaoNome": self._nome_na_mesa(g["id"], g["host_user_id"]),
                           "naMesa": na_mesa, "lugares": lugares,
                           "minha": any(m["user_id"] == user.id and m["state"] in SENTADOS for m in membros)})
+            if len(saida) >= SALAS_NA_LISTA:
+                break
         return {"salas": saida}
 
     def entrar_publica(self, user, grupo_id: str) -> dict:

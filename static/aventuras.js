@@ -978,11 +978,19 @@ document.querySelectorAll("#aventuras-vistas > [role=tab]").forEach((tab) => tab
 // As mesas públicas do servidor que esperam gente (o servidor já tira a cheia, a que começou e a privada), no rank da
 // aventura delas. Cada linha: a missão, o anfitrião e as vagas; tocar entra direto, sem link e sem pedido.
 let salas = null; // null: ainda não chegou
+let pedidoSalas = 0;
 function carregarSalas() {
+  const pedido = ++pedidoSalas;
   return api("/api/grupos/salas").then((d) => {
+    if (pedido !== pedidoSalas) return;
     salas = (d.salas || []).map((s) => ({ ...s, rank: normalizarRank(s.rank), titulo: semTipo(s.titulo) }));
+    if (salas.length && !salas.some((s) => s.rank === rankDaVista.salas)) rankDaVista.salas = salas[0].rank;
     desenhar();
-  }).catch((erro) => say(erro.message));
+  }).catch((erro) => {
+    if (pedido !== pedidoSalas || vistaAtual() !== "salas") return;
+    avisar("Não foi possível atualizar as salas. Toque em Salas para tentar de novo.");
+    say(erro.message);
+  });
 }
 
 async function atalhoDaMesa(erro) {

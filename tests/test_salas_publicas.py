@@ -207,3 +207,15 @@ async def test_411_rank_recusado_nao_reserva_vaga(mesa, monkeypatch):
     assert r.status_code == 409 and r.json()["codigo"] == "rank_insuficiente"
     assert (await _salas(client, p, "teemo"))[0]["naMesa"] == 1
     assert (await _post(client, p, "lia", f"/api/grupos/{gid}/entrar")).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_403_sala_cheia_recente_nao_oculta_sala_com_vaga(mesa, monkeypatch):
+    client, p, clock = mesa
+    livre = await _abrir(client, p, publica=True)
+    clock.t += 1
+    cheia = await _abrir(client, {**p, "rizzo": p["sasa"]}, publica=True)
+    monkeypatch.setattr("app.grupo_salas.SALAS_NA_LISTA", 1)
+    monkeypatch.setattr(GrupoService, "_lugares", staticmethod(lambda campanha: 2))
+    assert (await _post(client, p, "lia", f"/api/grupos/{cheia}/entrar")).status_code == 200
+    assert [s["id"] for s in await _salas(client, p, "teemo")] == [livre]

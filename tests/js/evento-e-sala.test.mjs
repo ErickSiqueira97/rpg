@@ -66,3 +66,18 @@ test("357: só o fim da subida atualiza os saldos do saguão", () => {
   aplicar({ fim: { runas: 30 } });
   assert.equal(cargas, 1);
 });
+
+test("403: ignora resposta atrasada e troca rank vazio pelo de uma sala aberta", async () => {
+  const fila = [];
+  const rankDaVista = { salas: "E" };
+  const tela = montar({ rankDaVista, semTipo: (t) => t, normalizarRank: (r) => r, api: () => new Promise((resolve) => fila.push(resolve)), desenhar() {} },
+    "let salas, pedidoSalas = 0; " + funcao("carregarSalas") + "; return { carregarSalas, lista: () => salas };");
+  const antigo = tela.carregarSalas();
+  const novo = tela.carregarSalas();
+  fila[1]({ salas: [{ rank: "D", titulo: "Ponte" }] });
+  await novo;
+  fila[0]({ salas: [] });
+  await antigo;
+  assert.equal(rankDaVista.salas, "D");
+  assert.equal(tela.lista().length, 1);
+});
