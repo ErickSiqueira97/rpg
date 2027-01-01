@@ -40,4 +40,7 @@ dele. Lint, 3.12 grupos 1 e 2, telas e cobertura passaram. O log pede login, ent
 - Retomada 2 (01/01 18:26): as suítes cheias anteriores morreram porque a VM reinicia (uptime 3 min às 21:30Z).
   Nada tinha sido pushado (remoto ainda `893bfd50`). Gates rápidos no head rebaseado: `ruff check .` (0.16.9) ok,
   catraca exit 0, focados em 3.13 50/50. O 3.13 intermitente também aparece em outros PRs (#739) e na main (31/12)
-- [ ] Push do rebase (reroda o CI) + suíte 3.13 local com nomes
+- [x] Suíte cheia 3.13 (`-n 4 --dist loadfile -rf`, como o job, head `914e5002`): `1 failed, 8731 passed, 129 skipped`
+  (32 min 49 s). O único FAILED é `test_carga::test_cem_jogadores_simultaneos` (p95 51,5 s de teto 30 s), o flake de
+  CPU desta VM; isolado em 3.13 passa (30 s). Nenhuma falha que o código do 338 cause: sem mudança de código
+- [x] Push do rebase (force-with-lease sobre `893bfd50`) para rerodar o CI do #785
