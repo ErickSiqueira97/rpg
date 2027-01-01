@@ -30,10 +30,24 @@ def via_padrao(class_id: str) -> str:
     return next((str(a.get("via") or "") for a in ARCHETYPES_BY_ID.values() if a["classe"] == class_id), "")
 
 
-def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, traco: str) -> list[dict]:
+def tecnicas_da_ficha(ficha: dict, level: int) -> list[str]:
+    """Cartão 440: o que o herói conjura na luta é o que a ficha tem (deck + nós acesos da Árvore, `citaveis`), no
+    círculo que o nível da luta alcança. Nunca a lista de tudo que a Via abriria no nível (`aprendidas` de uma ficha
+    montada só com classe e nível, que sem Árvore cai no legado e devolve a Via inteira)."""
+    from app.techniques import TECNICAS, circulo_maximo, citaveis
+
+    teto = circulo_maximo({**ficha, "nivel": level})
+    return [tid for tid in citaveis(ficha) if int(TECNICAS[tid]["circulo"]) <= teto]
+
+
+def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, traco: str,
+                       ficha: dict | None = None) -> list[dict]:
     """As técnicas de ataque e de área que a ficha sabe, da mais forte para a mais fraca, com custo, dados,
     bônus de ataque e modificador (as fórmulas por círculo do motor: truque 2d6, círculo c (c+2)d6).
-    As de área levam a CD e o atributo da salvaguarda do alvo (como `_tecnica_area` das missões)."""
+    As de área levam a CD e o atributo da salvaguarda do alvo (como `_tecnica_area` das missões).
+
+    Cartão 440: com `ficha` (o herói de um jogador), só as técnicas da ficha (`tecnicas_da_ficha`). Sem ela (o
+    arquétipo e o simulador de balanceamento, que não têm ficha), o que a classe e a Via abrem no nível."""
     from app.catalog import VIAS
     from app.engine.acao_vida import technique_dc
     from app.engine.math import technique_dc_cap
@@ -42,9 +56,12 @@ def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, trac
 
     pool, reserva = pe_max(class_id, level, attrs)
     sheet = {"classeId": class_id, "nivel": level, "viaId": via_id, "reserva": reserva, "traco": traco}
+    if ficha is not None:
+        sheet = {**ficha, **sheet, "reserva": str(ficha.get("reserva") or reserva)}
+    ids = tecnicas_da_ficha(ficha, level) if ficha is not None else aprendidas(sheet)
     via = next((v for v in VIAS if v["id"] == via_id), None)
     saida: list[dict[str, Any]] = []
-    for tid in aprendidas(sheet):
+    for tid in ids:
         t: dict[str, Any] = TECNICAS[tid]
         efeito = t.get("efeito") or {}
         # Área sem dano (Canção de Ninar) só aplica condição, e o treino não tem condições: fica de fora.
@@ -105,8 +122,10 @@ def make_profile(
     estagio: int = 0,
     via_id: str | None = None,
     attrs_da_ficha: dict | None = None,
+    ficha: dict | None = None,
 ) -> dict:
-    """`attrs` são os do combate (com itens). PV e PE saem de `attrs_da_ficha`, sem item, como os máximos da ficha."""
+    """`attrs` são os do combate (com itens). PV e PE saem de `attrs_da_ficha`, sem item, como os máximos da ficha.
+    `ficha`: a ficha do herói de um jogador; as técnicas vêm dela (cartão 440), não do que a classe abriria."""
     attrs_da_ficha = attrs if attrs_da_ficha is None else attrs_da_ficha
     level = max(1, min(20, int(level)))
     spec = CLASSES.get(class_id, CLASSES["espadachim"])
@@ -141,7 +160,7 @@ def make_profile(
         "golpeOculto": (level + 1) // 2 if class_id == "sombra" else 0,
         "olhoNaBrecha": class_id == "sombra" and level >= 3,
         "tempero": tempero_dados(sheet),
-        "tecnicas": _tecnicas_de_duelo(class_id, level, attrs, via_id, traco),
+        "tecnicas": _tecnicas_de_duelo(class_id, level, attrs, via_id, traco, ficha),
         "salvaguardas": _salvaguardas(class_id, attrs, level, sheet),
         "pe": pe_max(class_id, level, attrs_da_ficha)[0],
         "raca": race_id,
@@ -232,6 +251,7 @@ def _perfil_base(character, sheet: dict, class_id: str, chosen: int, attrs: dict
         estagio=int(sheet.get("estagio") or 0),
         via_id=str(sheet.get("viaId") or ""),
         attrs_da_ficha=character.attributes,
+        ficha=sheet,
     )
 
 
