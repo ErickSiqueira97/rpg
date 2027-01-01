@@ -223,6 +223,7 @@ function daMissao(m) {
     liberada: m.liberada !== false, faltam: m.faltam || [], rankMinimo: m.rankMinimo, sugerida: Boolean(m.sugerida),
     eventoNoAr: m.eventoNoAr, sigla: m.sigla || null, // missão de evento: o losango mostra a sigla (ES) no lugar da letra do rank
     texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", m.avisoNivel], recompensa: m.recompensa, custo: m.turnosEstimados || null,
+    rotina: Boolean(m.rotina),
     aviso: m.rotina ? "Só hoje. " + (m.rotinaRestantesHoje ? m.rotinaRestantesHoje + " de 3 ainda pagam." : "As 3 que pagam já foram.") : "",
     mapas: m.mapa ? [((missoesProgresso[m.id] || {}).mapa) || m.mapa] : [], iniciar: m.id, mesa: m.lugares >= 2 ? m.id : null, refaz: true,
     etapas: (m.objetivos || []).map((o) => { const feita = etapaFeita(m.id, o.id);
@@ -317,6 +318,16 @@ function rankEscolhido(vista, itens) {
   if (r && !trancaDoRank(r, vista)) return r;
   // Em andamento e Histórico já abrem no rank da aventura mais recente; nas outras, quem escolhe é o toque.
   return (vista === "andamento" || vista === "historico" || vista === "salas") && itens.length ? itens[0].rank : null;
+}
+
+function legendaDaContagem(vista, itens, encontrados) {
+  if (encontrados !== null) return "Busca: " + encontrados + " de " + itens.length + " aventuras deste rank. A busca omite as bloqueadas.";
+  if (vista === "andamento" || vista === "historico") return "Cada aventura conta uma vez, mesmo com várias partidas ou heróis.";
+  if (vista !== "jogar") return "";
+  const bloqueadas = itens.filter((x) => x.status === "bloqueada").length;
+  const rotinas = itens.filter((x) => x.rotina).length;
+  return ["As concluídas ficam no Histórico.", bloqueadas ? plural(bloqueadas, "bloqueada", "bloqueadas") + " no total." : "",
+    rotinas ? plural(rotinas, "contrato do dia", "contratos do dia") + " no total." : ""].filter(Boolean).join(" ");
 }
 
 function desenharRanks(vista, itens, escolhido) {
@@ -932,15 +943,15 @@ function desenhar() {
 
   $("#aventuras-andamento-conta").textContent = andamento || "";
   desenharRanks(vista, itens, rank);
-  avisar(semHeroi && doCatalogo ? "" : busca ? plural(busca.length, "aventura", "aventuras") + " com esse nome."
-    : !rank && livres.length ? "Escolha um rank para ver as aventuras dele." : "");
+  avisar(semHeroi && doCatalogo ? "" : rank ? legendaDaContagem(vista, doRank, busca ? busca.length : null)
+    : livres.length ? "Escolha um rank para ver as aventuras dele." : "");
   $("#jogar-vazio").hidden = !(semHeroi && doCatalogo);
   $("#aventuras-achar").hidden = !rank || !doRank.length;
 
   const secao = $("#aventuras-rank");
   secao.hidden = !rank;
   const titulo = $("#aventuras-rank-titulo");
-  titulo.replaceChildren("Rank " + rank, " ", no("small", "secao-conta", String(lista.length)));
+  titulo.replaceChildren("Rank " + rank, " ", no("small", "secao-conta", busca ? lista.length + " de " + doRank.length : String(lista.length)));
   const livro = $("#aventuras-livro");
   livro.hidden = Boolean(busca) || semHeroi;
   livro.onclick = () => import("/static/achados.js?v=3").then((m) => m.abrir(api, cidadePersonagemId, rank)).catch((erro) => say(erro.message));
@@ -1040,11 +1051,12 @@ function desenharSalas() {
   const lista = salas || [];
   const rank = rankEscolhido("salas", lista);
   const doRank = lista.filter((s) => s.rank === rank);
-  const foto = JSON.stringify(["salas", rank, salas]);
+  const andamento = daVista("andamento", conteudos()).length;
+  const foto = JSON.stringify(["salas", rank, salas, andamento]);
   if (foto === desenhado) return;
   desenhado = foto;
   $("#aventuras-painel").removeAttribute("aria-busy");
-  $("#aventuras-andamento-conta").textContent = daVista("andamento", conteudos()).length || "";
+  $("#aventuras-andamento-conta").textContent = andamento || "";
   ["#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"].forEach((x) => { $(x).hidden = true; });
   desenharRanks("salas", lista, rank);
   avisar(salas === null ? "Abrindo as salas…" : !lista.length ? "" : !rank ? "Escolha um rank para ver as salas dele." : "");

@@ -81,3 +81,12 @@ test("403: ignora resposta atrasada e troca rank vazio pelo de uma sala aberta",
   assert.equal(rankDaVista.salas, "D");
   assert.equal(tela.lista().length, 1);
 });
+
+test("419: distingue o resultado da busca do total e explica o que conta em cada vista", () => {
+  const legenda = montar({ plural: (n, um, varios) => n + " " + (n === 1 ? um : varios) },
+    funcao("legendaDaContagem") + "; return legendaDaContagem;");
+  const itens = [{ rotina: true }, { status: "bloqueada" }, {}];
+  assert.match(legenda("jogar", itens, 0), /0 de 3/);
+  assert.match(legenda("jogar", itens, null), /1 bloqueada.*1 contrato do dia/);
+  assert.match(legenda("historico", itens, null), /uma vez/);
+});
