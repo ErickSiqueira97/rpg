@@ -400,7 +400,9 @@
       abrirMapa: () => comFerramentas((m) => m.abrirMapa()),
       mapa: (alvo, dados, botao) => comFerramentas((m) => m.mapaEmbutido(alvo, dados, botao)),
       ativarAba: (id) => window.rpgAtivarAba(id),
-      encerrar: () => $("#grupo-encerrar").click(),
+      // Cartão 410: "Encerrar a missão agora" (desfecho) é a decisão final, não o "Encerrar para todos" (que fecha sem
+      // recompensa): na mesa ele escreve a frase de encerrar no campo, como toda saída (cartão 327), e vale no Agir.
+      encerrar: () => { if (window.rpgDesfecho) escreverNoCampo(window.rpgDesfecho.TEXTO_ENCERRAR); },
       viajar: (o) => escreverNoCampo(o.texto),
       tecnicas: (barra, campo) => comFerramentas((m) => m.tecnicas(mesaVista || mesaAtual, barra, campo)),
       ocupado: () => enviandoAcao,

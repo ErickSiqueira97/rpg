@@ -215,6 +215,12 @@ HORAS_2 = MissionScript(
         ("senhoraSuperada", "Senhora da Última Hora superada", "inimigo"),
         ("destinoDaEscadaria", "Destino da escadaria decidido", "final"),
     ),
+    # Cartão 410: as saídas do próprio roteiro, que o passo da decisão não lista no formato que o desfecho lê.
+    marcos_extras=(("destinoDaEscadaria", {"opcoes": (
+        "Fechar a escadaria para sempre com os guardiões livres",
+        "Deixar a escadaria aberta entre o Avesso e Véspera",
+        "Deixar um de nós como décimo terceiro guardião",
+    )}),),
     ambiente=(("luz", "penumbra"), ("ruido", "doze badaladas")),
     abertura=("Abra a segunda noite com o ponteiro na sétima hora e os seis últimos patamares se abrindo de uma vez. "
               "Apresente cada herói pelo nome e peça que escolham a frente de cada um."),

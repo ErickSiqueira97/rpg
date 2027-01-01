@@ -109,6 +109,12 @@ CONTENCAO_2 = MissionScript(
         ("campeaoSuperado", "Eco-Campeão superado", "inimigo"),
         ("destinoDosEcos", "Destino dos Ecos pessoais decidido", "final"),
     ),
+    # Cartão 410: as saídas do próprio roteiro, que o passo da decisão não lista no formato que o desfecho lê.
+    marcos_extras=(("destinoDosEcos", {"opcoes": (
+        "Perdoar os Ecos que deixamos para trás",
+        "Provocar os Ecos que deixamos para trás",
+        "Destruir os Ecos que deixamos para trás",
+    )}),),
     ambiente=(("luz", "noite, neblina cinza"), ("cobertura", "parcial")),
     atores=(
         {
@@ -160,6 +166,12 @@ CONTENCAO_3 = MissionScript(
         ("pastorSuperado", "Pastor de Cinzas superado", "inimigo"),
         ("destinoDoSino", "Destino do sino decidido", "final"),
     ),
+    # Cartão 410: as saídas do próprio roteiro, que o passo da decisão não lista no formato que o desfecho lê.
+    marcos_extras=(("destinoDoSino", {"opcoes": (
+        "Fundir o sino de novo com o laço azul",
+        "Quebrar o sino",
+        "Entregar o sino à Guilda do Sal",
+    )}),),
     ambiente=(("luz", "noite, lua alta e neblina"), ("ruido", "o sino e a maré")),
     abertura=("Abra a terceira noite: a maior maré do ano e todas as casas de Véspera reunidas. "
               "Narre o conselho de guerra e peça que cada herói escolha a frente (ponte ou torre)."),
@@ -210,6 +222,14 @@ from app.grupo_krampus import KRAMPUS  # noqa: E402
 
 HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILAO, CACADA, BASTIAO, RESGATE, HORAS, SONO, FEIRA, SERPE, VIVEIRO, LENTES, PROVAS, FESTIVAL,
                                                       TORRE, SEMENTE, SALOES, HORAS_VAZIAS, BIGORNA, FIANDEIRA, PATIBULO, KRAMPUS)}
+
+
+def roteiro_do_ato(script_id: str) -> MissionScript | None:
+    """O roteiro de uma noite de campanha de mesa pelo id do mundo ("grupo-krampus", "grupo-horas-2"). O catálogo
+    (app/missions.mission_by_id) não conhece essas noites; sem isto o desfecho da mesa não lia as saídas do próprio
+    roteiro e oferecia "Destruir a escadaria" ou só "Tomar a decisão final" (cartão 410)."""
+    alvo = str(script_id or "")
+    return next((ato.script for c in HISTORIAS.values() for ato in c.atos if ato.script.id == alvo), None)
 
 
 def historia_por_id(historia_id: str) -> CampanhaGrupo | None:

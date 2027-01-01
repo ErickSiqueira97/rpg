@@ -131,9 +131,12 @@ def _fold(text: str) -> str:
 
 
 def _roteiro(world: dict):
+    """O roteiro da missão: o do catálogo (missão, ato de saga, rotina, Prova) ou o da noite da mesa em grupo."""
+    from app.grupo_historias import roteiro_do_ato
     from app.missions import mission_by_id
 
-    return mission_by_id(str(world.get("roteiroId") or ""))
+    roteiro_id = str(world.get("roteiroId") or "")
+    return mission_by_id(roteiro_id) or roteiro_do_ato(roteiro_id)
 
 
 def extras_do_marco(world: dict, chave: str) -> dict:
