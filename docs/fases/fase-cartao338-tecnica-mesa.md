@@ -71,4 +71,4 @@ então o teste exato não aparece (anotação só diz "exit code 1").
 - [x] Correção sem subir o teto: as 3 peças novas (`linhas_da_resposta`, `devolver_turnos`, `responder_sem_rodada`)
   saíram para `app/grupo_resposta_motor.py`; `grupo_narracao.py` 798 linhas. ruff ok, catraca exit 0,
   `test_modulos_divididos` + `test_cartao338_tecnica_mesa` 27/27 em 3.12 e 3.13
-- [ ] Push (reroda o CI)
+- [x] Push `11646011` (force-with-lease sobre `891b2064`; rebase na main `bae6b669`). Veredito: CI do PR #846
