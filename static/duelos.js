@@ -128,12 +128,7 @@
   function renderizarSino() {
     const lista = $("#avisos-lista");
     if (!lista) return;
-    // Eventos no ar (app/eventos.py; desenho do Erick, 21/12): a lista mora aqui, no painel do sino — cada
-    // MISSÃO do evento com nome, chamada, prazo e o "Entrar no portal" (o evento pode ter mais de uma: a
-    // missão solo e a mesa, como o cervo e o Krampus no Grimdale); eles entram na conta do selo e o sino
-    // pulsa (a classe com-evento, posta pelo app.js). Sem evento no ar, a seção some e o sino fica quieto.
-    // Cartão 168 (auditoria 141-A10): o selo conta as ENTRADAS do painel, uma por missão. Antes somava os
-    // eventos (o Grimdale contava 1) e o painel desenhava as 2 missões dele: selo 1 com 2 itens.
+    // 435: portais continuam no sino, mas são convites para jogar, sem ação pendente.
     const eventos = (window.rpgEventosNoAr || []).filter((e) => e && e.missaoId);
     const entradasEvento = eventos.flatMap((e) => ((e.missoes && e.missoes.length) ? e.missoes : [{ id: e.missaoId, titulo: "" }])
       .map((m, i) => ({ evento: e, missao: m, primeira: i === 0 })));
@@ -142,7 +137,7 @@
     // Cartão 301: o evento aparece uma vez só. A 1ª entrada levava a chamada do evento ("Grimdale · Participe do evento
     // de Natal") e a 2ª o nome da mesa ("Grimdale · Os Sinos da Noite Longa"): o sino dizia "1 evento no ar" e a lista
     // parecia ter dois. Agora o evento é uma linha de cabeçalho (nome, chamada, prazo) e cada missão dele, uma entrada
-    // com o próprio nome e o botão do portal. O selo segue contando as entradas (cartão 168).
+    // com o próprio nome e o botão do portal.
     if (secaoEventos && listaEventos) {
       listaEventos.replaceChildren(...entradasEvento.flatMap(({ evento: e, missao: m, primeira }) => {
         const entrada = itemPendencia(m.titulo || e.chamada, "Entrar no portal",
@@ -175,18 +170,19 @@
     if (grupo) lista.append(itemPendencia(grupo === 1 ? "1 mesa de grupo espera você" : grupo + " mesas de grupo esperam você", "Ver", () => { $("#avisos").open = false; irParaAventuras(null, "andamento"); }, false));
     const amigos = numero("amigos");
     if (amigos) lista.append(itemPendencia(amigos === 1 ? "1 pedido de amizade" : amigos + " pedidos de amizade", "Ver", irPara("amigos"), false));
-    const total = vez.length + convites.length + grupo + amigos + entradasEvento.length;
+    const total = vez.length + convites.length + grupo + amigos;
     const badge = $("#avisos-contador");
     badge.hidden = !total;
     badge.textContent = total ? String(total) : "";
-    $("#avisos-vazio").hidden = total > 0;
+    $("#avisos-vazio").hidden = total > 0 || entradasEvento.length > 0;
     // Cartão 106 (M20-D4): com mais de 2 pendências o sino agrega e os ícones do menu ficam sem selo.
     const abas = document.querySelector(".lobby-abas");
     if (abas) abas.dataset.agregado = String(total > 2);
     const rotuloEventos = (eventos.length === 1 ? "1 evento no ar" : eventos.length + " eventos no ar")
       + (entradasEvento.length > eventos.length ? ", " + entradasEvento.length + " missões" : "");
     $("#avisos-sino").setAttribute("aria-label",
-      total ? "Avisos: " + total + " por resolver" + (eventos.length ? " (" + rotuloEventos + ")" : "") : "Avisos: nenhum");
+      total ? "Avisos: " + total + " por resolver" + (eventos.length ? " (" + rotuloEventos + ")" : "")
+        : eventos.length ? "Avisos: " + rotuloEventos : "Avisos: nenhum");
   }
   window.rpgRenderizarSino = renderizarSino;
   ["grupo", "amigos"].forEach((nome) => {
