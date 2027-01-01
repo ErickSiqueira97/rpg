@@ -6918,6 +6918,8 @@ aoMontarSolo(() => { envioDeAcao = rpgCriarEnvioDeAcao({
   aoTravar: (sim) => {
     if (sim) desmarcarTecnica();
     document.querySelectorAll("#atalhos .atalho, #golpes .atalho").forEach((b) => { b.disabled = sim; });
+    // Cartão 161: com a jogada a caminho, a linha junto do Agir diz por que as ideias apagaram.
+    if (telaSolo) telaSolo.mostrarMotivoDaAcao(jogoEl, sim ? telaSolo.MOTIVO_ENVIANDO.solo : "");
   },
   enviarTurno,
   mesaPendente: () => mesaEsperandoLance,
