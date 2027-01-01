@@ -78,3 +78,6 @@ então o teste exato não aparece (anotação só diz "exit code 1").
   abre a Loja como tela da cidade" e "abas de Runas à vista") saem 3/3 no head do PR **e 2/2 na main `bae6b669`**:
   é a corrida R21 da main (nota do cartão 200), fora desta frente. No CI é intermitente (passou no #785). Pedido à
   mesa: `rerun --failed` do job paineis e cartão próprio para a R21
+- [ ] Retomada 3 (23:00Z): remoto = local `1336c83b`, main `bae6b669`. CI do `1336c83b`: 3.13, 3.12 g1 verdes;
+  `paineis` (Loja na tela cheia, R21 da main) e **`python 3.12 · grupo 2` vermelho** — o diff para o `a554bb20`
+  (g2 verde) é só este doc e nenhum teste lê `docs/fases`. Rodando o g2 local no mesmo head para provar flake
