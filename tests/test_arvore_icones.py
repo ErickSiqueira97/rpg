@@ -47,7 +47,7 @@ def test_a_tela_da_arvore_manda_o_icone_de_cada_no():
     por_id = {n["id"]: n for n in estado["nos"]}
     assert set(por_id) == IDS
     assert por_id["grimorio_centelha"]["icone"].startswith("/static/img/tecnicas/grimorio_centelha.webp?v=")
-    sem = sorted(IDS - {p.stem for p in ICONES})  # hoje 99 (cartão 75); a arte nova só os encolhe
+    sem = sorted(IDS - {p.stem for p in ICONES})  # hoje 94 (cartão 75, Aura de 30/12); a arte nova só os encolhe
     assert sem and all(por_id[i]["icone"] is None for i in sem)
     assert sum(1 for n in estado["nos"] if n["icone"]) == len(ICONES)
 
