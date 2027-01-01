@@ -9,6 +9,7 @@ Prova os critérios do brief:
 5. Nenhuma rota do treino chama LLM, consome turno do dia, dá XP/Fragmento/Respeito/moeda ou gasta item.
 """
 
+import json
 import sqlite3
 import uuid
 from contextlib import closing
@@ -99,6 +100,9 @@ def lutar(servico, relogio, user, sessao, limite=200):
         else:
             assert sessao["vezDoAdversario"]
             sessao = servico.vez_do_adversario(user, sessao["id"])
+            novas = sessao["mensagens"][antes:]
+            assert sum(m["papel"] == "jogador" and m["assento"] == 1 and m["texto"].startswith("Ataco ")
+                       for m in novas) == 1
         for m in sessao["mensagens"][antes:]:
             if m["papel"] == "jogador":
                 lances[m["assento"]] += 1
@@ -357,3 +361,25 @@ async def test_rotas_do_treino_sem_ia_sem_cota_e_sem_premio(app_http, tmp_path, 
         assert (await http.get(f"/api/personagens/{cid}", headers=headers)).json() == personagem_antes
         alheio = await http.get(f"/api/treino/{uuid.uuid4()}", headers=headers)
         assert alheio.status_code == 404
+
+
+def test_instrutor_ataca_uma_vez_mesmo_quando_erra_com_inspiracao(store, servico, monkeypatch):
+    from app.engine import acao_comum
+
+    user, cid = heroi(store, "lira")
+    sessao = servico.abrir(user, cid)
+    row = servico._aberta_do(user, sessao["id"])
+    estado = json.loads(row["state_json"])
+    estado["instrutor"]["sheet"]["inspiracao"] = True
+    servico._gravar(row, estado, vez=1)
+    monkeypatch.setattr(acao_comum, "roll_d20", lambda *args: ([2], 2, "normal"))
+
+    depois = servico.vez_do_adversario(user, sessao["id"])
+    novas = depois["mensagens"][len(sessao["mensagens"]):]
+    acoes = [m["texto"] for m in novas if m["assento"] == 1 and m["papel"] == "jogador"]
+    assert sum(texto.startswith("Ataco ") for texto in acoes) == 1
+    assert acoes[-1] == "Uso minha inspiração."
+    assert depois["suaVez"]
+    final = json.loads(servico._aberta_do(user, sessao["id"])["state_json"])
+    assert not final["instrutor"]["sheet"]["inspiracao"]
+    assert not final["mundos"]["1"].get("ofertaInspiracao")
