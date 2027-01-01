@@ -1067,7 +1067,10 @@ def _marca_vale(marca: dict, world: dict, desfecho: str, saga: Saga | None = Non
         if objeto is not None and objeto.get("portador"):
             # O estado do motor decide: com quem o objeto ficou.
             return any(_fold(objeto["portador"]) == _fold(p) for p in portadores)
-    return bool(marca.get("texto") and re.search(marca["texto"], _fold(desfecho)))
+    from app.engine.acao_comum import afirma
+
+    # Cartão 406: o desfecho que nega a saída ("não fecho o portão") não a marca.
+    return bool(marca.get("texto") and afirma(marca["texto"], _fold(desfecho)))
 
 
 def _relacao_pela_disposicao(texto: str) -> int:

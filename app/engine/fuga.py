@@ -105,15 +105,15 @@ def _cita_a_ameaca(nome: object, folded: str) -> bool:
 
 
 def _ataca(world: dict, fuga: dict, folded: str, em_combate: bool) -> bool:
-    from app.engine.acao_comum import ATTACK_WORDS, TECHNIQUE_WORDS
+    from app.engine.acao_comum import ATTACK_WORDS, TECHNIQUE_WORDS, afirma
 
-    if not re.search(ATTACK_WORDS, folded) and not re.search(TECHNIQUE_WORDS, folded):
+    if not afirma(ATTACK_WORDS, folded) and not re.search(TECHNIQUE_WORDS, folded):
         return False
     if _cita_a_ameaca(fuga["nome"], folded):
         return True
     outro = any(_cita_a_ameaca(i.get("nome"), folded) for i in [*(world.get("inimigos") or []), *(world.get("npcs") or [])]
                 if isinstance(i, dict))
-    return em_cena(world) and not em_combate and not outro and bool(re.search(ATTACK_WORDS, folded))
+    return em_cena(world) and not em_combate and not outro and bool(afirma(ATTACK_WORDS, folded))
 
 
 def quer_agir(world: dict, folded: str, em_combate: bool) -> str:

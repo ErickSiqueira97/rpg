@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from app.engine.acao_comum import ATTACK_WORDS, _fold
+from app.engine.acao_comum import ATTACK_WORDS, _fold, afirma
 from app.engine.rng import linha_da_rerrolagem, rerrolar_d20, roller
 
 CAMPO = "ofertaInspiracao"
@@ -36,7 +36,7 @@ BOTOES = (
 
 def _so(folded: str, padrao: str) -> bool:
     """O texto é só a resposta (sem ataque nem outra ação junto)?"""
-    if not re.search(padrao, folded) or re.search(ATTACK_WORDS, folded):
+    if not re.search(padrao, folded) or afirma(ATTACK_WORDS, folded):
         return False
     resto = re.sub(_RESTO, " ", re.sub(padrao, " ", folded))
     return len(re.sub(r"[^a-z]", "", resto)) < 4
