@@ -203,6 +203,10 @@
       campo.value = d.minhaAcao?.texto || "";
       $("#saguao-chat-texto").value = "";
     }
+    if (envioPendente && envioPendente.mesaId !== d.id) {
+      envioPendente = null;
+      enviandoAcao = false;
+    }
     mesaAtual = d;
     mesaNaTela = null;
     for (const tipo in hudMemoria) delete hudMemoria[tipo];
@@ -234,13 +238,12 @@
       try {
         const pedida = mesaAtual.id;
         const desenhadaAntes = desenhos;
-        const d = await api("/api/grupos/" + pedida);
+        const d = await api("/api/grupos/" + pedida, { signal: AbortSignal.timeout(12000) });
         if (!mesaAtual || mesaAtual.id !== pedida) return agendar();  // trocou de mesa no meio
         // Controle de ordem (Fase 1d, "Ponte desmarcada na luta"): se outra resposta (a da sua ação, por exemplo)
         // foi desenhada enquanto esta consulta viajava, esta é mais velha e não pode desfazer marcos nem PV.
         if (desenhos !== desenhadaAntes) return agendar();
-        mesaAtual = d;
-        renderizar(d);
+        aplicar(d);
       } catch (e) { /* tenta de novo */ }
       agendar();
     }, 3000);
@@ -750,12 +753,22 @@
     return api("/api/grupos/" + mesaAtual.id + sufixo, { method: "POST", body: JSON.stringify(corpo || {}) });
   }
   function aplicar(d) {
-    if (!d || d.id !== mesaAtual?.id) return;
+    if (!d || d.id !== mesaAtual?.id || d.rodadaGeral < mesaAtual.rodadaGeral) return;
+    if (d.rodadaGeral === mesaAtual.rodadaGeral && mesaAtual.estado === "encerrado" && d.estado !== "encerrado") return;
+    // A consulta pode confirmar a nova rodada antes de chegar a resposta do envio.
+    if (envioPendente && d.rodadaGeral > envioPendente.rodadaAntes) {
+      envioPendente = null;
+      enviandoAcao = false;
+      travarAcao(false);
+    }
     mesaAtual = d;
     renderizar(d);
   }
   async function recarregar() {
-    if (mesaAtual) aplicar(await api("/api/grupos/" + mesaAtual.id));
+    if (!mesaAtual) return;
+    const antes = desenhos;
+    const d = await api("/api/grupos/" + mesaAtual.id, { signal: AbortSignal.timeout(12000) });
+    if (antes === desenhos) aplicar(d);
   }
 
   $("#saguao-copiar-link").addEventListener("click", () => acao(async () => {
@@ -968,6 +981,7 @@
 
   // ------------------------------------------------------------------ ações
   let enviandoAcao = false;
+  let envioPendente = null;
   function travarAcao(sim) {
     const habilitado = Boolean(mesaAtual) && estadoDoPronto(mesaAtual).habilitado;
     const agir = $("#grupo-partida .mt-agir");
@@ -986,21 +1000,33 @@
   async function enviarAcao(texto, pronto, doCampo) {
     if (!mesaAtual || enviandoAcao) return;
     if (pronto && !estadoDoPronto(mesaAtual).habilitado) return;
-    const rodadaAntes = mesaAtual.rodada;
+    const rodadaAntes = mesaAtual.rodadaGeral;
+    const mesaId = mesaAtual.id;
+    const envio = { mesaId, rodadaAntes };
+    envioPendente = envio;
     enviandoAcao = true;
     travarAcao(true);
     try {
       const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
-        body: JSON.stringify({ texto, pronto, frente: ($("#grupo-partida .grupo-frente") || {}).value || "" }) });
-      if (d.id !== mesaAtual?.id) return;
-      delete $("#grupo-texto").dataset.sujo;
-      if (doCampo && d.rodada !== rodadaAntes) $("#grupo-texto").value = "";
+        signal: AbortSignal.timeout(95000),
+        body: JSON.stringify({ texto, pronto, rodadaGeral: rodadaAntes, frente: ($("#grupo-partida .grupo-frente") || {}).value || "" }) });
+      if (envioPendente !== envio || d.id !== mesaAtual?.id) return;
+      const campo = $("#grupo-texto");
+      if (campo.value === texto && d.rodadaGeral >= mesaAtual.rodadaGeral) {
+        delete campo.dataset.sujo;
+        if (doCampo && d.rodadaGeral !== rodadaAntes) campo.value = "";
+      }
       aplicar(d);
     } catch (erro) {
-      say(erro.message);
+      if (envioPendente !== envio || mesaAtual?.id !== mesaId) return;
+      say(erro.name === "TimeoutError" ? "Envio sem confirmação. Confira a rodada antes de agir novamente." : erro.message);
+      recarregar().catch(() => {});
     } finally {
-      enviandoAcao = false;
-      travarAcao(false);
+      if (envioPendente === envio) {
+        envioPendente = null;
+        enviandoAcao = false;
+        travarAcao(false);
+      }
     }
   }
   // Trocar de frente vale na hora (sem marcar pronto): os outros veem onde você está.
@@ -1008,7 +1034,7 @@
     acao(async () => {
       if (!mesaAtual) return;
       aplicar(await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
-        body: JSON.stringify({ texto: $("#grupo-texto").value, pronto: false, frente }) }));
+        body: JSON.stringify({ texto: $("#grupo-texto").value, pronto: false, rodadaGeral: mesaAtual.rodadaGeral, frente }) }));
     });
   }
   function narrar() {

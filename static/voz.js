@@ -392,20 +392,62 @@ export class FalaServidor {
   constructor(texto) { this.text = texto; this.onend = null; this.onerror = null; }
 }
 
-export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtterance = null, aviso = () => {} } = {}) {
+// Cartão 400: no máximo 2 pedidos de voz ao mesmo tempo. O navegador abre só 6 conexões HTTP/1.1 por site e a voz
+// chegava a segurar 4 (a frase da vez e as 3 seguintes), cada uma por segundos de síntese; o turno (stream), a
+// consulta da mesa, o POST do Agir/Atacar e os pedidos do fim do turno dividiam as 2 que sobravam e esperavam na
+// fila. O servidor sintetiza 2 por vez (voz_simultaneas), então o 3º e o 4º pedido só esperavam lá, segurando conexão.
+export const VOZ_NO_AR_MAX = 2;
+
+export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtterance = null, aviso = () => {}, limite = VOZ_NO_AR_MAX } = {}) {
   const cache = new Map(); // chave → Promise<url>
-  // Cartão 295: pedidos ainda no ar (chave → AbortController). O navegador abre só 6 conexões por site e cada síntese
-  // leva segundos: frase velha que ninguém vai tocar não pode segurar conexão (o turno novo esperava atrás dela).
+  // Cartão 295: pedidos ainda no ar ou na fila (chave → AbortController). O navegador abre só 6 conexões por site e
+  // cada síntese leva segundos: frase velha que ninguém vai tocar não pode segurar conexão (o turno novo esperava atrás).
   const noAr = new Map();
+  // Cartão 400: o que passa de `limite` espera aqui, sem conexão, na ordem da leitura; a frase da vez fura a fila.
+  const fila = [];
+  const naFila = new Map(); // chave → a partida que ainda espera vaga (para a frase da vez furar a fila)
+  let ativos = 0;
   const avisados = new Set();
   let geracao = 0;
   const chave = (f) => [f.motor, f.vozId, f.rate, f.pitch, f.text].join("|");
-  function obter(f) {
+  function bombear() {
+    while (ativos < limite && fila.length) fila.shift()();
+  }
+  // O pedido só vai para a rede quando há vaga; abortado na fila, sai dela sem ter usado conexão nenhuma.
+  function agendar(k, f, signal, urgente) {
+    return new Promise((ok, falha) => {
+      let saiu = false;
+      const partir = () => {
+        naFila.delete(k);
+        if (signal.aborted) return;
+        saiu = true;
+        ativos += 1;
+        let livre = false;
+        const liberar = () => { if (livre) return; livre = true; ativos -= 1; bombear(); };
+        // Abortado no ar: a vaga volta na hora (o navegador fecha a conexão), sem esperar a promessa do fetch.
+        signal.addEventListener("abort", liberar, { once: true });
+        let pedido;
+        try { pedido = Promise.resolve(buscar(f, signal)); } catch (erro) { pedido = Promise.reject(erro); }
+        pedido.then((url) => { liberar(); ok(url); }, (erro) => { liberar(); falha(erro); });
+      };
+      signal.addEventListener("abort", () => {
+        if (saiu) return;
+        const i = fila.indexOf(partir);
+        if (i >= 0) fila.splice(i, 1);
+        naFila.delete(k);
+        falha(new DOMException("abortado", "AbortError"));
+      }, { once: true });
+      naFila.set(k, partir);
+      if (urgente) fila.unshift(partir); else fila.push(partir);
+      bombear();
+    });
+  }
+  function obter(f, urgente = false) {
     const k = chave(f);
     if (!cache.has(k)) {
       const controle = new AbortController();
       noAr.set(k, controle);
-      const pedido = buscar(f, controle.signal);
+      const pedido = agendar(k, f, controle.signal, urgente);
       cache.set(k, pedido);
       pedido.then(() => noAr.delete(k), () => { noAr.delete(k); cache.delete(k); });
       while (cache.size > 40) {
@@ -413,6 +455,11 @@ export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtter
         cache.delete(velha);
         url.then((u) => { try { URL.revokeObjectURL(u); } catch (erro) { /* nada */ } }).catch(() => {});
       }
+    } else if (urgente && naFila.has(k)) {
+      // Pedida antes como pré-busca e ainda sem vaga: a frase da vez passa à frente das seguintes.
+      const partir = naFila.get(k);
+      fila.splice(fila.indexOf(partir), 1);
+      fila.unshift(partir);
     }
     return cache.get(k);
   }
@@ -447,7 +494,7 @@ export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtter
     speak(f) {
       geracao += 1;
       const minha = geracao;
-      obter(f).then((url) => {
+      obter(f, true).then((url) => {
         if (minha !== geracao) return undefined;
         audio.onended = () => { if (minha === geracao && f.onend) f.onend(); };
         audio.onerror = () => naReserva(f, null, minha);
@@ -463,7 +510,9 @@ export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtter
     },
     prefetch(f) { obter(f).catch(() => {}); },
     soltar,
+    // Pedidos vivos (no ar e na fila) e, destes, os que seguram conexão agora (nunca mais que `limite`).
     get noAr() { return noAr.size; },
+    get conexoes() { return ativos; },
   };
 }
 

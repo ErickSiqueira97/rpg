@@ -2529,7 +2529,9 @@ async function atualizarAssentoNovo() {
   const botao = document.querySelector("#abrir-ficha");
   const assento = document.querySelector("#assento-pro");
   if (!botao || !assento) return;
-  const texto = assentoDoPro(await api("/api/personagens/vagas").catch(() => null));
+  const fichas = fichasAtuais;
+  const texto = fichas.length ? assentoDoPro(await api("/api/personagens/vagas").catch(() => null)) : null;
+  if (fichas !== fichasAtuais) return;
   botao.hidden = Boolean(texto);
   assento.hidden = !texto;
   if (texto) document.querySelector("#assento-pro-texto").textContent = texto;
