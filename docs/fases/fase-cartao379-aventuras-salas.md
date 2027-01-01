@@ -41,7 +41,9 @@ Checadores, rodados lado a lado na main `9caad8c5` e na branch, banco novo:
   iguais (3 falhas de bloco), como deve.
 - `checar-prova-aviso`: 6 falhas IGUAIS na main e na branch ("Jogar solo" × "Iniciar", "Próximo passo"): pré-existentes,
   não leem a trava. Não mexi.
-- `checar-aventuras`: 0 falhas nos dois lados (já contava o bloco desde o `d8c7dd09`).
+- `checar-aventuras`: 0 falhas nos dois lados (já contava o bloco desde o `d8c7dd09`). Ganhou a conferência de que o
+  motivo do bloco fica ABAIXO do título: a prova de tela pegou os dois lado a lado (o `li` da lista é `display: flex`
+  em linha, regra de `aventuras.js` mais específica que a do bloco); o `ux.css` empilha (`f8f5c47a`).
 
 ## Notas de desenho
 
@@ -57,8 +59,13 @@ Checadores, rodados lado a lado na main `9caad8c5` e na branch, banco novo:
 - [x] R17 trancadas agrupadas: feito, tirado (31/12) e de volta depois do 365 (01/01)
 - [x] rebase sobre `9caad8c5` (01/01)
 - [x] checadores do bloco: `checar-campanha-rank` e `checar-sobras` (01/01)
-- [ ] gates de 01/01 (ruff, catraca, JS, pytest da vizinhança, checadores de Aventuras/Salas)
-- [ ] push e relatório
+- [x] gates de 01/01: ruff ok · catraca ok · JS 732/732 · anti-IA `ux.css` 0→0 · pytest da vizinhança (117 arquivos)
+  1231 passed + os 52 que leem `ux.css`/CSP depois do ajuste do bloco: 416 passed · checadores na branch (banco novo):
+  `aventuras` 324 OK/0, `campanha-rank` 74 OK/0, `saguao-link` 0, `ci` 0, `sobras` 2 (Técnicas "0 técnicas", iguais
+  na main), `prova-aviso` 6 (iguais na main), `sala-espera` 3 (iguais na main, banco zerado dos dois lados),
+  `celular` 12 (subconjunto das 14 da main). Prova de tela do bloco em 360×640, 412×892 e 1366×768: título e motivo
+  empilhados, largura da lista, borda só no bloco, 0 erro de JS
+- [x] push e relatório (`comentarios/379-conta2-20270101-1430.md`)
 - [x] R20 cartão da sala
 - [x] R22 subtítulo único e dica em Salas
 - [x] testes/checadores: `checar-aventuras.mjs` 324 OK / 0 FALHA (360, 412, 1366; Histórico sem grade, 4 abas iguais de 44 px, espera pelo painel fora de Para jogar). `checar-campanha-rank` (quebra com TypeError), `checar-sobras` (3) e `checar-prova-aviso` (5) falham IGUAL na base `0e1d3dd2` (rodados lado a lado, banco novo): pré-existentes, não desta frente. Prova local de Salas (script fora do repo): cartão com capa, "Sala de espera", "1 de 8 na mesa", "Nível 1", Entrar, sem grade, dica à mostra, sem erro de JS nos 3 tamanhos. pytest: `test_fase41_aventuras` (volta ao texto de antes, sem o R17), `test_design_d3` (2 `rpgCarrossel.carta(`: a sala é o mesmo cartão) e `test_grupo` (dica em Salas) seguem o requisito novo
