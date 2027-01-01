@@ -158,7 +158,8 @@ def sem_markdown(texto: str) -> str:
 
     def _enfase(m: re.Match) -> str:
         s, i, f = m.string, m.start(), m.end()
-        antes = " " if i and s[i - 1].isalnum() else ""
+        # Cartão 430: depois de pontuação também faltava o espaço ("a pausa.**Maíra**ergue" virava "pausa.Maíra").
+        antes = " " if i and (s[i - 1].isalnum() or s[i - 1] in ".,;:!?…") else ""
         depois = " " if f < len(s) and s[f].isalnum() else ""
         return antes + m.group(2) + depois
 

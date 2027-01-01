@@ -42,17 +42,21 @@ def _mensagens(ficha, texto: str, res: dict, antes: dict, andar: int, anterior: 
     ]
 
 
-async def _prosa(narrator, settings, rota: str, mensagens: list[dict], mundo: dict) -> str:
+async def _prosa(narrator, settings, rota: str, mensagens: list[dict], mundo: dict, antes: dict | None = None,
+                 heroi: str = "") -> str:
     from app.moderation import fade_to_black
     from app.narrator import teto_narracao
     from app.prosa_limpa import limpar_prosa
-    from app.story import moralizes, parse_narration, strip_moralizing
+    from app.story import moralizes, nomes_da_cena, parse_narration, separar_nomes_colados, strip_moralizing
 
     prazo = time.monotonic() + max(1.0, float(settings.narrador_orcamento_segundos))
     async with narrator.gate:
         bruto, *_ = await narrator._gather(rota, mensagens, expect="prose", prazo=prazo,
                                            max_tokens=teto_narracao(settings))
-    texto = limpar_prosa(parse_narration(bruto).narrative.strip(), mundo)
+    # Cartão 430: a Torre passava só por limpar_prosa. O nome do guardião ou do herói grudado ("oGuardiãoavança") e a
+    # frase colada ("recua.Ele") seguiam na tela; o solo, a mesa e o duelo já passam por separar_nomes_colados.
+    texto = separar_nomes_colados(limpar_prosa(parse_narration(bruto).narrative.strip(), mundo),
+                                  nomes_da_cena(antes or {}, mundo, extras=(heroi,)))
     if moralizes(texto):
         texto = strip_moralizing(texto)
     texto = fade_to_black(texto)
@@ -77,7 +81,8 @@ async def narrar(narrator, store, settings, user, ficha, *, texto: str, res: dic
     rota = llm_route(effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate))
     narrada = ""
     try:
-        narrada = await _prosa(narrator, settings, rota, _mensagens(ficha, texto, res, antes, andar, anterior), mundo)
+        narrada = await _prosa(narrator, settings, rota, _mensagens(ficha, texto, res, antes, andar, anterior), mundo,
+                              antes=antes, heroi=getattr(ficha, "name", ""))
     except NarratorUnavailable as exc:
         log_narrator_failure(exc, settings.secrets)
     except (GateFull, GateTimeout):
