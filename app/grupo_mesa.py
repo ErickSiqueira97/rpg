@@ -330,6 +330,7 @@ class TelaDaMesa:
 
         visao = _visao(mundo, heroi)
         visao["heroiChave"] = user_id  # na mesa, a cena de fuga oferece distrair a ameaça por um colega
+        visao.update(self._paginas_do_diario(grupo, user_id, visao))  # cartão 319: o Diário-livro de quem lê
         no_mundo_do_heroi(visao, user_id, rotulos_de_voto(str(mundo.get("roteiroId") or "")))
         membro = self._membro(grupo["id"], user_id)
         ficha = self.store.get_character(user_id, membro["character_id"]) if membro and membro["character_id"] else None
@@ -340,6 +341,17 @@ class TelaDaMesa:
 
             visao["chamado"] = chamado.publico(visao, ficha.sheet or {}, _in_combat(visao), self.now())
         return mundo_publico(visao)
+
+    def _paginas_do_diario(self, grupo, user_id: str, visao: dict) -> dict:
+        """Cartão 319: as páginas do Diário-livro que o solo já recebe, pelos mesmos módulos: a biografia da criação
+        do herói deste assento (app/biografia.py) e as decisões da mesa no formato do Diário da Guilda."""
+        from app import diario_guilda
+        from app.biografia import paginas
+
+        membro = self._membro(grupo["id"], user_id)
+        ficha = self.store.get_character(user_id, membro["character_id"]) if membro and membro["character_id"] else None
+        decisoes = [e for e in diario_guilda.entradas_do_mundo(visao) if e["tipo"] == "decisao"]
+        return {"biografia": paginas(ficha), "diarioGuilda": diario_guilda.publico(decisoes)}
 
     def _saguao(self, user, grupo) -> dict:
         campanha = historia_por_id(grupo["script_id"])
