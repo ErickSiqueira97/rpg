@@ -218,13 +218,34 @@ function textoRecompensa(r, soItens) {
   return (soItens ? itens : [r && r.xp ? r.xp + " XP" : "", r && r.runas ? rotuloRunas(r.runas) : "", ...itens]).filter(Boolean).join(" + ");
 }
 
+function avisoRotina(m) {
+  const limite = m.rotinaLimite ?? 3;
+  if (!m.rotinaRestantesHoje) return "Você já recebeu pelas " + limite + " rotinas de hoje. Esta partida não paga XP nem Runas.";
+  return "Rotinas pagas restantes hoje: " + m.rotinaRestantesHoje + " de " + limite + ". O limite vale para todas as rotinas deste herói.";
+}
+
+// A última vaga paga pode ter sido usada em outra aba ou mesa desde a abertura do quadro.
+async function conferirRotina(id, heroi) {
+  if (!id.startsWith("rotina-")) return "";
+  try {
+    const quadro = await api("/api/missoes?personagemId=" + encodeURIComponent(heroi));
+    if (heroi !== cidadePersonagemId) return null;
+    const atual = quadro.missoes.find((m) => m.id === id);
+    if (atual) return avisoRotina(atual);
+    erroDaMesa("Este contrato saiu do quadro do dia. Escolha outra rotina.");
+  } catch (erro) {
+    erroDaMesa(erro.message || "Não foi possível conferir as rotinas pagas.");
+  }
+  return null;
+}
+
 function daMissao(m) {
   return { id: m.id, tipoDaTrava: "Missão", titulo: semTipo(m.titulo), rank: normalizarRank(m.rank), nivel: m.nivelSugerido, banner: m.banner, antes: m.lugar,
     liberada: m.liberada !== false, faltam: m.faltam || [], rankMinimo: m.rankMinimo, sugerida: Boolean(m.sugerida),
     eventoNoAr: m.eventoNoAr, sigla: m.sigla || null, // missão de evento: o losango mostra a sigla (ES) no lugar da letra do rank
     texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", m.avisoNivel], recompensa: m.recompensa, custo: m.turnosEstimados || null,
     rotina: Boolean(m.rotina),
-    aviso: m.rotina ? "Só hoje. " + (m.rotinaRestantesHoje ? m.rotinaRestantesHoje + " de 3 ainda pagam." : "As 3 que pagam já foram.") : "",
+    aviso: m.rotina ? avisoRotina(m) : "",
     mapas: m.mapa ? [((missoesProgresso[m.id] || {}).mapa) || m.mapa] : [], iniciar: m.id, mesa: m.lugares >= 2 ? m.id : null, refaz: true,
     etapas: (m.objetivos || []).map((o) => { const feita = etapaFeita(m.id, o.id);
       const rotulos = missoesProgresso[m.id]?.rotulos || {};
@@ -411,13 +432,17 @@ async function iniciar(roteiroId, b, campanhaSolo) {
     await rpgConfirmar({ titulo: "Turnos de hoje acabaram", texto: window.rpgCota.textoEsgotado(cotaTurnosHoje), confirmar: "Entendi", soAviso: true });
     return;
   }
+  const heroi = cidadePersonagemId;
+  const aviso = await conferirRotina(roteiroId, heroi);
+  if (aviso === null) return;
   const ok = await rpgConfirmar({
     titulo: "Começar agora?",
-    texto: campanhaSolo ? "Você vai jogar sozinho com o herói selecionado." : "A abertura não gasta turno com narrador: os turnos contam a partir da sua primeira ação." + restamTurnosHoje(),
+    texto: campanhaSolo ? "Você vai jogar sozinho com o herói selecionado." : (aviso ? aviso + " " : "") + "A abertura não gasta turno com narrador: os turnos contam a partir da sua primeira ação." + restamTurnosHoje(),
     confirmar: "Começar a aventura",
     cancelar: "Agora não",
   });
   if (!ok) return;
+  if (heroi !== cidadePersonagemId) return;
   const rotulo = b.textContent;
   b.dataset.ocupado = "true";
   b.setAttribute("aria-busy", "true");
@@ -1167,13 +1192,16 @@ async function abrirMesa(id, titulo) {
   erroDaMesa("");
   const aberta = mesaAberta(id);
   if (aberta) { await irAMesa(aberta.id); return; }
+  const heroi = cidadePersonagemId;
+  const aviso = await conferirRotina(id, heroi);
+  if (aviso === null) return;
   const ok = await rpgConfirmar({
     titulo: "Abrir esta mesa?",
-    texto: "“" + titulo + "”. Na sala você chama amigos com 1 clique ou manda o link da sala. Sala sem ninguém por 30 minutos fecha sozinha.",
+    texto: (aviso ? aviso + " " : "") + "“" + titulo + "”. Na sala você chama amigos com 1 clique ou manda o link da sala. Sala sem ninguém por 30 minutos fecha sozinha.",
     confirmar: "Abrir a mesa",
     cancelar: "Voltar",
   });
-  if (!ok) return;
+  if (!ok || heroi !== cidadePersonagemId) return;
   try {
     const d = await api("/api/grupos", { method: "POST", body: JSON.stringify({ historiaId: id, personagemId: cidadePersonagemId, convidados: [] }) });
     // Fechar a janela volta um passo no histórico, e o navegador devolveria a rolagem da lista por cima da sala:

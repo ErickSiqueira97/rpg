@@ -302,6 +302,8 @@ def _previa_da_missao(script, character, hoje: str) -> dict:
     if character is None:
         return base
     sheet = character.sheet or {}
+    if curta and not rotina.restantes_hoje(sheet, hoje):
+        return {"itens": [], "xp": 0, "runas": 0, "motivo": "Limite diário de rotinas pagas atingido."}
     nivel = int(sheet.get("nivel") or 1)
     vezes = 0 if curta else vezes_concluido(sheet, script.id)
     premio = recompensa_de_conclusao(rank, tipo, nivel, vezes)
@@ -371,7 +373,7 @@ def _rota_missoes_disponiveis(app, c) -> None:
                 "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,
                 # Rotina: contrato curto do quadro de hoje; paga metade e só os 3 primeiros do dia pagam.
                 "rotina": rotina.eh_rotina(script.id),
-                **({"rotinaRestantesHoje": restantes_rotina} if rotina.eh_rotina(script.id) else {}),
+                **({"rotinaRestantesHoje": restantes_rotina, "rotinaLimite": rotina.LIMITE_PAGO_DIA} if rotina.eh_rotina(script.id) else {}),
                 # Contrato da Guilda do Arremate (Fase 2b): o cartão mostra "contrato da Guilda".
                 "contrato": bool(script.contrato),
                 # Missão de evento (app/eventos.py): o cartão mostra a sigla ES no lugar da letra do rank.

@@ -90,3 +90,16 @@ test("419: distingue o resultado da busca do total e explica o que conta em cada
   assert.match(legenda("jogar", itens, null), /1 bloqueada.*1 contrato do dia/);
   assert.match(legenda("historico", itens, null), /uma vez/);
 });
+
+test("418: a Escolta avisa sobre o limite compartilhado antes de iniciar", async () => {
+  const id = "rotina-escolta-porto-e";
+  let restantes = 1;
+  const conferir = montar({ cidadePersonagemId: "a", api: async () => ({
+    missoes: [{ id, rotinaLimite: 3, rotinaRestantesHoje: restantes }],
+  }) }, funcao("avisoRotina") + funcao("conferirRotina") + "; return conferirRotina;");
+  assert.match(await conferir(id, "a"), /1 de 3/);
+  restantes = 0;
+  assert.match(await conferir(id, "a"), /não paga XP nem Runas/);
+  assert.equal(await conferir(id, "b"), null);
+  assert.equal(await conferir("farol-de-vespera", "a"), "");
+});
