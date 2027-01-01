@@ -25,6 +25,12 @@ class AtoGrupo:
     nivel_referencia: int = 0
     teto_golpe: float = 0.0
 
+    def frentes_de_partida(self) -> list[str]:
+        """Onde os heróis nascem, em ordem: a frente do chefe primeiro (cartão 442: com menos heróis que frentes,
+        ninguém nascia onde está o alvo do marco e o golpe no chefe caía no inimigo da frente)."""
+        ids = [f for f, _n in self.frentes]
+        return sorted(ids, key=lambda f: f != self.final_frente)
+
 
 @dataclass(frozen=True)
 class CampanhaGrupo:

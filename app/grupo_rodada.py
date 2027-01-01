@@ -126,7 +126,7 @@ class RodadaDaMesa:
             return
         ato = campanha.atos[int(grupo["ato"] or 0)]
         antes = mundo["grupo"]["herois"]
-        novos = self._herois_da_noite(fichas, [u for u in ordem if u in fichas], ato.script, [f for f, _n in ato.frentes], antes,
+        novos = self._herois_da_noite(fichas, [u for u in ordem if u in fichas], ato.script, ato.frentes_de_partida(), antes,
                                       manter_local=True)
         mundo["grupo"]["herois"] = {**antes, **novos}
         with self.store._lock, self.db:
@@ -176,7 +176,7 @@ class RodadaDaMesa:
         for extra in ato.inimigos_frente:
             mundo.setdefault("inimigos", []).append({**afinidades(extra.get("id")), **_copia(extra),
                                                      "vidaMax": extra["vida"], "ativo": False})
-        herois = self._herois_da_noite(fichas, ordem, script, frentes, herois_antes, entrada=entrada)
+        herois = self._herois_da_noite(fichas, ordem, script, ato.frentes_de_partida(), herois_antes, entrada=entrada)
         # A escala do tamanho do grupo (Fase 4.2+4.4, app/mesa_escala.py), antes dos Ecos, que já são um por herói.
         mesa_escala.aplicar(mundo, n, {f: sum(1 for h in herois.values() if h.get("local") == f) for f in frentes},
                             mesa_missoes.capanga(script.id))
