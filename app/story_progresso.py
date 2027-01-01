@@ -383,7 +383,12 @@ def registrar_ordem(world: dict, antes: dict | None) -> list[str]:
             if m.get("tipo") == "narrativo" and not progresso.get(m["id"]):
                 progresso[m["id"]] = CONTORNADO
                 pulados.append(m["id"])
-    ordem = [dict(item) for item in world.get("marcosOrdem") or [] if isinstance(item, dict)]
+    # Cartão 398: o passo que estava pulado e foi jogado depois sai da posição de pulado e entra agora, cumprido.
+    cumpridos_depois = {m["id"] for m in marcos if foi_pulado(antes.get(m["id"]))
+                        and progresso.get(m["id"]) and not foi_pulado(progresso.get(m["id"]))}
+    novos += [m for m in marcos if m["id"] in cumpridos_depois and m not in novos]
+    ordem = [dict(item) for item in world.get("marcosOrdem") or [] if isinstance(item, dict)
+             and item.get("id") not in cumpridos_depois]
     ja = {item.get("id") for item in ordem}
     turno = int(world.get("turnoAtual") or 0)
     por_id = {m["id"]: m for m in marcos}

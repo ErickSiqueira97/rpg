@@ -831,8 +831,36 @@ def _liberar_pista(world: dict, ator: dict, pista_id: str, linhas: list[str]) ->
     linhas.append("🔎 Pista: " + texto)
     peso = sum(int(p.get("peso") or 1) for p in ator.get("pistas") or [] if p.get("revelada"))
     if peso >= int(ator.get("pistasParaIdentificar") or 99):
-        _revelar(world, ator, linhas, "pistas")
+        if ator.get("revelado"):
+            _cumprir_identidade_pulada(world, ator, linhas)
+        else:
+            _revelar(world, ator, linhas, "pistas")
     return True
+
+
+def marco_de_identidade(world: dict, chave: str) -> bool:
+    """O marco é o de descobrir quem um NPC é (cumpre pelas pistas do motor, não pela palavra do narrador)."""
+    return any(a.get("marcoAoIdentificar") == chave for a in atores(world))
+
+
+def _cumprir_identidade_pulada(world: dict, ator: dict, linhas: list[str]) -> None:
+    """Cartão 398: o NPC caiu na luta antes das pistas (cartão 365: o nome sai, o marco fica pulado). Se o herói volta e
+    junta as pistas que a identidade pede, o passo de investigar se cumpre: o mapa sai do 0/1 e a XP dele não é cortada."""
+    from app.desfecho import pode_cumprir_pulado
+    from app.story import mission_markers
+
+    chave = str(ator.get("marcoAoIdentificar") or "")
+    marco = next((m for m in mission_markers(world) if m.get("id") == chave), None)
+    if marco is None or not pode_cumprir_pulado(world, marco):
+        return
+    from app.story_progresso import registrar_ordem
+
+    antes = dict(world["progressoConclusao"])
+    world["progressoConclusao"][chave] = True
+    ator["reveladoPor"] = "pistas"  # o Diário conta o caminho real: as pistas fecharam o passo
+    registrar_ordem(world, antes)
+    linhas.append("🧩 " + str(ator["revelacao"]) if ator.get("revelacao")
+                  else "🧩 As pistas se encaixam: agora você sabe o que aconteceu aqui.")
 
 
 def liberar_pista(world: dict, ator_id: str, pista_id: str) -> list[str]:

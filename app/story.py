@@ -614,10 +614,15 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         if markers.get("caixaAberta") and _jogador_abriu(world, player_text):
             # Reteste do Bambu (22/12): "entrego sem abrir" narrado como "abre a caixa". Abrir é do jogador.
             accepted["caixaAberta"] = True
+        from app.desfecho import pode_cumprir_pulado
+        from app.engine.npcs import marco_de_identidade
+
         for item in mission_markers(world):
             key, kind = item["id"], item.get("tipo")
             value = markers.get(key)
-            if not value or progress.get(key):
+            # Cartão 398: o passo pulado pela queda do chefe ainda se cumpre jogando (o de identidade, só pelas pistas).
+            reaberto = pode_cumprir_pulado(world, item) and not marco_de_identidade(world, key)
+            if not value or (progress.get(key) and not reaberto):
                 continue
             if kind == "narrativo":
                 from app.engine.npcs import marco_bloqueado
