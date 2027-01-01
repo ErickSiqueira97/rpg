@@ -45,6 +45,14 @@ def anotar_evento(world: dict, linha: str, tipo: str = "recompensa") -> None:
 
 
 # --------------------------------------------------------------------------- antes do árbitro
+def resposta_do_motor(resolved: dict) -> bool:
+    """O motor respondeu sem resolver a ação (``repetida``): a pergunta antes de cobrar (cartão 150: em quem vai a
+    cura, "isso é um ataque?", atacar ou fugir), o "nada mudou" da repetição, a resposta à Inspiração. Nada rolou nem
+    foi cobrado: a resposta é do motor, sem IA e sem gastar turno. Cartão 338: o mesmo contrato no solo
+    (app/narrator.py) e na mesa em grupo (app/grupo_narracao.py) — a sala muda só a presença dos jogadores."""
+    return bool(resolved.get("repetida"))
+
+
 def resposta_sem_ia(mundo: dict, texto: str) -> bool:
     """O motor responde sem IA e sem gastar turno: a ação repetida (v99) ou a resposta à oferta de Inspiração
     (Fase 2, Prompt 1: aceitar ou recusar é parte da rolagem que falhou, não uma ação nova)."""

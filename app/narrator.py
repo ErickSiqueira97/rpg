@@ -454,7 +454,7 @@ class Narrator:
             narracao_de_reserva = reserva or sem_ia
             # Ação repetida fora de combate (o motor não rolou nada): resposta curta, sem IA e sem
             # gastar turno do dia; as sugestões concretas vêm nas linhas e nos botões (opcoesRepeticao).
-            repetida = bool(resolved.get("repetida")) and not abertura
+            repetida = etapas.resposta_do_motor(resolved) and not abertura
             consumed = self._devolver_turno_se_repetida(user, day, consumed=consumed, repetida=repetida)
             cena = _Cena(raw=raw, reserva=narracao_de_reserva)
             narrar = self._narrar(cena, unica=unica, intent_raw=intent_raw, resolved=resolved, package=package,
