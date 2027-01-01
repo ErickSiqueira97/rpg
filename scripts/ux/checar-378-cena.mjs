@@ -158,6 +158,13 @@ for (const [w, h, tag] of TELAS) {
     const noPainel = [...document.querySelectorAll("#atalhos .atalho")].map((b) => b.textContent.trim());
     const botoes = golpes && golpes.checkVisibility() ? [...golpes.querySelectorAll(".atalho")].filter((b) => b.checkVisibility()) : [];
     return { rotulos: botoes.map((b) => b.textContent.trim()), noPainel, legenda: botoes.some((b) => b.querySelector("small")),
+      centrados: botoes.length > 0 && botoes.every((b) => {
+        const r = b.getBoundingClientRect();
+        const icone = b.firstElementChild.getBoundingClientRect();
+        const texto = b.lastElementChild.getBoundingClientRect();
+        return Math.abs(icone.left + texto.right - r.left - r.right) < 3;
+      }),
+      intervalo: botoes.length === 2 ? botoes[1].getBoundingClientRect().top - botoes[0].getBoundingClientRect().bottom : null,
       balanca: botoes.every((b) => b.querySelector(".atalho-balanca")?.checkVisibility()),
       abaixoDaNarracao: botoes.length > 0 && log && botoes[0].getBoundingClientRect().top >= log.getBoundingClientRect().bottom - 1,
       aVista: botoes.every((b) => b.getBoundingClientRect().bottom <= innerHeight + 1 && b.getBoundingClientRect().height >= 43.5) };
@@ -165,6 +172,8 @@ for (const [w, h, tag] of TELAS) {
   medida(`${tag} solo escolha nos botões`, naCenaEscolha);
   ok(naCenaEscolha.rotulos.join("|") === "⚖︎Entregar a caixa|⚖︎Guardar a caixa" && !naCenaEscolha.noPainel.some((t) => /caixa/.test(t)) && naCenaEscolha.abaixoDaNarracao && naCenaEscolha.aVista,
     `${tag} R24: as saídas da escolha são botões na Cena, logo abaixo da narração, à vista, e saem da folha Missão (${naCenaEscolha.rotulos.join(" | ")})`);
+  ok(naCenaEscolha.centrados && naCenaEscolha.intervalo !== null && naCenaEscolha.intervalo >= 0 && naCenaEscolha.intervalo <= 6,
+    `${tag} 422: escolhas centradas e compactas (${naCenaEscolha.intervalo}px)`);
   ok(naCenaEscolha.balanca && !naCenaEscolha.legenda, `${tag} R36: a balança no lugar da legenda "escolha · tem consequência"`);
 
   // ---------------------------------------------------------------- solo: combate

@@ -421,3 +421,18 @@ async def test_porta_migra_o_heroi_novo_no_primeiro_aprender_e_camada_alta_recus
         outro = await client.get("/api/personagens/nao-e-meu/arvore", headers=h)
         assert outro.status_code == 404 and outro.json()["mensagem"] == "Ficha não encontrada."
     store.close()
+
+
+def test_palavra_de_rumo_gratis_na_arvore_ficha_e_motor():
+    from app.rotas_comum import _character_detail
+    from app.techniques import TECNICAS, carta, custo_da_tecnica
+
+    tecnica = TECNICAS["fe_palavra_rumo"]
+    sheet = heroi(viaId="fe", acesos={tecnica["id"]: "ponto"}, deck=[tecnica["id"]])
+    estado = arvore_tela.estado_arvore(sheet, ALTOS, 0)
+    no = next(n for n in estado["nos"] if n["id"] == tecnica["id"])
+    ficha = carta(tecnica, sheet, ALTOS, "aprendida")
+    deck = _character_detail(ALTOS, sheet, "Errante")["poderes"]["deck"]
+    assert deck["itens"] == ["Palavra de Rumo"]
+    assert deck["custosPe"] == [0]
+    assert no["custoPe"] == ficha["custoPe"] == custo_da_tecnica(tecnica, sheet) == 0

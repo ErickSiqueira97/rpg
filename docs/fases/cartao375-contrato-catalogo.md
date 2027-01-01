@@ -8,6 +8,8 @@ O verificador aplica `app.validar_historias.validar_roteiro` também às rotinas
 
 As seções de revisão mostram o retorno de `app.desfecho` para decisões sem 3 a 4 opções ou marcos narrativos sem perícia de reserva. Outros caminhos podem resolver a ação. A Prova tem motor próprio. Marcos de escolha, viagem ou NPC bloqueados no início não exigem perícia inferida.
 
+A família Caminho de avanço (cartão 395) joga cada roteiro só pelo motor, no pior caso: a rede do turno parado move cada passo narrativo, as pistas fecham a identidade, e com o chefe vencido o desfecho abre e cada chip fecha a missão (`app.caminho_de_avanco`). Sem a seção, a varredura zerou nesta classe.
+
 Para atualizar, execute `python -m scripts.checar_catalogo_375 --gravar`. Use `--check` para comparar com o arquivo versionado e `--estrito` para falhar por violações.
 
 ## Balanceamento · Roteiros 2 · Ocorrências 2

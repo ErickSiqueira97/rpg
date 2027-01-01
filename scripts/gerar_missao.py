@@ -66,6 +66,7 @@ from app.nevoa import conferir as conferir_nevoa
 from app.banners import IMAGENS
 from app.escolhas_dados import ESCOLHAS
 from app.poderes_mundo import RECOMPENSAS_PODER
+from app.caminho_de_avanco import conferir as conferir_caminho
 mid = sys.argv[1]
 erros = []
 script = CATALOG.get(mid)
@@ -75,6 +76,7 @@ else:
     erros += validar_roteiro(script)
     erros += [e for e in validar_mapas() if mid in e]
     erros += conferir_nevoa(mid)
+    erros += ["caminho de avanço (cartão 395): " + e for e in conferir_caminho(script)]
     if not json.loads(Path("data/mapas", "missao-" + mid + ".json").read_text(encoding="utf-8")).get("nevoa"):
         erros.append("o mapa saiu sem os dados da névoa")
     if mid not in ESCOLHAS:

@@ -39,8 +39,9 @@ from app.engine.acao_testes import (  # noqa: F401 (o resto do jogo importa daqu
 from app.engine.acao_vida import (  # noqa: F401 (o resto do jogo importa daqui)
     _NUMEROS, _add_condition, _apply_damage, _character_resistances, _combat_target, _conferir_concentracao, _dados_pedidos, _daily_call, _death_fail, _death_save, _ensure_enemy, _fim_da_queda, _finish, _hazard_check, _inimigos_no_caido, _long_rest, _morte_zerada, _resolve_collapse, _risk_damage, _sair_do_chao, _short_rest, _start_fight, _transform, apply_death_roll, attacks_this_turn, aviso_caido, contradicts, ensure_defeated, estado_contra_a_morte, format_locked, fresh_world, golpeiam_o_caido, levantar_se_estavel, normalizar_vida, restaurar_vida, technique_dc,
 )
+from app.engine.intencao import protege as intencao_protege
 from app.engine.acao_comum import (  # noqa: F401 (o resto do jogo importa daqui)
-    ATTACK_WORDS, MOVE_WORDS, RISK_DICE, SOCIAL, TECHNIQUE_WORDS, _active_enemies, _active_enemy, _bonus_and_sides, _enemy_key, _fold, _in_combat, _merge_advantage, _roll_d20_for, _roll_dominion, _save_bonus, _signed, _spend_inspiration, _sync_pe, _wants_inspiration,
+    ATTACK_WORDS, MOVE_WORDS, RISK_DICE, afirma, SOCIAL, TECHNIQUE_WORDS, _active_enemies, _active_enemy, _bonus_and_sides, _enemy_key, _fold, _in_combat, _merge_advantage, _roll_d20_for, _roll_dominion, _save_bonus, _signed, _spend_inspiration, _sync_pe, _wants_inspiration,
 )
 
 
@@ -111,9 +112,10 @@ def _force_risky(action: str, intent: dict, world: dict | None = None) -> dict:
     if intent.get("tipo") not in {"nenhum", "", None} or intent.get("dispensado"):
         return intent
     forced = dict(intent)
-    # Cartão 315: "não ataco" e "me esquivo do ataque" não são golpe.
-    if re.search(r"\b(ataco|ataque|atacar|golpe|corto|soco|espada|flecha|disparo)\b", text) and not re.search(
-            r"\b(nao|nem|esquiv\w*|desvi\w*)\b", text):
+    # Cartão 315: "me esquivo do ataque" não é golpe. Cartão 406: o golpe negado ("não ataco", "sem atacar ninguém")
+    # também não, e proteger alguém de espada na mão é defender (intencao.PROTEGER), não atacar.
+    if afirma(r"\b(ataco|ataque|atacar|golpe|corto|soco|espada|flecha|disparo)\b", text) and not re.search(
+            r"\b(esquiv\w*|desvi\w*)\b", text) and not intencao_protege(text):
         forced.update({"tipo": "ataque", "intencao": "atacar", "atributo": "forca", "forcado": True})
     elif re.search(r"\b(tecnica|magia|conjuro|lanco|feitico|selos?)\b", text):
         forced.update({"tipo": "tecnica", "intencao": "tecnica", "circulo": 1, "forcado": True})
@@ -294,6 +296,9 @@ def _resolve_action_padrao(
     now: int,
 ) -> dict:
     pre_lines: list[str] = []
+    from app.engine.falha_repetida import retrato_do_turno
+
+    parado_antes = retrato_do_turno(world)  # cartão 395: a rede do turno parado compara com o antes do turno
     if not abertura and action:
         # Estado mecânico de objetos e alcance de diálogo vem antes da rolagem (app/engine/objetos.py).
         from app.engine import objetos
@@ -381,9 +386,29 @@ def _resolve_action_padrao(
         _fuga_e_caca(res, character, action)
         _passagem_barrada(res, action)
     _mark_engine_progress(res.get("mundo") or {})
+    _andar_se_parado(res, parado_antes, abertura)
     # Pedido da mesa de dados: os dados que o motor de fato rolou neste turno (ou None).
     res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
     return res
+
+
+def _andar_se_parado(res: dict, antes: dict, abertura: bool) -> None:
+    """Cartão 395: turnos demais sem marco, fora da luta, e a história anda no passo pendente (soft-lock)."""
+    from app.engine import falha_repetida
+
+    if abertura:
+        return
+    world = res.get("mundo")
+    # A repetição ("Você já fez isso e nada mudou") é o jogador preso tentando de novo: conta. Inspiração, dado de
+    # bônus e recusa de técnica não são ação nova.
+    repeticao = res.get("repetida") and not res.get("inspiracaoResposta")
+    if not isinstance(world, dict) or (res.get("semRodada") and not repeticao):
+        return
+    linhas: list[str] = []
+    if falha_repetida.andar_se_parado(antes, world, linhas) and linhas:
+        # Na repetição, o "nada mudou" deixa de ser verdade: a tela diz só o que andou.
+        res["linhas"] = linhas if repeticao else [*(res.get("linhas") or []), *linhas]
+        world["ultimaLinhas"] = list(res["linhas"])
 
 
 def _passagem_barrada(res: dict, action: str) -> None:
@@ -662,7 +687,7 @@ def _acoes_livres(c) -> dict | None:
     # Fase C8: o Dom da Forma afunda na água funda; a Ambição de Ver/Ferro pode vir junto do ataque.
     c.form_lines = [*c.form_lines, *fontes.agua_funda(world, sheet, c.folded)]
     found_amb = re.search(r"\bambicao de (ver|ferro)\b", c.folded)
-    if found_amb and fontes.tem(sheet, "ambicao") and (re.search(ATTACK_WORDS, c.folded) or re.search(TECHNIQUE_WORDS, c.folded)):
+    if found_amb and fontes.tem(sheet, "ambicao") and (afirma(ATTACK_WORDS, c.folded) or re.search(TECHNIQUE_WORDS, c.folded)):
         c.form_lines = [*c.form_lines, *(fontes.ambicao(world, sheet, found_amb.group(1)) or [])]
         c.folded = c.folded.replace(found_amb.group(0), " ")
     ordem_lines, resto = sombras.ordem(world, sheet, c.folded)
@@ -696,7 +721,7 @@ def _mover_e_posicionar(c) -> None:
     tactic_lines = [*tatica.lanterna(world, folded), *tatica.buscar_cobertura(world, folded)]
     if tactic_lines:
         c.move_lines = [*c.move_lines, *tactic_lines]
-        if not re.search(ATTACK_WORDS, folded) and not re.search(TECHNIQUE_WORDS, folded):
+        if not afirma(ATTACK_WORDS, folded) and not re.search(TECHNIQUE_WORDS, folded):
             c.intent = {**c.intent, "tipo": "nenhum", "intencao": "posicionar", "falha": "nenhum", "condicao": ""}
     if re.search(r"\b(esquivo|esquivar|defendo|postura defensiva)\b", folded) or c.intent.get("intencao") in {"esquivar", "defender"}:
         world["defesa"] = True
@@ -721,7 +746,7 @@ def _acao_bonus(c) -> dict | None:
                 bonus_lines = [turno.recusa(world, "bonus")]
             else:
                 bonus_lines = _activate_rage(world, sheet)
-            if not re.search(ATTACK_WORDS, re.sub(r"\bfuria\b", " ", folded)):
+            if not afirma(ATTACK_WORDS, re.sub(r"\bfuria\b", " ", folded)):
                 return {**so_bonus, "linhas": [*c.form_lines, *c.move_lines, *bonus_lines]}
     if (sheet.get("classeId") == "espadachim" and "retomar folego" in folded and not world.get("retomarFolegoUsado")
             and c.ability is None):
@@ -729,13 +754,13 @@ def _acao_bonus(c) -> dict | None:
             bonus_lines = [turno.recusa(world, "bonus")]
         else:
             bonus_lines = _second_wind(world, sheet, c.seed)
-        if not re.search(ATTACK_WORDS, folded.replace("retomar folego", " ")):
+        if not afirma(ATTACK_WORDS, folded.replace("retomar folego", " ")):
             return {**so_bonus, "linhas": [*c.form_lines, *c.move_lines, *bonus_lines]}
     pocao = _beber_pelo_texto(c)
     if pocao is not None:
         return pocao
     c.move_lines = [*c.move_lines, *bonus_lines]
-    if bonus_lines and re.search(ATTACK_WORDS, folded):
+    if bonus_lines and afirma(ATTACK_WORDS, folded):
         c.intent = {**c.intent, "tipo": "ataque", "intencao": "atacar"}
     return None
 
@@ -749,7 +774,7 @@ def _beber_pelo_texto(c) -> dict | None:
         return None
     linhas = pocao_texto.beber(c.world, nome, c.seed, _in_combat(c.world))
     resto = re.sub(pocao_texto.VERBOS_DE_BEBER, " ", c.folded)
-    if not re.search(ATTACK_WORDS, resto) and not re.search(TECHNIQUE_WORDS, resto):
+    if not afirma(ATTACK_WORDS, resto) and not re.search(TECHNIQUE_WORDS, resto):
         return _fim_livre(c, [*c.form_lines, *c.move_lines, *linhas])
     c.move_lines = [*c.move_lines, *linhas]
     c.folded = resto
@@ -785,7 +810,7 @@ def _transformar(c) -> dict:
     """Transformação; Forma Menor ou Maior é ação bônus e o ataque da mesma mensagem usa a ação."""
     character, world, sheet, intent = c.character, c.world, c.sheet, c.intent
     res = _transform(character, world, sheet, c.seed, c.mode, c.profile)
-    if res.get("recursoTurno") == "bonus" and re.search(ATTACK_WORDS, c.folded) and not turno.usado(world, "acao"):
+    if res.get("recursoTurno") == "bonus" and afirma(ATTACK_WORDS, c.folded) and not turno.usado(world, "acao"):
         follow_res = _attack(character, world, sheet, {**intent, "tipo": "ataque", "intencao": "atacar"}, c.seed, c.mode, c.profile, c.action)
         _gastar_acao(follow_res, "ataque")
         follow_res["linhas"] = [*(res.get("linhas") or []), *(follow_res.get("linhas") or [])]

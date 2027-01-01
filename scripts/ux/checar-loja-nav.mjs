@@ -136,6 +136,11 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
     await p.evaluate(() => window.scrollTo(0, 0));
   }
 
+  await p.keyboard.press("Escape");
+  await p.waitForSelector("#loja-dialog", { state: "hidden", timeout: 3000 });
+  ok(await p.evaluate(() => document.activeElement.id === "tela-tab-herois" && !document.querySelector("#tela-herois").hidden),
+    `${tag} 436: segundo Escape fecha a Loja e devolve o foco a Heróis`);
+
   // 6: da Loja direto para outra área pela barra, sem passar pelo X.
   for (const destino of ["duelos", "rankings"]) {
     if (!(await p.evaluate(() => document.querySelector("#loja-dialog").open))) {

@@ -523,3 +523,11 @@ test("161: redesenhar no envio separa o bloqueio temporário do pronto marcado",
     assert.equal(ideia.dataset.aguardaEnvio, pronto ? undefined : "1");
   }
 });
+
+test("404 · Cena e painel usam o local atual ou, em saves antigos, o lugar", () => {
+  for (const local of ["Ponte", ""]) {
+    const modelo = modeloDaMissao({ mundo: { local, lugar: "Vale" } });
+    assert.equal(modelo.cena.lugar, local || "Vale");
+    assert.equal(modelo.missao.local, "Você está em: " + (local || "Vale"));
+  }
+});

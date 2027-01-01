@@ -17,7 +17,7 @@ from app.engine import usos
 from app.engine import itens_oficio
 from app.engine import tatica, turno
 from app.engine.rng import anotar, roll_d20, roll_die, roller
-from app.engine.acao_comum import ATTACK_WORDS, MOVE_WORDS, TECHNIQUE_WORDS, _active_enemies, _bonus_and_sides, _enemy_key, _fold, _in_combat, _sync_pe, soma_do_teste
+from app.engine.acao_comum import ATTACK_WORDS, afirma, MOVE_WORDS, TECHNIQUE_WORDS, _active_enemies, _bonus_and_sides, _enemy_key, _fold, _in_combat, _sync_pe, soma_do_teste
 from app.engine.acao_inimigos import _enemy_turn
 from app.engine.tipos import como_dict, como_lista, pe_atual
 
@@ -31,7 +31,7 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     from app.engine import intencao
 
     checked = dict(intent)
-    if (checked.get("tipo") == "ataque" or checked.get("intencao") == "atacar") and not re.search(ATTACK_WORDS, folded):
+    if (checked.get("tipo") == "ataque" or checked.get("intencao") == "atacar") and not afirma(ATTACK_WORDS, folded):
         # Cartão 213: vale a ação declarada (observar, conversar, mover), não o atributo que a IA deu ao golpe.
         checked = intencao.sem_ataque(checked, folded)
     # Citar pelo nome uma técnica preparada no deck é pedir a técnica (F3).
@@ -599,7 +599,7 @@ def _use_ability(ability: dict, world: dict, sheet: dict, intent: dict, action: 
     Devolve as linhas e o que vem depois: "" (só a habilidade), "ataque" ou "tecnica"."""
     name = ability["nome"]
     rest = re.sub(r"(?<!\w)" + re.escape(_fold(name)) + r"(?!\w)", " ", folded)
-    wants_attack = "ataque" if re.search(ATTACK_WORDS, rest) else ""
+    wants_attack = "ataque" if afirma(ATTACK_WORDS, rest) else ""
     ability_id = ability["id"]
 
     if ability_id in ATTACK_ABILITIES:

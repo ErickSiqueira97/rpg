@@ -61,7 +61,7 @@ from app.engine.math import ATTR_NAMES, SKILL_NAMES, SKILLS, XP_BY_LEVEL, modifi
 from app.story import clean_line, validate_attributes
 from app.inventory import painel as painel_inventario
 from app.items import historia_epica
-from app.techniques import deck as deck_da_ficha, resumo_deck, TECNICAS
+from app.techniques import custo_da_tecnica, deck as deck_da_ficha, resumo_deck, TECNICAS
 from app.mesa_cosmeticos import equipada as mesa_equipada
 
 USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
@@ -566,7 +566,7 @@ def _character_detail(
 
     specialization = as_entries(sheet.get("especializacao"))
     techniques = as_entries(sheet.get("tecnicas"))
-    deck = [TECNICAS[tid]["nome"] for tid in deck_da_ficha(sheet)]
+    deck = [TECNICAS[tid] for tid in deck_da_ficha(sheet)]
 
     def field(value, missing_state="nao_definido"):
         if value is None or value == "" or value == []:
@@ -725,7 +725,10 @@ def _character_detail(
                 "itens": level_one_abilities,
             },
             "tecnicas": items(recorded_techniques),
-            "deck": items(deck),
+            "deck": {
+                **items([t["nome"] for t in deck]),
+                "custosPe": [custo_da_tecnica(t, sheet) for t in deck],
+            },
             "transformacoes": {
                 "estado": "definido" if transformations else "nao_definido",
                 "itens": transformations,

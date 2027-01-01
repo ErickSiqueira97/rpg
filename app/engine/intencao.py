@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from app.engine.acao_comum import ATTACK_WORDS, GOLPE_DECLARADO, MOVE_WORDS, _active_enemies, _fold
+from app.engine.acao_comum import ATTACK_WORDS, afirma, GOLPE_DECLARADO, MOVE_WORDS, _active_enemies, _fold
 from app.engine.math import ATTR_NAMES, SKILLS
 
 # Cartão 280: a IA escreve a perícia e o atributo como se fala ("Investigação", "investigar", "Percepção",
@@ -95,6 +95,26 @@ PERCEBER = (
     r"fico atent\w*|presto atencao)\b"
 )
 
+# Cartão 406 (QA, 31/12): "proteger Gerlo" virou atacar o Gerlo. Proteger, defender, cobrir ou resguardar alguém é
+# defender (a postura defensiva da luta, resolve._mover_e_posicionar), nunca golpe nele. Com golpe afirmado no
+# mesmo texto ("protejo Gerlo atacando o lobo"), vale o golpe.
+PROTEGER = (
+    r"\b(proteg\w*|protej\w*|defend\w*|resguard\w*|cubro|cobrir|cobrindo|ampar\w*|"
+    r"(fico|me ponho|me coloco|entro) (na frente|entre|diante|ao lado) d\w*)\b"
+)
+
+
+def protege(folded: str) -> bool:
+    """O texto protege alguém e não afirma golpe nenhum (o golpe negado não conta)."""
+    return afirma(PROTEGER, folded) is not None and afirma(ATTACK_WORDS, folded) is None
+
+
+def _defender(intent: dict, motivo: str) -> dict:
+    novo = {k: v for k, v in intent.items() if k not in {"alvo", "dispensado"}}
+    novo.update({"tipo": "nenhum", "intencao": "defender", "atributo": "", "pericia": "", "corrigido": motivo})
+    return novo
+
+
 # Resposta do botão "Sim, atacar": o jogador já confirmou.
 CONFIRMADO = r"\bde verdade\b"
 
@@ -117,14 +137,18 @@ def corrigir(intent: dict, folded: str, cita_tecnica: bool) -> dict:
     - Examinar ou investigar sem técnica citada pelo nome nunca é técnica nem ataque: vira Investigação.
     - Interrogar, perguntar ou confrontar sem verbo de violência e sem técnica citada é social, não ataque.
     - "Fugir" do árbitro com o texto só atacando é ataque (cartão 150).
+    - Proteger ou defender alguém sem golpe afirmado é defender, não ataque (cartão 406).
     """
     checked = fuga_sem_pedido(dict(intent), folded)
     if checked.get("pericia") == "enganacao" and not re.search(MENTIRA, folded):
         checked = _para_pericia(checked, "persuasao", "pergunta_sem_mentira")
-    if cita_tecnica or re.search(VIOLENCIA, folded):
+    if cita_tecnica or afirma(VIOLENCIA, folded):
         return checked
     if _ofensiva(checked):
-        return acao_declarada(checked, folded) or checked
+        declarada = acao_declarada(checked, folded)
+        if declarada is None and protege(folded):
+            return _defender(checked, "proteger_nao_e_ataque")
+        return declarada or checked
     return teste_da_acao(checked, folded) or checked
 
 
@@ -225,17 +249,15 @@ def acao_declarada(intent: dict, folded: str) -> dict | None:
     return None
 
 
-# Negar o golpe ("não ataco", "nem golpeio") não é golpe.
-NEGA_GOLPE = r"\b(nao|nem)\b"
 
 
 def ataque_declarado(world: dict, intent: dict, folded: str) -> dict:
     """Cartão 315: o golpe declarado contra um inimigo da luta, nomeado no texto, é ataque, seja qual for o rótulo do
-    árbitro (perícia, atributo ou nada). Sem o nome, com negação ou com outra ação no texto (observar, conversar),
-    vale o rótulo do árbitro, como antes."""
+    árbitro (perícia, atributo ou nada). Sem o nome, com o golpe negado ("não ataco", "sem atacar", cartão 406: a
+    leitura é a afirma) ou com outra ação no texto (observar, conversar), vale o rótulo do árbitro, como antes."""
     # Cartão 314: saltar ou se esgueirar até o golpe ("salto e golpeio o Goblin") é o jeito do golpe, não outra ação.
-    if (_ofensiva(intent) or intent.get("intencao") in {"fugir", "fuga", "escapar"} or not re.search(VIOLENCIA, folded)
-            or re.search(NEGA_GOLPE, folded) or familias_do_texto(folded) & {"busca", "conversa"}):
+    if (_ofensiva(intent) or intent.get("intencao") in {"fugir", "fuga", "escapar"} or not afirma(VIOLENCIA, folded)
+            or familias_do_texto(folded) & {"busca", "conversa"}):
         return intent
     if not any(_posicoes(str(e.get("nome") or ""), folded) for e in _active_enemies(world)):
         return intent
@@ -256,6 +278,8 @@ def sem_ataque(intent: dict, folded: str) -> dict:
     declarada = acao_declarada(intent, folded)
     if declarada is not None:
         return {**declarada, "corrigido": "ataque_sem_pedido"}
+    if protege(folded):
+        return _defender(intent, "proteger_nao_e_ataque")
     marca = {"corrigido": "ataque_sem_pedido"}
     pericia = str(intent.get("pericia") or "")
     if pericia in SKILLS:
@@ -356,7 +380,7 @@ def pedir_confirmacao(world: dict, intent: dict, folded: str, sheet: dict | None
 def inimigo_do_npc(world: dict, intent: dict, folded: str) -> dict | None:
     """Ataque confirmado contra um NPC: ele vira inimigo de verdade, com PV, CA e iniciativa."""
     nome = _npc_citado(world, intent, folded)
-    if not nome or not re.search(ATTACK_WORDS, folded):
+    if not nome or not afirma(ATTACK_WORDS, folded):
         return None
     inimigo = {"id": "npc-" + re.sub(r"\W+", "-", _fold(nome)).strip("-"), "nome": nome, "vida": 11, "vidaMax": 11,
                "ca": 13, "zona": str(world.get("zona") or "corpo"), "ativo": True, "deNpc": True}
@@ -408,7 +432,7 @@ def pergunta_ataque_ou_fuga(world: dict, folded: str) -> tuple[list[str], list[d
     from app.engine.combate_vivo import fuga_pedida
 
     vivos = _active_enemies(world)
-    if not vivos or not fuga_pedida(folded) or not re.search(VIOLENCIA, folded):
+    if not vivos or not fuga_pedida(folded) or not afirma(VIOLENCIA, folded):
         return None
     alvo = next((str(e.get("nome")) for e in vivos if e.get("nome") and _posicoes(str(e["nome"]), folded)),
                 str(vivos[0].get("nome") or "o inimigo"))
@@ -427,7 +451,7 @@ def fuga_sem_pedido(intent: dict, folded: str) -> dict:
     A fuga negada no texto ("não fujo, ataco") também conta como sem pedido (cartão 150)."""
     from app.engine.combate_vivo import fuga_pedida
 
-    if intent.get("intencao") not in {"fugir", "fuga", "escapar"} or fuga_pedida(folded) or not re.search(VIOLENCIA, folded):
+    if intent.get("intencao") not in {"fugir", "fuga", "escapar"} or fuga_pedida(folded) or not afirma(VIOLENCIA, folded):
         return intent
     return {**intent, "tipo": "ataque", "intencao": "atacar", "atributo": intent.get("atributo") or "forca",
             "pericia": "", "corrigido": "ataque_nao_e_fuga"}

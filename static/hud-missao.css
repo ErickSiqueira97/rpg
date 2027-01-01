@@ -234,7 +234,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 :is(#jogo, #grupo-partida) .jogo-folha-poco { padding-inline: var(--espaco-compacto); }
 .jogo-folha-poco-num { font-variant-numeric: tabular-nums lining-nums; }
 @media (min-width: 60rem) {
-  #jogo .coluna-painel > .jogo-folha-poco {
+  :is(#jogo, #grupo-partida) .coluna-painel > .jogo-folha-poco {
     width: 100%; min-height: var(--toque); margin: 0 0 var(--espaco-compacto); padding: 0 var(--espaco);
   }
 }
@@ -351,6 +351,14 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 /* Cartão 378 (R24/R36): a escolha consequente fora de combate mora aqui, logo abaixo da narração que termina na
    pergunta; a balança da casa (carmim, antes do rótulo) diz que ela tem consequência, sem legenda de sistema. */
 :is(#jogo, #grupo-partida, #grupo-mesa) .atalho[data-consequencia] { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--espaco-compacto); }
+/* 422: só as escolhas da Cena. Golpes e atalhos do painel conservam a sua disposição. */
+:is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes)[data-escolha="true"]:not([hidden]) {
+  gap: var(--espaco-minimo); margin-block-end: var(--espaco-minimo);
+}
+:is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes)[data-escolha="true"] .atalho {
+  box-sizing: border-box; align-items: center; justify-content: center; text-align: center;
+  padding: var(--espaco-minimo) var(--espaco-compacto); overflow-wrap: anywhere;
+}
 :is(#jogo, #grupo-partida, #grupo-mesa) .atalho-balanca { flex: none; color: var(--carmim); font-family: var(--texto); }
 /* "Seguir" não é rótulo: é a primeira escolha, com a seta no fim. */
 :is(#jogo, #grupo-partida) .atalho-viagem[data-tipo="seguir"] { order: -1; }
