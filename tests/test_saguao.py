@@ -427,3 +427,21 @@ async def test_401_chat_preserva_autor_quando_convidado_escolhe_heroi(sala):
         falas = [m for m in chat if not m["sistema"]]
         assert [(m["texto"], m["nome"]) for m in falas] == [("cheguei", "Um herói"), ("pronta", "Sasa")]
         assert all(m["voce"] == (leitor == "sasa") for m in falas)
+
+
+@pytest.mark.asyncio
+async def test_401_chat_legado_sem_autoria_registrada(sala):
+    from app.grupo import GrupoService
+
+    client, p, clock, app = sala
+    gid = (await _abrir(client, p))["id"]
+    url = f"/api/grupos/{gid}"
+    await _post(client, p, "rizzo", url + "/chat", {"texto": "antes"})
+    grupos = app.state.grupos
+    # Reproduz o esquema anterior só no banco descartável da sala.
+    with grupos.db:
+        grupos.db.execute("ALTER TABLE grupo_chat DROP COLUMN nome_heroi")
+    GrupoService(grupos.store, grupos.narrator, grupos.settings, clock)
+    resposta = await _post(client, p, "rizzo", url + "/chat", {"texto": "depois"})
+    linhas = [m for m in resposta.json()["chat"] if not m["sistema"]]
+    assert [(m["texto"], m["nome"]) for m in linhas] == [("antes", "Um herói"), ("depois", "Rizzo")]
