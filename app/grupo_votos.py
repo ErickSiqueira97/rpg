@@ -31,7 +31,9 @@ def aplicar(mundo: dict, opcao: dict, votos: dict[str, str]) -> list[str]:
     registro = {"tipo": "consequente", "id": opcao["id"], "rotulo": opcao["rotulo"], "texto": opcao["diario"],
                 "eco": opcao["eco"], "turno": int(mundo.get("turnosNaMissao") or 0), "votos": dict(votos)}
     mundo["escolhasFeitas"] = [*(mundo.get("escolhasFeitas") or []), registro]
-    escolhas._cumprir_marco(mundo, escolhas.da_missao(mundo) or {})
+    escolha = escolhas.da_missao(mundo) or {}
+    escolhas._cumprir_marco(mundo, escolha)
+    escolhas.conhecer(mundo, escolha, opcao)  # cartão 394: quem a escolha pôs em cena, como no solo
     efeito = dict(opcao.get("efeito") or {})
     custo = int(efeito.pop("vida", 0) or 0)
     linhas = []

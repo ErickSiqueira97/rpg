@@ -78,6 +78,7 @@ da licença sai sozinha, e os arquivos `.svg` antigos se apagam à mão depois d
   - besta fora da faixa do nível;
   - vulnerabilidade a dano de arma;
   - missão sem escolha consequente;
+  - escolha sem `encontro` (a lista de quem ela põe em cena, que entra nos NPCs conhecidos; `[]` quando não há ninguém);
   - marco sem crédito pelo motor;
   - `tipo: campanha`;
   - mesa acima de 8;

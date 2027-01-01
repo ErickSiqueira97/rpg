@@ -105,6 +105,8 @@ marcos:
     pendente: "Descobrir qual dos dois Ostrel diz a verdade"
     escolha:
       votavel: true
+      # Cartão 394: quem a escolha põe em cena (entra na lista de NPCs em qualquer saída); [] = ninguém.
+      encontro: ["Ostrel, o mago atrás do espelho"]
       pergunta: >-
         Um dos Ostrel pede que você quebre o espelho inteiro para libertá-lo agora. Quebrar o espelho na hora
         ou esperar e ouvir os dois antes de tocar em qualquer vidro?
