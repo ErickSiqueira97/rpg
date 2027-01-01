@@ -289,6 +289,30 @@ def _roteiros_e_sugerida(character, prova) -> tuple[list, str | None]:
     return catalogo, None
 
 
+def _previa_da_missao(script, character, hoje: str) -> dict:
+    """Estimativa da conclusão antes das decisões, do combate e dos turnos efetivamente jogados."""
+    from app import achado_epico, rotina
+    from app.poderes_mundo import recompensa_publica
+    from app.progressao import recompensa_de_conclusao, teto_no_premio
+
+    rank = guilda.rank_de_roteiro(script)
+    curta = rotina.eh_rotina(script.id)
+    tipo = "rotina" if curta else "missao"
+    base = recompensa_publica(script.id, rank, tipo)
+    if character is None:
+        return base
+    sheet = character.sheet or {}
+    nivel = int(sheet.get("nivel") or 1)
+    vezes = 0 if curta else vezes_concluido(sheet, script.id)
+    premio = recompensa_de_conclusao(rank, tipo, nivel, vezes)
+    xp, _, premio = teto_no_premio(sheet, premio, premio["xp"], hoje)
+    previa = {"itens": base["itens"], "xp": xp, "runas": premio["runas"], "motivo": premio["motivo"]}
+    pct = achado_epico.chance(tipo, rank, vezes_antes=vezes, nivel=nivel)
+    if pct and script.id != guilda.ID_PROVA:
+        previa.update(epico=pct, epicoTexto=achado_epico.texto_da_chance(pct, rank))
+    return previa
+
+
 def _rota_missoes_disponiveis(app, c) -> None:
     store, clock, settings = c.store, c.clock, c.settings
     @app.get("/api/missoes")
@@ -307,7 +331,6 @@ def _rota_missoes_disponiveis(app, c) -> None:
             adm = _adm(c, user)
         av = _avaliacao_do(character)
         from app.engine.prova import PROVA
-        from app.poderes_mundo import recompensa_publica
 
         roteiros, sugerida = _roteiros_e_sugerida(character, PROVA)
         # Contratos de rotina do dia (plano de progressão, fase 3): só com herói, 3 por dia, no rank dele.
@@ -354,8 +377,7 @@ def _rota_missoes_disponiveis(app, c) -> None:
                 # Missão de evento (app/eventos.py): o cartão mostra a sigla ES no lugar da letra do rank.
                 **({"sigla": s} if (s := sigla_da_missao(script.id)) else {}),
                 # Só leitura, para o cartão do carrossel: itens que a história dá (app/poderes_mundo.py).
-                "recompensa": recompensa_publica(script.id, guilda.rank_de_roteiro(script),
-                                                "rotina" if rotina.eh_rotina(script.id) else "missao"),
+                "recompensa": _previa_da_missao(script, character, hoje),
             }
 
         # Cartão 300: o que o herói já jogou e saiu do quadro (a Prova feita, a rotina de ontem) vem com o mesmo

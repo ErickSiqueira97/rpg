@@ -564,11 +564,13 @@ function blocoDaRecompensa(item) {
   if (!soItens && r.xp) premios.push(numero(r.xp, "XP"));
   if (!soItens && r.runas) premios.push(numero(r.runas, Number(r.runas) === 1 ? "Runa" : "Runas"));
   (r.itens || []).filter(Boolean).forEach((t) => premios.push(no("li", "", t)));
-  if (!premios.length && !r.epicoTexto) return null;
+  if (!premios.length && !r.epicoTexto && !r.motivo) return null;
   const caixa = no("section", "aventura-recompensa");
-  caixa.append(no("h3", "", soItens ? "Você ganhou" : "Recompensa"));
+  caixa.append(no("h3", "", soItens ? "Itens da aventura" : "Recompensa estimada"));
+  if (!soItens && r.motivo) caixa.append(no("p", "muted", r.motivo));
+  if (!soItens && (r.xp || r.runas)) caixa.append(no("p", "muted", "O valor final depende das etapas, dos turnos e dos limites do dia."));
   if (premios.length) { const ul = no("ul", "aventura-premios"); ul.append(...premios); caixa.append(ul); }
-  if (r.epicoTexto) caixa.append(no("p", "muted", r.epicoTexto));
+  if (!soItens && r.epicoTexto) caixa.append(no("p", "muted", r.epicoTexto));
   return caixa;
 }
 
@@ -679,7 +681,7 @@ function detalhe(item, vista) {
   if (item.status === "bloqueada") nos.push(blocoDaTrava(item));
   if (!item.mapas || item.mapas.length) nos.push(blocoDosMapas(item));
   if (item.etapas.length) nos.push(blocoDosObjetivos(item));
-  const premios = blocoDaRecompensa(item);
+  const premios = vista === "historico" ? null : blocoDaRecompensa(item);
   if (premios) nos.push(premios);
   const acao = blocoDaAcao(item, vista);
   const rodape = [];
@@ -936,7 +938,7 @@ function desenhar() {
   const andamento = vista === "andamento" ? itens.length : daVista("andamento", todos).length;
 
   const foto = JSON.stringify([vista, rank, semHeroi, campoBusca.value, andamento, painel.ranks, window.rpgCota.esgotado(cotaTurnosHoje),
-    itens.map((x) => [x.id, x.rank, x.eventoNoAr, x.status, x.faltam, x.aviso, x.etapas.map((e) => e.estado), x.partidas.map((p) => p.mesa || p.solo)])]);
+    itens.map((x) => [x.id, x.rank, x.eventoNoAr, x.status, x.faltam, x.aviso, x.recompensa, x.etapas.map((e) => e.estado), x.partidas.map((p) => p.mesa || p.solo)])]);
   if (foto === desenhado) return;
   desenhado = foto;
   $("#aventuras-painel").removeAttribute("aria-busy");
