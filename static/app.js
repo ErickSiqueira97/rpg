@@ -2724,6 +2724,9 @@ function renderizarHub() {
   const hub = document.querySelector("#hub");
   const ficha = fichasAtuais.find((item) => item.id === cidadePersonagemId);
   hub.hidden = !ficha;
+  const casa = document.querySelector("#lista-casa");
+  casa.hidden = !ficha;
+  if (ficha) casa.textContent = "Casa de " + ficha.nome;
   if (!ficha) return;
   // Limpeza do herói (21/12): o painel não repete o nome e a classe em destaque (o cartão escolhido e a barra de cima
   // já nomeiam o herói). O nome fica só no rótulo da seção, para o leitor de tela saber de quem é o painel.
