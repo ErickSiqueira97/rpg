@@ -173,7 +173,10 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const lista = () => p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, titulo: e.querySelector(".carta-titulo")?.textContent || "",
     // O rank do cartão é o data-rank do losango, não o texto dele: missão de evento mostra a sigla (ES) no losango,
     // com a cor e o data-rank do rank de verdade (decisão do Erick, 21/12). Conferir pelo texto reprovaria o desenho.
-    rank: e.querySelector(".carta-rank").dataset.rank || e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "", trancada: Boolean(e.querySelector(".carta-cadeado")) })));
+    rank: e.querySelector(".carta-rank").dataset.rank || e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "", trancada: Boolean(e.querySelector(".carta-cadeado")) }))
+    // Cartão 379 (R17): as trancadas pelo mesmo motivo moram num bloco só; cada uma conta como aventura trancada, sem título.
+    .concat([...document.querySelectorAll("#aventuras-lista > li.aventuras-trancadas")].flatMap((e) => e.dataset.conteudos.split(" ").map((id) => ({
+      id, titulo: "", rank: e.dataset.rank, antes: "", selo: "", trancada: Boolean(e.querySelector(".carta-cadeado")) })))));
 
   const janelaAberta = () => p.evaluate(() => Boolean(document.querySelector("#aventura-janela")?.open));
   const fecharJanela = async () => { await p.keyboard.press("Escape"); await esperar(p, SEM_JANELA); };
@@ -234,6 +237,15 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await abrirVista("jogar");
   await abrirRank(indice.find((x) => x.id === ids.campanha).rank);
   const protegida = await p.evaluate(async (id) => {
+    // Cartão 379 (R17): trancada junto de outras pelo mesmo motivo, ela está no bloco: cadeado e motivo, sem título,
+    // sem arte, sem botão; tocar o bloco ou o atalho não abre nada.
+    const bloco = [...document.querySelectorAll("#aventuras-lista > li.aventuras-trancadas")].find((x) => x.dataset.conteudos.split(" ").includes(id));
+    if (bloco) {
+      if (!bloco.querySelector(".carta-cadeado") || !bloco.querySelector(".aventuras-trancadas-motivo")?.textContent.trim()) return false;
+      bloco.click();
+      await irParaAventuras(id, "jogar");
+      return !bloco.querySelector(".carta-titulo, img, button, svg.banner-svg") && !document.querySelector("#aventura-janela[open]");
+    }
     const li = [...document.querySelectorAll("#aventuras-lista > li")].find((x) => x.dataset.conteudo === id);
     if (!li?.querySelector(".carta-cadeado") || !li.querySelector(".carta-trava")?.textContent.trim()) return false;
     const arte = li.querySelector(".carta-capa .banner-svg");
@@ -679,7 +691,9 @@ for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
   const vistos = {};
   for (const r of "EDCBAS") {
     await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(150);
-    vistos[r] = await p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, trancada: Boolean(e.querySelector(".carta-cadeado")) })));
+    // Cartão 379 (R17): as trancadas pelo mesmo motivo contam pelo bloco (data-conteudos), depois das cartas.
+    vistos[r] = await p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, trancada: Boolean(e.querySelector(".carta-cadeado")) }))
+      .concat([...document.querySelectorAll("#aventuras-lista > li.aventuras-trancadas")].flatMap((e) => e.dataset.conteudos.split(" ").map((id) => ({ id, trancada: true })))));
   }
   const faltam = [..."EDCBAS"].flatMap((r) => doRank(r).filter((id) => !vistos[r].some((x) => x.id === id)));
   const abertas = Object.values(vistos).flat().filter((x) => !x.trancada).map((x) => x.id);
