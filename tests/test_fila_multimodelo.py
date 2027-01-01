@@ -186,7 +186,8 @@ def test_pesos_e_tpm_por_slot_e_por_provedor():
     assert padrao.limite_tpm("groq:qwen/qwen3.8-27b") == 8000
     assert padrao.limite_tpm("gemini:gemma-4-26b-a4b-it") == 16000
     assert padrao.limite_tpm("gemini:gemini-3.5-flash-lite") == 250000
-    assert padrao.peso("gemini:gemma-4-31b-it") == 350 and padrao.peso("openrouter:x:free") == 25
+    assert padrao.peso("gemini:gemma-4-31b-it") == 60 and padrao.peso("gemini:gemma-4-26b-a4b-it") == 350  # cartão 438
+    assert padrao.peso("openrouter:x:free") == 25
     assert padrao.peso("gemini:gemini-3.8-flash") == 15  # Flash 3.x: cota pequena, peso baixo
     assert padrao.limite_concorrencia("zai:glm-4.7-flash") == 1 and padrao.limite_concorrencia("groq:x") == 0
 

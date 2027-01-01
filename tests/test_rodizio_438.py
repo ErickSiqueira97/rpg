@@ -78,16 +78,19 @@ def test_no_estado_de_0101_a_fila_alcanca_openrouter_e_zai_antes_dos_gemma():
 
 
 def test_gemma_31b_pesa_menos_que_o_26b_e_fica_atras_dele_no_rodizio():
-    s = _settings(narrador_provedores=f"{G31},{G26}")
-    fila = FilaProvedores(s, dia=lambda: "2027-01-01")
+    # Só os dois Gemma na cadeia (sem a cauda nem a folga do 1º da lista), para o rodízio medir só os pesos.
+    s = _settings(narrador_provedores=f"{G31},{G26}", openrouter_api_key="", zai_api_key="", narrador_preferencia=0)
+    minutos = iter(range(0, 10**6, 61))  # um turno por minuto: a janela de tokens (16k/min) não interfere
+    fila = FilaProvedores(s, dia=lambda: "2027-01-01", monotonic=lambda: float(next(minutos)))
     assert fila.peso(G31) < fila.peso(G26)
     cadeia = cadeia_do_narrador(s)
+    assert _slots(cadeia) == [G31, G26]
     primeiros = []
     for _ in range(200):
         escolhido = chave_da_tentativa(fila.ordenar(cadeia, 4500)[0][0])
         primeiros.append(escolhido)
         fila.registrar_envio(escolhido, 4500)
-    assert primeiros.count(G31) <= 0.15 * len(primeiros)
+    assert abs(primeiros.count(G31) / len(primeiros) - 60 / 410) < 0.02  # a fatia do peso: 60 de 60+350
     # Com o uso de 01/01, o 26b abre a fila dos lentos.
     fila = _fila_do_dia(s)
     assert _slots(fila.ordenar(cadeia, 4500)[0]) == [G26, G31]

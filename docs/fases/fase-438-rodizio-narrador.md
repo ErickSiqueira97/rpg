@@ -22,8 +22,8 @@ reserva 48/454 turnos = 11%. OpenRouter e Z.ai: configurados, livres, **0 chamad
     que não conta chamada.
 - [x] 2. Mudança 1: OpenRouter e Z.ai com chave, fora de NARRADOR_PROVEDORES, entram no fim da cadeia
   (`CAUDA_GRATIS`). Teste: no estado de 01/01 a fila os alcança.
-- [ ] 3. Mudança 2: peso padrão do Gemma 31b 350 → 60, atrás do 26b. Teste: no rodízio o 26b vem antes e o 31b leva
-  ≤ 15% dos lentos.
+- [x] 3. Mudança 2: peso padrão do Gemma 31b 350 → 60, atrás do 26b. Teste: no rodízio o 26b vem antes e o 31b leva a fatia do peso (60/410 ≈ 15%) dos lentos
+  (sem a folga do 1º da lista).
 - [ ] 4. Gates: ruff, catraca, testes focados e de vizinhança.
 - [ ] 5. Push pelo remoto ssh e relatório em `comentarios/438-sasa-2027-01-01.md`.
 
