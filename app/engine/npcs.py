@@ -1652,7 +1652,7 @@ def mundo_publico(world: dict | None) -> dict | None:
         return world
     # "antesDaLutaComOChefe": o mundo inteiro (segredos inclusos) guardado para a rerrolagem (app/engine/chefe.py).
     publico = {chave: valor for chave, valor in world.items()
-               if chave not in {"segredos", "fuga", "fugaHeroi", "caca", "antesDaLutaComOChefe", "apresentados"}}
+               if chave not in {"segredos", "fuga", "fugaHeroi", "caca", "antesDaLutaComOChefe", "apresentados", "cenaAntesDaReserva"}}
     if isinstance(world.get("npcs"), list):
         # A interface mostra a mesma presença que o motor e o narrador usam (objetos.npcs_presentes).
         from app.engine.objetos import npc_na_cena

@@ -1581,6 +1581,17 @@ def assemble_context(
             return estimate_tokens(mem) + sum(estimate_tokens(_clip_message(m.content, message_max_tokens,
                                                                             fim=m.role != "player")) for m in chosen)
 
+        # 429: o provedor pode voltar depois de várias cenas curtas do motor.
+        # Preserve o gancho anterior junto à última troca, dentro do mesmo teto.
+        indice = world.get("cenaAntesDaReserva")
+        if (type(indice) is int and 0 <= indice < len(recent) - 2 and recent[indice].role == "narrator"
+                and len(window) >= 2):
+            ultimas = window[-2:]
+            gancho = StoryMessage("narrator", _clip_message(recent[indice].content, message_max_tokens, fim=True))
+            if historico([gancho, *ultimas], "") <= history_max_tokens:
+                window = [gancho, *ultimas]
+                while memory and historico(window, memory) > history_max_tokens:
+                    memory = memory.partition("\n")[2]
         # As mensagens mais antigas saem primeiro (o resumo já guarda o que aconteceu nelas);
         # a última troca (ação + narração) fica sempre.
         while len(window) > 2 and historico(window, memory) > history_max_tokens:

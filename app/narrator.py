@@ -93,6 +93,7 @@ zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr)
 Em combate, fugir da luta usa intencao fugir e negociar, render ou convencer o inimigo usa intencao negociar; os dois são testes: escolha a dificuldade pela cena (inimigo cercando, ponte estreita, inimigo ferido ou desesperado)."""
 
 PROTECTED_WORLD = (
+    "cenaAntesDaReserva",
     "diarioGuilda", "ecosTardios", "reputacaoHeroi", "conviteGuilda",
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
@@ -489,6 +490,16 @@ class Narrator:
                 texto_jogador=texto_jogador,
                 abertura=abertura, progresso=progresso_turno, protegidos=PROTECTED_WORLD,
             )
+            # 429: só o índice na própria saga. Reservas consecutivas mantêm
+            # a mesma referência até a próxima cena completa.
+            world.pop("cenaAntesDaReserva", None)
+            if narracao_de_reserva and not abertura and not encerrar:
+                anterior = memory["mundo"].get("cenaAntesDaReserva")
+                if anterior is None:
+                    anterior = next((i for i in reversed(range(len(memory["mensagens"])))
+                                     if memory["mensagens"][i]["role"] == "narrator"), None)
+                if anterior is not None:
+                    world["cenaAntesDaReserva"] = anterior
             # XP proporcional ao jogado (Fase 1d, app/progressao.py): a abertura zera o contador de turnos do herói e
             # cada turno jogado soma um. Ação repetida (sem IA) e o botão de encerrar não contam.
             contar_turno(world, abertura=abertura, conta=not repetida and not encerrar and bool(player_text))
