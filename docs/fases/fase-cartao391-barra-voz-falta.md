@@ -45,6 +45,17 @@ Branch `caju/cartao391-barra-voz`. Checkpoint vivo: este documento é a fonte da
 - [x] `node --test`: 716 ok · pytest da vizinhança: 1700 ok
 - [x] checador 391 no app real: 45 OK, 0 falha (capturas fora do repo)
 
+## CI vermelho do #837 (retomada 01/01)
+
+- [x] Causa: `testes de tela (ci)` falhava 3× em `checar-378-cena.mjs` ("C-12: o objetivo não está à vista na abertura
+      do solo", 360/412/1366). O checador ainda exigia o `#cena-objetivo` que este cartão tirou. Defeito do cartão, não da
+      main: na main a968dd19 o mesmo checador passa.
+- [x] Correção: o C-12 virou a regra do 391 com dados reais (sem "Falta:" na Cena; `#missao-falta` no painel Missão com
+      texto, solo e mesa). Na main ela falha 9× (a regressão que o Erick reapontou); aqui passa.
+- [x] Rebase na main a968dd19. Gates: ruff ok · catraca ok · node 723 ok · pytest da vizinhança 562 ok ·
+      checar-ci, checar-carregando e checar-378-cena com 0 falha.
+
 ## Checkpoint
 
-- Passo atual: branch atualizada contra a main (29ffdac1) e enviada (push ok). **PR pendente**: a sessão não tinha permissão no GitHub (MCP negado, `gh` sem login). Abrir em draft: https://github.com/ErickSiqueira97/rpg/compare/main...caju/cartao391-barra-voz?expand=1 — corpo pronto em `~/workspace/orquestracao-claude/sasa-391-resultado.md`.
+- Passo atual: C-12 trocado no checador, rebase na main a968dd19, gates verdes, push feito na mesma branch. Falta o CI do #837
+  ficar verde.
