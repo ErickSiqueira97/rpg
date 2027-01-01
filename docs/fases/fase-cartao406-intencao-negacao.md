@@ -30,10 +30,23 @@ Checkpoint vivo (Conta 2). Branch `caju/cartao406-intencao-negacao`, base `ea882
 
 ## Passos
 
-- [ ] Doc da fase (este arquivo).
-- [ ] `afirma` + testes de frase exata (os 3 casos do QA + formas positivas).
-- [ ] Leituras de golpe do motor pela `afirma`.
-- [ ] Escolha consequente pela `afirma`.
-- [ ] Proteger/defender = defender.
-- [ ] Checagem do portão do importador.
-- [ ] Gates: focados + vizinhança, ruff, catraca.
+- [x] Doc da fase (este arquivo).
+- [x] `afirma` + testes de frase exata (os 3 casos do QA + formas positivas): `tests/test_cartao406_intencao_negacao.py`.
+- [x] Leituras de golpe do motor pela `afirma` (20 lugares em acao_fontes, acao_testes, acao_vida, fuga, intencao,
+      oferta_inspiracao, resolve e story). O `NEGA_GOLPE` ("não/nem" em qualquer ponto do texto) saiu: a negação
+      agora vale por verbo, e "não fujo, ataco o lobo" é ataque.
+- [x] Escolha consequente pela `afirma` (`escolhas.reconhecer` e as marcas de desfecho das sagas, `sagas._marca_vale`).
+- [x] Proteger/defender = defender (`intencao.PROTEGER`, `protege`, `_defender`; o `alvo` do árbitro sai).
+- [x] Checagem do portão do importador (`portao.chips_escolhem_a_propria_opcao`, no P1). O catálogo inteiro passa
+      (4 missões importadas + 72 escolhas escritas à mão).
+- [ ] Gates: focados (50 verdes) + vizinhança, ruff (verde), catraca.
+
+## Divergências e o que fica aberto
+
+- A frase exata do QA, "examino a bica sem fechar", não casava nenhuma palavra-gatilho da escolha do Horto nem
+  antes desta correção ("fechar a bica" precisa do objeto). A forma que casava e fechava a bica é "sem fechar a
+  bica", e essa está coberta. Se o QA jogou a frase curta e a horta secou mesmo assim, o fechar veio por outro
+  caminho (o narrador contando o fechar, por exemplo), e o relato jogado precisa dizer qual.
+- O relato do QA do "proteger Gerlo" não estava nos arquivos da orquestração. Foram cobertos os caminhos em que isso
+  vira ataque no motor: árbitro dizendo ataque com o alvo Gerlo, e o `_force_risky` (caminho da mesa, intenção
+  "nenhum") forçando o ataque por "espada" no texto.
