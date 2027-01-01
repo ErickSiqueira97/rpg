@@ -42,6 +42,7 @@ from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import day_key, effective_plan, llm_route
 from app.prosa_limpa import limpar_prosa
 from app.turno_etapas import resposta_do_motor
+from app import grupo_resposta_motor as resposta_motor
 from app.story import (
     apply_engine_updates,
     apply_patch,
@@ -199,7 +200,7 @@ class NarracaoDaMesa:
                         # Cartão 338: como no solo, a pergunta do motor (em quem vai a cura, "isso é um ataque?") vai ao
                         # jogador e a ação não vai ao narrador: nada rolou nem foi cobrado, a IA não narra efeito nenhum.
                         respondidas.append(acao)
-                        avisos.extend(_linhas_da_resposta(ficha.name, resolvido))
+                        avisos.extend(resposta_motor.linhas_da_resposta(ficha.name, resolvido))
                         continue
                     # Guarde a cena antes que a próxima ação altere o mundo comum.
                     depois = _cena_echo(_copia(resolvido["mundo"]), local_echo)
@@ -222,7 +223,7 @@ class NarracaoDaMesa:
                                          "mesa": resolvido["mesa"], "visual": visual, "ordem": i})
                 if respondidas and not travados:
                     # Todos os prontos foram respondidos pelo motor: nada aconteceu; a rodada não passa nem é narrada.
-                    salvo = self._responder_sem_rodada(grupo_id, rodada, respondidas, avisos, now)
+                    salvo = resposta_motor.responder_sem_rodada(self, grupo_id, rodada, respondidas, avisos, now)
                     return ""
                 por_assento = [a for a in por_assento if a not in respondidas]  # quem agiu de fato nesta rodada
                 linhas_sino = [] if abertura else [*motor_extra, *self._motor_da_mesa(mundo, ato, dados, nomes, rodada)]
@@ -386,7 +387,7 @@ class NarracaoDaMesa:
                 self._registrar_caca(mundo, now)
             salvo = True
             self._presintetizar(narrada)
-            self._devolver_turnos(respondidas)
+            resposta_motor.devolver_turnos(self.store, respondidas)
             if not abertura:
                 self._depois_da_rodada(grupo_id, dados, por_assento, sem_ia)
             if terminou:
@@ -416,21 +417,6 @@ class NarracaoDaMesa:
             with self.store._lock, self.db:
                 self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
                                 (grupo_id, rodada, acao["user_id"]))
-
-    def _devolver_turnos(self, respondidas: list) -> None:
-        """Cartão 338: a ação que o motor respondeu sem resolver não gasta o turno do dia (como no solo,
-        narrator._devolver_turno_se_repetida). A rodada dos outros seguiu; a vez dele volta na próxima."""
-        for acao in respondidas:
-            self.store.refund_turn(acao["user_id"], acao["turno_dia"])
-
-    def _responder_sem_rodada(self, grupo_id: str, rodada: int, respondidas: list, linhas: list[str], now: int) -> bool:
-        """Cartão 338: todos os prontos foram respondidos pelo motor (nada rolou nem foi cobrado). A rodada não passa e
-        não é narrada; as respostas vão à mesa e as ações voltam para editar, sem gastar turno. Devolve True (salvo)."""
-        self._devolver_para_editar(grupo_id, rodada, respondidas)
-        with self.store._lock, self.db:
-            for linha in linhas:
-                self._mensagem(grupo_id, rodada, "sistema", None, linha, now)
-        return True
 
     def _rota_da_rodada(self, por_assento: list, now: int) -> str:
         """A rota do narrador da rodada: o plano de quem está no primeiro assento (grátis sem ninguém)."""
@@ -788,11 +774,6 @@ def _guardar_ficha_da_acao(store, ficha, resolvido: dict) -> None:
 def _avisos_do_motor(nome: str, resolvido: dict) -> list[str]:
     """Linhas do motor que o jogador precisa ver na mesa: a mesma abordagem que não rola de novo ("↺")."""
     return [f"{nome}: {linha}" for linha in resolvido.get("linhas") or [] if str(linha).startswith("↺")]
-
-
-def _linhas_da_resposta(nome: str, resolvido: dict) -> list[str]:
-    """Cartão 338: a resposta do motor (a pergunta antes de cobrar) chega à mesa com o nome de quem agiu."""
-    return [f"{nome}: {str(linha).replace('⚠️', '').strip()}" for linha in resolvido.get("linhas") or [] if str(linha).strip()]
 
 
 def _contagem_com_a_rodada(dados: dict, por_assento: list) -> dict | None:

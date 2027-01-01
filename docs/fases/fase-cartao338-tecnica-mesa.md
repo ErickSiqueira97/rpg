@@ -65,4 +65,10 @@ então o teste exato não aparece (anotação só diz "exit code 1").
 - Retomada 2 (01/01 18:26): nada pushado (remoto ainda `891b2064`); a VM reinicia e matou as suítes. O log parcial do
   grupo 2 (`../338g-tmp/grupo-g2.log`) tinha 1 `F` a 97%, sem nome. Gates rápidos: `ruff check .` ok, catraca exit 0,
   focados em 3.13 23/23
-- [ ] `--splits 2 --group 2` (3.12) com `-rf`, log em `../338g-tmp/g2-nomes.log`
+- [x] `--splits 2 --group 2` (3.12) com `-rf`: **causa achada** — `1 failed, 4208 passed, 129 skipped` (19 min),
+  `tests/test_modulos_divididos.py::test_arquivos_ficaram_menores`: `app/grupo_narracao.py` foi de 780 para 817 linhas
+  (teto < 800). O 3.13 roda a suíte inteira, então o mesmo teste derruba os dois jobs
+- [x] Correção sem subir o teto: as 3 peças novas (`linhas_da_resposta`, `devolver_turnos`, `responder_sem_rodada`)
+  saíram para `app/grupo_resposta_motor.py`; `grupo_narracao.py` 798 linhas. ruff ok, catraca exit 0,
+  `test_modulos_divididos` + `test_cartao338_tecnica_mesa` 27/27 em 3.12 e 3.13
+- [ ] Push (reroda o CI)
