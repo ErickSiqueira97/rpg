@@ -297,12 +297,13 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
 :is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mesa-jogo-fim { padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio); }
 :is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mesa-jogo-fim .mesa-placar-selo { padding: 0; border: 0; box-shadow: none; background: none; }
 :is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mesa-jogo-fim .mesa-placar-selo[data-tom="critico"] { color: var(--carmim); }
-/* Objetivo: 1 linha no alto da narração; o toque abre a aba Missão, com o texto inteiro (hud-missao.js). */
+/* Cartão 391 (Erick, 31/12): a Cena é só o presente; o "Falta: ..." mora no painel Missão (missao-tela.js), plano,
+   e quebra em quantas linhas precisar: nunca corta com reticências. */
 :is(#jogo, #grupo-partida) .cena { padding: 0; }
 :is(#jogo, #grupo-partida) .cena-local { display: none; }
-:is(#jogo, #grupo-partida) .cena-objetivo:not(:empty) {
-  display: block; margin: 0; min-height: 28px; font: italic var(--fs-md)/28px var(--titulo-italico);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; -webkit-line-clamp: none;
+.mt-painel-missao .mt-direcao:not([hidden]) {
+  margin: 0 0 var(--espaco); font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta);
+  white-space: normal; overflow-wrap: break-word;
 }
 /* Cartão 318 (Erick, 29/12): a ação embaixo é só o campo e a linha do PE (em combate, com Ação · Bônus · Reação). */
 :is(#jogo, #grupo-partida) :is(#acao, #grupo-acao) { padding-top: var(--espaco-compacto); }
@@ -375,7 +376,7 @@ body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
   }
 }
 :is(#jogo, #grupo-partida) :is(#acao, #grupo-acao):has(:is(#tecnicas-cena, #grupo-tecnicas-cena):not(:empty)) :is(#golpes, #grupo-golpes) [data-generica],
-:is(#jogo, #grupo-partida) :is(#acao, #grupo-acao):has(:is(#acao-dado, #grupo-acao-dado):not([hidden])) :is(#tecnicas-cena, #grupo-tecnicas-cena),
+/* Cartão 391: a barra fica à vista com o d20 esperando o toque; só cede lugar enquanto o dado rola (a área de ação inteira some). */
 :is(#jogo, #grupo-partida)[data-mesa-rolando] :is(#tecnicas-cena, #grupo-tecnicas-cena):not(:empty) { display: none; }
 :is(#jogo, #grupo-partida) :is(#tecnicas-cena, #grupo-tecnicas-cena) .golpe-tecnica {
   display: grid; place-items: center; scroll-snap-align: start; margin: 0;

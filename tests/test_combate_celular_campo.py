@@ -51,8 +51,8 @@ def test_cartao222_teclado_mantem_o_essencial():
     # O Android encolhe a página com o teclado (dvh e innerHeight acompanham): a criação de herói e a Cena cabem acima dele.
     html = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
     assert 'content="width=device-width, initial-scale=1, interactive-widget=resizes-content"' in html
-    # A linha Objetivo·Falta fica presa no alto da coluna com o teclado aberto; o iOS volta a página ao topo.
+    # O alto da Cena fica preso com o teclado aberto; o iOS volta a página ao topo. (A linha "Falta:" saiu da Cena: 391.)
     assert "body[data-teclado] :is(#jogo, #grupo-partida) .cena { position: sticky; top: 0;" in BLOCO
     assert "window.scrollTo(0, 0)" in APP and 'visualViewport.addEventListener("scroll", acompanharTeclado)' in APP
     js = (RAIZ / "scripts" / "ux" / "checar-teclado.mjs").read_text(encoding="utf-8")
-    assert '["campo", "agir", "pv", "pe", "direcao"]' in js and "#grupo-partida" in js
+    assert '["campo", "agir", "pv", "pe"]' in js and "#grupo-partida" in js

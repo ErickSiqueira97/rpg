@@ -159,6 +159,20 @@ test("a sala também ganha a linha de direção (C1 do inventário: antes era o 
   assert.equal(achar(host, "mt-direcao").dataset.tipo, "falta");
 });
 
+test("391: a linha 'Falta:' mora no painel Missão, inteira; sem pendência ela some (o objetivo já está no painel)", () => {
+  const longa = "Falta: encontrar a passagem escondida ao sul do farol antes que a maré suba e cubra a escada de pedra.";
+  for (const ehSala of [false, true]) {
+    const host = tela(modeloDaMissao({ mundo: mundoBase({ dicaPendente: { texto: longa } }), ...(ehSala ? { presenca: presencaDaSala(sala()) } : {}) }), {}, { ehSala });
+    const linha = achar(host, "mt-direcao");
+    assert.equal(linha.textContent, longa);
+    assert.equal(linha.hidden, false);
+    const dentro = (pai) => { for (let no = linha; no; no = no.parentNode) if (no === pai) return true; return false; };
+    assert.ok(dentro(achar(host, "mt-painel-missao")), "no painel Missão");
+    assert.ok(!dentro(achar(host, "mt-cena")), "fora da Cena");
+  }
+  assert.equal(achar(tela(modeloDaMissao({ mundo: mundoBase() })), "mt-direcao").hidden, true);
+});
+
 test("chips Ação · Bônus · Reação em combate, também na sala (C5)", () => {
   assert.deepEqual(recursosDoTurno(mundoBase({ turno: { acao: { usada: true } } })), [], "fora de combate não há chips");
   const host = tela(modeloDaMissao({ mundo: mundoEmCombate(), presenca: presencaDaSala(sala()) }), {}, { ehSala: true });
@@ -181,6 +195,21 @@ test("barra de técnicas (348) nos dois modos; some com a missão encerrada", ()
     tela(modeloDaMissao({ mundo: mundoBase({ objetivoStatus: "concluida" }), presenca }), { tecnicas: () => fechada.push(1) }, { ehSala });
     assert.deepEqual(fechada, []);
   }
+});
+
+test("391: a barra de técnicas não some com o Agir travado (mestre narrando, pausa, limite de IA)", () => {
+  for (const extra of [{ narrando: true }, { pausa: true }]) {
+    const chamadas = [];
+    const host = tela(modeloDaMissao({ mundo: mundoEmCombate(), presenca: presencaDaSala(sala(extra)) }), {
+      tecnicas: (barra) => { chamadas.push(1); barra.append(barra.ownerDocument.createElement("button")); } }, { ehSala: true });
+    assert.equal(achar(host, "mt-agir").disabled, true, JSON.stringify(extra));
+    assert.deepEqual(chamadas, [1], JSON.stringify(extra));
+    assert.equal(achar(host, "mt-tecnicas").childElementCount, 1, JSON.stringify(extra));
+  }
+  const limite = modeloDaMissao({ mundo: mundoEmCombate(), presenca: presencaDaSala(sala(), { pronto: { habilitado: false, rotulo: "Agir", motivo: "limite" } }) });
+  const chamadas = [];
+  tela(limite, { tecnicas: () => chamadas.push(1) }, { ehSala: true });
+  assert.deepEqual(chamadas, [1]);
 });
 
 test("318: em combate as opções são golpes na Cena; fora dele, 'O que fazer agora' no painel Missão", () => {
@@ -278,7 +307,7 @@ test("o componente não importa nada por caminho absoluto nem lê #jogo/#grupo-m
 
 // Os ids da missão-modelo (a marcação do solo que o index.html tinha até a etapa 3 do cartão 375): o app.js, a mesa e
 // os módulos da missão leem por eles. A faixa da voz é uma só no documento e fica fora do componente.
-const IDS_DA_MISSAO_MODELO = ("cena cena-local cena-objetivo missao-bussola ate-aqui ate-aqui-lista cena-estado cena-combate " +
+const IDS_DA_MISSAO_MODELO = ("cena cena-local missao-bussola ate-aqui ate-aqui-lista cena-estado cena-combate " +
   "bestiario-novidade log fim-missao fim-missao-texto fim-recompensa fim-recomecar fim-voltar fim-gancho fim-gancho-titulo fim-gancho-frase " +
   "fim-gancho-proximo dicas-primeiro-turno dicas-primeiro-turno-titulo dicas-primeiro-turno-ok tutorial-dica tutorial-dica-titulo " +
   "tutorial-dica-texto tutorial-dica-ok tutorial-dica-pular acao aviso-desfecho acao-dado aviso-caido aviso-caido-abandonar " +

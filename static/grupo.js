@@ -394,7 +394,6 @@
       votar: (opcao) => acao(async () => aplicar(await post("/votar", { opcao }))),
       encerrarVotacao: () => acao(async () => aplicar(await post("/encerrar-votacao"))),
       abrirMochila: () => window.rpgFolhaJogo.abrir("grupo-tab-inventario", tela),
-      abrirMissao: () => window.rpgFolhaJogo.abrir("grupo-tab-missao", tela),
       abrirMapa: () => comFerramentas((m) => m.abrirMapa()),
       mapa: (alvo, dados, botao) => comFerramentas((m) => m.mapaEmbutido(alvo, dados, botao)),
       ativarAba: (id) => window.rpgAtivarAba(id),

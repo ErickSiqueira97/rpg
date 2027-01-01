@@ -1,9 +1,9 @@
 // Cartão 378 (Auditoria 108, frente F3): a Cena da missão no 360, conferida contra o Componente Master
 // (static/missao-tela.js, cartões 375/#775 e #786). Em 360×640, 412×892 e 1366×768, na missão solo e na mesa em grupo:
-//   - abertura: a fileira sem caixa (só os botões têm borda), o objetivo em 1 linha e a narração sem moldura nem
+//   - abertura: a fileira sem caixa (só os botões têm borda) e a narração sem moldura nem
 //     separador com borda entre as falas; mede o vazio entre a fileira e o primeiro texto;
-//   - o toque no objetivo abre a aba Missão (C-12 do cartão 105), nos dois modos, venha o HUD antes ou depois do
-//     componente;
+//   - a linha "Falta: ..." fica fora da Cena e mora no painel Missão (cartão 391, que aposenta o C-12 do cartão 105),
+//     nos dois modos;
 //   - escolha consequente aberta: a Cena mostra um botão que leva às opções (as opções moram no painel Missão, 318);
 //   - combate: golpes acima do campo, nada vaza, narração com altura;
 //   - mapa: "Abrir mapa" ocupa a tela inteira e fecha.
@@ -81,13 +81,13 @@ function medirCena([raiz, prefixo]) {
     separadores, naCena, vaza: document.documentElement.scrollWidth - innerWidth,
   };
 }
-async function abriuMissao(p, raiz, prefixo) {
-  return p.evaluate(([raiz, prefixo]) => {
-    const tela = document.querySelector(raiz);
-    const tab = document.querySelector("#" + prefixo + "tab-missao");
-    const largo = innerWidth >= 960;
-    return { folha: tela.dataset.folha || "", selecionada: tab && tab.getAttribute("aria-selected"), largo };
-  }, [raiz, prefixo]);
+// Onde mora a linha "Falta:" (cartão 391): nenhum texto "Falta:" à vista na coluna da Cena; #missao-falta no painel Missão.
+function medirFalta([raiz, prefixo]) {
+  const r = document.querySelector(raiz);
+  const coluna = r.querySelector(".coluna-log");
+  const d = r.querySelector("#" + prefixo + "missao-falta");
+  return { naCena: Boolean(r.querySelector("#" + prefixo + "cena-objetivo")) || /Falta:/.test(coluna ? coluna.innerText : ""),
+    noPainel: Boolean(d && d.closest("#" + prefixo + "painel-missao")), texto: d && !d.hidden ? d.textContent.trim().slice(0, 80) : "" };
 }
 async function fechar(p, raiz) {
   await p.evaluate((raiz) => { if (window.rpgFolhaJogo) window.rpgFolhaJogo.fechar(document.querySelector(raiz)); }, raiz);
@@ -137,31 +137,11 @@ for (const [w, h, tag] of TELAS) {
   ok(!abertura.separadores.length, `${tag} R35: nenhum separador com borda entre as falas (${abertura.separadores.join(", ") || "nenhum"})`);
   ok(abertura.vaza <= 0, `${tag}: nada vaza para o lado na abertura (${abertura.vaza})`);
 
-  // C-12: o toque no objetivo abre a aba Missão.
-  if (abertura.objetivo) {
-    // A coluna abre rolada até o fim (a última narração junto do campo); o objetivo é a 1ª linha dela, então o
-    // jogador sobe a coluna para tocar nele. Sobe aqui também, e confere que nada o cobre no ponto do toque.
-    const alvo = await p.evaluate(() => { const c = document.querySelector("#jogo .coluna-log"); c.scrollTop = 0;
-      const o = document.querySelector("#cena-objetivo").getBoundingClientRect(); const e = document.elementFromPoint(o.left + o.width / 2, o.top + o.height / 2);
-      return { y: Math.round(o.top), toca: e ? (e.id || e.className || e.tagName) : null, livre: !!e && (e.id === "cena-objetivo" || !!e.closest("#cena-objetivo")) }; });
-    medida(`${tag} solo objetivo`, alvo);
-    ok(alvo.livre, `${tag} C-12: nada cobre o objetivo com a coluna no alto (${JSON.stringify(alvo)})`);
-    // Registro do que acontece com a folha depois do toque (aberta e fechada de novo, ou nunca aberta).
-    await p.evaluate(() => { window.__folha378 = []; const t = document.querySelector("#jogo");
-      t.__obs378 = new MutationObserver(() => window.__folha378.push((t.dataset.folha || "-") + "@" + Math.round(performance.now())));
-      t.__obs378.observe(t, { attributes: true, attributeFilter: ["data-folha"] });
-      window.__evento378 = typeof document.querySelector("#jogo").eventosDaTela?.abrirMissao;
-      const c = document.querySelector("#jogo .coluna-log");
-      ["pointerdown", "pointerup", "click"].forEach((tipo) => document.addEventListener(tipo, (e) => window.__folha378.push(tipo + ":" + (e.target.id || e.target.className || e.target.tagName) + ":" + Math.round(c.scrollTop)), { capture: true, once: true })); });
-    await p.click("#cena-objetivo");
-    await p.waitForTimeout(500);
-    medida(`${tag} solo objetivo depois do toque`, await p.evaluate(() => ({ folha: window.__folha378, evento: window.__evento378,
-      ativo: document.activeElement && (document.activeElement.id || document.activeElement.className), dialogo: [...document.querySelectorAll("dialog[open]")].map((d) => d.id || d.className) })));
-    const ab = await abriuMissao(p, "#jogo", "");
-    await p.screenshot({ path: `${out}/solo-objetivo-${tag}.png` });
-    ok(ab.selecionada === "true" && (ab.largo || ab.folha === "aberta"), `${tag} C-12: o toque no objetivo abre a aba Missão no solo (${JSON.stringify(ab)})`);
-    await fechar(p, "#jogo");
-  } else ok(false, `${tag} C-12: o objetivo não está à vista na abertura do solo`);
+  // Cartão 391 (substitui o C-12): o "Falta: ..." saiu da Cena e mora no painel Missão, com o que falta de verdade.
+  const falta = await p.evaluate(medirFalta, ["#jogo", ""]);
+  medida(`${tag} solo falta`, falta);
+  ok(!abertura.objetivo && !falta.naCena, `${tag} 391: a Cena do solo não tem a linha "Falta:" (${JSON.stringify(falta)})`);
+  ok(falta.noPainel && falta.texto, `${tag} 391: o "Falta:" do solo está no painel Missão com texto (${JSON.stringify(falta)})`);
 
   // ---------------------------------------------------------------- solo: escolha consequente aberta
   await p.evaluate(() => { const m = structuredClone(mundoAtual);
@@ -258,13 +238,9 @@ for (const [w, h, tag] of TELAS) {
   if (celular) ok(mesa.folhasMoldura && mesa.folhasMoldura.borda === 0 && mesa.folhasMoldura.sombra === "none" && !mesa.folhasCaixas.length, `${tag} R34: a fileira da mesa não tem caixa (${mesa.folhasCaixas.join(", ") || "nenhum botão em caixa"})`);
   ok(mesa.molduraEstilo.borda === 0 && mesa.molduraEstilo.sombra === "none" && mesa.logEstilo.borda === 0, `${tag} R35: narração plana na mesa`);
   ok(!mesa.separadores.length, `${tag} R35: nenhum separador com borda entre as falas da mesa (${mesa.separadores.join(", ") || "nenhum"})`);
-  if (mesa.objetivo) {
-    await p.click("#grupo-cena-objetivo");
-    await p.waitForTimeout(500);
-    const ab = await abriuMissao(p, "#grupo-partida", "grupo-");
-    ok(ab.selecionada === "true" && (ab.largo || ab.folha === "aberta"), `${tag} C-12: o toque no objetivo abre a aba Missão na mesa (${JSON.stringify(ab)})`);
-    await fechar(p, "#grupo-partida");
-  }
+  const faltaMesa = await p.evaluate(medirFalta, ["#grupo-partida", "grupo-"]);
+  medida(`${tag} mesa falta`, faltaMesa);
+  ok(!mesa.objetivo && !faltaMesa.naCena && faltaMesa.noPainel, `${tag} 391: na mesa a linha "Falta:" fica fora da Cena, no painel Missão (${JSON.stringify(faltaMesa)})`);
   ok(!erros.length, `${tag}: sem erro de JS${erros.length ? " (" + erros.join(" | ") + ")" : ""}`);
   await ctx.close();
 }
