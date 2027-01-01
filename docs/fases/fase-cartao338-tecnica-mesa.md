@@ -52,3 +52,13 @@ e a narração inventa o efeito.
   respostas do motor, cartão 150; `-n 4`) 1272 passed, 56 skipped, 0 falhas (8 min 41 s); `ruff check` nos arquivos
   tocados ok; `python scripts/catraca.py` exit 0 (complexidade do `_narrar` sem subir). Suíte completa: veredito do CI
 - [x] Push (`93a0806e`, depois este checkpoint) + relatório `../conta3-338-grupo-resultado.md`
+
+## Correção do CI (01/01/2027, vigia 16:56 e retomada 17:11)
+
+O CI do head `891b2064` ficou vermelho no `python 3.12 · grupo 2`, no `python 3.13` e no portão. O log pede login,
+então o teste exato não aparece (anotação só diz "exit code 1").
+
+- [x] Rebase na main `bae6b669` (20 PRs à frente da base antiga; sem conflito)
+- [x] Vizinhança da mesa (81 arquivos: grupo, mesa, rodada, turno, técnica, motor, narração; `-n 2`) na main nova:
+  884 passed, 43 skipped, 0 falhas (19 min)
+- [ ] `--splits 2 --group 2` da 3.12 como o job, log em `../338-tmp/grupo-g2.log`
