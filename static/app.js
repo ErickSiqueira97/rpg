@@ -4768,7 +4768,8 @@ function paragrafoDoDiario(texto) {
 
 function desenharDiarioDaGuilda(entradas) {
   const caixa = document.querySelector("#painel-guilda");
-  const blocos = [["decisao", "Decisões"], ["npc", "Quem você conhece"]].flatMap(([tipo, titulo]) => {
+  // Cartão 319: as decisões ganharam a página delas no Diário-livro (missao-tela.js, diarioDaMissao), nos dois modos.
+  const blocos = [["npc", "Quem você conhece"]].flatMap(([tipo, titulo]) => {
     const itens = entradas.filter((e) => e.tipo === tipo);
     if (!itens.length) return [];
     const trecho = Object.assign(document.createElement("div"), { className: "diario-folha" });

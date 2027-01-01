@@ -112,6 +112,9 @@
  },
  "escolha": {
   "pergunta": "Um dos Ostrel pede que você quebre o espelho inteiro para libertá-lo agora. Quebrar o espelho na hora ou esperar e ouvir os dois antes de tocar em qualquer vidro?",
+  "encontro": [
+   "Ostrel, o mago atrás do espelho"
+  ],
   "opcoes": [
    {
     "id": "quebrar",

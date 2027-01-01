@@ -23,6 +23,7 @@ from app.llm import (
     player_failure_text,
 )
 from app import diario_guilda, reputacao, retorno, rever
+from app.biografia import paginas
 from app.moderation import fade_to_black
 from app.genero import ajustar as ajustar_genero
 from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, mensagens_unicas, narracao_escolhida
@@ -39,14 +40,13 @@ from app import echo as eco
 from app import echo_fio
 from app import memory as memoria
 from app import turno_etapas as etapas
-from app.engine import apresentacao
+from app.engine import apresentacao, chamado
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.npcs import ocultar as npc_ocultar
 from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
 from app.engine.world import merge_satchel, mission_terminal
 from app.engine.rng import state_seed, turn_key
-from app.engine.explicar import explicar_primeira_vez, linha_de_nivel
-from app.engine.sheet import grant_xp, recompute_pe
+from app.engine.explicar import explicar_primeira_vez
 from app.story import (
     Character,
     NarrativeExtractor,
@@ -93,7 +93,7 @@ zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr)
 Em combate, fugir da luta usa intencao fugir e negociar, render ou convencer o inimigo usa intencao negociar; os dois são testes: escolha a dificuldade pela cena (inimigo cercando, ponte estreita, inimigo ferido ou desesperado)."""
 
 PROTECTED_WORLD = (
-    "diarioGuilda", "ecosTardios", "reputacaoHeroi", "conviteGuilda",
+    "diarioGuilda", "biografia", "ecosTardios", "reputacaoHeroi", "conviteGuilda",
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
@@ -647,6 +647,7 @@ class Narrator:
         # vem depois que o turno for salvo (_depois_de_gravar), para um turno recusado não deixar entrada.
         world["diarioGuilda"] = diario_guilda.publico(diario_guilda.previa(
             self.store, character_id=character.id, saga_id=saga_id, world=world, turno=turno))
+        world["biografia"] = paginas(character)  # cartão 319: a primeira página do Diário (app/biografia.py)
         return registro
 
     def _echo_do_turno(self, registro: dict, user, character, saga_id: str, memory: dict, world: dict, resolved: dict,
@@ -838,12 +839,9 @@ class Narrator:
         """A ficha que o motor resolveu, o XP do Chamado e o rank da Prova, antes da narração. Devolve o mundo travado."""
         character.sheet = resolved.get("sheet") or character.sheet
         novas: list[str] = []
-        if int((character.sheet or {}).get("xpChamadoPendente") or 0) > 0:
-            # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno.
-            antes = dict(character.sheet)
-            pendente = int(character.sheet.pop("xpChamadoPendente"))
-            character.sheet = recompute_pe(grant_xp(character.sheet, pendente, character.attributes["vigor"]), character.attributes)
-            novas += [linha for linha in [linha_de_nivel(antes, character.sheet)] if linha]
+        # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno (o mesmo pagamento da mesa).
+        character.sheet, linha_nivel = chamado.pagar_pendente(character.sheet or {}, character.attributes)
+        novas += [linha_nivel] if linha_nivel else []
         # Regra que disparou sozinha (Acossar, golpe oculto, Chamado do Poço): uma linha de explicação, uma vez.
         novas += explicar_primeira_vez([*(resolved.get("linhas") or []), *novas], character.sheet)
         locked_world = resolved.get("mundo") or memory["mundo"]

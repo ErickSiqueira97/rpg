@@ -204,7 +204,7 @@ class NarracaoDaMesa:
                     ecos.append((saga_id, uid, ficha, antes, depois, resolvido, acao["texto"], presentes))
                     resolvidos_rodada.append(resolvido)
                     avisos.extend(_avisos_do_motor(ficha.name, resolvido))
-                    _guardar_inspiracao(self.store, ficha, resolvido)
+                    _guardar_ficha_da_acao(self.store, ficha, resolvido)
                     _devolver(mundo, uid, resolvido["mundo"], frente)
                     avisos.extend(entregar_auxilios(mundo, nomes))  # Palavra de Rumo, Amparo e Gole de Caldo no aliado
                     # o chefe de couraça (app/mesa_couraca.py): guarda e Julgamento por ação; nada fora desse ato
@@ -716,8 +716,30 @@ def _inspiracao_mudou(ficha, resolvido: dict) -> bool:
     return bool(mudou)
 
 
-def _guardar_inspiracao(store, ficha, resolvido: dict) -> None:
-    if _inspiracao_mudou(ficha, resolvido):
+def _chamado_mudou(ficha, resolvido: dict) -> bool:
+    """Cartão 390: o que o motor marcou do Chamado do Poço na ação (objetivo cumprido, carga, XP) vai para a ficha, como
+    no solo; antes a mesa jogava fora e o Poço nunca andava. O XP pendente é pago pelo mesmo caminho do solo."""
+    from app.engine.chamado import CHAVES_DA_FICHA, pagar_pendente
+
+    nova = resolvido.get("sheet")
+    if not isinstance(nova, dict):
+        return False
+    atual = dict(ficha.sheet) if isinstance(ficha.sheet, dict) else {}
+    mudou = [k for k in CHAVES_DA_FICHA if nova.get(k) != atual.get(k)]
+    for k in mudou:
+        if k in nova:
+            atual[k] = nova[k]
+        else:
+            atual.pop(k, None)
+    if mudou:
+        ficha.sheet, _linha = pagar_pendente(atual, ficha.attributes)
+    return bool(mudou)
+
+
+def _guardar_ficha_da_acao(store, ficha, resolvido: dict) -> None:
+    """A ficha depois de uma ação na mesa: Inspiração e Chamado do Poço (o resto a mesa paga no fim)."""
+    inspiracao = _inspiracao_mudou(ficha, resolvido)
+    if _chamado_mudou(ficha, resolvido) or inspiracao:
         store.update_character_sheet(ficha)
 
 

@@ -80,7 +80,7 @@ RECONVITE_SEGUNDOS = 60
 # Manual, Forja, tinta) também; no mundo comum o próximo teste de outro herói consumia o bônus de quem usou o item.
 SO_DO_HEROI = ("furtivo", "concentracao", "_danoConcentracao", "aliadosDaMesa", "forjadoAcumulo",
                "ultimaAcao", "ultimaSemTeste", "ultimaLinhas", "ultimaResolucao", "ultimaAcaoEscopo",
-               "bonusProximoTeste", "vantagemProximoTeste")
+               "bonusProximoTeste", "vantagemProximoTeste", "chamado")  # chamado: o Poço é de cada um (cartão 390)
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",

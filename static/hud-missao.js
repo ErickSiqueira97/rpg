@@ -480,15 +480,17 @@
   // Técnicas já mostrava (rpgChamado.card, os mesmos dados do servidor), na folha de detalhe da casa.
   let pocoBotao = null;
   let pocoHeroi = "";
+  let pocoTela = "#jogo";  // cartão 390: a mesa passa "#grupo-partida" (a mesma fileira, montada por tela-jogo.js)
   const modoAmplo = window.matchMedia?.("(min-width: 60rem)");
   function posicionarPoco() {
     if (!pocoBotao) return;
-    const destino = document.querySelector(modoAmplo?.matches ? "#jogo .coluna-painel" : "#jogo .jogo-folhas");
+    const destino = document.querySelector(pocoTela + (modoAmplo?.matches ? " .coluna-painel" : " .jogo-folhas"));
     if (destino && destino.firstElementChild !== pocoBotao) destino.prepend(pocoBotao);
   }
   modoAmplo?.addEventListener("change", posicionarPoco);
-  function poco(chamado, heroi) {
-    const faixa = document.querySelector("#jogo .jogo-folhas");
+  function poco(chamado, heroi, tela = "#jogo") {
+    pocoTela = tela;
+    const faixa = document.querySelector(tela + " .jogo-folhas");
     if (!faixa) return;
     if (!pocoBotao) {
       pocoBotao = el("button", { type: "button", classe: "jogo-folha-botao jogo-folha-poco", "aria-haspopup": "dialog", hidden: true });

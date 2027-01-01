@@ -117,6 +117,9 @@
  },
  "escolha": {
   "pergunta": "Os mineiros sem sombra escavam como sonâmbulos e bloqueiam a galeria. Chamá-los pelos nomes, um a um, tentando acordá-los — ou abrir caminho à força antes que o teto ceda?",
+  "encontro": [
+   "Mineiros sem sombra"
+  ],
   "opcoes": [
    {
     "id": "chamar",

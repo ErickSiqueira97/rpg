@@ -104,6 +104,8 @@ marcos:
     pendente: "Passar pelos mineiros que escavam para o trono"
     escolha:
       votavel: true
+      # Cartão 394: quem a escolha põe em cena (entra na lista de NPCs em qualquer saída); [] = ninguém.
+      encontro: ["Mineiros sem sombra"]
       pergunta: >-
         Os mineiros sem sombra escavam como sonâmbulos e bloqueiam a galeria. Chamá-los pelos nomes, um
         a um, tentando acordá-los — ou abrir caminho à força antes que o teto ceda?

@@ -353,7 +353,7 @@ class RodadaDaMesa:
         dela, não a ação da próxima rodada: o motor resolve na hora (como a poção da mochila, `usar_item`), sem
         narrador, sem gastar turno do dia e sem marcar pronto. Devolve se era resposta."""
         from app.engine.oferta_inspiracao import resposta
-        from app.grupo_narracao import _guardar_inspiracao
+        from app.grupo_narracao import _guardar_ficha_da_acao
 
         mundo = json.loads(grupo["world_json"] or "{}")
         heroi = ((mundo.get("grupo") or {}).get("herois") or {}).get(user.id)
@@ -368,7 +368,7 @@ class RodadaDaMesa:
         resolvido = resolve_action(character=ficha, world=visao, action=texto, intent={"tipo": "nenhum"},
                                    seed=f"{grupo['id']}|{grupo['round']}|{user.id}|inspiracao", mode="missao",
                                    profile="normal", abertura=False, now=now)
-        _guardar_inspiracao(self.store, ficha, resolvido)
+        _guardar_ficha_da_acao(self.store, ficha, resolvido)
         _devolver(mundo, user.id, resolvido["mundo"], frente)
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupos SET world_json = ?, updated_at = ? WHERE id = ?",
