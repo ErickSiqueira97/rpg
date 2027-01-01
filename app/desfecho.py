@@ -122,6 +122,14 @@ _VERBOS_DA_PERICIA = {
     "atletismo": r"\b(escal|atravess|nad|pul|salt|corr|trep|alcan)",
     "persuasao": r"\b(convenc|persuad|pergunt|convers|interrog|pec[oa]|pe[cç]o|negoci)",
 }
+# Cartão 441: a perícia pelo verbo do objetivo que a tela mostra antes de cumprido (app/mapas.objetivo_do_marco).
+_PERICIA_POR_VERBO = (
+    (r"(?:seguir|rastrear|percorrer)\b", "sobrevivencia"),
+    (r"(?:investigar|examinar|descobrir|decifrar|analisar|estudar|vasculhar|revistar|inspecionar)\b", "investigacao"),
+    (r"(?:procurar|buscar|achar|encontrar|observar)\b", "percepcao"),
+    (r"(?:convencer|persuadir|conquistar)\b", "persuasao"),
+    (r"(?:atravessar|cruzar|escalar)\b", "atletismo"),
+)
 _GENERICAS = {"destino", "decidido", "decidida", "decidir", "escolhido", "escolhida", "quem", "missao"}
 
 
@@ -653,6 +661,43 @@ def marco_descoberto_pela_pista(world: dict, texto: str, pistas_novas: list[str]
     return marco if marco and avanca(world, marco, texto, progresso) else None
 
 
+def pericia_do_objetivo(world: dict, marco: dict) -> str:
+    """Cartão 441: a perícia que o verbo do objetivo da tela pede ("Seguir os rastros" → Sobrevivência). O rótulo diz o
+    resultado ("Origem da praga encontrada" → Percepção); o jogador escreve o que a tela pede para fazer."""
+    from app.mapas import objetivo_do_marco
+
+    objetivo = _fold(objetivo_do_marco(str(world.get("roteiroId") or ""), marco["id"], "",
+                                       world.get("progressoConclusao") or {}, world)).strip()
+    return next((pericia for padrao, pericia in _PERICIA_POR_VERBO if re.match(padrao, objetivo)), "")
+
+
+def _tenta_pela_pericia(pericia: str, marco: dict, dobrado: str) -> bool:
+    """A ação tenta o marco pelo caminho da perícia (os verbos dela)."""
+    verbos = _VERBOS_DA_PERICIA.get(pericia)
+    if not verbos or re.search(verbos, dobrado):
+        return True
+    # O chip de viagem já pode ter falhado. Na nova tentativa, cruzar a ponte
+    # pede o mesmo teste que atravessá-la, sem confundir a aproximação com a travessia.
+    travessia = pericia == "atletismo" and re.search(r"\b(?:atravessad|cruzad)", _fold(marco.get("rotulo") or ""))
+    return bool(travessia and re.match(
+        r"^(?:eu |nos )?(?:tento |tentamos |vou |vamos )?"
+        r"(?:(?:cruzo|cruzamos|cruzar) (?:a |pela )?|(?:passo|passamos|passar|sigo|seguimos|seguir) pela )"
+        r"(?:ponte|garganta)\b", dobrado,
+    ))
+
+
+def _pericia_tentada(world: dict, marco: dict, dobrado: str) -> str:
+    """A perícia do teste do marco que a ação tenta: a declarada no roteiro, senão a do rótulo e, se a ação não for o
+    caminho dela, a do verbo do objetivo da tela (cartão 441: "Sigo os rastros" na Praga não virava teste nenhum, porque
+    o rótulo "encontrada" pedia os verbos da Percepção, e o passo só andava pela rede dos 10 turnos parados).
+    Vazio: a ação não tenta o marco por nenhuma delas."""
+    if extras_do_marco(world, marco["id"]).get("pericia") or marco.get("pericia"):
+        candidatas = [pericia_do_marco(world, marco)]
+    else:
+        candidatas = [pericia_do_marco(world, marco), pericia_do_objetivo(world, marco)]
+    return next((p for p in candidatas if p and _tenta_pela_pericia(p, marco, dobrado)), "")
+
+
 def teste_do_marco(world: dict, texto: str, intent: dict) -> dict:
     """Marco narrativo sem beco: a ação cita o marco e caiu "sem teste"; roda o teste da perícia sugerida.
 
@@ -674,20 +719,9 @@ def teste_do_marco(world: dict, texto: str, intent: dict) -> dict:
     marco = marco_citado(world, texto)
     if not marco:
         return intent
-    pericia = pericia_do_marco(world, marco)
+    pericia = _pericia_tentada(world, marco, dobrado)
     if pericia not in SKILLS:
         return intent
-    verbos = _VERBOS_DA_PERICIA.get(pericia)
-    if verbos and re.search(verbos, dobrado) is None:
-        # O chip de viagem já pode ter falhado. Na nova tentativa, cruzar a ponte
-        # pede o mesmo teste que atravessá-la, sem confundir a aproximação com a travessia.
-        travessia = pericia == "atletismo" and re.search(r"\b(?:atravessad|cruzad)", _fold(marco.get("rotulo") or ""))
-        if not travessia or not re.match(
-            r"^(?:eu |nos )?(?:tento |tentamos |vou |vamos )?"
-            r"(?:(?:cruzo|cruzamos|cruzar) (?:a |pela )?|(?:passo|passamos|passar|sigo|seguimos|seguir) pela )"
-            r"(?:ponte|garganta)\b", dobrado,
-        ):
-            return intent
     novo = dict(intent)
     novo.pop("dispensado", None)
     novo.update({"tipo": "pericia", "pericia": pericia, "atributo": SKILLS[pericia], "dificuldade": "medio",
