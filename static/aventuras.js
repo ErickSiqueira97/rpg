@@ -1079,7 +1079,8 @@ function desenharSalas() {
   const rank = rankEscolhido("salas", lista);
   const doRank = lista.filter((s) => s.rank === rank);
   const andamento = daVista("andamento", conteudos()).length;
-  const foto = JSON.stringify(["salas", rank, salas, andamento]);
+  const atual = (mesasDaConta || []).find((m) => naMesa(m) && (m.estado === "lobby" || m.estado === "ativo"));
+  const foto = JSON.stringify(["salas", rank, salas, andamento, atual?.id]);
   if (foto === desenhado) return;
   desenhado = foto;
   $("#aventuras-painel").removeAttribute("aria-busy");
@@ -1094,6 +1095,10 @@ function desenharSalas() {
   $("#salas-lista").replaceChildren(...doRank.map(linhaDaSala));
   const vazia = $("#salas-vazia");
   vazia.hidden = doRank.length > 0;
+  if (!lista.length && atual) {
+    vazia.replaceChildren("Nenhuma sala pública disponível. ", botao("botao-contorno", "Voltar à minha mesa", () => irAMesa(atual.id)));
+    return;
+  }
   vazia.textContent = lista.length ? "Nenhuma sala aberta no rank " + rank + "."
     : "Nenhuma sala aberta agora. Abra a mesa de uma aventura e, no saguão, deixe a sala pública: ela aparece aqui para todo mundo.";
 }
