@@ -277,9 +277,13 @@ export function placarDoInimigo(g) {
   let tom = "falha";
   if (a.resultado === "critico") { veredito = "Crítico"; tom = "critico"; }
   else if (a.resultado === "acerto") { veredito = "Acerto"; tom = "sucesso"; }
+  else if (a.resultado === "evitado") veredito = "Evitado pela reação";
   else if (a.usado === 1) veredito = "Erro (1 natural)";
   const fecha = a.usado != null && a.usado + mod === a.total;
+  // Cartão 421: o golpe passava da defesa e a sua reação o desfez. A mesa diz qual reação e o PE que ela custou.
+  const r = a.resultado === "evitado" && a.reacao;
   return {
+    reacao: r && r.nome ? `${r.nome}: ${r.efeito || "reação"}` + (r.pe ? `, −${r.pe} PE` : "") : "",
     numero: a.total,
     face: a.usado != null ? a.usado : a.total,
     soma: fecha ? (mod ? `${a.usado} ${comEspaco(mod)} = ${a.total}` : `${a.total}`) : "",
@@ -359,7 +363,7 @@ export function textoDoPasso(etapa, resumo, explica) {
     return {
       rotulo,
       antes: [formula, ...dano.map((g) => formulaDosDados(g.dados))],
-      depois: [linha1, ...dano.map(linhaDoDano)],
+      depois: [linha1, ...(p.reacao ? [p.reacao] : []), ...dano.map(linhaDoDano)],
     };
   }
   if (etapa.grupos.length === 1) {
@@ -405,6 +409,7 @@ function placarNo(placar, soma, extra) {
   }
   if (placar.dano) topo.append(no("span", "mesa-placar-dano", placar.dano));
   if (placar.psiquico) topo.append(no("span", "mesa-placar-dano mesa-psiquico", placar.psiquico));
+  if (placar.reacao) topo.append(no("span", "mesa-placar-dano", placar.reacao));
   if (extra) topo.append(no("span", "mesa-placar-dano", extra));
   return topo;
 }
@@ -417,7 +422,7 @@ export function fraseDoPlacar(quem, placar, soma = "", extras = []) {
   const partes = [placar.d20 || `d20 ${placar.face ?? placar.numero}`];
   const aoLado = somaAoLado(placar, soma);
   if (aoLado) partes.push(aoLado);
-  for (const p of [placar.contra, placar.veredito, placar.dano, placar.psiquico, ...extras]) if (p) partes.push(p);
+  for (const p of [placar.contra, placar.veredito, placar.reacao, placar.dano, placar.psiquico, ...extras]) if (p) partes.push(p);
   return (quem ? `${quem}: ` : "") + partes.join(", ") + ".";
 }
 
@@ -664,6 +669,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     if (selo) destaque.append(no("span", "mesa-destaque-selo", selo));
     if (placar.dano) destaque.append(no("span", "mesa-destaque-dano", placar.dano));
     if (placar.psiquico) destaque.append(no("span", "mesa-destaque-dano mesa-psiquico", placar.psiquico));
+    if (placar.reacao) destaque.append(no("span", "mesa-destaque-dano", placar.reacao));
     if (extra) destaque.append(no("span", "mesa-destaque-dano", extra));
     area.append(destaque);
   };
