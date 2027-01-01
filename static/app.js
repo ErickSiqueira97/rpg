@@ -6663,7 +6663,9 @@ function momentosDoTurno(antes, depois, nivelAntes) {
   const nova = (depois && depois.ultimaRolagem) || null;
   const velha = (antes && antes.ultimaRolagem) || null;
   const mudou = nova && JSON.stringify(nova) !== JSON.stringify(velha);
-  const critico = mudou && (nova.critico === true || (nova.tipo === "teste" && Number(nova.usado) === 20 && nova.resultado !== "falha"));
+  // Cartão 434: a rolagem que passou com custo guarda "sucesso" para o mundo andar, mas o dado falhou (a mesa diz Falha).
+  const critico = mudou && (nova.critico === true
+    || (nova.tipo === "teste" && Number(nova.usado) === 20 && nova.resultado !== "falha" && !nova.comCusto));
   const subiu = fichaAtual && nivelAntes && Number(fichaAtual.nivel) > nivelAntes && !missaoEncerrada(depois);
   // Fase 2, item 28: golpe que acertou (sem crítico) tem um tom curto; o crítico e o nível têm o próprio.
   if (mudou && !critico && ["ataque", "tecnica"].includes(nova.tipo) && nova.resultado === "sucesso") window.rpgTom("acerto");
