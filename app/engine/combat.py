@@ -170,6 +170,76 @@ def weapon_dice_count(world: dict | None, zone: str = "corpo") -> int:
     return max(1, min(4, int((equipped_weapon(world, zone) or {}).get("qtdDados") or 1)))
 
 
+def dado_com_tracos(sides: int, sheet: dict, world: dict | None, level: int) -> int:
+    """O dado do golpe com os traços da ficha que não dependem da cena: Membro de Aço (desarmado 1d6, d4 travado) e
+    o feral (d6, d8 no estágio 1 ou nível 5). O motor e a tela passam por aqui (cartão 443)."""
+    if sheet.get("traco") == "membro_de_aco":
+        if not sides:
+            sides = 6  # Membro de Aço: golpe desarmado 1d6 (app/catalog.py)
+        if (world or {}).get("membroTravado"):
+            sides = 4
+    if sheet.get("racaId") == "feral":
+        feral_die = 8 if (int(sheet.get("estagio") or 0) >= 1 or level >= 5) else 6
+        sides = max(sides, feral_die)
+    return sides
+
+
+def parcelas_do_dano(sheet: dict, attributes: dict, world: dict | None, ability: str, ranged: bool,
+                     arma: dict | None, com_arma: bool) -> list[dict]:
+    """Cartão 443: o número fixo que TODO acerto com essa arma soma, parcela por parcela, numa conta só.
+
+    O golpe das missões (acao_ataque._dano_do_golpe), o duelo do Treino e da Arena (duel.profile_from_character) e a
+    tela (o espaço da arma no Inventário e a comparação ao equipar) somam estas mesmas parcelas: atributo do golpe
+    (com os itens, como o motor), marcos de classe, dano fixo dos itens (teto +3, só com arma) e a evolução da arma
+    (à parte, fora do teto). O que depende da cena (fúria, golpe oculto, pedras, crítico, resistência) fica no motor.
+    Cada parcela: {"rotulo", "valor", "notas"}; parcela zero não entra, menos o atributo."""
+    from app import evolucao, marcos_classe
+    from app.engine.effects import bonus_dano
+    from app.engine.math import ATTR_NAMES, modifier
+
+    parcelas = [{"rotulo": ATTR_NAMES.get(ability, ability), "valor": modifier(int(attributes.get(ability, 10))),
+                 "notas": [], "tipo": "atributo"}]
+    marco, marco_notas = marcos_classe.bonus(sheet, "dano_arma")
+    if marco:
+        parcelas.append({"rotulo": "marco", "valor": marco, "notas": marco_notas, "tipo": "marco"})
+    if com_arma:
+        itens, itens_notas = bonus_dano(world, ranged)
+        if itens:
+            parcelas.append({"rotulo": "itens", "valor": itens, "notas": itens_notas, "tipo": "itens"})
+        _evo_ataque, evo_dano = evolucao.bonus_no_combate(sheet, arma)
+        if evo_dano:
+            parcelas.append({"rotulo": "evolução", "valor": evo_dano, "notas": [f"evolução +{evo_dano}"],
+                             "tipo": "evolucao"})
+    return parcelas
+
+
+def dano_da_arma(class_id: str, sheet: dict, attributes: dict, world: dict | None, zone: str = "corpo") -> dict:
+    """Cartão 443: o dano da arma do golpe fora da cena, a mesma conta que o motor rola num acerto comum.
+
+    `attributes` já com os itens (effects.atributos_com_itens), como o motor usa no turno. Devolve os dados
+    (qtd × lados), o tipo, o atributo, as parcelas fixas (parcelas_do_dano), o fixo somado, o +ataque da evolução e o
+    texto da tela ("2d6 + 9 cortante"). Desarmado (lados 0): 1 + atributo, sem dado."""
+    from app import evolucao
+
+    level = max(1, min(20, int(sheet.get("nivel") or 1)))
+    mundo = {**(world or {}), "zona": zone}
+    sides, tipo, ranged, ability = weapon_profile(class_id, sheet, attributes, zone, mundo)
+    sides = dado_com_tracos(sides, sheet, mundo, level)
+    arma = equipped_weapon(mundo, zone) if sides else None
+    qtd = weapon_dice_count(mundo, zone) if sides else 0
+    parcelas = parcelas_do_dano(sheet, attributes, mundo, ability, ranged, arma, bool(sides))
+    fixo = sum(p["valor"] for p in parcelas) + (0 if sides else UNARMED_DAMAGE)
+    if sides:
+        texto = f"{qtd}d{sides}" + (f" {'+' if fixo > 0 else '−'} {abs(fixo)}" if fixo else "")
+    else:
+        texto = str(max(0, fixo))
+    detalhe = ", ".join(f"{p['rotulo']} {p['valor']:+d}" if p["tipo"] in {"atributo", "evolucao"}
+                        else ", ".join(p["notas"]) for p in parcelas if p["valor"] or p["tipo"] == "atributo")
+    return {"qtd": qtd, "lados": sides, "tipo": tipo, "distancia": ranged, "atributo": ability, "arma": arma,
+            "parcelas": parcelas, "fixo": fixo, "ataqueEvolucao": evolucao.bonus_no_combate(sheet, arma)[0],
+            "texto": f"{texto} {tipo}".strip(), "detalhe": detalhe}
+
+
 def _martial_arts_die(level: int) -> int:
     return 6 if level < 5 else (8 if level < 11 else (10 if level < 17 else 12))
 
