@@ -19,7 +19,23 @@ Documento vivo da frente. Branch `caju/cartao75-plugue-aura`, base `main` `07256
 ## Plano
 
 1. [x] Doc da fase (este arquivo).
-2. [ ] Aura 5 + `bordas.json` (commit próprio).
-3. [ ] Transmutação 6 + `bordas.json` (commit separado, segura até a aprovação).
-4. [ ] Gates: ruff + catraca + testes focados + checador da árvore.
-5. [ ] Push + relatório `~/workspace/orquestracao-claude/comentarios/75-sasa-2027-01-01.md`.
+2. [x] Aura 5 + `bordas.json`: `2bb8475` (256 px: 7,0–10,6 KB cada; o comentário de contagem do teste foi 99 → 94).
+3. [x] Transmutação 6 + `bordas.json`: **último commit da branch** (a mesa tira só a ponta se o Erick não aprovar).
+4. [x] Gates (abaixo).
+5. [x] Push (ssh, remoto `ssh`) + relatório `~/workspace/orquestracao-claude/comentarios/75-sasa-2027-01-01.md`.
+
+## Gates (01/01, estado só com Aura, `2bb8475`)
+
+- `ruff check .`: limpo. `scripts/catraca.py`: saída 0 (54 funções acima de 12, mypy 0 — sem subir).
+- pytest de vizinhança (arte, `test_arvore*`, bug05, 114a, cota de estáticos, hub, mesa/entrega, peso do front,
+  `test_tecnicas*`, heróis/técnicas, catálogo 1d): **292 passaram**.
+- `scripts/ux/checar-arvore.mjs` (servidor falso na 8857, banco próprio): "208 marcas, nenhuma repetida; 114 com
+  ícone", "114/114 image/webp" nas 3 telas (114 = 115 arquivos menos o caminho de herança). Rodei 3 vezes: 1ª e 2ª
+  caíram em pontos diferentes e sem relação com ícone (360 "Acender o caminho" 0 nós; 412 a teia medida com 0 px +
+  timeout de clique), com load 16; a 3ª deu **102/102**. A main `07256c0` no mesmo ambiente: 102/102.
+- Resultado: **115 ícones** na Árvore (121 com Transmutação); **94 nós** seguem no selo (88 com Transmutação).
+
+## Divergências do brief
+
+- `aura_pulso_acelerado` fica de fora (ressalva do Erick confirmada: anéis e pulseira dourados; e o anel de runas sai da
+  família). Pede nova geração da mesa.
