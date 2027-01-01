@@ -3089,13 +3089,26 @@ body > .barra-superior .menu-conta > summary:hover .menu-conta-seta { color: var
    Cartão 385 (Auditoria 108, F11): entrada, criação e lobby.
    ===================================================================== */
 /* R01: a entrada abre pelo jogo, não pela "Aparência" (que mora no menu da conta depois de entrar); o formulário é
-   plano, sem a moldura dupla; no celular o banner é mais baixo, para o "Entrar" subir para perto da dobra. */
+   plano, sem a moldura dupla. */
 body:has(#auth:not([hidden])) > .barra-superior > .aparencia { display: none; }
 #auth #auth-form { margin-top: var(--espaco-grupo); padding: 0; outline: 0; box-shadow: none; }
+/* Cartão 393: na entrada a barra de cima fica vazia (só o #status, que ocupa a linha quando tem texto); os 44 px de
+   altura mínima eram espaço morto em cima do título. O que sobra vai para o banner, que volta a ter altura de capa
+   (5:2) em vez da faixa de 6:1; o formulário inteiro (com o termo do "Criar conta") cabe sem rolar em 360×640. */
+body:has(#auth:not([hidden])) > .barra-superior { min-height: 0; margin: 0; }
 @media (max-width: 30rem) {
-  #auth { margin-top: var(--espaco-amplo); }
+  #auth { margin-top: 0; }
+  #auth .frontispicio { padding-top: 0; }
   #auth .auth-gravura { margin: var(--espaco-grupo) 0 0; }
-  #auth .auth-gravura img { aspect-ratio: 6 / 1; object-position: 50% 40%; }
+  #auth .auth-gravura img { aspect-ratio: 5 / 2; object-position: 50% 50%; }
+}
+/* Celular baixo (360×640): a capa encolhe para 7:2, o ornamento sob o título (decorativo) sai e o respiro entre
+   frase e abas aperta; o formulário não muda. */
+@media (max-width: 30rem) and (max-height: 44rem) {
+  #auth .frontispicio .vinheta { display: none; }
+  #auth .auth-pitch { margin: var(--espaco-compacto) auto; }
+  #auth .auth-gravura img { aspect-ratio: 7 / 2; }
+  #auth .auth-modos { margin: var(--espaco-compacto) 0; }
 }
 
 /* R08: raça, origem e traço no celular com o mesmo respiro dos dois lados. Antes a fileira passava da borda direita

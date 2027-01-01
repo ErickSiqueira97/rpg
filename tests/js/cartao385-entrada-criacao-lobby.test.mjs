@@ -112,11 +112,22 @@ test("R06: cada etapa abre com uma frase de mundo; a regra mora no detalhe de ca
   }
 });
 
-test("R01: a entrada não abre pela Aparência, o formulário é plano e o banner baixa no celular", () => {
+test("R01: a entrada não abre pela Aparência e o formulário é plano", () => {
   assert.ok(BLOCO.includes("body:has(#auth:not([hidden])) > .barra-superior > .aparencia { display: none; }"));
   const form = /#auth #auth-form \{([^}]*)\}/.exec(BLOCO)[1];
   assert.ok(form.includes("outline: 0") && form.includes("box-shadow: none") && form.includes("padding: 0"));
-  assert.match(BLOCO, /@media \(max-width: 30rem\) \{[^}]*\}\s*#auth \.auth-gravura \{[^}]*\}\s*#auth \.auth-gravura img \{ aspect-ratio: 6 \/ 1;/);
+});
+
+// Cartão 393 (print do Erick, 31/12 18:24): a faixa de 6:1 era rasa demais e a barra vazia de cima, espaço morto.
+// As medidas de verdade (formulário inteiro sem rolar em 360×640 e 412×892) ficam no relatório do cartão.
+test("393: banner do login com altura de capa, sem a barra vazia em cima", () => {
+  assert.ok(!/aspect-ratio: 6 \/ 1/.test(BLOCO), "a faixa rasa de 6:1 voltou");
+  assert.ok(BLOCO.includes("body:has(#auth:not([hidden])) > .barra-superior { min-height: 0; margin: 0; }"));
+  assert.match(BLOCO, /@media \(max-width: 30rem\) \{\n(?:  [^\n]*\n)*?  #auth \.auth-gravura img \{ aspect-ratio: 5 \/ 2;/);
+  const baixo = /@media \(max-width: 30rem\) and \(max-height: 44rem\) \{([\s\S]*?)\n\}/.exec(BLOCO)[1];
+  assert.ok(baixo.includes("#auth .auth-gravura img { aspect-ratio: 7 / 2; }"));
+  assert.ok(baixo.includes("#auth .frontispicio .vinheta { display: none; }"));
+  assert.ok(!baixo.includes("#auth-form"), "no celular baixo o formulário não encolhe");
 });
 
 test("R08: a fileira de raças tem o mesmo respiro dos dois lados", () => {
