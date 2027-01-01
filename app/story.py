@@ -11,7 +11,7 @@ from dataclasses import dataclass
 # --- partes em módulos próprios (Fase 3 do plano de melhoria) ---
 from app import pista_texto
 from app.frases import plural
-from app.prosa_limpa import estado_sem_prompt, sem_jargao_do_motor
+from app.prosa_limpa import estado_sem_prompt, sem_jargao_do_motor, sem_requisito_inventado
 from app.story_progresso import (  # noqa: F401 (o resto do jogo importa daqui)
     MARKER_KEYS, PERICIAS_SEM_LUTA, REGRA_INIMIGO_FINAL, _DECISAO_WORDS, _LEGACY_MARKERS, _PALAVRAS_GENERICAS_MARCO, _PEACEFUL_WORDS, _PROVOKE_WORDS, _final_enemy, _fold_text, _venceu_sem_luta, acao_de_chegada, chegada_conta, chegada_pelo_evento, decisao_final_explicita, enemy_engaged, marco_de_chegada, marcos_do_inimigo, marcos_por_evento, markers_satisfied, mission_markers, progresso_do_turno, pronto_para_decidir,
 )
@@ -29,6 +29,7 @@ Regras:
 - Não entregue ao protagonista objetos, informações ou posse que ele não tenha declarado na ação e que não estejam na ficha ou no inventário. Se um item está com um NPC, continua com o NPC até o jogador recebê-lo.
 - Não invente, desbloqueie nem execute habilidades que não constem na ficha; uma tentativa criativa pode ser narrada sem conceder efeitos mecânicos.
 - Marcos de conclusão, inimigos e recompensas não são seus: não declare marco cumprido nem missão concluída, nem conceda XP. "pistas" traz só fatos, nunca rótulo de marco nem "validada", "cumprida" ou "concluída".
+- Nível e rank não travam nada dentro da missão: nunca condicione passagem, porta, NPC, teste ou marco a nível, rank ou outro requisito que o roteiro e o mundo não tragam.
 - Habilidades de nível 1 listadas na ficha ainda não têm mecânica definida: não conceda dano, cura, bônus, acerto automático nem recursos por elas; narre o uso apenas como prosa.
 - Nomes no beat e na prosa: protagonista = ficha; NPC e inimigo = mundo. Nunca troque.
 - O histórico traz mensagens completas e a memória da saga é uma síntese. A memória, a ficha, o roteiro (se houver) e o mundo estruturado abaixo (o estado canônico atual) são cânone: não os contradiga.
@@ -1791,9 +1792,10 @@ def parse_narration(raw: str) -> ParsedTurn:
                                                                                     re.IGNORECASE):
             narrative = _ate_a_ultima_frase(narrative)  # cartão 290: prosa cortada (tokens ou prazo)
     narrative = sem_lacunas(narrative)
-    if contaminada(narrative) or not sem_jargao_do_motor(narrative).strip():
+    if contaminada(narrative) or not sem_requisito_inventado(sem_jargao_do_motor(narrative)).strip():
         # Rede de segurança: vazia, a prosa reprova em _usable_prose e entra a nova tentativa ou a reserva. Prosa que era
-        # só bastidor (motor ou prompt interno, cartão 408) também: limpa, a Cena ficaria vazia.
+        # só bastidor (motor ou prompt interno, cartão 408) ou só exigência inventada de nível ou rank (cartão 423)
+        # também: limpa, a Cena ficaria vazia.
         narrative = ""
     # Cartão 408: o valor que copia o molde do prompt (ou fala do motor) não chega ao Diário nem à Cena.
     state = estado_sem_prompt(_json_object(_STATE.search(raw).group(1) if _STATE.search(raw) else ""))
