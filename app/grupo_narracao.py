@@ -612,14 +612,7 @@ class NarracaoDaMesa:
             motivos_xp = [m for m in (str(premio.get("motivo") or ""), motivo_teto) if m]
             sheet = recompute_pe(grant_xp(sheet, xp_pago, ficha.attributes["vigor"]), ficha.attributes)
             sheet = marcar_conclusao(sheet, chave_ato)
-            # Guilda: o ato vencido em grupo conta como missão do rank dele (uma vez por herói e por ato).
-            if indice < len(campanha.atos):
-                from app.guilda import rank_por_nivel, registrar_feitos
-
-                roteiro = campanha.atos[indice].script
-                sheet = registrar_feitos(sheet, [{
-                    "tipo": "missao", "id": roteiro.id, "nome": roteiro.title,
-                    "rank": rank_por_nivel(roteiro.recommended_level or campanha.recommended_level)}], now)
+            sheet, subida = _guilda_do_ato(sheet, ficha.attributes, campanha, indice, now)
             if ultimo and (dados.get("ecos") or {}).get(uid):
                 memorias = list(sheet.get("memoriasGrupo") or [])
                 for e in dados["ecos"][uid]:
@@ -647,7 +640,7 @@ class NarracaoDaMesa:
             linha_xp = f"+{xp_pago} XP" + (f" (reduzido por {'; '.join(motivos_xp)})" if motivos_xp else "")
             ganhos = [linha_xp, f"+{rotulo_runas(premio['runas'] + int((achado or {}).get('runas') or 0))}",
                       *[i["nome"] for i in itens_heroi], *([selo] if selo else []),
-                      *([achado["nome"]] if achado and achado.get("nome") else []), *pedras]
+                      *([achado["nome"]] if achado and achado.get("nome") else []), *pedras, *subida]
             with self.store._lock, self.db:
                 self._mensagem(grupo_id, rodada, "sistema", None, f"Recompensa de {ficha.name}: " + ", ".join(ganhos) + ".", now)
             if achado:
@@ -666,6 +659,23 @@ class NarracaoDaMesa:
                     mochila["inventario"] = inventario + [nome]
                     return {"ok": True}
                 self.store.mutate_satchel(uid, ficha.id, entregar)
+
+
+def _guilda_do_ato(sheet: dict, attributes: dict | None, campanha: CampanhaGrupo, indice: int,
+                   now: int) -> tuple[dict, list[str]]:
+    """Guilda: o ato vencido em grupo conta como missão do rank dele (uma vez por herói e por ato). Cartão 417: se
+    com ele o herói cumpriu o rank seguinte, o rank sobe na hora. Devolve a ficha e o rank novo para a linha de
+    recompensa da mesa ("rank D da Guilda"), ou nada."""
+    if indice >= len(campanha.atos):
+        return sheet, []
+    from app.guilda import estado, promover, rank_por_nivel, registrar_feitos
+
+    roteiro = campanha.atos[indice].script
+    sheet = registrar_feitos(sheet, [{
+        "tipo": "missao", "id": roteiro.id, "nome": roteiro.title,
+        "rank": rank_por_nivel(roteiro.recommended_level or campanha.recommended_level)}], now)
+    sheet, linhas = promover(sheet, attributes, agora=now)
+    return sheet, [f"rank {estado(sheet)['rank']} da Guilda"] if linhas else []
 
 
 def _pedras_da_mesa(store, user_id: str, missao_id: str, ultimo: bool, rank: str, now: int) -> list[str]:
