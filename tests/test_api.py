@@ -80,6 +80,13 @@ async def test_arena_retorna_log_completo_e_o_treino_nao_resolve_mais_na_entrada
 
     assert response.status_code == 200
     result = response.json()
+    assert result["nivelOponente"] == 5
+    for nivel in (11, 17):
+        simulado = await client.post("/api/arena", headers=headers, json={
+            "personagemId": character_id, "nivel": nivel, "oponente": "tanque",
+        })
+        assert simulado.status_code == 200
+        assert simulado.json()["nivelOponente"] == nivel
     assert result["resultado"].endswith(f"em {result['rodadas']} rodadas.")
     assert result["xp"] == 0
     assert not any(line.startswith("Aula:") for line in result["linhas"])

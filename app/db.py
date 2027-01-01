@@ -382,6 +382,26 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         self.mutate_character(user_id, character_id, mutate)
         return linhas
 
+    def guilda_conferir_subida(self, user_id: str, character_id: str, attributes: dict | None,
+                               aventuras: list[dict] | None = None, *, agora: int | None = None) -> list[str]:
+        """Cartão 417: sobe o rank sozinho se o herói já cumpre o seguinte (nível ganho em rotina, herói que parou
+        antes da promoção automática). Devolve as linhas para o salão (vazias se nada mudou)."""
+        from app.guilda import promover
+
+        linhas: list[str] = []
+
+        def mutate(sheet: dict, _satchel: dict) -> dict:
+            novo, saida = promover(sheet, attributes, aventuras, agora=agora)
+            if not saida:
+                return {"ok": False}
+            linhas.extend(saida)
+            sheet.clear()
+            sheet.update(novo)
+            return {"ok": True}
+
+        self.mutate_character(user_id, character_id, mutate)
+        return linhas
+
     def guilda_mudar(self, user_id: str, character_id: str, mudar) -> tuple[dict, dict | None]:
         """Aplica `mudar(sheet) -> (ficha_nova, resultado)` na ficha e grava se a ficha mudou."""
         resultado: dict = {}

@@ -362,16 +362,14 @@ class TelaDaMesa:
             # anfitrião, desde que abre a sala (cartão 332).
             link, link_expira = self._garantir_link(grupo, user.id)
         nomes: dict[str, str] = {}
-        herois: dict[str, str] = {}
         chat = []
         for r in self._rows("SELECT * FROM grupo_chat WHERE grupo_id = ? ORDER BY id DESC LIMIT ?", (grupo["id"], CHAT_GUARDAR))[::-1]:
             if r["user_id"] and r["user_id"] not in nomes:
                 u = self._usuario(r["user_id"])
                 nomes[r["user_id"]] = u.username if u else ""
-                herois[r["user_id"]] = self._nome_na_mesa(grupo["id"], r["user_id"])
             chat.append({"id": r["id"], "usuario": nomes.get(r["user_id"] or "", ""), "texto": r["texto"],
                          # A10: quem fala na conversa da sala aparece pelo herói (ou "Um herói"), nunca pelo login.
-                         "nome": herois.get(r["user_id"] or "", ""),
+                         "nome": (r["nome_heroi"] or "Um herói") if r["user_id"] else "",
                          "sistema": not r["user_id"], "voce": r["user_id"] == user.id})
         return {
             "maxJogadores": self._lugares(campanha),
@@ -632,6 +630,7 @@ class TelaDaMesa:
         if len(ativos) >= self._lugares(historia_por_id(grupo["script_id"])):
             raise GrupoErro(409, "lotada", "Essa sala já está cheia.")
         self._exigir_mesa_unica(user.id, grupo["id"])  # antes de sentar: não deixa convite nem recado para trás
+        heroi = self._heroi_para_a_sala(user.id, grupo["script_id"])
         self._sentar(grupo["id"], user.id, visto=True)  # entrou sozinho: já está escolhendo o herói
         # "Entrou pelo link" aparece uma vez por pessoa nesta sala: entrar de novo (duas abas, link
         # aberto duas vezes, voltar depois de sair) não repete o recado no chat.
@@ -644,7 +643,6 @@ class TelaDaMesa:
                 self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?", (json.dumps(dados, ensure_ascii=False), grupo["id"]))
         # Quem entra pelo link já senta com um herói que pode jogar esta aventura (o primeiro que serve); dá para
         # trocar o herói no saguão até começar. Sem herói que sirva, fica como convidado e escolhe na tela.
-        heroi = self._heroi_para_a_sala(user.id, grupo["script_id"])
         if heroi is not None:
             self.aceitar(user, grupo["id"], heroi)
         if not ja_avisado:
@@ -658,12 +656,18 @@ class TelaDaMesa:
         return {"sala": "mesa", **self.ver(user, grupo_id)}
 
     def _heroi_para_a_sala(self, user_id: str, script_id: str) -> str | None:
+        # 411: não ocupar vaga nem publicar entrada se o rank impedir todas as opções.
+        barrada = None
         for ficha in self.store.list_characters(user_id):
             try:
                 self._personagem(user_id, ficha.id, script_id)
-            except GrupoErro:
+            except GrupoErro as erro:
+                if erro.codigo == "rank_insuficiente":
+                    barrada = erro
                 continue
             return ficha.id
+        if barrada is not None:
+            raise barrada
         return None
 
     async def chat(self, user, grupo_id: str, texto: str) -> dict:
@@ -681,11 +685,12 @@ class TelaDaMesa:
                               (grupo_id, user.id, now - 60))[0][0]
         if recentes >= CHAT_POR_MINUTO:
             raise GrupoErro(429, "chat_rapido", f"Calma: até {CHAT_POR_MINUTO} mensagens por minuto.")
+        nome = self._nome_na_mesa(grupo_id, user.id)  # antes de a ficha poder mudar durante a moderação
         if await self.narrator.moderator.check(texto, "input"):  # a mesma moderação das ações
             raise GrupoErro(400, "moderacao", "Essa mensagem não pode ser enviada no chat.")
         with self.store._lock, self.db:
-            self.db.execute("INSERT INTO grupo_chat (grupo_id, user_id, texto, created_at) VALUES (?,?,?,?)",
-                            (grupo_id, user.id, texto, now))
+            self.db.execute("INSERT INTO grupo_chat (grupo_id, user_id, nome_heroi, texto, created_at) VALUES (?,?,?,?,?)",
+                            (grupo_id, user.id, nome, texto, now))
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state IN ('lobby', 'ativo')", (now, grupo_id))
         self._podar_chat(grupo_id)
         return self.ver(user, grupo_id)

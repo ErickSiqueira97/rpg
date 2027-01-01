@@ -128,7 +128,7 @@ def _unico(tipo: str) -> bool:
 def registrar_feitos(sheet: dict | None, novos: list[dict], agora: int | None = None) -> dict:
     """Devolve uma ficha nova com os feitos gravados. Idempotente para os feitos únicos.
 
-    Não mexe no rank: rank só muda na Prova ou numa reavaliação."""
+    Não mexe no rank: quem sobe é `promover` (cartão 417), a Prova ou uma reavaliação."""
     novo = dict(sheet or {})
     guilda = estado(novo)
     feitos = list(guilda["feitos"])
@@ -721,8 +721,11 @@ def _gravar_mudanca(sheet: dict | None, *, de: str | None, para: str, motivo_tex
 
 
 def reavaliar(sheet: dict | None, attributes: dict | None, aventuras: list[dict] | None = None, *,
-              agora: int | None = None) -> tuple[dict, dict]:
-    """Reavaliação no balcão: sobe no máximo uma letra; nunca desce (a queda tem gatilhos próprios).
+              agora: int | None = None, automatica: bool = False) -> tuple[dict, dict]:
+    """Reavaliação: sobe no máximo uma letra; nunca desce (a queda tem gatilhos próprios).
+
+    `automatica` é a promoção sozinha (cartão 417, `promover`): a próxima letra, se já cumprida, vem na mesma hora,
+    então o motivo não manda pedir outra reavaliação.
 
     Devolve a ficha (igual, se nada mudou) e o resultado para o salão: {mudou, de, rank, motivo, faltam}."""
     quando = _agora(agora)
@@ -742,7 +745,8 @@ def reavaliar(sheet: dict | None, attributes: dict | None, aventuras: list[dict]
     depois = _proxima_letra(alvo)
     falta_depois = faltas(depois, nivel=av["nivel"], pontos=av["pontos"]["total"], feitos=av["feitos"]) if depois else []
     if depois and not falta_depois:
-        falta_depois = ["pedir outra reavaliação (o rank sobe uma letra por vez)"]
+        falta_depois = _falta_depois_automatica(sheet, depois, quando) if automatica else \
+            ["pedir outra reavaliação (o rank sobe uma letra por vez)"]
     av_alvo = {**av, "rankAlcancado": alvo, "proximo": {"rank": depois, "faltam": falta_depois} if depois else None}
     texto = motivo(av_alvo, de=atual)
     pesaram = _pesaram([f for f in av["feitos"] if f.get("tipo") in {"missao", "chefe", "prova"}])
@@ -750,6 +754,48 @@ def reavaliar(sheet: dict | None, attributes: dict | None, aventuras: list[dict]
                            pesaram=pesaram, cronica=f"Subiu do rank {atual} para o rank {alvo} da {GUILDA}.",
                            quando=quando)
     return novo, {"mudou": True, "de": atual, "rank": alvo, "faltam": [], "motivo": texto}
+
+
+def _falta_depois_automatica(sheet: dict | None, depois: str, quando: int) -> list[str]:
+    """Na promoção sozinha, a letra seguinte já cumprida sobe em seguida; só o prazo do S ainda pode segurar."""
+    bloqueio = _bloqueio_do_s(sheet, quando) if depois == "S" else None
+    return [bloqueio] if bloqueio else []
+
+
+def _subiu_depois_da_queda(sheet: dict | None) -> bool:
+    """Depois de uma queda, a subida sozinha espera um feito novo (missão, chefe ou vitória) gravado depois dela.
+    Sem essa espera, os feitos antigos desfariam a queda no mesmo instante."""
+    queda = ultima_queda(sheet)
+    if queda is None:
+        return True
+    return any(f.get("tipo") in {"missao", "chefe", "vitoria"} and int(f.get("em") or 0) > queda
+               for f in estado(sheet)["feitos"])
+
+
+def promocao_pendente(sheet: dict | None, attributes: dict | None, aventuras: list[dict] | None = None, *,
+                      agora: int | None = None) -> bool:
+    """Se a Balança já sobe o rank gravado agora (cartão 417). Pura: só confere."""
+    if estado(sheet)["rank"] is None or not _subiu_depois_da_queda(sheet):
+        return False
+    return reavaliacao_disponivel(sheet, avaliar(sheet, attributes, aventuras), _agora(agora))
+
+
+def promover(sheet: dict | None, attributes: dict | None, aventuras: list[dict] | None = None, *,
+             agora: int | None = None) -> tuple[dict, list[str]]:
+    """Cartão 417: a promoção é automática. Quando o herói cumpre o rank seguinte, ele sobe sozinho, sem pedir no
+    balcão: uma letra por vez (cada letra com seu registro no histórico e na crônica), até onde a Balança deixa.
+
+    Herói sem rank não muda (a primeira avaliação é a Prova). Depois de uma queda, só sobe de novo com um feito novo.
+    Devolve a ficha (igual, se nada mudou) e as linhas para o jogador, uma por letra."""
+    quando = _agora(agora)
+    novo = dict(sheet or {})
+    linhas: list[str] = []
+    for _letra in RANKS:
+        if not promocao_pendente(novo, attributes, aventuras, agora=quando):
+            break
+        novo, resultado = reavaliar(novo, attributes, aventuras, agora=quando, automatica=True)
+        linhas.append(f"Quitéria Alinhavo lê a Balança de Aferição: {resultado['motivo']}")
+    return novo, linhas
 
 
 def _eventos_de_contrato(sheet: dict | None, desde: int) -> list[dict]:
@@ -798,7 +844,8 @@ def aplicar_queda(sheet: dict | None, attributes: dict | None = None, *, agora: 
     para = _letra_abaixo(de)
     av = avaliar(sheet, attributes)
     texto = (f"Seu rank caiu de {de} para {para} porque houve {razao}. Nada foi apagado: feitos, itens e nível "
-             f"continuam seus. Para voltar a {de}, peça uma reavaliação quando cumprir o rank de novo.")
+             f"continuam seus. Para voltar a {de}, conclua uma missão nova cumprindo o rank de novo: a Guilda sobe "
+             f"o rank sozinha.")
     novo = _gravar_mudanca(sheet, de=de, para=para, motivo_texto=texto, pontos=av["pontos"]["total"],
                            pesaram=_pesaram(pesaram), cronica=f"Caiu do rank {de} para o rank {para}: {razao}.",
                            quando=_agora(agora))
