@@ -164,6 +164,10 @@ def mesa_do_recado(monkeypatch):
         return 15
 
     monkeypatch.setattr(rng._Gerador, "randint", quinze)
+    # Cartão 398: o Chamado do Poço sorteia pelo id do herói (aleatório no teste). Quando saía "Passe num teste de
+    # Percepção ou Investigação", o herói ganhava XP na busca do destinatário, antes do fim, e a conta de "só o
+    # primeiro recebeu" falhava em ~40% das rodadas. Objetivos fixos que não acontecem antes da conclusão.
+    monkeypatch.setattr(chamado, "sortear", lambda _dia, _semente: ["concluir", "pocao", "fugir"])
     # O contrato no quadro dos dois e a régua de rank aberta: o que se prova aqui é o fim, não o porteiro.
     monkeypatch.setattr(rotina_mod, "oferta_do_dia", lambda *_a, **_k: [rotina_mod.ROTINAS[RECADO]])
     acesso = guilda_mod.acesso
