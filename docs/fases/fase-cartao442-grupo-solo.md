@@ -39,7 +39,10 @@ Praça do Patíbulo, Noite I, jogada sozinho. Nó "Superar o Executor de Praça"
 - [x] Vizinhança: 103 arquivos que tocam frentes, grupo e catálogo, 3670 passaram. Dois testes fixavam o
   lugar de partida antigo com 2 e 3 heróis e ganharam a frente nova na mesma asserção:
   `test_grande_contencao` (3º herói em `mercado`) e `test_cartao326` (NPCs da frente Terreiro).
-- [ ] Push + relatório
+- [x] Rebase na main `77301c0f` (entrou o #866): vizinhança de novo, 3670 passaram.
+- [x] Push pela deploy key, PR #879 em DRAFT (aberto pelo vigia) e relatório no cartão
+  (`comentarios/442-conta3-20270101-1600.md` + complemento `-1650`). Falta: CI do PR e a conferência da
+  mesa (NÃO mergear pela sessão).
 
 ## Divergências e limites
 
