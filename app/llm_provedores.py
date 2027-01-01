@@ -270,6 +270,12 @@ ZAI_BASE = "https://api.z.ai/api/paas/v4"
 ORDEM_PADRAO = ("gemini", "groq", "openrouter", "cloudflare")
 
 
+# Cartão 438: provedor grátis com chave que NARRADOR_PROVEDORES não lista entra no fim da cadeia. Em 01/01 o
+# OpenRouter e o Z.ai tinham chave e 0 chamadas, porque a fila do jogo não os listava e o painel mostrava
+# "configurado, livre". O Hugging Face fica de fora porque gasta crédito e só entra se estiver listado.
+CAUDA_GRATIS = ("openrouter", "zai")
+
+
 # Provedores que o painel lista mesmo sem chave (o Z.ai entra quando aparece em NARRADOR_PROVEDORES ou tem chave).
 PROVEDORES_CONHECIDOS = ("gemini", "groq", "huggingface", "openrouter", "cloudflare", "zai")
 
@@ -280,6 +286,14 @@ _APELIDOS = {"hf": "huggingface", "hugging_face": "huggingface", "google": "gemi
 
 def _entradas(settings: Settings) -> list[str]:
     return [p.strip() for p in (settings.narrador_provedores or "").split(",") if p.strip()] or list(ORDEM_PADRAO)
+
+
+def _entradas_da_cadeia(settings: Settings) -> list[str]:
+    """As entradas de NARRADOR_PROVEDORES mais a CAUDA_GRATIS com chave que a lista não cita."""
+    entradas = _entradas(settings)
+    listados = {separar_entrada(e)[0] for e in entradas}
+    chaves = {"openrouter": settings.openrouter_api_key, "zai": settings.zai_api_key}
+    return [*entradas, *(p for p in CAUDA_GRATIS if p not in listados and chaves.get(p))]
 
 
 def impressao_da_chave(settings: Settings, slot: str) -> str:
@@ -368,11 +382,11 @@ def _attempts_da_entrada(settings: Settings, entrada: str) -> list[Attempt]:
 
 
 def slots_do_painel(settings: Settings) -> list[dict]:
-    """Cada item de NARRADOR_PROVEDORES (ou da ordem padrão) como slot provedor:modelo, com ou sem chave.
+    """Cada item de NARRADOR_PROVEDORES (ou da ordem padrão), mais a cauda com chave, como slot provedor:modelo.
     Slot sem chave aparece como "sem chave" (é ignorado pela fila). Nunca devolve a chave."""
     saida: list[dict] = []
     vistos: set[str] = set()
-    for entrada in _entradas(settings):
+    for entrada in _entradas_da_cadeia(settings):
         nome, modelo = separar_entrada(entrada)
         try:
             tentativas = _attempts_da_entrada(settings, entrada)
@@ -417,11 +431,12 @@ def provedores_do_painel(settings: Settings) -> list[dict]:
 
 
 def cadeia_do_narrador(settings: Settings) -> list[Attempt]:
-    """Ordem de tentativa do pool grátis, lida de NARRADOR_PROVEDORES (ou a ordem padrão).
+    """Ordem de tentativa do pool grátis, lida de NARRADOR_PROVEDORES (ou a ordem padrão), mais a CAUDA_GRATIS
+    com chave que a lista não cita.
     Mesmo prompt e mesmo formato para todos; quem chama valida a resposta do mesmo jeito."""
     cadeia: list[Attempt] = []
     vistos: set[str] = set()
-    for entrada in _entradas(settings):
+    for entrada in _entradas_da_cadeia(settings):
         try:
             tentativas = _attempts_da_entrada(settings, entrada)
         except ConfigError as exc:

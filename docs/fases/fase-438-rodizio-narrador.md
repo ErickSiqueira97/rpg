@@ -20,7 +20,7 @@ reserva 48/454 turnos = 11%. OpenRouter e Z.ai: configurados, livres, **0 chamad
   - Cloudflare: o slot real (llama) cai no peso do provedor (220), o mesmo número do slot qwen. Isso não mata o slot.
     A pausa até 21:00 é de cota diária; como houve 0 chamadas hoje, ela veio de ontem ou do "Testar provedores",
     que não conta chamada.
-- [ ] 2. Mudança 1: OpenRouter e Z.ai com chave, fora de NARRADOR_PROVEDORES, entram no fim da cadeia
+- [x] 2. Mudança 1: OpenRouter e Z.ai com chave, fora de NARRADOR_PROVEDORES, entram no fim da cadeia
   (`CAUDA_GRATIS`). Teste: no estado de 01/01 a fila os alcança.
 - [ ] 3. Mudança 2: peso padrão do Gemma 31b 350 → 60, atrás do 26b. Teste: no rodízio o 26b vem antes e o 31b leva
   ≤ 15% dos lentos.
