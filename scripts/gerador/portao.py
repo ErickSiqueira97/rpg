@@ -4,7 +4,7 @@ Cada regra P1–P7 é uma função que recebe os dados da missão no formato que
 (data/missoes/<id>.json e data/mapas/missao-<id>.json) e devolve os defeitos que achou. `conferir` junta tudo num
 `Veredito`: publica (nenhum defeito) ou volta com cada defeito nomeado. A prova jogada (P8) fica fora do código.
 
-Esqueleto: ainda não está ligado ao gerar_missao.py, ao CI nem à varredura das 76 (frente seguinte).
+A entrada YAML aplica o subconjunto de regressões de regressoes_da_entrada antes da geração.
 """
 
 from __future__ import annotations
@@ -279,3 +279,43 @@ def conferir(m: dict, mapa: dict | None = None, nomes_do_pacote: tuple[str, ...]
     return Veredito(tuple(
         mecanica_de_verdade(m) + marcos_alcancaveis(m, mapa) + recompensas_itemizadas(m) + sem_spoiler(m, mapa)
         + imagem_e_nevoa(m, mapa) + texto_sem_jargao(m, mapa) + nomes_proprios(m, nomes_do_pacote)))
+
+
+def regressoes_da_entrada(e: dict) -> list[Defeito]:
+    """409: aplica as regras já comprovadas ao YAML antes de gerar qualquer arquivo.
+
+    No YAML escolhas e desfechos vivem dentro de cada marco. Campos técnicos
+    (créditos, ids, gatilhos) não são prosa e não passam pelo filtro P6.
+    """
+    falhas = []
+    textos = _cartao(e) + [("abertura", e.get("abertura"))]
+    textos += [(f"cenas[{i}]", cena) for i, cena in enumerate(e.get("cenas") or [])]
+    for marco in e.get("marcos") or []:
+        onde = f"marco {marco['id']}"
+        textos += [(f"{onde}.{c}", marco.get(c)) for c in ("rotulo", "lugar", "pendente")]
+        escolha = marco.get("escolha") or {}
+        for defeito in chips_escolhem_a_propria_opcao(escolha):
+            falhas.append(defeito._replace(onde=f"{onde}.{defeito.onde}"))
+        textos.append((f"{onde}.pergunta", escolha.get("pergunta")))
+        for op in escolha.get("opcoes") or []:
+            textos += [(f"{onde}.{op['id']}.{c}", op.get(c)) for c in ("rotulo", "texto", "diario", "eco", "eco_voto")]
+        for i, opcao in enumerate((marco.get("desfecho") or {}).get("opcoes") or []):
+            textos.append((f"{onde}.desfecho[{i}]", opcao))
+    for onde, texto in textos:
+        if isinstance(texto, str):
+            # A direção do narrador pode nomear NPC e protagonista. Bloqueamos
+            # o molde interno, sem reprovar "Não decida a ação do protagonista".
+            direcao = onde == "abertura" or onde.startswith("cenas[")
+            for padrao, motivo in TEXTO_PROIBIDO:
+                if direcao and padrao is PROMPT_INTERNO:
+                    if not any(m.group() not in {"NPC", "NPCs", "protagonista", "protagonistas", "jogador", "jogadores"}
+                               for m in padrao.finditer(texto)):
+                        continue
+                elif direcao and padrao is not JARGAO_DO_MOTOR and padrao is not MARKDOWN:
+                    continue
+                elif not direcao and motivo.startswith("molde de LLM"):
+                    continue  # recomendações editoriais permanecem no relatório completo
+                elif not padrao.search(texto):
+                    continue
+                falhas.append(Defeito("P6", onde, motivo))
+    return falhas

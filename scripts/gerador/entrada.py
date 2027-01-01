@@ -581,4 +581,8 @@ def validar(e: dict, raiz_entrada: Path, bestiario: dict | None = None, consumiv
             erros.append(f"marco {m.get('id')}: credito pista_identificada sem NPC com marcoAoIdentificar nele")
         if m.get("credito") == "ponto_achado" and not any(p.get("alimenta") == m.get("id") for p in e.get("pontos") or []):
             erros.append(f"marco {m.get('id')}: credito ponto_achado sem ponto de interesse que o alimente")
+    if not erros:
+        from scripts.gerador.portao import regressoes_da_entrada
+
+        erros.extend(str(d) for d in regressoes_da_entrada(e))
     return erros
