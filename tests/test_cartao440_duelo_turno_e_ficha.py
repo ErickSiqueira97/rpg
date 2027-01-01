@@ -139,17 +139,24 @@ def test_arena_so_termina_com_as_jogadas_do_heroi(store, servico, relogio, opone
     assert linha["adversario"] == s["adversario"] and linha["rodadas"] == s["rodada"]
 
 
-def test_aprendiz_corta_o_dano_do_oponente_pela_metade(store, servico, relogio):
+def test_oponente_da_arena_tem_os_mesmos_numeros_de_qualquer_luta(store, servico, relogio):
+    """Decisão da mesa (01/01): sem o Aprendiz, o desconto escondido de defesa e dano que só existia na Arena. O pedido
+    antigo cai no padrão, e o oponente tem a defesa da ficha dele e bate o dano que o motor rolou."""
+    from app.engine.duel import ARCHETYPES
+    from app.treino_patio import foto_do_oponente_da_arena
+
+    assert opcoes_da_arena({"nivel": 5, "dificuldade": "aprendiz"})["dificuldade"] == "padrao"
     user, cid = _heroi(store)
     s = servico.abrir(user, cid, arena=opcoes_da_arena({"nivel": 5, "oponente": "dano", "dificuldade": "aprendiz"}))
-    visto = False
+    heroi = servico.ver(user, s["id"])["lutadores"][0]
+    mesma = foto_do_oponente_da_arena({**heroi, "sheet": {}}, {"nivel": 5, "oponente": "dano", "dificuldade": "padrao"})
+    assert s["lutadores"][1]["ca"] == mesma["ca"] and ARCHETYPES["dano"]["ca_extra"] == 0
     for _ in range(300):
         if s["estado"] != "ativa":
             break
         relogio.t += 5
         s = servico.jogar(user, s["id"], "atacar") if s["suaVez"] else servico.vez_do_adversario(user, s["id"])
-        visto = visto or any("Aprendiz: o dano" in m["texto"] for m in s["mensagens"])
-    assert visto
+        assert not any("Aprendiz" in m["texto"] for m in s["mensagens"])
 
 
 def test_arena_recusa_nivel_fora_da_lista_e_uma_luta_por_vez(store, servico):

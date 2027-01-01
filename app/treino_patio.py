@@ -21,7 +21,7 @@ Diferenças da ranqueada, todas a favor de "nada permanente muda":
 Cartão 440 (QA, 01/01): a **Arena** também luta aqui. Antes ``/api/arena`` chamava ``engine/duel.fight()``, que
 simulava a luta inteira na entrada (o defeito que o Treino tinha antes do Pátio): a partida andava e terminava sem
 nenhuma jogada de quem estava jogando. Agora a Arena abre uma sessão deste mesmo mecanismo, com as opções dela
-(nível 5, 11 ou 17, oponente e dificuldade): a vez do herói só anda com a carta do jogador, e o servidor joga só a vez
+(nível 5, 11 ou 17 e oponente): a vez do herói só anda com a carta do jogador, e o servidor joga só a vez
 do oponente. ``fight()`` fica para os simuladores de balanceamento (``scripts/``), sem ficha de jogador.
 """
 
@@ -79,7 +79,9 @@ CREATE INDEX IF NOT EXISTS idx_treino_caderno_user ON treino_caderno(user_id, cr
 
 # Cartão 440: as opções da Arena (as mesmas escolhas da tela, #treino-nivel, #treino-dif e #treino-tipo).
 ARENA_NIVEIS = (5, 11, 17)
-ARENA_DIFICULDADES = ("aprendiz", "padrao", "mestre")
+# Decisão da mesa (Caju, 01/01): sem o Aprendiz. Ele dava ao oponente 2 de defesa a menos e metade do dano, um
+# desconto escondido que só existia na Arena; o oponente da Arena tem os mesmos números de qualquer luta.
+ARENA_DIFICULDADES = ("padrao", "mestre")
 ARENA_OPONENTES = {"espelho": "Espelho", "tanque": "Tanque", "dano": "Dano", "controle": "Controle",
                    "conjurador": "Conjurador", "transformador": "Transformador"}
 ARENA_LUGAR = "Arena de duelos"
@@ -152,10 +154,6 @@ def foto_do_oponente_da_arena(heroi: dict, opcoes: dict) -> dict:
         foto = copy.deepcopy(fighter_snapshot(ficha, opcoes["nivel"]))
         foto.update(userId=None, characterId=f"arena:{opcoes['oponente']}", consumiveis=[], retrato=None)
         foto["ca"] = int(foto["ca"]) + int(dados.get("ca_extra") or 0)
-    if opcoes["dificuldade"] == "aprendiz":
-        # Como fazia a simulação: no Aprendiz o oponente tem 2 de defesa a menos (mínimo 10) e o dano dele cai à
-        # metade (`_metade_no_aprendiz`).
-        foto["ca"] = max(10, int(foto["ca"]) - 2)
     return foto
 
 
@@ -467,8 +465,6 @@ class TreinoService:
             resolved["mundo"]["ultimaLinhas"] = [linha_caducou]
         _absorver_no_oponente(resolved, mundos[str(outro)], fotos[outro]["nome"])
         _sincronizar_vidas(estado, seat, resolved)
-        if seat == 1 and (estado.get("arena") or {}).get("dificuldade") == "aprendiz":
-            _metade_no_aprendiz(estado, resolved, vida_antes)
         nova = _ficha_com_inspiracao(fotos[seat], resolved)
         if nova is not None:
             estado["heroi" if seat == 0 else "instrutor"] = nova
@@ -536,20 +532,6 @@ def _linha_caducou(world: dict) -> str:
     rotulo = str((world.get(CAMPO) or {}).get("rotulo") or "antes")
     return (f"✨ A oferta de Inspiração caducou: vale o resultado de {rotulo} e a Inspiração fica guardada. "
             "A vez passa.")
-
-
-def _metade_no_aprendiz(estado: dict, resolved: dict, vida_antes: dict) -> None:
-    """Arena no Aprendiz: o dano que o oponente fez no herói cai à metade (mínimo 1), como na simulação de antes."""
-    heroi, oponente = estado["mundos"]["0"], estado["mundos"]["1"]
-    dano = int(vida_antes.get("0") or 0) - int(heroi.get("vida") or 0)
-    if dano <= 1:
-        return
-    metade = max(1, dano // 2)
-    heroi["vida"] = int(vida_antes["0"]) - metade
-    for inimigo in oponente.get("inimigos") or []:
-        inimigo["vida"] = heroi["vida"]
-    linha = f"🛡️ Aprendiz: o dano de {estado['instrutor']['nome']} cai à metade ({dano} → {metade}). Vida {heroi['vida']}."
-    resolved["linhas"] = [*(resolved.get("linhas") or []), linha]
 
 
 def _resumo_da_arena(arena: dict | None, heroi: dict, oponente: dict) -> dict | None:
