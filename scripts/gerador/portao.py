@@ -126,8 +126,11 @@ def chips_escolhem_a_propria_opcao(escolha: dict) -> list[Defeito]:
     fechar a bica") ou que nenhuma palavra reconhece deixaria a escolha sem dono, ou com o dono errado."""
     from app.escolhas import reconhecer
 
+    opcoes = escolha.get("opcoes") or []
+    if not opcoes or not all(o.get("palavras") for o in opcoes):
+        return []  # opção sem palavras já volta na entrada (scripts/gerador/entrada.py): sem elas não há leitura
     d = []
-    for o in escolha.get("opcoes") or []:
+    for o in opcoes:
         achada = reconhecer(escolha, str(o.get("texto") or ""))
         if (achada or {}).get("id") != o.get("id"):
             quem = f"escolhe {achada['id']!r}" if achada else "não escolhe nenhuma opção"
