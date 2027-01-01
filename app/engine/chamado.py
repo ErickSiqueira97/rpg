@@ -150,6 +150,25 @@ def registrar(sheet: dict, feito: str, now: int | None = None) -> list[str]:
     return linhas
 
 
+# O que o motor marca do Chamado na ficha durante uma ação; a mesa guarda o mesmo que o solo (cartão 390).
+CHAVES_DA_FICHA = ("chamadoDia", "xpChamadoPendente", "cargaPoco", "exaustaoSistemaPendente")
+
+
+def pagar_pendente(sheet: dict, attributes: dict) -> tuple[dict, str]:
+    """XP dos objetivos cumpridos na ação (xpChamadoPendente) entra na ficha. Devolve (ficha, linha de nível ou '').
+    O mesmo caminho para o solo (narrator) e a mesa (grupo_narracao)."""
+    from app.engine.explicar import linha_de_nivel
+    from app.engine.sheet import grant_xp, recompute_pe
+
+    if int((sheet or {}).get("xpChamadoPendente") or 0) <= 0:
+        return sheet, ""
+    antes = dict(sheet)
+    sheet = dict(sheet)
+    pendente = int(sheet.pop("xpChamadoPendente"))
+    sheet = recompute_pe(grant_xp(sheet, pendente, attributes["vigor"]), attributes)
+    return sheet, linha_de_nivel(antes, sheet)
+
+
 def cobrar_exaustao_do_sistema(world: dict, sheet: dict) -> list[str]:
     """Primeiro turno do dia seguinte a um dia jogado com 0/3 (só com o traço Sistema)."""
     dia = sheet.pop("exaustaoSistemaPendente", None)

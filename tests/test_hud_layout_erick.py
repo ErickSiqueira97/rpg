@@ -64,7 +64,10 @@ def test_item2_linha_do_chamado_sai_e_entra_o_botao_poco():
     poco = _funcao(hud, "poco")
     assert 'classe: "jogo-folha-botao jogo-folha-poco"' in poco
     assert "posicionarPoco();" in poco
-    assert 'modoAmplo?.matches ? "#jogo .coluna-painel" : "#jogo .jogo-folhas"' in _funcao(hud, "posicionarPoco")
+    # Cartão 390: a tela vem de quem chama (solo "#jogo", mesa "#grupo-partida"); a mesma fileira do componente master.
+    assert 'pocoTela + (modoAmplo?.matches ? " .coluna-painel" : " .jogo-folhas")' in _funcao(hud, "posicionarPoco")
+    assert 'function poco(chamado, heroi, tela = "#jogo")' in poco and "pocoTela = tela;" in poco
+    assert 'hud.poco(!encerrada && mundo.chamado, topo.personagemId, "#grupo-partida");' in _funcao(_ler("grupo.js"), "hudMesa")
     assert 'addEventListener("change", posicionarPoco)' in hud
     assert "pocoBotao.hidden = !ativo;" in poco and "chamado && chamado.total" in poco
     assert 'replaceChildren("Poço",' in poco
@@ -84,7 +87,7 @@ def test_item2_botao_poco_e_pequeno_e_so_aparece_com_chamado():
     assert ":is(#jogo, #grupo-partida) .jogo-folha-poco[hidden] { display: none !important; }" in css
     # A coluna dele é do tamanho do texto; as quatro abas dividem o resto.
     assert ":is(#jogo, #grupo-partida) .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { grid-template-columns: auto; }" in css
-    assert "#jogo .coluna-painel > .jogo-folha-poco" in css
+    assert ":is(#jogo, #grupo-partida) .coluna-painel > .jogo-folha-poco {" in css  # cartão 390: a mesa também
 
 
 def test_item3_acao_bonus_reacao_na_linha_do_pe():

@@ -39,14 +39,13 @@ from app import echo as eco
 from app import echo_fio
 from app import memory as memoria
 from app import turno_etapas as etapas
-from app.engine import apresentacao
+from app.engine import apresentacao, chamado
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.npcs import ocultar as npc_ocultar
 from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
 from app.engine.world import merge_satchel, mission_terminal
 from app.engine.rng import state_seed, turn_key
-from app.engine.explicar import explicar_primeira_vez, linha_de_nivel
-from app.engine.sheet import grant_xp, recompute_pe
+from app.engine.explicar import explicar_primeira_vez
 from app.story import (
     Character,
     NarrativeExtractor,
@@ -849,12 +848,9 @@ class Narrator:
         """A ficha que o motor resolveu, o XP do Chamado e o rank da Prova, antes da narração. Devolve o mundo travado."""
         character.sheet = resolved.get("sheet") or character.sheet
         novas: list[str] = []
-        if int((character.sheet or {}).get("xpChamadoPendente") or 0) > 0:
-            # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno.
-            antes = dict(character.sheet)
-            pendente = int(character.sheet.pop("xpChamadoPendente"))
-            character.sheet = recompute_pe(grant_xp(character.sheet, pendente, character.attributes["vigor"]), character.attributes)
-            novas += [linha for linha in [linha_de_nivel(antes, character.sheet)] if linha]
+        # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno (o mesmo pagamento da mesa).
+        character.sheet, linha_nivel = chamado.pagar_pendente(character.sheet or {}, character.attributes)
+        novas += [linha_nivel] if linha_nivel else []
         # Regra que disparou sozinha (Acossar, golpe oculto, Chamado do Poço): uma linha de explicação, uma vez.
         novas += explicar_primeira_vez([*(resolved.get("linhas") or []), *novas], character.sheet)
         locked_world = resolved.get("mundo") or memory["mundo"]
