@@ -51,4 +51,4 @@ e a narração inventa o efeito.
 - [x] Gates: `tests/test_cartao338_tecnica_mesa.py` 23/23; vizinhança (91 arquivos: mesa em grupo, turno, técnicas,
   respostas do motor, cartão 150; `-n 4`) 1272 passed, 56 skipped, 0 falhas (8 min 41 s); `ruff check` nos arquivos
   tocados ok; `python scripts/catraca.py` exit 0 (complexidade do `_narrar` sem subir). Suíte completa: veredito do CI
-- [ ] Push + relatório `conta3-338-grupo-resultado.md`
+- [x] Push (`93a0806e`, depois este checkpoint) + relatório `../conta3-338-grupo-resultado.md`
