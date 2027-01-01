@@ -25,7 +25,10 @@ reserva 48/454 turnos = 11%. OpenRouter e Z.ai: configurados, livres, **0 chamad
 - [x] 3. Mudança 2: peso padrão do Gemma 31b 350 → 60, atrás do 26b. Teste: no rodízio o 26b vem antes e o 31b leva a fatia do peso (60/410 ≈ 15%) dos lentos
   (sem a folga do 1º da lista).
 - [x] 4. Gates: ruff ok, catraca ok, 46 arquivos de vizinhança (476 testes): 475 ok + 1 flake de tempo sob -n 4 (passa 3/3 sozinho, não usa a fila).
-- [ ] 5. Push pelo remoto ssh e relatório em `comentarios/438-sasa-2027-01-01.md`.
+- [x] 5a. Relatório em `comentarios/438-sasa-2027-01-01.md` (diagnóstico por slot, capacidade, próximos experimentos).
+- [ ] 5b. **Push pendente**: o proxy da sessão derruba o SSH (`Connection reset by 198.19.0.1 port 3128`) em 5
+  tentativas (01/01). A branch está pronta localmente. Comando:
+  `git -C ~/workspace/orquestracao-claude/wt-sasa-438 push ssh caju/cartao438-rodizio-narrador`
 
 ## Divergências do plano
 
