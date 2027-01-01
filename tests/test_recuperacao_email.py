@@ -2,6 +2,7 @@
 
 import logging
 import re
+from pathlib import Path
 
 import httpx
 import pytest
@@ -225,3 +226,29 @@ def test_producao_sem_provedor_nao_poe_o_codigo_no_log(caplog):
     with caplog.at_level(logging.INFO, logger="rpg.correio"):
         assert correio.enviar(producao, "a@b.com", "Assunto", "Seu código: SEGREDO") is False
     assert "SEGREDO" not in caplog.text and not correio.CAIXA_DEV
+
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+
+def test_tela_campo_opcional_no_cadastro_e_recuperacao_fora_da_primeira_tela():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    confirmar = html[html.index('<div id="auth-confirmar"'):html.index("</div>", html.index('<div id="auth-confirmar"'))]
+    assert '<input id="email" name="email" type="email"' in confirmar  # só no "Criar conta"
+    assert 'id="email" name="email" type="email" required' not in html  # nunca obrigatório
+    esqueci = html[html.index('<details id="auth-esqueci"'):html.index("</details>", html.index('<details id="auth-esqueci"'))]
+    assert 'id="esqueci-email"' in esqueci and "discord.gg" in esqueci  # o Discord segue para quem não tem e-mail
+    assert "recuperar.js" not in html, "a recuperação baixa sob demanda (teto da primeira tela)"
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert 'carregarTardio("/static/recuperar.js?v=' in app
+    assert 'email: path === "/api/cadastro"' in app
+    recuperar = (STATIC / "recuperar.js").read_text(encoding="utf-8")
+    assert "/api/recuperar/pedir" in recuperar and "/api/recuperar/trocar" in recuperar
+    assert "history.replaceState" in recuperar  # o código do link sai da barra de endereço
+    perfis = (STATIC / "perfis.js").read_text(encoding="utf-8")
+    assert '"/api/eu/email"' in perfis and "perfil-campo-senha" in perfis
+
+
+def test_privacidade_conta_do_email_opcional():
+    texto = (STATIC / "privacidade.html").read_text(encoding="utf-8")
+    assert "Não exigimos e-mail para jogar." in texto and "código de recuperação da senha" in texto
