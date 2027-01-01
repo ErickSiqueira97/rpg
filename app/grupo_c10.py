@@ -550,6 +550,13 @@ LENTES_1 = MissionScript(
         ("arautoSuperado", "Arauto de Vidro superado", "inimigo"),
         ("lembrancaPaga", "A lembrança que a cidade paga decidida", "final"),
     ),
+    # Cartão 410: as saídas do próprio roteiro, que o passo da decisão não lista no formato que o desfecho lê.
+    marcos_extras=(("lembrancaPaga", {"opcoes": (
+        "Pagar com a lembrança mais feliz de cada um",
+        "Pagar com o nome da cidade",
+        "Pagar com a lembrança do Lapidador que os velhos guardam",
+        "Não pagar nenhuma e deixar a Redoma apagada",
+    )}),),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
     atores=(
         {
