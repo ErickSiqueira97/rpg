@@ -62,3 +62,7 @@ então o teste exato não aparece (anotação só diz "exit code 1").
 - [x] Vizinhança da mesa (81 arquivos: grupo, mesa, rodada, turno, técnica, motor, narração; `-n 2`) na main nova:
   884 passed, 43 skipped, 0 falhas (19 min)
 - [ ] `--splits 2 --group 2` da 3.12 como o job, log em `../338-tmp/grupo-g2.log`
+- Retomada 2 (01/01 18:26): nada pushado (remoto ainda `891b2064`); a VM reinicia e matou as suítes. O log parcial do
+  grupo 2 (`../338g-tmp/grupo-g2.log`) tinha 1 `F` a 97%, sem nome. Gates rápidos: `ruff check .` ok, catraca exit 0,
+  focados em 3.13 23/23
+- [ ] `--splits 2 --group 2` (3.12) com `-rf`, log em `../338g-tmp/g2-nomes.log`
