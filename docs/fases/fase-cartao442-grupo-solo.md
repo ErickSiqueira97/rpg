@@ -28,7 +28,21 @@ Praça do Patíbulo, Noite I, jogada sozinho. Nó "Superar o Executor de Praça"
 ## Checkpoint
 
 - [x] Repro pela API (herói solo em `portao`, Soldado a 0, nó 0/1)
-- [ ] Correção no posicionamento + teste novo
-- [ ] Verificador + varredura do catálogo
-- [ ] ruff + catraca + testes focados e vizinhança
+- [x] Correção no posicionamento + teste novo (`d4ca147b`). Sem a correção, os 3 testes do arquivo novo
+  falham. Com ela, passam 5 de 5 (dados no máximo com a fixture da casa `dados_no_maximo`).
+- [x] Verificador + varredura do catálogo (`b28260c3`): família Frentes em `scripts/checar_catalogo_375.py`.
+  Os 48 atos de grupo dão zero achados; o relatório versionado ganhou só a frase da família.
+- [x] ruff e catraca limpos (a catraca aponta 1 item que melhorou e não foi gravado, para não mexer na
+  linha de base das outras frentes)
+- [ ] Vizinhança (103 arquivos de teste que tocam frentes, grupo e catálogo)
 - [ ] Push + relatório
+
+## Divergências e limites
+
+- O brief pede "Diário registra, recompensa paga" no teste. Na mesa, o Diário guarda NPCs, pistas e
+  decisões, não a queda do chefe, e a recompensa é paga no fim do ato, depois do marco final. O teste
+  cobre o nó fechado no mundo e na vista (`marcos[].feito`). Esse caminho de pagamento não foi tocado.
+- A mudança vale para todas as mesas com frentes: com 1 a 3 heróis, o primeiro nasce na frente do chefe.
+  Com 4 heróis em 4 frentes, a cobertura continua a mesma; só muda quem fica em cada frente.
+- Mesa já aberta antes do deploy guarda o `local` antigo: o herói solo continua no Portão até trocar de
+  frente ou até a noite seguinte (`manter_local`). Reiniciar a missão resolve.
