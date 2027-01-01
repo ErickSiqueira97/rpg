@@ -37,3 +37,7 @@ dele. Lint, 3.12 grupos 1 e 2, telas e cobertura passaram. O log pede login, ent
 - [x] A suíte cheia de 16:56 morreu em 37% (a sessão caiu). Retomada 01/01 17:11: rebase de novo na main `bae6b669`
   (sem conflito). Em 3.13, as 50 técnicas/Krampus (`grep circulo|_pagar_tecnica|Krampus` em tests/) 1562 passed
 - [ ] Suíte cheia em 3.13 com `--cov=app` (como o job), log em `../338-tmp/suite313b.log`
+- Retomada 2 (01/01 18:26): as suítes cheias anteriores morreram porque a VM reinicia (uptime 3 min às 21:30Z).
+  Nada tinha sido pushado (remoto ainda `893bfd50`). Gates rápidos no head rebaseado: `ruff check .` (0.16.9) ok,
+  catraca exit 0, focados em 3.13 50/50. O 3.13 intermitente também aparece em outros PRs (#739) e na main (31/12)
+- [ ] Push do rebase (reroda o CI) + suíte 3.13 local com nomes
