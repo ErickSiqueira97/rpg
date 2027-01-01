@@ -1028,7 +1028,7 @@ class DuelService:
                     )},
                 ]
                 raw, *_rest = await self.narrator._gather(route, narration, expect="prose")
-            narrative = separar_nomes_colados(sem_jargao_do_motor(sem_emoji(sem_markdown(parse_narration(raw).narrative.strip()))),
+            narrative = separar_nomes_colados(sem_jargao_do_motor(sem_markdown(sem_emoji(parse_narration(raw).narrative.strip()))),
                                               [parts[0]["nome"], parts[1]["nome"]])
             if moralizes(narrative):
                 narrative = strip_moralizing(narrative)
