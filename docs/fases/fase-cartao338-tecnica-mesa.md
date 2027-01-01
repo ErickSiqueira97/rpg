@@ -33,7 +33,22 @@ e a narração inventa o efeito.
 ## Passos
 
 - [x] Mapa e prova (sonda)
-- [ ] Testes de regressão (solo × mesa, frases da barra)
-- [ ] Correção: o turno em grupo honra a resposta do motor (`repetida`) como o solo
-- [ ] Gates: testes focados + vizinhança, ruff, catraca
+- [x] Testes de regressão (`tests/test_cartao338_tecnica_mesa.py`, 23 casos): motor solo × mesa com a mesma frase ×
+  4 leituras do árbitro (cura com alvo, cura da barra, Lança de Luz com e sem alvo) e 3 pela API da mesa (cura da barra
+  ao lado de um ataque; as duas da rodada respondidas pelo motor; cura "em mim" que rola, cobra e cura). Na base, os 2
+  da API que pedem a correção falham como no relatório (PE 17, sem rolagem, pergunta escondida); os outros 21 já passam
+- [x] Correção:
+  - `app/turno_etapas.py::resposta_do_motor` — o predicado único do contrato (`repetida`: o motor respondeu sem resolver);
+    o solo (`app/narrator.py`) passa a usá-lo no lugar do `resolved.get("repetida")` solto;
+  - `app/grupo_narracao.py::_narrar` — a ação respondida pelo motor não vai ao narrador nem ao mundo; a resposta vai à
+    mesa como linha do sistema ("Alexandrina: Em quem você usa Mãos que Curam? …"); o turno do dia volta
+    (`_devolver_turnos`); se todos os prontos forem respostas do motor, a rodada não passa nem chama a IA e as ações
+    voltam para editar (`_responder_sem_rodada`, reaproveitando `_devolver_para_editar`, extraído do
+    `_devolver_quem_disparou` do cartão 353). A rota do narrador saiu para `_rota_da_rodada` para a complexidade do
+    `_narrar` não subir (catraca: 33)
+  - Importador/verificador: a classe é só do motor da mesa (nenhum dado de missão gera ou evita isto); quem guarda a
+    classe é o teste acima, que cobre solo × mesa com o mesmo caso
+- [x] Gates: `tests/test_cartao338_tecnica_mesa.py` 23/23; vizinhança (91 arquivos: mesa em grupo, turno, técnicas,
+  respostas do motor, cartão 150; `-n 4`) 1272 passed, 56 skipped, 0 falhas (8 min 41 s); `ruff check` nos arquivos
+  tocados ok; `python scripts/catraca.py` exit 0 (complexidade do `_narrar` sem subir). Suíte completa: veredito do CI
 - [ ] Push + relatório `conta3-338-grupo-resultado.md`
