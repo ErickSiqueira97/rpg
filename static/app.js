@@ -1984,13 +1984,13 @@ lojaDialog.querySelectorAll(".loja-abas [role=tab]").forEach((aba) => aba.addEve
 lojaDialog.addEventListener("cancel", (event) => {
   if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
 });
-// Na tela da cidade (sem modal) o navegador não manda o Esc ao diálogo: aqui ele fecha só o detalhe
-// aberto. A Loja em si não fecha no Esc — sai-se dela pela barra de navegação, como das irmãs.
-// Ouve no documento: abrir o detalhe redesenha a grade e o foco sai da Loja. Com uma janela modal
-// por cima (confirmar compra), o Esc é dela.
+// Na cidade o diálogo não é modal. Respeitar a confirmação de compra e fechar uma camada por tecla.
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !lojaEmTela() || document.querySelector("dialog:modal")) return;
-  if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
+  if (event.key !== "Escape" || event.defaultPrevented || event.repeat || event.isComposing ||
+      !lojaEmTela() || document.querySelector("dialog:modal")) return;
+  event.preventDefault();
+  if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) return;
+  lojaDialog.close();
 });
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
 // Aba Diamantes: compra com Pix (static/diamantes.js). O saldo da Loja se atualiza quando o servidor credita.
@@ -4715,7 +4715,7 @@ function textoObjetivo(data) {
 function resumoMundo(mundo) {
   const stars = mundo.procurado ? " · procurado " + mundo.procurado : "";
   const runas = mundo.runas ? " · " + mundo.runas + " runas" : "";
-  return "Lugar: " + (mundo.lugar || "—") + " · " + (mundo.quando || "—") + stars + runas;
+  return "Lugar: " + (mundo.local || mundo.lugar || "—") + " · " + (mundo.quando || "—") + stars + runas;
 }
 
 async function atualizarFichaAventura() {
@@ -5140,11 +5140,9 @@ function preencherFichaAventura(ficha, mundo) {
   }));
   preencherLista("#ficha-aventura-tecnicas", "#ficha-aventura-tecnicas-vazio", techniques);
   // "Técnicas que você leva para a missão", com o custo igual ao da carta e ao que o motor cobra.
-  const custos = {};
-  ((tecnicasData && tecnicasData.tecnicas) || []).forEach((t) => { custos[t.nome] = t.custoPe; });
-  const deck = (powers.deck && powers.deck.itens || []).map((entry) => {
+  const deck = (powers.deck && powers.deck.itens || []).map((entry, indice) => {
     const nomeTec = typeof entry === "string" ? entry : entry.nome || "Técnica";
-    const custo = custos[nomeTec];
+    const custo = entry.custoPe ?? powers.deck.custosPe?.[indice];
     return { nome: nomeTec + (custo === undefined ? "" : custo ? " · " + custo + " PE" : " · não gasta PE") };
   });
   preencherLista("#ficha-aventura-deck", "#ficha-aventura-deck-vazio", deck);
@@ -5517,6 +5515,7 @@ lojaDialog.addEventListener("close", () => {
   const voltar = abaAntesDaLoja;
   abaAntesDaLoja = null;
   ativarAba(voltar);
+  document.getElementById(voltar)?.focus({ preventScroll: true });
 });
 // Fase 1d: "Ficha" abre a ficha privada do herói (a mesma da missão); o perfil público fica no Rankings.
 document.querySelector("#hub-perfil").addEventListener("click", () => {

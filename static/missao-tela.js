@@ -412,7 +412,7 @@ export function modeloDaMissao({ titulo = "", mundo, desfecho = null, heroi = {}
     },
     opcoes: { lugar, lista: opcoes },
     missao: { objetivo: String((mundo && mundo.objetivo) || ""), marcos, temMapa: Boolean(mundo && mundo.mapa),
-      local: mundo && mundo.local ? "Você está em: " + mundo.local : "",
+      local: mundo && (mundo.local || mundo.lugar) ? "Você está em: " + (mundo.local || mundo.lugar) : "",
       // NPCs do painel: quem a narração já apresentou (o recorrente de outro ato aparece, sem Falar); fora de cena fica
       // apagado e sem Falar. A marca "presente" é do motor (a mesma lista de presentes que o narrador recebe).
       npcs: npcsDoPainel(mundo),

@@ -667,7 +667,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
     world = world or {}
     progresso = world.get("progressoConclusao") or progresso or {}
     rotulos = dict(_marcos(roteiro_id))
-    local_atual = str(world.get("local") or "")
+    local_atual = str(world.get("local") or world.get("lugar") or "")
     entrada = dados["entrada"]
     nos = [_no("entrada", "local", entrada["titulo"], entrada["subtitulo"], entrada["x"], entrada["y"], "pendente", "entrada",
                acao={"tipo": "focar", "id": "entrada"}, rotulo_estado="Ponto de partida")]
@@ -736,7 +736,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
                        rotulo_estado="Você está aqui"))
     veu = nevoa.cobrir(dados, nos, script, world, visitados or ())  # por último: NPCs e itens já acharam o ponto pelo nome
     fundo = _fundo_com_revelacao(dados, progresso, veu)
-    mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": dados["lugar"], "coord": dados["coord"],
+    mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": local_atual or dados["lugar"], "coord": dados["coord"],
             "fundo": fundo_versionado(fundo), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
             "nevoa": veu, "leyenda": _legenda_da_missao(bool(world), veu is not None)}
     objetivos_feitos = sum(1 for n in nos if n["tipo"] == "objetivo" and n["estado"] == "concluido")
@@ -804,7 +804,7 @@ def ponto_atual(roteiro_id: str, world: dict) -> dict | None:
     pontos = pontos_da_missao(roteiro_id)
     if not pontos:
         return None
-    achado = ponto_do_local(roteiro_id, world.get("local"))
+    achado = ponto_do_local(roteiro_id, world.get("local") or world.get("lugar"))
     if achado:
         return achado
     visitados = [v for v in world.get("locaisVisitados") or [] if any(p["id"] == v for p in pontos)]

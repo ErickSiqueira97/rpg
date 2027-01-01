@@ -122,3 +122,9 @@ test("cartão 378: a faixa e a aba Duelo não falam de mapa", async () => {
   assert.ok(!/mapa/i.test(missao.textContent), missao.textContent);
   assert.match(missao.textContent, /Vida 10\/12/);
 });
+
+test("437 · custo ausente não vira 2 PE e o zero do truque é preservado", () => {
+  assert.equal(custoEmPe({ nome: "Palavra de Rumo", custoPe: "0" }), 0);
+  assert.equal(custoEmPe({ camada: 0 }), 0);
+  assert.equal(custoEmPe({ nome: "Sem dados" }), null);
+});

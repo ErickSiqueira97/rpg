@@ -3,7 +3,7 @@
 //   - fora do ar (sem os campos "evento"/"eventos" nas respostas, o caso de hoje), nenhuma faixa de evento em
 //     tela nenhuma, o sino sem a classe do pulso, sem selo e com a seção de eventos do painel escondida;
 //   - no ar (simulado aqui: quem decide "no ar" é o servidor, coberto em tests/test_eventos.py), o sino pulsa
-//     (classe com-evento) e o selo conta o evento; o toque no sino abre o painel com a listinha de eventos
+//     (classe com-evento) e o evento não cria pendência; o toque no sino abre o painel com a listinha de eventos
 //     (nome, chamada e "até dd/mm") e o botão "Entrar no portal" com alvo ≥ 44px, que leva à tela de Aventuras
 //     e fecha o painel; sem rolagem lateral; nenhum erro de JavaScript.
 // Servidor local, modo falso:
@@ -36,7 +36,7 @@ const missao = (indice.find((x) => x.id === "farol-de-vespera") || indice[0] || 
 const EVENTO = { id: "grimdale-natal", titulo: "Grimdale", chamada: "Participe do evento de Natal", missaoId: missao,
   fim: "2027-01-06", ate: "até 06/01" };
 
-const b = await chromium.launch({ args: ["--no-sandbox"] });
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
 for (const [w, h] of TAMANHOS) {
   for (const noAr of [false, true]) {
     const tam = `${w}x${h}` + (noAr ? " no ar" : " fora do ar");
@@ -80,7 +80,7 @@ for (const [w, h] of TAMANHOS) {
       ok(antes.secaoEscondida, `${tam} seção de eventos do painel escondida`);
     } else {
       ok(antes.pulsa, `${tam} sino pulsando com evento no ar`);
-      ok(antes.seloVisivel && Number(antes.selo) >= 1, `${tam} selo contando o evento ("${antes.selo}")`);
+      ok(!antes.seloVisivel, `${tam} evento sem pendência no sino`);
       await p.click("#avisos-sino"); await p.waitForTimeout(600);
       const aberto = await p.evaluate(() => {
         const secao = document.querySelector("#avisos-eventos");
@@ -89,7 +89,7 @@ for (const [w, h] of TAMANHOS) {
         const r = bt ? bt.getBoundingClientRect() : null;
         return { painelAberto: document.querySelector("#avisos").open,
           secaoVisivel: Boolean(secao && !secao.hidden),
-          texto: item ? item.textContent.replace(/\s+/g, " ").trim() : "",
+          texto: secao ? secao.textContent.replace(/\s+/g, " ").trim() : "",
           btH: r ? r.height : 0, btRotulo: bt ? bt.textContent.trim() : "" };
       });
       ok(aberto.painelAberto && aberto.secaoVisivel, `${tam} toque no sino abre o painel com a lista de eventos`);
