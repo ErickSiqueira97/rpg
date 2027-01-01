@@ -246,6 +246,8 @@ function fraseDaRolagem(r, prefixo) {
   }
   const fim = desfechoDaRolagem(r, natural);
   if (fim) partes.push(fim);
+  // Cartão 434: com custo, a voz diz o mesmo que a mesa ("Falha · passa com custo") antes da prosa contar o avanço.
+  if (fim && r.comCusto) partes.push("Mas passa com custo.");
   return partes.join(" ");
 }
 
