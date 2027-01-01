@@ -196,7 +196,12 @@ def test_item05_arena_nivelada_mantem_a_arma_equipada_e_avisa():
     assert nivelado["ca"] >= real["ca"]  # a armadura vale; só o teto de CA segue o nível
     aviso = aviso_de_nivelamento(nivelado)
     assert "nivelado ao 5" in aviso and "nível real é 3" in aviso and "arma e a armadura" in aviso
-    assert "data.avisoNivel" in Path("static/app.js").read_text(encoding="utf-8")
+    # Cartão 440: a Arena é turno a turno e o aviso sai na primeira linha da luta (antes ia no registro da simulação).
+    from app.treino_patio import _resumo_da_arena
+
+    arena = _resumo_da_arena({"nivel": 5, "dificuldade": "padrao", "oponente": "espelho", "nivelReal": 3},
+                             {"nivel": 5}, {"nome": "Espelho", "nivel": 5})
+    assert arena["avisoNivel"] == aviso
 
 
 # ---------------------------------------------------------------- item 6: "2º ataque" com rolagem própria
