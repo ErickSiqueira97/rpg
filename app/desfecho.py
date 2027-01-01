@@ -118,7 +118,7 @@ _VERBOS_DA_PERICIA = {
     # a ação caía sem teste, o marco "encontrado" nunca fechava e a campanha repetia a entrega sem fim.
     "percepcao": r"\b(procur|busc|olh|observ|vasculh|escut|espi|rastei|examin|peg[oa]|pegamos|apanh|recolh|resgat|"
                  r"tir[oa]|tiramos|abr[oe]|abrimos|ach[oa]|achamos|encontr)",
-    "sobrevivencia": r"\b(sig[ao]|sigo|segu|rastr|trilh|farej)",
+    "sobrevivencia": r"\b(sig[ao]|sigo|segu|rastr|trilh|farej|percorr)",
     "atletismo": r"\b(escal|atravess|nad|pul|salt|corr|trep|alcan)",
     "persuasao": r"\b(convenc|persuad|pergunt|convers|interrog|pec[oa]|pe[cç]o|negoci)",
 }
@@ -691,10 +691,13 @@ def _pericia_tentada(world: dict, marco: dict, dobrado: str) -> str:
     caminho dela, a do verbo do objetivo da tela (cartão 441: "Sigo os rastros" na Praga não virava teste nenhum, porque
     o rótulo "encontrada" pedia os verbos da Percepção, e o passo só andava pela rede dos 10 turnos parados).
     Vazio: a ação não tenta o marco por nenhuma delas."""
-    if extras_do_marco(world, marco["id"]).get("pericia") or marco.get("pericia"):
-        candidatas = [pericia_do_marco(world, marco)]
-    else:
-        candidatas = [pericia_do_marco(world, marco), pericia_do_objetivo(world, marco)]
+    from app.marco_acao import so_movimento
+
+    candidatas = [pericia_do_marco(world, marco)]
+    # O botão do mapa ("Sigo para X para convencer os aldeões") só leva até lá: o "para ..." copiado do objetivo não é
+    # a tentativa. A perícia declarada no roteiro segue sendo a única.
+    if not (extras_do_marco(world, marco["id"]).get("pericia") or marco.get("pericia") or so_movimento(world, dobrado)):
+        candidatas.append(pericia_do_objetivo(world, marco))
     return next((p for p in candidatas if p and _tenta_pela_pericia(p, marco, dobrado)), "")
 
 
