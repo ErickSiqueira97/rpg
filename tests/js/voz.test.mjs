@@ -370,21 +370,90 @@ test("servidor: pedido que ninguém vai tocar é abortado (não segura conexão)
     prefs: { ligada: true, fonte: "kokoro", vozServidor: "pf_dora" } });
   const vivos = () => [...abertos].filter(([, s]) => !s.aborted).map(([t]) => t);
   n.final("Um. Dois. Três. Quatro. Cinco. Seis.");
-  assert.deepEqual(vivos(), ["Um.", "Dois.", "Três.", "Quatro."]); // a da vez e as 3 seguintes
-  // O texto final mudou desde a 1ª frase: tudo que era do texto velho sai do ar; no ar, só a janela nova.
+  // A janela é a da vez e as 3 seguintes, mas só 2 seguram conexão (cartão 400); as outras esperam sem rede.
+  assert.deepEqual(vivos(), ["Um.", "Dois."]);
+  assert.equal(synth.noAr, 4);
+  assert.equal(synth.conexoes, 2);
+  // O texto final mudou desde a 1ª frase: tudo que era do texto velho sai do ar e da fila; no ar, só a janela nova.
   n.final("Outro um. Outro dois. Outro três. Outro quatro. Outro cinco.");
   await espera();
-  assert.deepEqual(vivos(), ["Outro um.", "Outro dois.", "Outro três.", "Outro quatro."]);
+  assert.deepEqual(vivos(), ["Outro um.", "Outro dois."]);
   assert.equal(synth.noAr, 4);
+  assert.equal(synth.conexoes, 2);
   // "Parar" (e o turno novo, que para a voz): nenhum pedido de voz no ar.
   n.parar();
   await espera();
   assert.deepEqual(vivos(), []);
   assert.equal(synth.noAr, 0);
+  assert.equal(synth.conexoes, 0);
   assert.equal(n.estado(), "parado");
   // A frase abortada não fica presa no cache: pedida de novo, sai de novo.
   n.final("Outro um.");
   assert.deepEqual(vivos(), ["Outro um."]);
+});
+
+// Cartão 400: com a voz do servidor lendo, o Agir/Atacar esperava. A voz segurava até 4 das 6 conexões que o
+// navegador abre por site (cada síntese leva segundos) e o POST do turno, a consulta da mesa e os pedidos do fim do
+// turno esperavam vaga. Agora a voz usa no máximo 2; o resto espera numa fila própria, sem conexão, e sai em ordem.
+test("servidor: a voz nunca segura mais que 2 conexões, e a fila sai na ordem da leitura (cartão 400)", async () => {
+  const pendentes = new Map(); // texto → { ok, signal }
+  const pedidos = [];
+  let maximo = 0;
+  const audio = new AudioFalso();
+  const synth = criarServidorSynth({ buscar: (f, signal) => new Promise((ok, falha) => {
+    pedidos.push(f.text);
+    pendentes.set(f.text, { ok, signal });
+    signal.addEventListener("abort", () => falha(new DOMException("abortado", "AbortError")));
+  }), audio });
+  const medir = () => { maximo = Math.max(maximo, synth.conexoes); };
+  const sintetizar = async (texto) => { pendentes.get(texto).ok("blob:" + texto); await espera(); medir(); };
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth: null, Utterance: null, servidor: { Utterance: FalaServidor, synth },
+    prefs: { ligada: true, fonte: "kokoro", vozServidor: "pf_dora" } });
+  n.final("Um. Dois. Três. Quatro. Cinco. Seis. Sete.");
+  medir();
+  assert.deepEqual(pedidos, ["Um.", "Dois."]);
+  assert.equal(synth.noAr, 4); // a janela inteira continua pedida: Três e Quatro esperam vaga
+  await sintetizar("Dois."); // a seguinte ficou pronta antes da da vez: a vaga vai para a próxima da fila
+  assert.deepEqual(pedidos, ["Um.", "Dois.", "Três."]);
+  await sintetizar("Um.");
+  assert.deepEqual(audio.tocados, ["blob:Um."]);
+  assert.deepEqual(pedidos, ["Um.", "Dois.", "Três.", "Quatro."]);
+  // A 1ª terminou: a 2ª já estava pronta e toca na hora; a janela anda e a Cinco entra na fila.
+  audio.terminar(); await espera(); medir();
+  assert.deepEqual(audio.tocados, ["blob:Um.", "blob:Dois."]);
+  assert.deepEqual(pedidos, ["Um.", "Dois.", "Três.", "Quatro."]);
+  await sintetizar("Três.");
+  assert.deepEqual(pedidos, ["Um.", "Dois.", "Três.", "Quatro.", "Cinco."]);
+  assert.ok(maximo <= 2, "a voz segurou " + maximo + " conexões");
+  n.parar();
+  await espera();
+  assert.equal(synth.conexoes, 0);
+  assert.equal(synth.noAr, 0);
+});
+
+test("servidor: a frase da vez fura a fila da pré-busca (cartão 400)", async () => {
+  const pendentes = new Map();
+  const pedidos = [];
+  const synth = criarServidorSynth({ buscar: (f, signal) => new Promise((ok, falha) => {
+    pedidos.push(f.text);
+    pendentes.set(f.text, ok);
+    signal.addEventListener("abort", () => falha(new DOMException("abortado", "AbortError")));
+  }), audio: new AudioFalso() });
+  ["A.", "B.", "C.", "D."].forEach((text) => synth.prefetch({ text }));
+  assert.deepEqual(pedidos, ["A.", "B."]);
+  synth.speak({ text: "D." }); // já estava na fila como pré-busca: passa à frente da C
+  synth.speak({ text: "E." }); // nova e da vez: também entra na frente
+  pendentes.get("A.")("blob:A."); await espera();
+  assert.deepEqual(pedidos, ["A.", "B.", "E."]);
+  pendentes.get("B.")("blob:B."); await espera();
+  assert.deepEqual(pedidos, ["A.", "B.", "E.", "D."]);
+  assert.equal(synth.conexoes, 2);
+  // Abortada ainda na fila, a C sai sem ter usado conexão.
+  synth.soltar([{ text: "D." }, { text: "E." }]);
+  pendentes.get("E.")("blob:E."); pendentes.get("D.")("blob:D."); await espera();
+  assert.deepEqual(pedidos, ["A.", "B.", "E.", "D."]);
+  assert.equal(synth.conexoes, 0);
+  assert.equal(synth.noAr, 0);
 });
 
 test("trocar de fonte volta para a voz do aparelho", async () => {
