@@ -47,3 +47,5 @@ dele. Lint, 3.12 grupos 1 e 2, telas e cobertura passaram. O log pede login, ent
 - [x] CI do `8d62206a`: `python 3.13`, 3.12 grupos 1 e 2, lint, telas ci/duelo **verdes**. Vermelho só em
   `testes de tela (paineis)`, passo "Loja na tela cheia" — o mesmo do #846, que falha local também na main `bae6b669`
   (corrida R21 da Loja no 360, nota do cartão 200). Fora desta frente; a branch não toca `static/`
+- [x] Retomada 3 (23:00Z): remoto = local `346b464e`, main `bae6b669`. CI do `346b464e`: tudo verde menos
+  `testes de tela (paineis)` "Loja na tela cheia" (R21 da main). ruff 0.16.9 ok, catraca exit 0. Push para rerodar
