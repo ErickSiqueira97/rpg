@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from app.mapas import chaves_do_mapa
-from app.prosa_limpa import JARGAO_DO_MOTOR
+from app.prosa_limpa import JARGAO_DO_MOTOR, PROMPT_INTERNO
 from app.termos import termos_proibidos
 from scripts.gerador.entrada import CREDITOS
 
@@ -27,6 +27,7 @@ NUMEROS_DE_RECOMPENSA = {"xp", "runas", "ouro", "po"}
 
 TEXTO_PROIBIDO = (
     (JARGAO_DO_MOTOR, "jargão de máquina"),
+    (PROMPT_INTERNO, "prompt interno"),  # cartão 408: o narrador copia o texto da missão
     (re.compile(r"\bo protagonista\b", re.IGNORECASE), "jargão de máquina"),
     (re.compile(r"\bdecid\w* o destino\b", re.IGNORECASE), "molde de LLM (decidir o destino)"),
     (re.compile(r"\bdescobert[oa]s?\W*$", re.IGNORECASE), "molde de LLM (rótulo terminado em descoberto)"),

@@ -90,16 +90,48 @@ def rotulos_da_escolha(world: dict | None) -> list[str]:
 JARGAO_DO_MOTOR = re.compile(r"\b(?:motor|motores|servidor|servidores)\b|RESULTADO_TRAVADO", re.IGNORECASE)
 _FIM_DE_FRASE = re.compile(r"(?<=[.!?…])\s+")
 
+# Cartão 408 (Quati, 31/12): o prompt interno vazava na Cena e no Diário. O modelo copia o molde do <estado> (as
+# instruções no lugar dos valores) ou ecoa as regras. São marcas que só o prompt tem (app/story.SYSTEM_PROMPT,
+# app/narrador_unico, app/grupo_comum.GRUPO_NOTA); nenhuma frase da ficção precisa delas.
+PROMPT_INTERNO = re.compile(
+    # o molde do <estado> e da <narrativa>
+    r"uma frase factual do que mudou|local exato, só se|fato descoberto neste turno|objetivo atual, ou o novo rumo"
+    r"|prosa para o jogador|(?i:você é o narrador|narrador exclusivo|mestre humano|em segunda pessoa)"
+    # quem lê o prompt: o modelo fala do jogo de fora da ficção. Em minúsculas: "Eco do Protagonista" é nome de chefe
+    r"|\b(?:NPCs?|protagonistas?|jogador(?:es|a|as)?)\b"
+    # nomes de bloco e de campo do prompt
+    r"|<\s*/?\s*(?:acao_do_jogador|narrativa|estado)\b|\b(?:MEMÓRIA ESTRUTURADA|MESA EM GRUPO|REGRA DESTA SAGA)\b"
+    r"|\b(?:ECHO|ECOS|FRENTES|Regras)\s*:|\b(?:beat|json|JSON|objetivoStatus|ativarInimigos|causaDescoberta|"
+    r"caixaAberta|escolhaFinal|motivoCd|custoPv|comCusto|estado_sucesso)\b|\bnarrativa\.(?:cena|sucesso|falha)\b"
+)
+
+
+def _bastidor(frase: str) -> bool:
+    return bool(JARGAO_DO_MOTOR.search(frase) or PROMPT_INTERNO.search(frase))
+
+
+def estado_sem_prompt(estado):
+    """O <estado> do narrador sem texto de bastidor (cartão 408): o valor com marca de prompt ou do motor sai (texto vira
+    vazio, item de lista sai). Só valores: as chaves são os campos do próprio estado."""
+    if isinstance(estado, str):
+        return "" if _bastidor(estado) else estado
+    if isinstance(estado, dict):
+        return {k: estado_sem_prompt(v) for k, v in estado.items()}
+    if isinstance(estado, list):
+        return [estado_sem_prompt(v) for v in estado if not (isinstance(v, str) and _bastidor(v))]
+    return estado
+
 
 def sem_jargao_do_motor(texto: str) -> str:
-    """A prosa sem as frases que falam do motor ou do servidor. Parágrafo que era só bastidor some sem deixar buraco."""
-    if not texto or not JARGAO_DO_MOTOR.search(texto):
+    """A prosa sem as frases de bastidor: as que falam do motor ou do servidor e, desde o cartão 408, as que trazem marca
+    do prompt interno. Parágrafo que era só bastidor some sem deixar buraco."""
+    if not texto or not _bastidor(texto):
         return texto or ""
     paragrafos = []
     for paragrafo in re.split(r"\n[ \t]*\n", texto):
         linhas = []
         for linha in paragrafo.split("\n"):
-            frases = [f for f in _FIM_DE_FRASE.split(linha.strip()) if f and not JARGAO_DO_MOTOR.search(f)]
+            frases = [f for f in _FIM_DE_FRASE.split(linha.strip()) if f and not _bastidor(f)]
             if frases:
                 linhas.append(" ".join(frases))
         if linhas:
