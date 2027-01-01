@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, Response
 from app import retorno, termo_conduta
 from app.admin import eh_admin, nome_reservado
 from app.presenca import onde_do_cliente
+from app.rotas_recuperacao import email_do_corpo
 from app.rotas_comum import (
     RITMOS_MESA, TINTAS, _apagar_cookie_sessao, _body, _credentials, _erro, _gravar_cookie_sessao, _public_prefs,
     _public_user, _token, _token_do_cabecalho, _user, validar_voz,
@@ -25,8 +26,9 @@ def _rota_cadastro(app, c) -> None:
     async def cadastro(request: Request, response: Response):
         body = await _body(request)
         username, password, error = _credentials(body)
-        if error:
-            return error
+        email, erro_email = email_do_corpo(body)  # cartão 369: opcional; vazio = sem e-mail
+        if error or erro_email:
+            return error or erro_email
         if nome_reservado(settings, username):
             # Nome do painel ADM: ninguém cria essa conta pelo cadastro (crie antes de pôr o nome na lista).
             return _erro(409, "usuario_existente", "Esse usuário já existe.")
@@ -39,6 +41,8 @@ def _rota_cadastro(app, c) -> None:
         except sqlite3.IntegrityError:
             return _erro(409, "usuario_existente", "Esse usuário já existe.")
         cadastros.criou(ip, agora)
+        if email:
+            await asyncio.to_thread(store.gravar_email_de_recuperacao, user.id, email)
         if body.get("termo") is True:  # Fase 2, item 24: aceite do termo de conduta no cadastro
             await asyncio.to_thread(termo_conduta.aceitar, store, user.id, agora)
         if body.get("convite"):  # Fase 2, item 27: quem convidou (o nome vem do link de convite)

@@ -243,6 +243,9 @@ class Settings:
     proxy_ips: str = "127.0.0.1"
     # Contas novas por IP por hora. 0 desliga (padrão dos testes); o .env de produção usa 5.
     cadastro_max_por_ip: int = 0
+    # Cartão 369: endereço público do jogo (https://...), para o link do e-mail de recuperação. Vazio: o e-mail
+    # leva só o código. Nunca sai do cabeçalho Host do pedido, que quem pede controla.
+    site_url: str = ""
     # Content-Security-Policy: False só relata (Report-Only); True bloqueia.
     csp_bloquear: bool = False
     # JS e CSS minificados ao servir (app/estaticos.py). Desligado nos testes; o .env de produção liga.
@@ -406,6 +409,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         eventos=get("RPG_EVENTOS").strip(),
         proxy_ips=get("RPG_PROXY_IPS", "127.0.0.1").strip() or "127.0.0.1",
         cadastro_max_por_ip=_int("CADASTRO_MAX_POR_IP", get("CADASTRO_MAX_POR_IP"), 5),
+        site_url=get("RPG_SITE_URL").strip().rstrip("/"),
         csp_bloquear=_bool(get("RPG_CSP_BLOQUEAR")),
         minificar_estaticos=_bool(get("RPG_MINIFICAR", "1")),
         voz_limite_dia=_int("RPG_VOZ_LIMITE_DIA", get("RPG_VOZ_LIMITE_DIA"), 40000),

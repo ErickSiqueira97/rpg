@@ -23,8 +23,8 @@ Branch `caju/cartao369-email-recuperacao` (conta3). O PR é aberto pela mesa (br
 
 ## Passos
 
-- [ ] 1. Store: coluna, tabela, funções (criar/validar/consumir código, gravar e-mail)
-- [ ] 2. Correio (dev) e rotas (pedir, trocar, e-mail do perfil, cadastro com e-mail)
+- [x] 1. Store: coluna, tabela, funções (criar/validar/consumir código, gravar e-mail)
+- [x] 2. Correio (dev) e rotas (pedir, trocar, e-mail do perfil, cadastro com e-mail)
 - [ ] 3. Tela: campo no cadastro, "Esqueci a senha" com pedir/trocar, e-mail no perfil; privacidade
-- [ ] 4. Testes do fluxo inteiro
+- [x] 4. Testes do fluxo inteiro (`tests/test_recuperacao_email.py`, 12 verdes)
 - [ ] 5. Gates (ruff, catraca, focados + vizinhança), push, relatório

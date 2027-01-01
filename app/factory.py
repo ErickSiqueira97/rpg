@@ -54,7 +54,7 @@ from app.gateway_mercadopago import GatewayMercadoPago
 from app.pagamentos import reconciliar
 from app import metricas_narracao
 from app.cabecalhos import CabecalhosDeSeguranca
-from app import rotas_conta
+from app import rotas_conta, rotas_recuperacao
 from app import rotas_personagens
 from app import rotas_arvore
 from app import rotas_evolucao
@@ -68,7 +68,7 @@ from app import creditos
 from app import excluir_conta
 from app import privacidade
 from app import rotas_pwa
-from app.seguranca import LimiteCadastro, TentativasLogin
+from app.seguranca import LimiteCadastro, LimiteRecuperacao, TentativasLogin
 from app.rotas_comum import (  # noqa: F401 (testes e admin.py importam alguns daqui)
     CORPOS_BONECO, RITMOS_MESA, RequisicaoLenta, TINTAS, USERNAME, _arma_da_criacao, _body, _build_sheet, _character_cards, _character_detail, _credentials, _erro, _json_turn, _kit_da_criacao, _missao_ativa, _nome_do_heroi, _public_character, _public_prefs, _public_user, _sse, _token, _treino, _user, _vagas_publicas, corpo_do_boneco,
 )
@@ -344,6 +344,8 @@ def create_app(
 
     rotas_conta.instalar(app, SimpleNamespace(settings=settings, clock=clock, cadastros=cadastros, store=store,
                                               tentativas=tentativas, relatorios_csp=relatorios_csp, presenca=presenca))
+    rotas_recuperacao.instalar(app, SimpleNamespace(settings=settings, clock=clock, store=store, tentativas=tentativas,
+                                                    limite=LimiteRecuperacao(store=store)))  # cartão 369
 
     rotas_loja.instalar(app, SimpleNamespace(store=store, clock=clock, gateway_pagamento=gateway_pagamento, settings=settings))
 
