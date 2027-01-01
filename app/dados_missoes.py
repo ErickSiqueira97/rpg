@@ -44,7 +44,9 @@ def escolhas() -> dict[str, dict]:
         opcoes = tuple({"id": o["id"], "rotulo": o["rotulo"], "texto": o["texto"], "palavras": tuple(o["palavras"]),
                         "diario": o["diario"], "eco": o["eco"], "efeito": dict(o.get("efeito") or {})}
                        for o in e["opcoes"])
-        out[m["id"]] = {"pergunta": e["pergunta"], "opcoes": opcoes, **_marco_da_escolha(m)}
+        # Cartão 394: quem a escolha põe em cena; sem o campo, a varredura do CI acusa (tests/test_cartao394_npc_lista.py).
+        encontro = {"encontro": tuple(e["encontro"])} if "encontro" in e else {}
+        out[m["id"]] = {"pergunta": e["pergunta"], "opcoes": opcoes, **encontro, **_marco_da_escolha(m)}
     return out
 
 

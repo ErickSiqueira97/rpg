@@ -104,11 +104,20 @@ GOLPE_DECLARADO = (
     r"trespass(o|a|ar)|decep(o|a|ar)|talh(o|ar)|rach(o|ar)|esfaque\w+|apunhal\w+|"
     r"espadada|machadada|punhalada|facada|estocada|porrada|murro|pontape|cotovelada|joelhada|cabecada|"
     r"acert(o|a|ar|ei|ou)\s+(ele|ela|eles|elas|no|na|nele|nela|em|um|uma|o|a)|"
-    r"(invisto|investe|investir|arremeto|arremete|avanco|avanca)\s+contra|"
+    r"(invisto|investe|investir|investo|investimos|arremeto|arremete|avanco|avanca)\s+contra|"
     r"(parto|parte|vou|vai|pulo|salto|partir|ir)\s+(pra|para)\s+cima\s+d(o|a|os|as|ele|ela)|"
     r"(bato|bate|bater)\s+(no|na|nele|nela|em)\s+\w+\s+com|"
-    r"(cravo|crava|enfio|enfia|meto|mete|finco|desco|desce|baixo|brando|brande|uso|usa|giro|lanco|arremesso|atiro)"
+    # Cartão 415: os verbos que só ferem. Fora desta lista, o "ataque" do árbitro virava teste de Força: "sucesso", o
+    # narrador contava o corte e o PV do inimigo não mudava.
+    r"fati(o|am|ar|ando)|rasg(a|am|ar|ando)|retalh(a|am|ar|ando)|dilacer(o|a|am|ar|ando)|degol(o|a|am|ar|ando)|"
+    r"decapit(o|a|am|ar|ando)|empal(o|a|am|ar|ando)|lacer(o|a|am|ar|ando)|estracalh\w+|trucid\w+|"
+    r"espet(a|am|ar|ando)|desfiro|desfere|desferir|"
+    r"(cravo|crava|enfio|enfia|meto|mete|finco|desco|desce|baixo|brando|brande|uso|usa|giro|lanco|arremesso|atiro|"
+    r"descarrego|descarrega|vibro|afundo|afunda)"
     r"\s+(a|o|minha|meu|sua|seu)\s+" + ARMAS + r")\b"
+    # "Rasgo", "retalho" e "espeto" também são nomes ("o Rasgo", "um retalho de pano"): só valem como o verbo que abre
+    # a frase e pega um alvo ("Rasgo o lobo", "e retalho ele").
+    r"|(?:^|[,.;:!?]\s*|\b(?:eu|e|entao|depois|logo|ja)\s+)(rasgo|retalho|espeto)\s+(o|a|os|as|ele|ela|eles|elas)\b"
 )
 # Agrupado: quem concatena um sufixo (acao_vida: "ataco o X") tem de pegar todas as alternativas.
 ATTACK_WORDS = (

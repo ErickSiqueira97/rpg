@@ -201,8 +201,9 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             head += f" ({', '.join(cond_notes)})"
         world["ultimoAtacante"] = str(name)
         reaction_lines: list[str] = []
+        evitou: dict = {}
         if hit and used != 20:
-            reaction_lines, hit = _react_on_hit(world, sheet, total, player_ac)
+            reaction_lines, hit = _react_on_hit(world, sheet, total, player_ac, evitou)
         if hit:
             from app.engine import sombras
 
@@ -212,8 +213,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
                 lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
                 continue
         # Só para a mesa de dados: a conta do ataque como o motor a fechou (não muda nenhum número).
-        anotar(f"{seed}|{index}", ataque={"usado": used, "mod": atk, "total": total, "ca": player_ac,
-                                          "resultado": "critico" if crit else ("acerto" if hit else "erro")})
+        anotar(f"{seed}|{index}", ataque=_nota_do_ataque(used, atk, total, player_ac, crit, hit, evitou))
         if not hit:
             # Com reação: o ataque acertaria a CA, e a reação o desfaz (linha seguinte).
             fim = "acertaria, mas a sua reação responde." if reaction_lines else "errou."
@@ -459,8 +459,23 @@ def _enemy_escape(enemy: dict, seed: str) -> list[str]:
                             resiste_magia=antimagia.resiste_tecnica(enemy))
 
 
-def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple[list[str], bool]:
+def _nota_do_ataque(used: int, atk: int, total: int, ca: int, crit: bool, hit: bool, evitou: dict) -> dict:
+    """A conta do ataque inimigo para a mesa de dados, como o motor a fechou (não muda nenhum número).
+
+    Cartão 421: quando a sua reação desfaz um golpe que passava da defesa, o resultado é "evitado" e leva a reação e o
+    PE que ela custou. Antes a mesa mostrava "15 contra a defesa 14 · Erro" e o PE sumia sem nada na mesa dizer por quê."""
+    nota: dict = {"usado": used, "mod": atk, "total": total, "ca": ca,
+                  "resultado": "critico" if crit else ("acerto" if hit else "erro")}
+    if evitou and not hit:
+        nota.update(resultado="evitado", reacao=dict(evitou))
+    return nota
+
+
+def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int,
+                  registro: dict | None = None) -> tuple[list[str], bool]:
     """Reação "ao_ser_atingido": só dispara se transforma o acerto em erro. Devolve (linhas, ainda acerta).
+
+    `registro` (cartão 421): recebe o nome da reação, o efeito e o PE gasto, para a mesa de dados mostrar.
 
     Nota 91 (cartão 364): dispara a primeira reação que evita o acerto. Antes o motor olhava só a primeira da lista;
     se ela não bastava (+2 contra um golpe que passava por 3), o Escudo de Tinta (+5) ficava parado."""
@@ -483,6 +498,8 @@ def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple
         _sync_pe(world, sheet, current - cost)
     price = f", -{cost} PE" if cost else ""
     what = f"+{effect['valor']} de defesa" if effect["tipo"] == "bonus_ca" else "antevê o golpe"
+    if registro is not None:
+        registro.update(nome=str(reaction["nome"]), efeito=what, pe=cost)
     return [f"↺ Reação: {reaction['nome']} ({what}{price}): o golpe não entra."], False
 
 

@@ -51,6 +51,15 @@ def foi_pulado(valor: object) -> bool:
     return valor in (CONTORNADO, _CONTORNADO_ANTIGO)
 
 
+def pode_cumprir_pulado(world: dict, marco: dict) -> bool:
+    """Cartão 398: o passo narrativo que ficou "pulado" quando o chefe caiu antes dele (ou quando a queda revelou quem
+    era o NPC) ainda se cumpre se o herói voltar e fizer o passo, enquanto a missão está aberta. Antes o pulado era
+    para sempre: o mapa ficava em 0/1 e a conclusão cortava a XP dele mesmo com o passo jogado depois."""
+    progresso = world.get("progressoConclusao") or {}
+    return (marco.get("tipo") == "narrativo" and foi_pulado(progresso.get(str(marco.get("id") or "")))
+            and str(world.get("objetivoStatus") or "ativa") == "ativa")
+
+
 def texto_do_pulado(world: dict, marco: dict) -> str:
     """Cartão 365: o passo pulado se diz pelo objetivo ("Investigar o farol"), nunca pelo rótulo do resultado
     ("Causa do farol descoberta"), que conta uma descoberta que não aconteceu (tela, Diário e narrador)."""
@@ -122,9 +131,12 @@ def _fold(text: str) -> str:
 
 
 def _roteiro(world: dict):
+    """O roteiro da missão: o do catálogo (missão, ato de saga, rotina, Prova) ou o da noite da mesa em grupo."""
+    from app.grupo_historias import roteiro_do_ato
     from app.missions import mission_by_id
 
-    return mission_by_id(str(world.get("roteiroId") or ""))
+    roteiro_id = str(world.get("roteiroId") or "")
+    return mission_by_id(roteiro_id) or roteiro_do_ato(roteiro_id)
 
 
 def extras_do_marco(world: dict, chave: str) -> dict:

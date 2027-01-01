@@ -579,14 +579,24 @@ def _rota_cidade(app, c) -> None:
         character = store.get_character(user.id, character_id)
         if character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        # Fase 4: a inatividade é conferida quando o herói volta à cidade.
-        if store.guilda_conferir_queda(user.id, character_id):
+        # Fase 4: a inatividade é conferida quando o herói volta à cidade. Cartão 417: e a subida que já cabe.
+        if _conferir_rank(store, user.id, character):
             character = store.get_character(user.id, character_id)
         if acertar_pergaminhos(c, user.id, character):
             character = store.get_character(user.id, character_id)
         # JSON direto: a vitrine tem centenas de peças e o jsonable_encoder do FastAPI percorria cada nó
         # (dobrava o tempo da cidade; o teste de carregamento com turno parado tem teto de 1 s).
         return JSONResponse(_cidade_payload(c, character))
+
+
+def _conferir_rank(store, user_id: str, character, aventuras: list[dict] | None = None) -> list[str]:
+    """Queda por inatividade (Fase 4) e, depois, a subida que a Balança já permite (cartão 417: a promoção é
+    automática). Só abre a transação da subida quando ela cabe. Devolve as linhas para o salão."""
+    linhas = store.guilda_conferir_queda(user_id, character.id)
+    sheet = (store.get_character(user_id, character.id) or character).sheet if linhas else character.sheet
+    if guilda.promocao_pendente(sheet or {}, character.attributes, aventuras):
+        linhas = [*linhas, *store.guilda_conferir_subida(user_id, character.id, character.attributes, aventuras)]
+    return linhas
 
 
 def _rota_guilda_do_heroi(app, c) -> None:
@@ -600,10 +610,10 @@ def _rota_guilda_do_heroi(app, c) -> None:
         character = store.get_character(user.id, character_id)
         if character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        linhas = store.guilda_conferir_queda(user.id, character_id)  # inatividade (Fase 4)
+        aventuras = store.aventuras_do_personagem(user.id, character_id)
+        linhas = _conferir_rank(store, user.id, character, aventuras)  # inatividade (Fase 4) e subida (cartão 417)
         if linhas:
             character = store.get_character(user.id, character_id)
-        aventuras = store.aventuras_do_personagem(user.id, character_id)
         return {**guilda.publico(character.sheet or {}, character.attributes, aventuras), "linhas": linhas}
 
 

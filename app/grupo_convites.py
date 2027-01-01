@@ -26,7 +26,7 @@ class ConvitesDaMesa:
     """Parte do GrupoService (mixin): criar a mesa, convidar, aceitar, sair e jogar sozinho."""
 
     # ------------------------------------------------------------------ criar e convidar
-    def criar(self, user, historia_id: str, character_id: str, convidados: list[str]) -> dict:
+    def criar(self, user, historia_id: str, character_id: str, convidados: list[str], *, solo: bool = False) -> dict:
         campanha = historia_por_id(historia_id)
         if campanha is None:
             raise GrupoErro(404, "historia", "Aventura desconhecida, ou ela não abre mesa.")
@@ -52,7 +52,7 @@ class ConvitesDaMesa:
         now = self.now()
         gid = str(uuid.uuid4())
         with self.store._lock, self.db:
-            self._exigir_mesa_unica(user.id)
+            self._exigir_mesa_unica(user.id, solo=solo)
             # O link da sala já nasce com ela (24 h): o anfitrião entra no saguão com ele à mão, sem clique extra.
             # Cartão 147 (parte 2): o token do anfitrião é o primeiro dos links pessoais (app/grupo_links.py).
             token, expira = novo_token(), now + LINK_SEGUNDOS
@@ -68,16 +68,18 @@ class ConvitesDaMesa:
                                 (gid, alvo.id, i, "convidado", now))
         return self.ver(user, gid)
 
-    def _exigir_mesa_unica(self, user_id: str, grupo_id: str = "") -> None:
+    def _exigir_mesa_unica(self, user_id: str, grupo_id: str = "", *, solo: bool = False) -> None:
         """O jogador só participa de uma mesa ativa por vez (regra do Erick, 20/12): membro "aceito" em mesa "lobby" ou
         "ativo", e a pausada segue "ativo". Convite pendente não conta, nem a própria mesa em que ele está entrando
         (`grupo_id`). Todo caminho que senta alguém passa por aqui, na mesma transação que grava o "aceito".
-        A sala que a pessoa abriu conta desde a criação, como antes, mesmo com o próprio convite ainda aberto (cartão 147)."""
-        ativas = self._rows(
+        A sala que a pessoa abriu conta desde a criação, como antes, mesmo com o próprio convite ainda aberto (cartão 147).
+        Cartão 431: a missão solo pausada (largada, ela pausa sozinha) fica salva e não segura a mesa em grupo. Ela ainda
+        conta quando o que se abre é outra solo (`solo`), para não acumular, e a retomada dela passa por aqui também."""
+        ativas = [g for g in self._rows(
             """SELECT g.* FROM grupos g JOIN grupo_membros m ON m.grupo_id = g.id
                WHERE m.user_id = ? AND g.state IN ('lobby', 'ativo') AND g.id != ?
                  AND (m.state = 'aceito' OR (m.state = 'convidado' AND g.state = 'lobby' AND g.host_user_id = m.user_id))
-               ORDER BY g.updated_at DESC""", (user_id, grupo_id))
+               ORDER BY g.updated_at DESC""", (user_id, grupo_id)) if solo or not self._solo_pausada(g)]
         if len(ativas) < MAX_MESAS_ABERTAS:
             return
         atual = ativas[0]
@@ -87,6 +89,10 @@ class ConvitesDaMesa:
         raise GrupoErro(409, "mesas_abertas",
                         f"Você já está numa mesa ativa: “{campanha.title if campanha else atual['script_id']}” ({situacao}). "
                         "Saia da mesa atual para entrar em outra. Ela fica em Aventuras, Em andamento.")
+
+    def _solo_pausada(self, grupo) -> bool:
+        dados = self._dados(grupo)
+        return grupo["state"] == "ativo" and bool(dados.get("solo")) and bool(dados.get(CAMPO_PAUSA))
 
     def convidar(self, user, grupo_id: str, nome: str) -> dict:
         grupo = self._grupo(grupo_id)
@@ -225,7 +231,7 @@ class ConvitesDaMesa:
                             (grupo_id, alvo_id, livres[0], "convidado", now, now if visto else 0))
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (now, grupo_id))
 
-    def aceitar(self, user, grupo_id: str, character_id: str) -> dict:
+    def aceitar(self, user, grupo_id: str, character_id: str, *, solo: bool = False) -> dict:
         self._fechar_paradas()  # sala vencida não segura a pessoa
         self._expirar(grupo_id)
         grupo = self._grupo(grupo_id)
@@ -237,7 +243,7 @@ class ConvitesDaMesa:
         # O anfitrião aceitando o próprio convite passa pela régua de quem abre a mesa, a mesma do criar().
         self._personagem(user.id, character_id, grupo["script_id"], abrindo=grupo["host_user_id"] == user.id)
         with self.store._lock, self.db:
-            self._exigir_mesa_unica(user.id, grupo_id)
+            self._exigir_mesa_unica(user.id, grupo_id, solo=solo)
             self.db.execute("UPDATE grupo_membros SET state = 'aceito', character_id = ? WHERE grupo_id = ? AND user_id = ?",
                             (str(character_id), grupo_id, user.id))
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (self.now(), grupo_id))

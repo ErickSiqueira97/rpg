@@ -16,6 +16,7 @@ from pathlib import Path
 
 from app.admin_herois_store import AdminHeroisStoreMixin
 from app.admin_store import AdminStoreMixin
+from app.recuperacao_store import RecuperacaoStoreMixin
 from app.db_esquema import ESQUEMA_BASE, ORDEM_DAS_MENSAGENS
 from app.db_target import resolve_database_target
 from app.engine import apresentacao
@@ -131,7 +132,7 @@ class User:
 
 
 class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMixin, AdminHeroisStoreMixin,
-            TorreStoreMixin, EvolucaoStoreMixin):
+            TorreStoreMixin, EvolucaoStoreMixin, RecuperacaoStoreMixin):
     def __init__(self, path: str, database_url: str | None = None):
         target = resolve_database_target(path, database_url)
         self._lock = threading.RLock()
@@ -165,6 +166,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                 self._migrate_reserva_curta()
                 self._migrate_torre()  # Torre Infinita (PR 02): migração versionada torre_v1
                 self._migrate_evolucao()  # Sistema de Evolução (cartão 122): pedras da conta, evolucao_v1
+                self._migrate_recuperacao()  # cartão 369: e-mail opcional e códigos de recuperação da senha
         except BaseException:
             self._db.close()
             raise
@@ -372,6 +374,26 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
 
         def mutate(sheet: dict, _satchel: dict) -> dict:
             novo, saida = aplicar_queda(sheet, agora=agora)
+            if not saida:
+                return {"ok": False}
+            linhas.extend(saida)
+            sheet.clear()
+            sheet.update(novo)
+            return {"ok": True}
+
+        self.mutate_character(user_id, character_id, mutate)
+        return linhas
+
+    def guilda_conferir_subida(self, user_id: str, character_id: str, attributes: dict | None,
+                               aventuras: list[dict] | None = None, *, agora: int | None = None) -> list[str]:
+        """Cartão 417: sobe o rank sozinho se o herói já cumpre o seguinte (nível ganho em rotina, herói que parou
+        antes da promoção automática). Devolve as linhas para o salão (vazias se nada mudou)."""
+        from app.guilda import promover
+
+        linhas: list[str] = []
+
+        def mutate(sheet: dict, _satchel: dict) -> dict:
+            novo, saida = promover(sheet, attributes, aventuras, agora=agora)
             if not saida:
                 return {"ok": False}
             linhas.extend(saida)

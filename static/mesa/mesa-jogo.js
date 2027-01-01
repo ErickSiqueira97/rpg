@@ -147,6 +147,8 @@ export function linhasDoResumo(r) {
   if (r.resultado && !r.efeito) {
     let res = r.resultado === "sucesso" ? (r.alvo === "CA" ? "Acerto" : "Sucesso") : (r.alvo === "CA" ? "Erro" : "Falha");
     if (r.critico) res = "Crítico";
+    // Cartão 434: a lista do cartão diz o mesmo que o placar (o custo só aparecia no destaque).
+    if (r.comCusto) res += ` · ${TEXTO_DO_CUSTO}`;
     linhas.push(`Resultado: ${res}`);
   }
   if (r.dano) linhas.push(`Dano: ${r.dano}`);
@@ -168,13 +170,14 @@ export function placarDoResumo(r) {
     if (r.critico) { veredito = "Crítico"; tom = "critico"; }
     else if (r.resultado === "sucesso") { veredito = ataque ? "Acerto" : "Sucesso"; tom = "sucesso"; }
     else { veredito = ataque ? "Erro" : "Falha"; tom = "falha"; }
-    if (r.comCusto) veredito += " · passa com custo";
+    if (r.comCusto) veredito += ` · ${TEXTO_DO_CUSTO}`;
   }
   const contra = r.soNatural ? "precisa de 20 natural" : r.cd != null ? `contra ${nomeDoAlvo(r.alvo)} ${r.cd}` : "";
   const dano = r.dano ? `Dano ${r.dano}` : "";
   const d20 = (r.dados || []).length > 1 ? `d20 ${r.dados.join(" e ")} (${r.modo}) → ${natural}` : `d20 ${natural}`;
   // Fase 0 (dado peça única): o número grande é a face do dado; o total vai na soma ao lado.
   const placar = { numero, face: natural, contra, veredito, tom, dano, d20 };
+  if (r.comCusto && r.resultado) placar.comCusto = true;
   if (textoDoPsiquico(r)) placar.psiquico = textoDoPsiquico(r);
   return placar;
 }
@@ -277,9 +280,13 @@ export function placarDoInimigo(g) {
   let tom = "falha";
   if (a.resultado === "critico") { veredito = "Crítico"; tom = "critico"; }
   else if (a.resultado === "acerto") { veredito = "Acerto"; tom = "sucesso"; }
+  else if (a.resultado === "evitado") veredito = "Evitado pela reação";
   else if (a.usado === 1) veredito = "Erro (1 natural)";
   const fecha = a.usado != null && a.usado + mod === a.total;
+  // Cartão 421: o golpe passava da defesa e a sua reação o desfez. A mesa diz qual reação e o PE que ela custou.
+  const r = a.resultado === "evitado" && a.reacao;
   return {
+    reacao: r && r.nome ? `${r.nome}: ${r.efeito || "reação"}` + (r.pe ? `, −${r.pe} PE` : "") : "",
     numero: a.total,
     face: a.usado != null ? a.usado : a.total,
     soma: fecha ? (mod ? `${a.usado} ${comEspaco(mod)} = ${a.total}` : `${a.total}`) : "",
@@ -359,7 +366,7 @@ export function textoDoPasso(etapa, resumo, explica) {
     return {
       rotulo,
       antes: [formula, ...dano.map((g) => formulaDosDados(g.dados))],
-      depois: [linha1, ...dano.map(linhaDoDano)],
+      depois: [linha1, ...(p.reacao ? [p.reacao] : []), ...dano.map(linhaDoDano)],
     };
   }
   if (etapa.grupos.length === 1) {
@@ -405,6 +412,7 @@ function placarNo(placar, soma, extra) {
   }
   if (placar.dano) topo.append(no("span", "mesa-placar-dano", placar.dano));
   if (placar.psiquico) topo.append(no("span", "mesa-placar-dano mesa-psiquico", placar.psiquico));
+  if (placar.reacao) topo.append(no("span", "mesa-placar-dano", placar.reacao));
   if (extra) topo.append(no("span", "mesa-placar-dano", extra));
   return topo;
 }
@@ -417,7 +425,7 @@ export function fraseDoPlacar(quem, placar, soma = "", extras = []) {
   const partes = [placar.d20 || `d20 ${placar.face ?? placar.numero}`];
   const aoLado = somaAoLado(placar, soma);
   if (aoLado) partes.push(aoLado);
-  for (const p of [placar.contra, placar.veredito, placar.dano, placar.psiquico, ...extras]) if (p) partes.push(p);
+  for (const p of [placar.contra, placar.veredito, placar.reacao, placar.dano, placar.psiquico, ...extras]) if (p) partes.push(p);
   return (quem ? `${quem}: ` : "") + partes.join(", ") + ".";
 }
 
@@ -455,6 +463,15 @@ export function momentoDoResumo(r) {
 }
 
 export const TEXTO_DO_MOMENTO = { critico: "CRÍTICO!", falha: "FALHA CRÍTICA" };
+// Cartão 396/434: a 3ª falha seguida passa com custo; toda superfície do lance diz isso igual.
+export const TEXTO_DO_CUSTO = "passa com custo";
+
+// Selo do destaque: a falha crítica troca a palavra do veredito, mas não apaga o custo (cartão 434).
+export function seloDoDestaque(placar, momento) {
+  if (!placar) return "";
+  if (momento !== "falha") return placar.veredito || "";
+  return placar.comCusto ? `${TEXTO_DO_MOMENTO.falha} · ${TEXTO_DO_CUSTO}` : TEXTO_DO_MOMENTO.falha;
+}
 // Pausa no impacto antes do número aparecer (ms). O Rápido corta pela metade; o Pular zera.
 export const PAUSA_DO_IMPACTO = { critico: 260, falha: 200 };
 // Padrão de vibração do crítico (o celular decide se vibra; sem suporte, nada acontece).
@@ -660,10 +677,11 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     const aoLado = somaAoLado(placar, soma);
     if (aoLado) destaque.append(no("span", "mesa-destaque-soma", aoLado));
     if (placar.contra) destaque.append(no("span", "mesa-destaque-contra", placar.contra));
-    const selo = momento === "falha" ? TEXTO_DO_MOMENTO.falha : placar.veredito;
+    const selo = seloDoDestaque(placar, momento);
     if (selo) destaque.append(no("span", "mesa-destaque-selo", selo));
     if (placar.dano) destaque.append(no("span", "mesa-destaque-dano", placar.dano));
     if (placar.psiquico) destaque.append(no("span", "mesa-destaque-dano mesa-psiquico", placar.psiquico));
+    if (placar.reacao) destaque.append(no("span", "mesa-destaque-dano", placar.reacao));
     if (extra) destaque.append(no("span", "mesa-destaque-dano", extra));
     area.append(destaque);
   };

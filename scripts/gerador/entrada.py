@@ -213,6 +213,10 @@ def _escolha(marco: dict, erros: list[str]) -> None:
         erros.append(f"{onde}: de 2 a 4 opções (funcionam como voto na mesa)")
     if not esc.get("votavel", True):
         erros.append(f"{onde}: votavel: true (a escolha precisa funcionar como voto na mesa)")
+    encontro = esc.get("encontro")
+    if not isinstance(encontro, list) or not all(isinstance(n, str) and n.strip() for n in encontro):
+        # Cartão 394: quem a escolha põe em cena entra na lista de NPCs (app/escolhas.conhecer).
+        erros.append(f"{onde}: encontro, a lista de quem a escolha põe em cena ([] quando não há ninguém)")
     vistos = set()
     for o in opcoes:
         oid = o.get("id")

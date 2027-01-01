@@ -17,9 +17,9 @@ test("cada desenho conta, e o polling descarta a resposta que ficou para trás",
   assert.match(corpo("function renderizar(d) {", "\n  }\n"), /^function renderizar\(d\) \{\n\s+desenhos \+= 1;/);
   const agendar = corpo("function agendar() {", "\n  let estadoVisto");
   const antes = agendar.indexOf("const desenhadaAntes = desenhos;");
-  const pedido = agendar.indexOf('await api("/api/grupos/" + pedida)');
+  const pedido = agendar.indexOf('await api("/api/grupos/" + pedida,');
   const guarda = agendar.indexOf("if (desenhos !== desenhadaAntes) return agendar();");
-  const aplica = agendar.indexOf("mesaAtual = d;");
+  const aplica = agendar.indexOf("aplicar(d);");
   assert.ok(antes >= 0 && antes < pedido && pedido < guarda && guarda < aplica, "a guarda precisa vir entre o pedido e o desenho");
 });
 
@@ -47,4 +47,20 @@ test("Jogaram com você: a conta do parceiro em destaque e o herói rotulado (he
   assert.match(fim, /!j\.voce/);
   assert.match(fim, /textContent: j\.usuario/);
   assert.match(fim, /"herói: " \+ j\.nome/);
+});
+
+test("397/405: a consulta libera a rodada nova e o POST atrasado não reverte cena e PV", () => {
+  const aplicar = corpo("function aplicar(d) {", "async function recarregar");
+  const telas = [];
+  const atualizar = new Function("renderizar", `
+    let mesaAtual = { id: "sinos", rodadaGeral: 3 };
+    let envioPendente = { mesaId: "sinos", rodadaAntes: 3 }, enviandoAcao = true;
+    const travarAcao = () => {};
+    ${aplicar}
+    return d => { aplicar(d); return enviandoAcao; };
+  `)((d) => telas.push(d));
+  const nova = { id: "sinos", rodadaGeral: 4, lugar: "Ponte", meuTopo: { vida: 6 } };
+  assert.equal(atualizar(nova), false);
+  atualizar({ id: "sinos", rodadaGeral: 3, lugar: "Cais", meuTopo: { vida: 10 } });
+  assert.deepEqual(telas, [nova]);
 });

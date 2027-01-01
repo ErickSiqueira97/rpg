@@ -161,11 +161,13 @@
       <div id="auth-confirmar" hidden>
         <label for="senha2">Repita a nova senha</label>
         <input id="senha2" name="senha2" type="password" minlength="6" maxlength="72" autocomplete="new-password">
+        <label for="email">E-mail para recuperar a senha (opcional)</label>
+        <input id="email" name="email" type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false">
         <label class="auth-termo"><input id="termo-aceite" type="checkbox"> <span>Li e aceito o <button type="button" id="ver-termo" class="botao-link">termo de conduta</button></span></label>
       </div>
       <details id="auth-esqueci" class="auth-esqueci">
         <summary>Esqueci a senha</summary>
-        <p>O jogo não guarda e-mail, então não dá para mandar um link de recuperação. Chame a equipe no <a href="https://discord.gg/GfQUvEndq" target="_blank" rel="noopener noreferrer">Discord</a> com o seu nome de usuário que a gente ajuda a recuperar a conta.</p>
+        <p>Pôs um e-mail na conta? <button type="button" id="esqueci-email" class="botao-link">Receba um código</button> para criar outra senha. Sem e-mail, chame a equipe no <a href="https://discord.gg/GfQUvEndq" target="_blank" rel="noopener noreferrer">Discord</a> com o seu nome de usuário que a gente ajuda a recuperar a conta.</p>
       </details>
       <p id="auth-erro" class="auth-erro" role="alert"></p>
       <button type="submit" id="auth-enviar" class="botao-selo auth-enviar-cheio">Entrar</button>
@@ -219,10 +221,12 @@
         <div>
           <h3>Nenhum herói no registro</h3>
           <p>Descreva quem você quer ser e a ficha sai pronta em cinco passos. Leva uns dois minutos.</p>
+          <button type="button" class="botao-selo" data-vazio-acao="herois">Criar meu primeiro herói grátis</button>
         </div>
         <div id="jogar-agora" class="jogar-agora" hidden></div>
       </div>
       <p><button type="button" id="abrir-ficha" class="botao-contorno" aria-label="Novo personagem">Novo<span class="abrir-ficha-resto"> personagem</span></button></p>
+      <button type="button" id="lista-casa" class="botao-contorno" hidden>Casa do Herói</button>
       <p id="assento-pro" class="assento-pro" hidden><span class="assento-pro-titulo">Segundo herói</span> <span id="assento-pro-texto" class="assento-pro-texto">O Pro libera 3 heróis</span></p>
 
       <section id="herois-amigos" class="herois-amigos" aria-labelledby="herois-amigos-titulo" hidden>
@@ -1171,11 +1175,11 @@
   <script defer src="/static/lore.js?v=1"></script>
   <script defer src="/static/app.js?v=134"></script>
   <script defer src="/static/duelos.js?v=41"></script>
-  <script defer src="/static/grupo.js?v=40"></script>
+  <script defer src="/static/grupo.js?v=41"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
   <script defer src="/static/rankings-entrada.js?v=13"></script>
   <script defer src="/static/casa-entrada.js?v=1"></script>
-  <script defer src="/static/torre-entrada.js?v=3"></script>
+  <script defer src="/static/torre-entrada.js?v=4"></script>
 </body>
 </html>

@@ -106,6 +106,30 @@ PROMPT_INTERNO = re.compile(
 )
 
 
+# Cartão 423 (Bambu, 31/12, Ato 4 da Cicatriz): o narrador inventou na cena que a passagem pedia nível 5, de uma heroína
+# que acabara de chegar ao nível 5, e a missão girou em loop até ele esquecer a exigência. Nível e rank só travam no
+# cardápio, antes de entrar (app/guilda.acesso, a Torre); dentro da missão nenhum roteiro pede um nem outro. Então a frase
+# que condiciona a cena a nível ou rank é exigência que o estado da missão não tem, e sai da prosa do narrador (e, com ela,
+# do histórico que volta a ele) e do <estado> (não vira objetivo nem pista guardada). Só a fala do narrador: as linhas do
+# motor ("Falta: chegar ao nível 5" da Guilda, "destrava no nível 5" da Árvore) são verdade e não passam por aqui.
+# Na Prova da Guilda o rank é o assunto da cena, então lá a frase fica. Lido sem acento, em minúsculas.
+_EXIGE = (r"(?:precis\w*|exig\w*|requer\w*|pede\w*|necessit\w*|apenas|somente|restrit\w*|reservad\w*"
+          r"|so (?:se )?(?:abre\w*|aceit\w*|deix\w*|liber\w*|permit\w*|pass\w*|entr\w*|receb\w*|cabe\w*))")
+_NIVEL_OU_RANK = r"\b(?:nivel \d{1,2}|rank [edcbas])\b"
+REQUISITO_INVENTADO = re.compile(
+    rf"\b{_EXIGE}\b.{{0,40}}{_NIVEL_OU_RANK}"
+    rf"|{_NIVEL_OU_RANK}.{{0,30}}\b(?:ou (?:mais|acima|superior)|para (?:passar|entrar|seguir|avancar|abrir|continuar"
+    r"|atravessar|prosseguir|cruzar|enfrentar))\b"
+    r"|\bnivel (?:suficiente|insuficiente|minimo|necessario|exigido|requerido)\b|\bnivel\b.{0,20}\binsuficiente\b"
+    r"|\b(?:abaixo|aquem) do nivel\b|\bfalta\w*\b.{0,30}\bnivel \d{1,2}\b"
+)
+
+
+def requisito_inventado(frase: str) -> bool:
+    """A frase condiciona a cena a nível ou rank do herói (cartão 423)? Nome de rank de NPC ("caçadora de rank B") fica."""
+    return bool(REQUISITO_INVENTADO.search(_fold(frase)))
+
+
 def _bastidor(frase: str) -> bool:
     return bool(JARGAO_DO_MOTOR.search(frase) or PROMPT_INTERNO.search(frase))
 
@@ -114,24 +138,34 @@ def estado_sem_prompt(estado):
     """O <estado> do narrador sem texto de bastidor (cartão 408): o valor com marca de prompt ou do motor sai (texto vira
     vazio, item de lista sai). Só valores: as chaves são os campos do próprio estado."""
     if isinstance(estado, str):
-        return "" if _bastidor(estado) else estado
+        return "" if _bastidor(estado) or requisito_inventado(estado) else estado
     if isinstance(estado, dict):
         return {k: estado_sem_prompt(v) for k, v in estado.items()}
     if isinstance(estado, list):
-        return [estado_sem_prompt(v) for v in estado if not (isinstance(v, str) and _bastidor(v))]
+        return [estado_sem_prompt(v) for v in estado
+                if not (isinstance(v, str) and (_bastidor(v) or requisito_inventado(v)))]
     return estado
 
 
 def sem_jargao_do_motor(texto: str) -> str:
     """A prosa sem as frases de bastidor: as que falam do motor ou do servidor e, desde o cartão 408, as que trazem marca
     do prompt interno. Parágrafo que era só bastidor some sem deixar buraco."""
-    if not texto or not _bastidor(texto):
+    return _sem_frases(texto, _bastidor)
+
+
+def sem_requisito_inventado(texto: str) -> str:
+    """A prosa do narrador sem a frase que condiciona a cena a nível ou rank (cartão 423). Parágrafo que era só isso some."""
+    return _sem_frases(texto, requisito_inventado)
+
+
+def _sem_frases(texto: str, tirar) -> str:
+    if not texto or not tirar(texto):
         return texto or ""
     paragrafos = []
     for paragrafo in re.split(r"\n[ \t]*\n", texto):
         linhas = []
         for linha in paragrafo.split("\n"):
-            frases = [f for f in _FIM_DE_FRASE.split(linha.strip()) if f and not _bastidor(f)]
+            frases = [f for f in _FIM_DE_FRASE.split(linha.strip()) if f and not tirar(f)]
             if frases:
                 linhas.append(" ".join(frases))
         if linhas:
@@ -158,7 +192,8 @@ def sem_markdown(texto: str) -> str:
 
     def _enfase(m: re.Match) -> str:
         s, i, f = m.string, m.start(), m.end()
-        antes = " " if i and s[i - 1].isalnum() else ""
+        # Cartão 430: depois de pontuação também faltava o espaço ("a pausa.**Maíra**ergue" virava "pausa.Maíra").
+        antes = " " if i and (s[i - 1].isalnum() or s[i - 1] in ".,;:!?…") else ""
         depois = " " if f < len(s) and s[f].isalnum() else ""
         return antes + m.group(2) + depois
 
@@ -173,8 +208,11 @@ def sem_markdown(texto: str) -> str:
 
 def limpar_prosa(texto: str, world: dict | None = None) -> str:
     """A prosa do narrador pronta para a tela: sem markdown, sem emoji, sem o menu da escolha entre parênteses e sem
-    frase de bastidor (motor, servidor)."""
-    return sem_parentese_de_escolha(sem_jargao_do_motor(sem_emoji(sem_markdown(texto))), rotulos_da_escolha(world))
+    frase de bastidor (motor, servidor) nem exigência de nível ou rank inventada (cartão 423; na Prova, o rank é a cena)."""
+    limpo = sem_jargao_do_motor(sem_emoji(sem_markdown(texto)))
+    if not isinstance((world or {}).get("prova"), dict):
+        limpo = sem_requisito_inventado(limpo)
+    return sem_parentese_de_escolha(limpo, rotulos_da_escolha(world))
 
 
 # Nota 91 (frente Narração): a narração solo fala com o herói em "você". A cena que, fora das falas, também o chama

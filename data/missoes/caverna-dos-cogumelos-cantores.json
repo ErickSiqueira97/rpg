@@ -117,6 +117,9 @@
  },
  "escolha": {
   "pergunta": "Os aldeões sentados à beira do lago não querem sair e choram quando o canto falha. Cantar junto com eles e ouvir a melodia até o fim, ou tapar os ouvidos deles e levá-los para fora à força?",
+  "encontro": [
+   "Aldeões do lago"
+  ],
   "opcoes": [
    {
     "id": "cantar",

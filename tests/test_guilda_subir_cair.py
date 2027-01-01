@@ -1,6 +1,7 @@
 """Guilda, Fase 4: subir e cair de rank.
 
-Sobe só na reavaliação do balcão, uma letra por vez (S pede 30 dias sem queda). Cai uma letra com 3 derrotas
+Sobe sozinho quando cumpre o rank seguinte (cartão 417: no fim da missão e ao voltar à cidade), uma letra por vez
+(S pede 30 dias sem queda); a reavaliação do balcão continua existindo. Cai uma letra com 3 derrotas
 seguidas em contratos do próprio rank, 3 abandonos entre os últimos 10 contratos ou 60 dias sem missão (S não
 cai por inatividade). Só contratos da Guilda pesam; nunca abaixo de E; nada é apagado.
 """
@@ -78,6 +79,56 @@ def test_s_pede_30_dias_sem_queda():
     assert res["mudou"] is False and any("30 dias" in f for f in res["faltam"])
     novo, res = guilda.reavaliar(sheet, {}, agora=T0 + 21 * DIA)
     assert res["mudou"] and guilda.estado(novo)["rank"] == "S"
+
+
+# --------------------------------------------------------------------------- subir sozinho (cartão 417)
+
+
+def test_promocao_automatica_sobe_uma_letra_por_vez_ate_onde_cumpre():
+    sheet = _com_rank("E", nivel=8, feitos=_missoes("C", 3, chefes=1) + _missoes("D", 2))
+    alcancado = guilda.avaliar(sheet, {})["rankAlcancado"]
+    novo, linhas = guilda.promover(sheet, {}, agora=T0 + DIA)
+    assert guilda.estado(novo)["rank"] == alcancado != "E"
+    historico = guilda.estado(novo)["historico"]
+    letras = guilda.RANKS[:guilda.indice(alcancado) + 1]
+    assert [(h["de"], h["para"]) for h in historico] == list(zip(letras, letras[1:]))
+    assert len(linhas) == len(historico) and all("Balança de Aferição" in linha for linha in linhas)
+    assert "subiu de E para D" in linhas[0]
+    assert not any("reavaliação" in h["motivo"] for h in historico)  # ninguém precisa pedir nada
+    # Já no rank que cumpre: nada muda e não há linha.
+    assert guilda.promover(novo, {}, agora=T0 + 2 * DIA) == (novo, [])
+
+
+def test_promocao_automatica_nao_mexe_em_quem_nao_cumpre_nem_em_quem_nao_tem_rank():
+    assert guilda.promover(_com_rank("E", nivel=1), {}, agora=T0) == (_com_rank("E", nivel=1), [])
+    sem_rank = guilda.registrar_feitos({"nivel": 10}, _missoes("C", 3, chefes=2), T0)
+    assert guilda.promover(sem_rank, {}, agora=T0)[1] == []
+    assert guilda.estado(guilda.promover(sem_rank, {}, agora=T0)[0])["rank"] is None
+
+
+def test_promocao_automatica_nao_desfaz_a_queda_sem_feito_novo():
+    feitos = _missoes("D", 3) + [_contrato("derrota", i, "C", T0 + i + 1) for i in range(3)]
+    sheet = _com_rank("C", nivel=8, feitos=feitos)
+    assert guilda.avaliar(sheet, {})["rankAlcancado"] == "C"
+    caiu, _ = guilda.aplicar_queda(sheet, {}, agora=T0 + 10)
+    assert guilda.estado(caiu)["rank"] == "D"
+    assert "sobe o rank sozinha" in guilda.estado(caiu)["motivo"]
+    # Os feitos antigos ainda cumprem o C, mas a queda acabou de acontecer: sem feito novo, fica no D.
+    assert not guilda.promocao_pendente(caiu, {}, agora=T0 + 20)
+    assert guilda.promover(caiu, {}, agora=T0 + 20)[1] == []
+    # Uma missão nova depois da queda: volta sozinho ao C.
+    voltou = guilda.registrar_feitos(caiu, [{"tipo": "missao", "id": "m-nova", "rank": "D", "em": T0 + 30}], T0 + 30)
+    voltou, linhas = guilda.promover(voltou, {}, agora=T0 + 30)
+    assert guilda.estado(voltou)["rank"] == "C" and "subiu de D para C" in linhas[0]
+
+
+def test_promocao_automatica_respeita_os_30_dias_do_s():
+    feitos = _missoes("A", 3, chefes=2) + _missoes("B", 2, chefes=1) + _missoes("C", 2, chefes=1)
+    sheet = _com_rank("A", nivel=20, feitos=[*feitos, {"tipo": "missao", "id": "m-nova", "rank": "A", "em": T0 - 5 * DIA}])
+    sheet["guilda"]["historico"] = [{"de": "S", "para": "A", "em": T0 - 10 * DIA, "motivo": "caiu"}]
+    assert guilda.promover(sheet, {}, agora=T0)[1] == []
+    novo, linhas = guilda.promover(sheet, {}, agora=T0 + 21 * DIA)
+    assert guilda.estado(novo)["rank"] == "S" and linhas
 
 
 # --------------------------------------------------------------------------- cair
@@ -176,15 +227,34 @@ async def test_reavaliar_pela_api(tmp_path):
                                "feitos": [{"tipo": "missao", "id": f"m{i}", "rank": "E", "em": T0} for i in range(3)]}
 
         _mudar(app, pid, preparar)
+        # Cartão 417: cumpriu o D, a volta à cidade já sobe o rank sozinho; ninguém precisa pedir.
         cidade = (await client.get(f"/api/personagens/{pid}/cidade", headers=h)).json()
-        assert cidade["guilda"]["reavaliacaoDisponivel"] is True
-        assert "Reavaliação disponível" in cidade["guilda"]["rotulo"]
+        assert cidade["guilda"]["rank"] == "D" and cidade["guilda"]["reavaliacaoDisponivel"] is False
+        g = (await client.get(f"/api/personagens/{pid}/guilda", headers=h)).json()
+        assert g["rank"] == "D" and [(x["de"], x["para"]) for x in g["historico"]] == [("E", "D")]
+        assert g["linhas"] == []  # a subida já foi mostrada na cidade; não repete
+        # O balcão continua respondendo, e diz o que falta para o C.
         r = (await client.post(f"/api/personagens/{pid}/guilda/reavaliar", headers=h)).json()
-        assert r["mudou"] is True and (r["de"], r["rank"]) == ("E", "D")
-        assert r["guilda"]["rank"] == "D" and r["guilda"]["historico"][-1]["para"] == "D"
+        assert r["mudou"] is False and r["rank"] == "D" and r["faltam"]
         assert any("Balança de Aferição" in linha for linha in r["linhas"])
-        cidade = (await client.get(f"/api/personagens/{pid}/cidade", headers=h)).json()
-        assert cidade["guilda"]["reavaliacaoDisponivel"] is False
+    finally:
+        await client.aclose()
+        app.state.store.close()
+
+
+@pytest.mark.asyncio
+async def test_guilda_sobe_sozinha_pela_api_com_as_linhas(tmp_path):
+    app, client, h, pid = await _cliente(tmp_path)
+    try:
+        def preparar(sheet):
+            sheet["nivel"] = 3
+            sheet["guilda"] = {"rank": "E", "ultimaAvaliacao": T0, "historico": [],
+                               "feitos": [{"tipo": "missao", "id": f"m{i}", "rank": "E", "em": T0} for i in range(3)]}
+
+        _mudar(app, pid, preparar)
+        g = (await client.get(f"/api/personagens/{pid}/guilda", headers=h)).json()
+        assert g["rank"] == "D" and g["reavaliacaoDisponivel"] is False
+        assert any("subiu de E para D" in linha for linha in g["linhas"])
     finally:
         await client.aclose()
         app.state.store.close()

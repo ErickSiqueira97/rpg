@@ -330,6 +330,7 @@ class TelaDaMesa:
 
         visao = _visao(mundo, heroi)
         visao["heroiChave"] = user_id  # na mesa, a cena de fuga oferece distrair a ameaça por um colega
+        visao.update(self._paginas_do_diario(grupo, user_id, visao))  # cartão 319: o Diário-livro de quem lê
         no_mundo_do_heroi(visao, user_id, rotulos_de_voto(str(mundo.get("roteiroId") or "")))
         membro = self._membro(grupo["id"], user_id)
         ficha = self.store.get_character(user_id, membro["character_id"]) if membro and membro["character_id"] else None
@@ -341,6 +342,17 @@ class TelaDaMesa:
             visao["chamado"] = chamado.publico(visao, ficha.sheet or {}, _in_combat(visao), self.now())
         return mundo_publico(visao)
 
+    def _paginas_do_diario(self, grupo, user_id: str, visao: dict) -> dict:
+        """Cartão 319: as páginas do Diário-livro que o solo já recebe, pelos mesmos módulos: a biografia da criação
+        do herói deste assento (app/biografia.py) e as decisões da mesa no formato do Diário da Guilda."""
+        from app import diario_guilda
+        from app.biografia import paginas
+
+        membro = self._membro(grupo["id"], user_id)
+        ficha = self.store.get_character(user_id, membro["character_id"]) if membro and membro["character_id"] else None
+        decisoes = [e for e in diario_guilda.entradas_do_mundo(visao) if e["tipo"] == "decisao"]
+        return {"biografia": paginas(ficha), "diarioGuilda": diario_guilda.publico(decisoes)}
+
     def _saguao(self, user, grupo) -> dict:
         campanha = historia_por_id(grupo["script_id"])
         link, link_expira = "", 0
@@ -350,16 +362,14 @@ class TelaDaMesa:
             # anfitrião, desde que abre a sala (cartão 332).
             link, link_expira = self._garantir_link(grupo, user.id)
         nomes: dict[str, str] = {}
-        herois: dict[str, str] = {}
         chat = []
         for r in self._rows("SELECT * FROM grupo_chat WHERE grupo_id = ? ORDER BY id DESC LIMIT ?", (grupo["id"], CHAT_GUARDAR))[::-1]:
             if r["user_id"] and r["user_id"] not in nomes:
                 u = self._usuario(r["user_id"])
                 nomes[r["user_id"]] = u.username if u else ""
-                herois[r["user_id"]] = self._nome_na_mesa(grupo["id"], r["user_id"])
             chat.append({"id": r["id"], "usuario": nomes.get(r["user_id"] or "", ""), "texto": r["texto"],
                          # A10: quem fala na conversa da sala aparece pelo herói (ou "Um herói"), nunca pelo login.
-                         "nome": herois.get(r["user_id"] or "", ""),
+                         "nome": (r["nome_heroi"] or "Um herói") if r["user_id"] else "",
                          "sistema": not r["user_id"], "voce": r["user_id"] == user.id})
         return {
             "maxJogadores": self._lugares(campanha),
@@ -506,6 +516,8 @@ class TelaDaMesa:
         if dados.pop(CAMPO_PAUSA, None):
             now = self.now()
             with self.store._lock, self.db:
+                if dados.get("solo"):  # cartão 431: a solo pausada não segurava a mesa em grupo; retomada, ela volta a contar
+                    self._exigir_mesa_unica(user.id, grupo_id, solo=True)
                 self.db.execute("UPDATE grupos SET dados_json = ?, updated_at = ? WHERE id = ?",
                                 (json.dumps(dados, ensure_ascii=False), now, grupo_id))
                 self._mensagem(grupo_id, int(grupo["round"]), "sistema", None,
@@ -620,6 +632,7 @@ class TelaDaMesa:
         if len(ativos) >= self._lugares(historia_por_id(grupo["script_id"])):
             raise GrupoErro(409, "lotada", "Essa sala já está cheia.")
         self._exigir_mesa_unica(user.id, grupo["id"])  # antes de sentar: não deixa convite nem recado para trás
+        heroi = self._heroi_para_a_sala(user.id, grupo["script_id"])
         self._sentar(grupo["id"], user.id, visto=True)  # entrou sozinho: já está escolhendo o herói
         # "Entrou pelo link" aparece uma vez por pessoa nesta sala: entrar de novo (duas abas, link
         # aberto duas vezes, voltar depois de sair) não repete o recado no chat.
@@ -632,7 +645,6 @@ class TelaDaMesa:
                 self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?", (json.dumps(dados, ensure_ascii=False), grupo["id"]))
         # Quem entra pelo link já senta com um herói que pode jogar esta aventura (o primeiro que serve); dá para
         # trocar o herói no saguão até começar. Sem herói que sirva, fica como convidado e escolhe na tela.
-        heroi = self._heroi_para_a_sala(user.id, grupo["script_id"])
         if heroi is not None:
             self.aceitar(user, grupo["id"], heroi)
         if not ja_avisado:
@@ -646,12 +658,18 @@ class TelaDaMesa:
         return {"sala": "mesa", **self.ver(user, grupo_id)}
 
     def _heroi_para_a_sala(self, user_id: str, script_id: str) -> str | None:
+        # 411: não ocupar vaga nem publicar entrada se o rank impedir todas as opções.
+        barrada = None
         for ficha in self.store.list_characters(user_id):
             try:
                 self._personagem(user_id, ficha.id, script_id)
-            except GrupoErro:
+            except GrupoErro as erro:
+                if erro.codigo == "rank_insuficiente":
+                    barrada = erro
                 continue
             return ficha.id
+        if barrada is not None:
+            raise barrada
         return None
 
     async def chat(self, user, grupo_id: str, texto: str) -> dict:
@@ -669,11 +687,12 @@ class TelaDaMesa:
                               (grupo_id, user.id, now - 60))[0][0]
         if recentes >= CHAT_POR_MINUTO:
             raise GrupoErro(429, "chat_rapido", f"Calma: até {CHAT_POR_MINUTO} mensagens por minuto.")
+        nome = self._nome_na_mesa(grupo_id, user.id)  # antes de a ficha poder mudar durante a moderação
         if await self.narrator.moderator.check(texto, "input"):  # a mesma moderação das ações
             raise GrupoErro(400, "moderacao", "Essa mensagem não pode ser enviada no chat.")
         with self.store._lock, self.db:
-            self.db.execute("INSERT INTO grupo_chat (grupo_id, user_id, texto, created_at) VALUES (?,?,?,?)",
-                            (grupo_id, user.id, texto, now))
+            self.db.execute("INSERT INTO grupo_chat (grupo_id, user_id, nome_heroi, texto, created_at) VALUES (?,?,?,?,?)",
+                            (grupo_id, user.id, nome, texto, now))
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state IN ('lobby', 'ativo')", (now, grupo_id))
         self._podar_chat(grupo_id)
         return self.ver(user, grupo_id)
@@ -719,9 +738,11 @@ class TelaDaMesa:
         """A campanha em grupo rodando desta conta (para o "Voltar" de quem caiu da internet)."""
         rows = self._rows(
             """SELECT g.* FROM grupos g JOIN grupo_membros m ON m.grupo_id = g.id
-               WHERE m.user_id = ? AND m.state = 'aceito' AND g.state = 'ativo' ORDER BY g.updated_at DESC LIMIT 1""", (user_id,))
+               WHERE m.user_id = ? AND m.state = 'aceito' AND g.state = 'ativo' ORDER BY g.updated_at DESC""", (user_id,))
         if not rows:
             return None
+        # Cartão 431: com a solo pausada e uma mesa em grupo, o "Voltar" leva à mesa que não está pausada.
+        rows = sorted(rows, key=lambda r: bool(json.loads(r["dados_json"] or "{}").get(CAMPO_PAUSA)))
         campanha = historia_por_id(rows[0]["script_id"])
         return {"id": rows[0]["id"], "titulo": campanha.title if campanha else rows[0]["script_id"],
                 "tipo": "missao" if e_missao(campanha) else "campanha",

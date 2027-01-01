@@ -101,6 +101,8 @@ marcos:
     posicao: {x: 420, y: 400}
     escolha:
       votavel: true
+      # Cartão 394: quem a escolha põe em cena (entra na lista de NPCs em qualquer saída); [] = ninguém.
+      encontro: []
       pergunta: >-
         O vento apaga as pegadas e o frio morde. Cortar caminho pelo lago gelado, reto e rápido mas de gelo fino nas
         bordas, ou subir pela encosta longa, com abrigo na cabana dos pastores mas horas a mais na serra?

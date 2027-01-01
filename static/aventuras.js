@@ -218,12 +218,34 @@ function textoRecompensa(r, soItens) {
   return (soItens ? itens : [r && r.xp ? r.xp + " XP" : "", r && r.runas ? rotuloRunas(r.runas) : "", ...itens]).filter(Boolean).join(" + ");
 }
 
+function avisoRotina(m) {
+  const limite = m.rotinaLimite ?? 3;
+  if (!m.rotinaRestantesHoje) return "Você já recebeu pelas " + limite + " rotinas de hoje. Esta partida não paga XP nem Runas.";
+  return "Rotinas pagas restantes hoje: " + m.rotinaRestantesHoje + " de " + limite + ". O limite vale para todas as rotinas deste herói.";
+}
+
+// A última vaga paga pode ter sido usada em outra aba ou mesa desde a abertura do quadro.
+async function conferirRotina(id, heroi) {
+  if (!id.startsWith("rotina-")) return "";
+  try {
+    const quadro = await api("/api/missoes?personagemId=" + encodeURIComponent(heroi));
+    if (heroi !== cidadePersonagemId) return null;
+    const atual = quadro.missoes.find((m) => m.id === id);
+    if (atual) return avisoRotina(atual);
+    erroDaMesa("Este contrato saiu do quadro do dia. Escolha outra rotina.");
+  } catch (erro) {
+    erroDaMesa(erro.message || "Não foi possível conferir as rotinas pagas.");
+  }
+  return null;
+}
+
 function daMissao(m) {
   return { id: m.id, tipoDaTrava: "Missão", titulo: semTipo(m.titulo), rank: normalizarRank(m.rank), nivel: m.nivelSugerido, banner: m.banner, antes: m.lugar,
     liberada: m.liberada !== false, faltam: m.faltam || [], rankMinimo: m.rankMinimo, sugerida: Boolean(m.sugerida),
     eventoNoAr: m.eventoNoAr, sigla: m.sigla || null, // missão de evento: o losango mostra a sigla (ES) no lugar da letra do rank
     texto: m.objetivo, fatos: [m.duracao ? "Duração: " + m.duracao : "", m.avisoNivel], recompensa: m.recompensa, custo: m.turnosEstimados || null,
-    aviso: m.rotina ? "Só hoje. " + (m.rotinaRestantesHoje ? m.rotinaRestantesHoje + " de 3 ainda pagam." : "As 3 que pagam já foram.") : "",
+    rotina: Boolean(m.rotina),
+    aviso: m.rotina ? avisoRotina(m) : "",
     mapas: m.mapa ? [((missoesProgresso[m.id] || {}).mapa) || m.mapa] : [], iniciar: m.id, mesa: m.lugares >= 2 ? m.id : null, refaz: true,
     etapas: (m.objetivos || []).map((o) => { const feita = etapaFeita(m.id, o.id);
       const rotulos = missoesProgresso[m.id]?.rotulos || {};
@@ -319,6 +341,16 @@ function rankEscolhido(vista, itens) {
   return (vista === "andamento" || vista === "historico" || vista === "salas") && itens.length ? itens[0].rank : null;
 }
 
+function legendaDaContagem(vista, itens, encontrados) {
+  if (encontrados !== null) return "Busca: " + encontrados + " de " + itens.length + " aventuras deste rank. A busca omite as bloqueadas.";
+  if (vista === "andamento" || vista === "historico") return "Cada aventura conta uma vez, mesmo com várias partidas ou heróis.";
+  if (vista !== "jogar") return "";
+  const bloqueadas = itens.filter((x) => x.status === "bloqueada").length;
+  const rotinas = itens.filter((x) => x.rotina).length;
+  return ["As concluídas ficam no Histórico.", bloqueadas ? plural(bloqueadas, "bloqueada", "bloqueadas") + " no total." : "",
+    rotinas ? plural(rotinas, "contrato do dia", "contratos do dia") + " no total." : ""].filter(Boolean).join(" ");
+}
+
 function desenharRanks(vista, itens, escolhido) {
   document.querySelectorAll("#aventuras-ranks > button").forEach((b) => {
     const rank = b.dataset.rank;
@@ -400,13 +432,17 @@ async function iniciar(roteiroId, b, campanhaSolo) {
     await rpgConfirmar({ titulo: "Turnos de hoje acabaram", texto: window.rpgCota.textoEsgotado(cotaTurnosHoje), confirmar: "Entendi", soAviso: true });
     return;
   }
+  const heroi = cidadePersonagemId;
+  const aviso = await conferirRotina(roteiroId, heroi);
+  if (aviso === null) return;
   const ok = await rpgConfirmar({
     titulo: "Começar agora?",
-    texto: campanhaSolo ? "Você vai jogar sozinho com o herói selecionado." : "A abertura não gasta turno com narrador: os turnos contam a partir da sua primeira ação." + restamTurnosHoje(),
+    texto: campanhaSolo ? "Você vai jogar sozinho com o herói selecionado." : (aviso ? aviso + " " : "") + "A abertura não gasta turno com narrador: os turnos contam a partir da sua primeira ação." + restamTurnosHoje(),
     confirmar: "Começar a aventura",
     cancelar: "Agora não",
   });
   if (!ok) return;
+  if (heroi !== cidadePersonagemId) return;
   const rotulo = b.textContent;
   b.dataset.ocupado = "true";
   b.setAttribute("aria-busy", "true");
@@ -553,11 +589,13 @@ function blocoDaRecompensa(item) {
   if (!soItens && r.xp) premios.push(numero(r.xp, "XP"));
   if (!soItens && r.runas) premios.push(numero(r.runas, Number(r.runas) === 1 ? "Runa" : "Runas"));
   (r.itens || []).filter(Boolean).forEach((t) => premios.push(no("li", "", t)));
-  if (!premios.length && !r.epicoTexto) return null;
+  if (!premios.length && !r.epicoTexto && !r.motivo) return null;
   const caixa = no("section", "aventura-recompensa");
-  caixa.append(no("h3", "", soItens ? "Você ganhou" : "Recompensa"));
+  caixa.append(no("h3", "", soItens ? "Itens da aventura" : "Recompensa estimada"));
+  if (!soItens && r.motivo) caixa.append(no("p", "muted", r.motivo));
+  if (!soItens && (r.xp || r.runas)) caixa.append(no("p", "muted", "O valor final depende das etapas, dos turnos e dos limites do dia."));
   if (premios.length) { const ul = no("ul", "aventura-premios"); ul.append(...premios); caixa.append(ul); }
-  if (r.epicoTexto) caixa.append(no("p", "muted", r.epicoTexto));
+  if (!soItens && r.epicoTexto) caixa.append(no("p", "muted", r.epicoTexto));
   return caixa;
 }
 
@@ -668,7 +706,7 @@ function detalhe(item, vista) {
   if (item.status === "bloqueada") nos.push(blocoDaTrava(item));
   if (!item.mapas || item.mapas.length) nos.push(blocoDosMapas(item));
   if (item.etapas.length) nos.push(blocoDosObjetivos(item));
-  const premios = blocoDaRecompensa(item);
+  const premios = vista === "historico" ? null : blocoDaRecompensa(item);
   if (premios) nos.push(premios);
   const acao = blocoDaAcao(item, vista);
   const rodape = [];
@@ -925,22 +963,22 @@ function desenhar() {
   const andamento = vista === "andamento" ? itens.length : daVista("andamento", todos).length;
 
   const foto = JSON.stringify([vista, rank, semHeroi, campoBusca.value, andamento, painel.ranks, window.rpgCota.esgotado(cotaTurnosHoje),
-    itens.map((x) => [x.id, x.rank, x.eventoNoAr, x.status, x.faltam, x.aviso, x.etapas.map((e) => e.estado), x.partidas.map((p) => p.mesa || p.solo)])]);
+    itens.map((x) => [x.id, x.rank, x.eventoNoAr, x.status, x.faltam, x.aviso, x.recompensa, x.etapas.map((e) => e.estado), x.partidas.map((p) => p.mesa || p.solo)])]);
   if (foto === desenhado) return;
   desenhado = foto;
   $("#aventuras-painel").removeAttribute("aria-busy");
 
   $("#aventuras-andamento-conta").textContent = andamento || "";
   desenharRanks(vista, itens, rank);
-  avisar(semHeroi && doCatalogo ? "" : busca ? plural(busca.length, "aventura", "aventuras") + " com esse nome."
-    : !rank && livres.length ? "Escolha um rank para ver as aventuras dele." : "");
+  avisar(semHeroi && doCatalogo ? "" : rank ? legendaDaContagem(vista, doRank, busca ? busca.length : null)
+    : livres.length ? "Escolha um rank para ver as aventuras dele." : "");
   $("#jogar-vazio").hidden = !(semHeroi && doCatalogo);
   $("#aventuras-achar").hidden = !rank || !doRank.length;
 
   const secao = $("#aventuras-rank");
   secao.hidden = !rank;
   const titulo = $("#aventuras-rank-titulo");
-  titulo.replaceChildren("Rank " + rank, " ", no("small", "secao-conta", String(lista.length)));
+  titulo.replaceChildren("Rank " + rank, " ", no("small", "secao-conta", busca ? lista.length + " de " + doRank.length : String(lista.length)));
   const livro = $("#aventuras-livro");
   livro.hidden = Boolean(busca) || semHeroi;
   livro.onclick = () => import("/static/achados.js?v=3").then((m) => m.abrir(api, cidadePersonagemId, rank)).catch((erro) => say(erro.message));
@@ -978,11 +1016,19 @@ document.querySelectorAll("#aventuras-vistas > [role=tab]").forEach((tab) => tab
 // As mesas públicas do servidor que esperam gente (o servidor já tira a cheia, a que começou e a privada), no rank da
 // aventura delas. Cada linha: a missão, o anfitrião e as vagas; tocar entra direto, sem link e sem pedido.
 let salas = null; // null: ainda não chegou
+let pedidoSalas = 0;
 function carregarSalas() {
+  const pedido = ++pedidoSalas;
   return api("/api/grupos/salas").then((d) => {
+    if (pedido !== pedidoSalas) return;
     salas = (d.salas || []).map((s) => ({ ...s, rank: normalizarRank(s.rank), titulo: semTipo(s.titulo) }));
+    if (salas.length && !salas.some((s) => s.rank === rankDaVista.salas)) rankDaVista.salas = salas[0].rank;
     desenhar();
-  }).catch((erro) => say(erro.message));
+  }).catch((erro) => {
+    if (pedido !== pedidoSalas || vistaAtual() !== "salas") return;
+    avisar("Não foi possível atualizar as salas. Toque em Salas para tentar de novo.");
+    say(erro.message);
+  });
 }
 
 async function atalhoDaMesa(erro) {
@@ -1032,11 +1078,13 @@ function desenharSalas() {
   const lista = salas || [];
   const rank = rankEscolhido("salas", lista);
   const doRank = lista.filter((s) => s.rank === rank);
-  const foto = JSON.stringify(["salas", rank, salas]);
+  const andamento = daVista("andamento", conteudos()).length;
+  const atual = (mesasDaConta || []).find((m) => naMesa(m) && (m.estado === "lobby" || m.estado === "ativo"));
+  const foto = JSON.stringify(["salas", rank, salas, andamento, atual?.id]);
   if (foto === desenhado) return;
   desenhado = foto;
   $("#aventuras-painel").removeAttribute("aria-busy");
-  $("#aventuras-andamento-conta").textContent = daVista("andamento", conteudos()).length || "";
+  $("#aventuras-andamento-conta").textContent = andamento || "";
   ["#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"].forEach((x) => { $(x).hidden = true; });
   desenharRanks("salas", lista, rank);
   avisar(salas === null ? "Abrindo as salas…" : !lista.length ? "" : !rank ? "Escolha um rank para ver as salas dele." : "");
@@ -1047,6 +1095,10 @@ function desenharSalas() {
   $("#salas-lista").replaceChildren(...doRank.map(linhaDaSala));
   const vazia = $("#salas-vazia");
   vazia.hidden = doRank.length > 0;
+  if (!lista.length && atual) {
+    vazia.replaceChildren("Nenhuma sala pública disponível. ", botao("botao-contorno", "Voltar à minha mesa", () => irAMesa(atual.id)));
+    return;
+  }
   vazia.textContent = lista.length ? "Nenhuma sala aberta no rank " + rank + "."
     : "Nenhuma sala aberta agora. Abra a mesa de uma aventura e, no saguão, deixe a sala pública: ela aparece aqui para todo mundo.";
 }
@@ -1145,13 +1197,16 @@ async function abrirMesa(id, titulo) {
   erroDaMesa("");
   const aberta = mesaAberta(id);
   if (aberta) { await irAMesa(aberta.id); return; }
+  const heroi = cidadePersonagemId;
+  const aviso = await conferirRotina(id, heroi);
+  if (aviso === null) return;
   const ok = await rpgConfirmar({
     titulo: "Abrir esta mesa?",
-    texto: "“" + titulo + "”. Na sala você chama amigos com 1 clique ou manda o link da sala. Sala sem ninguém por 30 minutos fecha sozinha.",
+    texto: (aviso ? aviso + " " : "") + "“" + titulo + "”. Na sala você chama amigos com 1 clique ou manda o link da sala. Sala sem ninguém por 30 minutos fecha sozinha.",
     confirmar: "Abrir a mesa",
     cancelar: "Voltar",
   });
-  if (!ok) return;
+  if (!ok || heroi !== cidadePersonagemId) return;
   try {
     const d = await api("/api/grupos", { method: "POST", body: JSON.stringify({ historiaId: id, personagemId: cidadePersonagemId, convidados: [] }) });
     // Fechar a janela volta um passo no histórico, e o navegador devolveria a rolagem da lista por cima da sala:

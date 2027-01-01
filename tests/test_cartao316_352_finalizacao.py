@@ -164,6 +164,10 @@ def mesa_do_recado(monkeypatch):
         return 15
 
     monkeypatch.setattr(rng._Gerador, "randint", quinze)
+    # Cartão 398: o Chamado do Poço sorteia pelo id do herói (aleatório no teste). Quando saía "Passe num teste de
+    # Percepção ou Investigação", o herói ganhava XP na busca do destinatário, antes do fim, e a conta de "só o
+    # primeiro recebeu" falhava em ~40% das rodadas. Objetivos fixos que não acontecem antes da conclusão.
+    monkeypatch.setattr(chamado, "sortear", lambda _dia, _semente: ["concluir", "pocao", "fugir"])
     # O contrato no quadro dos dois e a régua de rank aberta: o que se prova aqui é o fim, não o porteiro.
     monkeypatch.setattr(rotina_mod, "oferta_do_dia", lambda *_a, **_k: [rotina_mod.ROTINAS[RECADO]])
     acesso = guilda_mod.acesso
@@ -248,6 +252,9 @@ async def test_a_mesa_queda_no_pagamento_nao_fecha_a_mesa_e_refazer_paga_cada_um
     store = app.state.store
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         gid, jogadores = await _recado_ate_a_decisao(client, app, narrador)
+        # O que cada um já tinha antes da decisão: as rodadas até aqui também dão XP (e mais ou menos conforme o
+        # prazo do narrador, então sob carga no CI o 2º herói às vezes chega com XP). Pago é quem GANHOU na decisão.
+        inicio = {p["u"]: (_xp(app, p), _runas(app, p)) for p in jogadores}
         gravar = store.update_character_sheet
         chamadas = []
 
@@ -264,7 +271,8 @@ async def test_a_mesa_queda_no_pagamento_nao_fecha_a_mesa_e_refazer_paga_cada_um
         # A mesa não fecha com alguém sem a recompensa: segue ativa para a rodada ser refeita.
         assert _estado_da_mesa(app, gid)[0] == "ativo"
         pago_antes = {p["u"]: (_xp(app, p), _runas(app, p)) for p in jogadores}
-        assert sum(1 for xp, _r in pago_antes.values() if xp > 0) == 1  # só o primeiro chegou a receber
+        ganhou = {u: pago_antes[u][0] - inicio[u][0] for u in pago_antes}
+        assert sum(1 for xp in ganhou.values() if xp > 0) == 1  # só o primeiro chegou a receber
 
         await _rodada(client, gid, jogadores, "Devolvo o recado lacrado à Guilda")
         assert _estado_da_mesa(app, gid) == ("encerrado", "vitoria")
@@ -272,6 +280,6 @@ async def test_a_mesa_queda_no_pagamento_nao_fecha_a_mesa_e_refazer_paga_cada_um
         depois = {p["u"]: (_xp(app, p), _runas(app, p)) for p in jogadores}
     store.close()
     # Quem já tinha recebido não recebe de novo; o outro recebe agora, o mesmo valor.
-    pago, faltou = sorted(jogadores, key=lambda p: -pago_antes[p["u"]][0])
+    pago, faltou = sorted(jogadores, key=lambda p: -ganhou[p["u"]])
     assert depois[pago["u"]] == pago_antes[pago["u"]]
-    assert depois[faltou["u"]][0] > 0 and depois[faltou["u"]][1] > 0
+    assert depois[faltou["u"]][0] > pago_antes[faltou["u"]][0] and depois[faltou["u"]][1] > 0
