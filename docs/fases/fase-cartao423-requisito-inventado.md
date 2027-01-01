@@ -20,7 +20,8 @@ um nível, e a frase voltava a ele pelo histórico e pelo <estado> (objetivo, pi
   `parse_narration` e entra a nova tentativa ou a reserva.
 - Linhas do motor não passam por esse filtro ("Falta: chegar ao nível 5" da Guilda, "destrava no nível 5" da Árvore).
 - Na Prova da Guilda o rank é o assunto da cena: lá a frase fica.
-- Regra nova no prompt do narrador (`story.SYSTEM_PROMPT`, vale para o narrador único e a mesa).
+- Regra nova e curta no prompt do narrador (`story.SYSTEM_PROMPT`, vale para o narrador único e a mesa): o contexto
+  do narrador tem teto de 2800 tokens (`tests/test_memoria.py`, teste H), e a regra cabe nele.
 - Varredura do catálogo (missões, rotinas, atos de saga, campanhas em grupo): nenhum roteiro põe nível ou rank como
   exigência no objetivo, na abertura, nos beats ou nos marcos.
 

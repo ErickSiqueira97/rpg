@@ -80,8 +80,8 @@ def test_narracao_inteira_de_exigencia_reprova_e_pede_outra():
 
 
 def test_regra_no_prompt_do_narrador():
-    regra = next(linha for linha in SYSTEM_PROMPT.splitlines() if "Nível e rank não travam" in linha)
-    assert "dentro da missão" in regra and "requisito" in regra
+    regra = next(linha for linha in SYSTEM_PROMPT.splitlines() if "pede nível ou rank" in linha)
+    assert "missão" in regra and "não invente requisito" in regra
     # o eco da própria regra na prosa também sai (não condiciona, mas fala de nível e rank como trava)
     assert re.search(r"\bnivel\b", _fold(regra))
 

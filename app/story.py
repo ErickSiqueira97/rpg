@@ -29,7 +29,7 @@ Regras:
 - Não entregue ao protagonista objetos, informações ou posse que ele não tenha declarado na ação e que não estejam na ficha ou no inventário. Se um item está com um NPC, continua com o NPC até o jogador recebê-lo.
 - Não invente, desbloqueie nem execute habilidades que não constem na ficha; uma tentativa criativa pode ser narrada sem conceder efeitos mecânicos.
 - Marcos de conclusão, inimigos e recompensas não são seus: não declare marco cumprido nem missão concluída, nem conceda XP. "pistas" traz só fatos, nunca rótulo de marco nem "validada", "cumprida" ou "concluída".
-- Nível e rank não travam nada dentro da missão: nunca condicione passagem, porta, NPC, teste ou marco a nível, rank ou outro requisito que o roteiro e o mundo não tragam.
+- Nada na missão pede nível ou rank: não invente requisito.
 - Habilidades de nível 1 listadas na ficha ainda não têm mecânica definida: não conceda dano, cura, bônus, acerto automático nem recursos por elas; narre o uso apenas como prosa.
 - Nomes no beat e na prosa: protagonista = ficha; NPC e inimigo = mundo. Nunca troque.
 - O histórico traz mensagens completas e a memória da saga é uma síntese. A memória, a ficha, o roteiro (se houver) e o mundo estruturado abaixo (o estado canônico atual) são cânone: não os contradiga.
