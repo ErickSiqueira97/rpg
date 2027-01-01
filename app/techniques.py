@@ -1275,30 +1275,35 @@ def preparar_deck(sheet: dict, attributes: dict, ids: list) -> dict:
 
 # ------------------------------------------------------------------ escolha no motor
 def escolher(sheet: dict, acao: str, cura: bool) -> dict:
-    """Qual técnica o motor resolve. Fichas sem deck mantêm o comportamento genérico antigo.
+    """Qual técnica o motor resolve: só as da ficha (`citaveis`: deck + nós acesos da Árvore).
 
-    - Cita uma técnica preparada pelo nome: usa essa.
-    - Cita uma técnica que existe mas não está preparada: recusa (não gasta PE).
-    - Não cita nenhuma: usa a primeira preparada do modo pedido (cura/vigor ou ataque).
-    """
-    preparadas = deck(sheet)
+    - Cita uma técnica da ficha pelo nome: usa essa.
+    - Cita uma técnica do catálogo que não está na ficha: recusa (não gasta PE), com deck ou sem.
+    - Não cita nenhuma: usa a primeira da ficha do modo pedido (cura/vigor ou ataque).
+    - Ficha sem nenhuma técnica do catálogo (Energia sem Via, ficha antiga): a técnica genérica de antes.
+
+    Cartão 440: antes, com o deck vazio (o caso de toda ficha com Árvore desde o PR6, que não mostra mais o deck), o
+    motor ia direto para a genérica, sem olhar os nós acesos nem recusar a técnica citada de fora da ficha."""
+    da_ficha = citaveis(sheet)
     texto = _fold(acao)
 
     def citada(tid: str) -> bool:
         nome = _fold(TECNICAS[tid]["nome"])
         return bool(re.search(r"\b" + re.escape(nome) + r"\b", texto))
 
-    for tid in citaveis(sheet):
+    for tid in da_ficha:
         if citada(tid):
             return {"tecnica": TECNICAS[tid], "citada": True}
-    if not preparadas:
-        return {}
+    # Cartão 440: técnica do catálogo citada pelo nome e fora da ficha não sai, nem pela técnica genérica (antes, com
+    # o deck vazio, o motor caía na genérica antes de conferir o nome e o golpe saía mesmo assim).
     conhecidas = set(aprendidas(sheet))
     for tid in TECNICAS:
-        if tid not in preparadas and citada(tid):
+        if tid not in da_ficha and citada(tid):
             if tid not in conhecidas:  # Fase 2, item 7
                 return {"erro": f"Você não aprendeu {TECNICAS[tid]['nome']}. Nada foi gasto e a vez continua sua."}
             return {"erro": f"{TECNICAS[tid]['nome']} não está preparada no deck."}
+    if not da_ficha:
+        return {}
     if re.search(r"\b(vigor|protec|pele de|casca|reforc)", texto):
         quer = {"vigor"}
     elif cura:
@@ -1306,7 +1311,7 @@ def escolher(sheet: dict, acao: str, cura: bool) -> dict:
     else:
         quer = {"ataque"}
     # Cartão 114A: o deck primeiro, depois o que está aceso na Árvore (o jogador não vê mais o deck desde o PR6).
-    for tid in citaveis(sheet):
+    for tid in da_ficha:
         if TECNICAS[tid]["modo"] in quer:
             return {"tecnica": TECNICAS[tid]}
     return {"erro": "Nenhuma técnica preparada serve para isso (veja o deck na ficha)."}
