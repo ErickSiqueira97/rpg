@@ -245,6 +245,9 @@ def fighter_snapshot(character: Character, level: int) -> dict:
         # Fase 2, item 14: com Ataque Extra, o cartão do oponente diz "2 ataques" (eram dois golpes sem aviso).
         "ataques": int(profile.get("ataques") or 1),
         "dado": profile["dado"],
+        # Cartão 443: os dados e o fixo do golpe da conta do motor (Montante 2d6, itens, evolução).
+        "qtdDados": int(profile.get("qtdDados") or 1),
+        "danoExtra": int(profile.get("danoExtra") or 0),
         "mod": profile["mod"],
         "iniciativa": profile["iniciativa"],
         "tipoDano": damage_type,
@@ -289,7 +292,8 @@ def _proxy(other: dict, hp: int | None = None) -> dict:
         "ca": other["ca"],
         "ataque": other["ataque"],
         "dado": other["dado"],
-        "danoMod": other["mod"],
+        "qtdDados": int(other.get("qtdDados") or 1),
+        "danoMod": int(other["mod"]) + int(other.get("danoExtra") or 0),
         "tipoDano": other["tipoDano"],
         "ativo": True,
         "zona": "corpo",
