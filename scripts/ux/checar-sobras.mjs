@@ -36,6 +36,10 @@
 //     herói e botões; o título agora quebra linha inteiro (cartão comum, tituloSemQuebra): a asserção é "sem corte";
 //   - entrada pelo caminho do jogador novo: termo aceito no cadastro, Farol e, onde o roteiro pede uma aventura em
 //     andamento, a conclusão do Farol (padrão de checar-aventuras.mjs) e a Prova; cada passo conferido contra o servidor.
+// Repin (01/01/2027, cartão 379 · R17): as trancadas pelo mesmo motivo viram um bloco só. A lista conta carta + ids do
+//   bloco contra o número do rank; o bloco fecha (≥ 2, "N aventuras do rank X", data-trancadas = ids) e nenhuma carta
+//   trancada repete o motivo de outra. A campanha do Corvo-Marinho: liberada, cartão com "Detalhes"; travada, na lista
+//   do rank com o caminho do servidor (`faltam`) na trava (carta travada não tem "Detalhes" desde o cartão 131).
 // Servidor local, modo falso e banco temporário (o mesmo DATABASE_PATH nos dois lados: a conclusão do Farol entra nele):
 //   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm install --no-save --prefix /tmp/pw playwright  (fora do repositório, como no CI)
@@ -173,17 +177,37 @@ async function coberturaDoFixo(p) {
   });
 }
 // A lista do rank aberto: quantos cartões, quantos o rank conta, e onde ficam os bloqueados.
+// Cartão 379 (R17): as trancadas pelo MESMO motivo moram num bloco só (li.aventuras-trancadas, com os ids em
+// data-conteudos); cada id do bloco conta como uma aventura do rank. A trancada sozinha no motivo segue como carta.
 const lista = (p) => p.evaluate(() => {
-  const lis = [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].filter((x) => x.checkVisibility());
-  const st = lis.map((li) => li.querySelector(".carta-carrossel")?.dataset.status);
+  const nos = [...document.querySelectorAll("#aventuras-lista > li")].filter((x) => x.checkVisibility() && (x.dataset.conteudo || x.matches(".aventuras-trancadas")));
+  const lis = nos.filter((li) => li.dataset.conteudo);
+  const blocos = nos.filter((li) => li.matches(".aventuras-trancadas"));
+  const idsDoBloco = (li) => (li.dataset.conteudos || "").split(" ").filter(Boolean);
+  // A ordem na tela: o status de cada carta; o bloco conta como trancado.
+  const st = nos.map((li) => (li.dataset.conteudo ? li.querySelector(".carta-carrossel")?.dataset.status : "bloqueada"));
   const primeiro = st.indexOf("bloqueada");
   const aberto = document.querySelector('#aventuras-ranks > button[aria-pressed="true"]');
-  return { n: lis.length, conta: Number(aberto?.querySelector(".rank-conta")?.firstChild?.textContent), bloqueadas: st.filter((s) => s === "bloqueada").length,
+  const travaDaCarta = (li) => li.querySelector(".carta-trava")?.textContent.trim() || "";
+  const cartasTrancadas = lis.filter((li) => li.querySelector(".carta-carrossel")?.dataset.status === "bloqueada");
+  const motivos = cartasTrancadas.map(travaDaCarta);
+  return { n: lis.length + blocos.reduce((s, li) => s + idsDoBloco(li).length, 0), conta: Number(aberto?.querySelector(".rank-conta")?.firstChild?.textContent),
+    bloqueadas: cartasTrancadas.length + blocos.reduce((s, li) => s + idsDoBloco(li).length, 0), blocos: blocos.length,
     juntas: primeiro < 0 || st.slice(primeiro).every((s) => s === "bloqueada"),
-    cadeado: lis.filter((li, i) => st[i] === "bloqueada").every((li) => li.querySelector(".carta-trava")?.checkVisibility()),
+    cadeado: cartasTrancadas.every((li) => li.querySelector(".carta-trava")?.checkVisibility())
+      && blocos.every((li) => li.querySelector(".carta-cadeado")?.checkVisibility() && li.querySelector(".aventuras-trancadas-motivo")?.checkVisibility()
+        && li.querySelector(".aventuras-trancadas-motivo").textContent.trim().length > 0),
+    // O bloco diz quantas guarda e guarda de verdade 2 ou mais; nenhuma carta trancada repete o motivo de outra.
+    blocoFecha: blocos.every((li) => idsDoBloco(li).length >= 2 && Number(li.dataset.trancadas) === idsDoBloco(li).length
+      && new RegExp("\\b" + idsDoBloco(li).length + " aventuras do rank " + li.dataset.rank + "\\b").test(li.querySelector(".aventuras-trancadas-titulo")?.textContent || "")),
+    motivoRepetido: motivos.filter((m, i) => motivos.indexOf(m) !== i),
     verMais: [...document.querySelectorAll("#tela-aventuras button")].filter((x) => x.checkVisibility() && /^Ver (mais|todas)/.test(x.textContent.trim())).length,
     filtrados: document.querySelectorAll("#aventuras-lista > li[data-filtrado], #aventuras-lista > li[hidden]").length,
-    colunas: new Set(lis.map((li) => Math.round(li.getBoundingClientRect().left))).size, ids: lis.map((li) => li.dataset.conteudo) };
+    colunas: new Set(nos.map((li) => Math.round(li.getBoundingClientRect().left))).size,
+    ids: [...lis.map((li) => li.dataset.conteudo), ...blocos.flatMap(idsDoBloco)],
+    // Onde mora cada id: "carta" (com Detalhes ou não) ou "bloco" (o motivo do bloco junto).
+    onde: Object.fromEntries([...lis.map((li) => [li.dataset.conteudo, { em: "carta", detalhes: Boolean(li.querySelector(".carta-detalhes")?.checkVisibility()), trava: travaDaCarta(li) }]),
+      ...blocos.flatMap((li) => idsDoBloco(li).map((id) => [id, { em: "bloco", detalhes: false, trava: li.querySelector(".aventuras-trancadas-motivo")?.textContent.trim() || "" }]))]) };
 });
 
 // ------------------------------------------------------------------ computador
@@ -207,7 +231,10 @@ const lista = (p) => p.evaluate(() => {
   // Rank E aberto em Para jogar: a lista inteira do rank, bloqueadas juntas no fim e com cadeado, sem "Ver mais".
   await aventuras(p, "jogar", "E");
   const l = await lista(p);
-  ok(l.n > 0 && l.juntas && l.cadeado, `1440x900 bloqueadas (${l.bloqueadas}) juntas no fim da lista, cada uma com o cadeado`);
+  ok(l.n > 0 && l.juntas && l.cadeado, `1440x900 bloqueadas (${l.bloqueadas}) juntas no fim da lista, cada uma com o cadeado (carta ou bloco)`);
+  // Cartão 379 (R17): as trancadas pelo mesmo motivo num bloco que conta o que guarda, e nenhuma carta trancada com o
+  // motivo de outra (as iguais seriam o bloco).
+  ok(l.blocoFecha && l.motivoRepetido.length === 0, `1440x900 trancadas pelo mesmo motivo num bloco só (${l.blocos} bloco(s); carta com motivo repetido: ${l.motivoRepetido.join(" | ") || "nenhuma"})`);
   ok(l.n === l.conta && l.verMais === 0, `1440x900 o rank abre a lista inteira: ${l.n} cartões para ${l.conta} contados, sem "Ver mais" (decisão de 20/12)`);
   // A janela do detalhe (o antigo "Preparar missão") não repete o herói.
   await p.evaluate(() => document.querySelector('#aventuras-lista > li[data-conteudo="farol-de-vespera"] .carta-detalhes')?.click());
@@ -239,13 +266,20 @@ const lista = (p) => p.evaluate(() => {
   await aventuras(p, "jogar", "E");
   const c = await p.evaluate(() => {
     const vistas = [...document.querySelectorAll("#aventuras-vistas > [role=tab]")].filter((x) => x.checkVisibility());
-    const camp = document.querySelector('#aventuras-lista > li[data-conteudo="grupo-corvo-marinho"]');
     return { modos: vistas.length === 4 && vistas.filter((x) => x.getAttribute("aria-selected") === "true").length === 1,
-      codigo: Boolean(document.querySelector("#amigos-codigo-form")), campanha: Boolean(camp?.checkVisibility() && camp.querySelector(".carta-detalhes")),
-      telas: document.documentElement.scrollHeight / innerHeight };
+      codigo: Boolean(document.querySelector("#amigos-codigo-form")), telas: document.documentElement.scrollHeight / innerHeight };
   });
   ok(c.modos && !c.codigo, "1440x900 Campanha (em Aventuras): Para jogar | Em andamento | Histórico | Salas, um modo por vez, sem o formulário de código (convite pelo link do saguão)");
-  ok(c.campanha, `1440x900 Campanha: o Corvo-Marinho é um cartão na lista do rank E, com "Detalhes" · ${c.telas.toFixed(2)} telas`);
+  // A campanha mora na lista do rank dela, como o servidor diz: liberada, um cartão com "Detalhes"; travada (a carta
+  // travada não tem "Detalhes" desde o cartão 131), no bloco das trancadas do rank (cartão 379, R17) ou numa carta, com o
+  // caminho que o servidor manda (`faltam`) escrito na trava.
+  const corvoServidor = ((await api(`/api/aventuras?personagemId=${P.id}`, null, token)).campanhas || []).find((x) => x.id === "grupo-corvo-marinho");
+  semente(Boolean(corvoServidor), "o servidor lista a campanha do Corvo-Marinho para o herói");
+  const corvo = (await lista(p)).onde["grupo-corvo-marinho"];
+  const caminho = (corvoServidor.faltam || []).filter(Boolean);
+  const corvoOk = corvoServidor.liberada ? corvo?.em === "carta" && corvo.detalhes
+    : Boolean(corvo) && !corvo.detalhes && caminho.length > 0 && caminho.every((f) => corvo.trava.toLowerCase().includes(f.toLowerCase()));
+  ok(corvoOk, `1440x900 Campanha: o Corvo-Marinho está na lista do rank E (${corvoServidor.liberada ? "liberado: cartão com \"Detalhes\"" : "travado: " + (corvo?.em || "ausente") + " com o caminho do servidor \"" + caminho.join("; ") + "\""}${corvo ? " — \"" + corvo.trava + "\"" : ""}) · ${c.telas.toFixed(2)} telas`);
   await p.screenshot({ path: `${out}/campanha-1440.png`, fullPage: true });
   await ctx.close();
 }
@@ -284,6 +318,8 @@ for (const [w, h] of [[360, 740], [390, 844]]) {
   await aventuras(p, "jogar", "E");
   const mm = await lista(p);
   ok(mm.n === mm.conta && mm.filtrados === 0 && mm.colunas === 1, `${tam} Aventuras no celular: os ${mm.n}/${mm.conta} cartões do rank numa coluna, sem filtro`);
+  ok(mm.juntas && mm.cadeado && mm.blocoFecha && mm.motivoRepetido.length === 0,
+    `${tam} Aventuras no celular: trancadas no fim, com cadeado, as do mesmo motivo num bloco só (${mm.blocos} bloco(s), ${mm.bloqueadas} trancadas)`);
   // 5. A entrada de Aventuras (o que era a Saga): nenhuma faixa vazia maior que 20% da tela.
   await p.evaluate(() => document.querySelector("#tela-tab-herois").click()); await p.waitForTimeout(400);
   await aventuras(p);
