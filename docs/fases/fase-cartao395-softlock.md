@@ -1,6 +1,6 @@
 # Cartão 395 — soft-lock: a partida trava sem saída
 
-Conta 3, branch `caju/cartao395-softlock`, a partir da main `0e29ede2`. A mesa abre o PR.
+Conta 3, branch `caju/cartao395-softlock`, a partir da main `0e29ede2` (rebaseada sobre `b3863425`). A mesa abre o PR.
 
 ## O pedido
 
@@ -15,11 +15,13 @@ importador/verificador; a varredura do catálogo zera nesta classe.
 - [x] Reproduzir a trava pelo motor: Sinos solo pela API com narrador falso, 40 turnos, `turnosSemMarco` em 41,
       0 marcos, nenhuma saída.
 - [x] Nomear a causa raiz compartilhada (abaixo).
-- [x] Correção no mecanismo + teste focado (`1da7254b`, `a9dae527`).
+- [x] Correção no mecanismo + teste focado (`bd5fba69`, `eec6a14c`; catraca `a70d2d83`).
 - [x] Checagem nova no verificador (autoconferência do importador + família da varredura 375), zerada: 418 roteiros,
-      0 defeitos (`a8a5d8a6`).
-- [ ] Gates: testes focados (13/13 verdes) + vizinhança, ruff (limpo), catraca.
-- [ ] Push.
+      0 defeitos (`c05e3979`).
+- [x] Gates (01/01, retomada pós-reboot): focados 13/13; vizinhança do motor/rotinas/catálogo/importador 964 verdes;
+      todo teste que toca `turnosSemMarco`/repetição/`resolve_action`/`falha_repetida` 2211 verdes; varredura 375
+      regravada sem diff (família zerada); ruff limpo; catraca rc=0 (mypy no motor 0).
+- [x] Push de `caju/cartao395-softlock`. PR: a mesa abre.
 
 ## Causa raiz (uma, nas três missões)
 
@@ -71,3 +73,5 @@ Provas de que reprova: pistas que não fecham, passo que nada move, desfecho que
 ## Diário
 
 - 31/12 noite: sonda da API (Sinos) provou 41 turnos parados; rede + verificador + testes commitados.
+- 31/12 ~22:05: reboot da VM matou a sessão antes do push (worktree limpo, nada perdido).
+- 01/01: retomada; gates fechados e push.
