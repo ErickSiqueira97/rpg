@@ -114,12 +114,20 @@ async def test_api_quadro_aceite_pagamento_e_limite(tmp_path):
 
         rid = next(m["id"] for m in rotinas if not m["id"].startswith("rotina-caca-"))  # a Caçada tem outro fim
         xp = []
-        for _ in range(4):
+        for numero in range(4):
+            quadro = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]
+            cartao = next(m for m in quadro if m["id"] == rid)
+            assert cartao["rotinaRestantesHoje"] == 3 - numero
+            assert cartao["rotinaLimite"] == 3
+            previa = cartao["recompensa"]
             antes = int(store.get_character(uid, pid).sheet.get("xp") or 0)
             runas_antes = store.wallet_balance("personagem", pid, "runas", 2_000_000_000)
             mundo = await _concluir(app, client, h, uid, rid, pid)
             xp.append((mundo["xpGanho"], store.wallet_balance("personagem", pid, "runas", 2_000_000_000) - runas_antes))
             assert int(store.get_character(uid, pid).sheet.get("xp") or 0) - antes >= mundo["xpGanho"]
+            assert xp[-1] == (previa["xp"], previa["runas"])
+            if numero == 3:
+                assert "Limite diário" in previa["motivo"] and "epicoTexto" not in previa
         # Rank E, meio contrato: 90 XP (Fase 1d, 40% a menos) e 25 Runas, sem freio de repetição; o 4º do dia não paga.
         # (Do 2º em diante o herói está no nível 2, ainda na faixa E.)
         assert xp[:3] == [(90, 25)] * 3

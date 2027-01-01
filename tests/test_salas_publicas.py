@@ -188,3 +188,34 @@ async def test_pedido_na_sala_cheia_avisa_ao_pedir(mesa, monkeypatch):
     assert amigo["sala"]["cheia"] is True
     r = await _post(client, p, "sasa", f"/api/grupos/{gid}/pedir")
     assert r.status_code == 409 and r.json()["codigo"] == "lotada"
+
+
+async def test_411_rank_recusado_nao_reserva_vaga(mesa, monkeypatch):
+    from app.grupo_comum import GrupoErro
+
+    client, p, _ = mesa
+    gid = await _abrir(client, p, publica=True)
+    original = GrupoService._personagem
+
+    def conferir(self, uid, ficha, *args, **kwargs):
+        if ficha == p["sasa"]["c"]:
+            raise GrupoErro(409, "rank_insuficiente", "Falta o rank D.")
+        return original(self, uid, ficha, *args, **kwargs)
+
+    monkeypatch.setattr(GrupoService, "_personagem", conferir)
+    r = await _post(client, p, "sasa", f"/api/grupos/{gid}/entrar")
+    assert r.status_code == 409 and r.json()["codigo"] == "rank_insuficiente"
+    assert (await _salas(client, p, "teemo"))[0]["naMesa"] == 1
+    assert (await _post(client, p, "lia", f"/api/grupos/{gid}/entrar")).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_403_sala_cheia_recente_nao_oculta_sala_com_vaga(mesa, monkeypatch):
+    client, p, clock = mesa
+    livre = await _abrir(client, p, publica=True)
+    clock.t += 1
+    cheia = await _abrir(client, {**p, "rizzo": p["sasa"]}, publica=True)
+    monkeypatch.setattr("app.grupo_salas.SALAS_NA_LISTA", 1)
+    monkeypatch.setattr(GrupoService, "_lugares", staticmethod(lambda campanha: 2))
+    assert (await _post(client, p, "lia", f"/api/grupos/{cheia}/entrar")).status_code == 200
+    assert [s["id"] for s in await _salas(client, p, "teemo")] == [livre]
