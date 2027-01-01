@@ -171,7 +171,7 @@ function assentosDoTrono(c) {
   return ol;
 }
 
-function cartaoLiga(c) {
+function cartaoLiga(c, aberta) {
   const ehTrono = c.id === "trono";
   const art = el("article", { className: "rk-liga-carta" + (ehTrono ? " rk-liga-trono" : ""), dataset: { liga: c.id } });
   if (c.voceEsta) art.dataset.atual = "";
@@ -183,7 +183,7 @@ function cartaoLiga(c) {
   if (c.voceEsta && meu && !ehTrono) {
     texto.append(pips(meu, { animar: true }));
     if (meu.faltam > 0 && meu.proximaPosicao) texto.append(el("p", { className: "rk-liga-falta", textContent: (meu.faltam === 1 ? "falta 1" : "faltam " + meu.faltam) + " para " + meu.proximaPosicao }));
-  } else {
+  } else if (aberta) {
     texto.append(el("p", { className: "rk-liga-linha", textContent: ehTrono ? c.jogadores + " de " + c.vagas + " cadeiras ocupadas"
       : plural(c.jogadores, "jogador", "jogadores") + " nesta liga" }));
   }
@@ -192,7 +192,7 @@ function cartaoLiga(c) {
   if (c.derrotaNaoTira) texto.append(el("p", { className: "rk-liga-nota", textContent: "Derrota não tira Fragmento" }));
   art.append(el("div", { className: "rk-liga-cabeca" }, [el("div", { className: "rk-liga-emblema" }, [emblema(c.id, "grande", "rk-emblema-grande")]), texto]));
   if (c.voceEsta) art.append(el("span", { className: "rk-fita-voce", textContent: "Você está aqui" }));
-  if (ehTrono) art.append(assentosDoTrono(c));
+  if (ehTrono && aberta) art.append(assentosDoTrono(c));
   return art;
 }
 
@@ -200,9 +200,13 @@ function cartaoLiga(c) {
 // carrossel tinha 7 pontos de 23 px (alvo pequeno demais) e cada liga era um cartão dentro do painel (quadrado
 // dentro de quadrado). Agora cada degrau é uma linha plana, sem caixa; a sua liga abre com os Fragmentos, o que
 // falta e o prêmio, e as outras ficam no nome e na regra.
+// Cartão 424: sem temporada (RPG_LIGA_INICIO vazio no servidor), ninguém pode estar em liga nenhuma. A escada não
+// conta jogadores nem mostra as 10 cadeiras apagadas: "0 jogadores nesta liga" em todos os degraus lia como
+// ligas vazias. Ficam o nome e a regra de cada liga, e o cabeçalho diz que a liga ainda não começou.
 export function escadaLigas(host, ligas) {
-  const degraus = [...(ligas.ligas || [])].reverse().map((c) =>
-    el("li", { className: "rk-degrau", dataset: c.voceEsta ? { atual: "" } : {} }, [cartaoLiga(c)]));
+  const aberta = Boolean(ligas && ligas.temporada);
+  const degraus = [...((ligas && ligas.ligas) || [])].reverse().map((c) =>
+    el("li", { className: "rk-degrau", dataset: c.voceEsta ? { atual: "" } : {} }, [cartaoLiga(c, aberta)]));
   host.replaceChildren(el("ol", { className: "rk-escada", ariaLabel: "Ligas da temporada, da mais alta à de entrada" }, degraus));
 }
 

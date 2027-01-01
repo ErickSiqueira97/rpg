@@ -23,7 +23,7 @@ test("386 R58: a escada lista as 7 ligas de cima (Trono) para baixo (Recruta), s
   globalThis.document = criarDocumento();
   globalThis.window = globalThis.window || {};
   const host = document.createElement("div");
-  escadaLigas(host, { ligas: LIGAS });
+  escadaLigas(host, { temporada: { id: "temporada-1" }, ligas: LIGAS });
   const escada = host.querySelector(".rk-escada");
   assert.ok(escada, "a escada é uma lista ordenada");
   assert.equal(escada.tagName, "OL");
