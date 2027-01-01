@@ -2796,8 +2796,9 @@ button[data-motivo]:disabled::after { content: attr(data-motivo); display: block
 #lobby .aventuras-vistas .contador { display: none; }
 #lobby .aventuras-vistas [role="tab"]:has(.contador[data-urgente="true"]:not([hidden])) .segmentado-conta {
   padding: 0.1rem var(--espaco-minimo); border-radius: var(--raio); background: var(--carmim); color: var(--carmim-tinta); font-weight: 700; opacity: 1; }
-/* Cartão 379 (R17): as trancadas pelo mesmo motivo numa linha só, com a borda só nela (Regra 10). */
-#lobby .aventuras-trancadas { grid-column: 1 / -1; margin: 0; padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--cartao-raio); list-style: none; }
+/* Cartão 379 (R17): as trancadas pelo mesmo motivo numa linha só, com a borda só nela (Regra 10). Cada li da lista é
+   flex em linha (aventuras.js): o bloco empilha o título e o motivo. */
+#lobby .aventuras-lista > .aventuras-trancadas { flex-direction: column; grid-column: 1 / -1; margin: 0; padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--cartao-raio); list-style: none; }
 #lobby .aventuras-trancadas p { margin: 0; }
 #lobby .aventuras-trancadas-titulo { display: flex; align-items: center; gap: var(--espaco-compacto); font-weight: 600; }
 #lobby .aventuras-trancadas .aventuras-trancadas-motivo { margin-top: var(--espaco-minimo); color: var(--tinta-suave); }

@@ -242,6 +242,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const bloco = [...document.querySelectorAll("#aventuras-lista > li.aventuras-trancadas")].find((x) => x.dataset.conteudos.split(" ").includes(id));
     if (bloco) {
       if (!bloco.querySelector(".carta-cadeado") || !bloco.querySelector(".aventuras-trancadas-motivo")?.textContent.trim()) return false;
+      // O motivo se lê abaixo do título, dentro do bloco (o li da lista é flex em linha: sem o empilhar, viravam 2 colunas).
+      const titulo = bloco.querySelector(".aventuras-trancadas-titulo").getBoundingClientRect();
+      const motivo = bloco.querySelector(".aventuras-trancadas-motivo").getBoundingClientRect();
+      const caixa = bloco.getBoundingClientRect();
+      if (motivo.top < titulo.bottom - 0.5 || motivo.right > caixa.right + 0.5 || titulo.right > caixa.right + 0.5) return false;
       bloco.click();
       await irParaAventuras(id, "jogar");
       return !bloco.querySelector(".carta-titulo, img, button, svg.banner-svg") && !document.querySelector("#aventura-janela[open]");
