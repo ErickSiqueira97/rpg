@@ -17,6 +17,7 @@ import re
 
 from app.engine.testes import acao_trivial, perigo_avisado
 from app.llm import extrair_json
+from app.prosa_limpa import estado_sem_prompt, sem_jargao_do_motor
 from app.story import SYSTEM_PROMPT, ParsedTurn
 
 _REGRAS, _, _FORMATO_ANTIGO = SYSTEM_PROMPT.partition("- Responda só neste formato")
@@ -80,8 +81,9 @@ def ler_resposta_unica(bruto: str) -> dict | None:
             return None
     elif not (sucesso and falha):
         return None
-    estado = dados.get("estado") if isinstance(dados.get("estado"), dict) else {}
-    estado_sucesso = dados.get("estado_sucesso") if isinstance(dados.get("estado_sucesso"), dict) else {}
+    # Cartão 408: o valor que copia o molde do prompt (ou fala do motor) não chega ao Diário nem à Cena.
+    estado = estado_sem_prompt(dados.get("estado") if isinstance(dados.get("estado"), dict) else {})
+    estado_sucesso = estado_sem_prompt(dados.get("estado_sucesso") if isinstance(dados.get("estado_sucesso"), dict) else {})
     decisao = {k: dados[k] for k in ("intencao", "teste", "riscos", "ganchos", "usar_inspiracao") if k in dados}
     return {
         "intent_raw": json.dumps(decisao, ensure_ascii=False),
@@ -129,7 +131,7 @@ def narracao_escolhida(unica: dict, intent: dict, resolved: dict) -> ParsedTurn 
     texto = (texto or "").strip()
     if not texto:
         return None
-    beat = " ".join(str(estado.get("beat") or "").split())[:240] or " ".join(texto.split())[:180]
+    beat = " ".join(str(estado.get("beat") or "").split())[:240] or " ".join(sem_jargao_do_motor(texto).split())[:180]
     return ParsedTurn(narrative=texto[:6000], beat=beat, patch=estado)
 
 
