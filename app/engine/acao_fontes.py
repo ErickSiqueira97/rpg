@@ -17,7 +17,7 @@ from app.engine import usos
 from app.engine import itens_oficio
 from app.engine import tatica, turno
 from app.engine.rng import anotar, roll_d20, roll_die, roller
-from app.engine.acao_comum import ATTACK_WORDS, afirma, MOVE_WORDS, TECHNIQUE_WORDS, _active_enemies, _bonus_and_sides, _enemy_key, _fold, _in_combat, _sync_pe, soma_do_teste
+from app.engine.acao_comum import _NEGADO_ANTES, ATTACK_WORDS, afirma, MOVE_WORDS, TECHNIQUE_WORDS, _active_enemies, _bonus_and_sides, _enemy_key, _fold, _in_combat, _sync_pe, soma_do_teste
 from app.engine.acao_inimigos import _enemy_turn
 from app.engine.tipos import como_dict, como_lista, pe_atual
 
@@ -718,22 +718,51 @@ _CRIME_EXPLICITO = (
               r"\bpungo\b|\broubo a (?:carteira|bolsa)\b|\bsurrupi(?:o|ar|ei)\b|\bafano\b|\bbato a carteira\b"),
 )
 _CRIME_CONTRA_NPC = (
-    ("homicidio", r"\b(?:mato|matar|degolo|degolar|estrangulo|envenen\w*)\b"),
+    ("homicidio", r"\b(?:mato|matar|degolo|degolar|estrangulo|envenen(?:o|ar|ei))\b"),
     ("roubo", r"\b(?:roubo|roubar|tomo a forca|arranco (?:a|o) \w+ d[ae])\b"),
     ("agressao", r"\b(?:soco|esmurro|agrido|agredir|espanco|espancar|chuto|esbofeteio|bato n[oa])\b"),
     ("vandalismo", r"\b(?:incendeio|quebro a (?:barraca|banca|vitrine)|depredo)\b"),
 )
 
+# Cartão 432 (QA): a faixa "⚖️ … viu o roubo / o assassinato foi visto" saía de frases em que o herói só CITA o crime
+# ("pergunto a Bento quem tentou roubar o cofre", "não vou matar Tico", "investigo o furto a casa", "me escondo no
+# mato"). O crime é um ato do jogador, então só vale: fora de pergunta, sem negação logo antes do verbo,
+# com o infinitivo preso a um "vou / tento / decido" do próprio herói, e sem artigo antes da palavra que também é
+# substantivo ("o roubo", "no mato").
+_ORACAO = re.compile(r",|;|:|\s+(?:e|mas|porem|entao|enquanto|depois|antes)\s+")
+_AUXILIAR = re.compile(r"\b(?:vou|vamos|tento|tentamos|decido|resolvo|quero|preciso|comeco a|passo a|parto para)"
+                       r"(?:\s+(?:tentar|logo|entao|mesmo|de vez|tambem))*\s*$")
+_TAMBEM_SUBSTANTIVO = {"furto", "roubo", "soco", "assalto", "assassino", "mato", "chuto"}
+_ARTIGO = re.compile(r"(?:^|\b(?:investigo|sobre|conto|vejo|viu|vi|foi|houve|teve|com|de|em|que)\s+)\s*"
+                     r"(?:o|a|um|uma)\s+$|\b(?:do|da|no|na|pelo|pela|ao|num|numa|dum|duma|esse|este|aquele|desse|"
+                     r"deste|daquele|nesse|neste|naquele|seu|sua|meu|minha)\s+$")
+
+
+def _ato_do_jogador(oracao: str, inicio: int, palavra: str) -> bool:
+    """O trecho achado em ``oracao[inicio:]`` é o herói agindo agora, não falando do crime (cartão 432)."""
+    antes = oracao[:inicio]
+    if _NEGADO_ANTES.search(antes):  # cartão 406: "não vou matar", "nunca roubo" (a mesma leitura de afirma)
+        return False
+    if re.fullmatch(r"\w+(?:ar|er|ir)", palavra):  # infinitivo: só quando o próprio herói vai fazer
+        return bool(_AUXILIAR.search(antes))
+    if palavra in _TAMBEM_SUBSTANTIVO and _ARTIGO.search(antes):
+        return False
+    return True
+
 
 def _tipo_de_crime(texto: str, contra_npc: bool) -> str:
-    """Crime declarado: palavra explícita (furto, assalto, homicídio) ou ato violento contra um NPC da cena."""
-    for crime, padrao in _CRIME_EXPLICITO:
-        if re.search(padrao, texto):
-            return crime
-    if contra_npc:
-        for crime, padrao in _CRIME_CONTRA_NPC:
-            if re.search(padrao, texto):
-                return crime
+    """Crime declarado: palavra explícita (furto, assalto, homicídio) ou ato violento contra um NPC da cena.
+
+    Cartão 432: só o ato do próprio herói conta; a pergunta, a negação e o crime citado não viram crime."""
+    padroes = [*_CRIME_EXPLICITO, *(_CRIME_CONTRA_NPC if contra_npc else ())]
+    for frase in re.split(r"(?<=[.!?\n])", texto):
+        if frase.strip().endswith("?"):
+            continue
+        for oracao in _ORACAO.split(frase):
+            for crime, padrao in padroes:
+                for achado in re.finditer(padrao, oracao):
+                    if _ato_do_jogador(oracao, achado.start(), achado.group(0).split()[0]):
+                        return crime
     return ""
 
 
