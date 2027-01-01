@@ -139,10 +139,42 @@ def sem_jargao_do_motor(texto: str) -> str:
     return "\n\n".join(paragrafos)
 
 
+# Cartão 399 (QA de 31/12): o narrador às vezes escreve markdown, e o nome em destaque sem os espaços
+# ("a**Maíra**responde"). Os asteriscos iam crus para a tela e o banco, e travavam separar_nomes_colados.
+# Ênfase com * vale no meio da palavra (é o caso colado); com _ só entre não-letras, para não pegar "a_b".
+_ENFASE_ASTERISCO = re.compile(r"(\*{1,3})(?=\S)(.+?)(?<=\S)\1")
+_ENFASE_SUBLINHADO = re.compile(r"(?<!\w)(_{1,3})(?=\S)(.+?)(?<=\S)\1(?!\w)")
+_MARCA_DE_LINHA = re.compile(r"^[ \t]*(?:#{1,6}[ \t]+|[*+][ \t]+|>[ \t]?)", re.M)  # "- " fica: é travessão de fala
+_REGUA = re.compile(r"^[ \t]*(?:[-*_][ \t]*){3,}$\n?", re.M)
+# O que o verificador do importador recusa no texto da missão (scripts/gerador/portao.py, P6).
+MARKDOWN = re.compile(r"\*|`|^[ \t]*#{1,6}[ \t]|(?<!\w)_{1,3}(?=\S)[^_\n]+(?<=\S)_{1,3}(?!\w)", re.M)
+
+
+def sem_markdown(texto: str) -> str:
+    """A prosa sem marcação de markdown. Marcador grudado numa letra vira espaço ("o**cais**ao" → "o cais ao"):
+    em português ninguém enfatiza o meio de uma palavra, então ali faltava o espaço."""
+    if not texto or not re.search(r"[*_`#>]|^[ \t]*-{3,}", texto, re.M):
+        return texto or ""
+
+    def _enfase(m: re.Match) -> str:
+        s, i, f = m.string, m.start(), m.end()
+        antes = " " if i and s[i - 1].isalnum() else ""
+        depois = " " if f < len(s) and s[f].isalnum() else ""
+        return antes + m.group(2) + depois
+
+    limpo = _REGUA.sub("", _MARCA_DE_LINHA.sub("", texto))
+    limpo = _ENFASE_SUBLINHADO.sub(_enfase, _ENFASE_ASTERISCO.sub(_enfase, limpo))
+    limpo = limpo.replace("`", "").replace("*", "")  # marcador órfão (ênfase cortada) também sai
+    if limpo == texto:
+        return texto
+    limpo = "\n".join(linha.strip() for linha in re.sub(r"[ \t]{2,}", " ", limpo).split("\n"))
+    return re.sub(r"\n{3,}", "\n\n", limpo).strip()
+
+
 def limpar_prosa(texto: str, world: dict | None = None) -> str:
-    """A prosa do narrador pronta para a tela: sem emoji, sem o menu da escolha entre parênteses e sem frase de
-    bastidor (motor, servidor)."""
-    return sem_parentese_de_escolha(sem_jargao_do_motor(sem_emoji(texto)), rotulos_da_escolha(world))
+    """A prosa do narrador pronta para a tela: sem markdown, sem emoji, sem o menu da escolha entre parênteses e sem
+    frase de bastidor (motor, servidor)."""
+    return sem_parentese_de_escolha(sem_jargao_do_motor(sem_emoji(sem_markdown(texto))), rotulos_da_escolha(world))
 
 
 # Nota 91 (frente Narração): a narração solo fala com o herói em "você". A cena que, fora das falas, também o chama

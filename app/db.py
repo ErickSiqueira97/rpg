@@ -29,7 +29,7 @@ from app.pagamentos_store import PagamentosStoreMixin
 from app.memory_store import MemoryStoreMixin
 from app.missions import mission_by_id
 from app.plans import trial_ends
-from app.prosa_limpa import sem_jargao_do_motor
+from app.prosa_limpa import sem_jargao_do_motor, sem_markdown
 from app.story import Character
 from app.torre_store import TorreStoreMixin
 from app.evolucao_store import EvolucaoStoreMixin
@@ -981,8 +981,9 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         if payload["resumo"]:
             payload["resumo"] = sem_jargao_do_motor(payload["resumo"])
         payload["mensagens"] = [
+            # Cartões 399+408: a narração gravada chega à tela sem markdown e sem jargão/prompt do motor.
             {"papel": item["role"], "em": item["created_at"],
-             "texto": sem_jargao_do_motor(item["content"]) if item["role"] == "narrator" else item["content"]}
+             "texto": sem_jargao_do_motor(sem_markdown(item["content"])) if item["role"] == "narrator" else item["content"]}
             for item in messages
         ]
         apresentacao.recuperar(payload["mundo"], [m["content"] for m in messages if m["role"] == "narrator"])

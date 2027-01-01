@@ -69,6 +69,8 @@ def test_a04_prosa_sem_emoji():
 def test_a04_narracao_da_mesa_e_do_duelo_passam_pelo_filtro():
     assert "limpar_prosa(parsed.narrative.strip(), mundo)" in _ler("app/grupo_narracao.py")
     assert "sem_emoji(parse_narration(raw).narrative.strip())" in _ler("app/pvp.py")
+    # Cartão 399: o duelo também tira o markdown da narração (a**Maíra**responde).
+    assert "sem_markdown(sem_emoji(parse_narration(raw).narrative.strip()))" in _ler("app/pvp.py")
 
 
 def test_a04_front_toda_linha_com_emoji_vira_linha_do_motor_com_glifo():
