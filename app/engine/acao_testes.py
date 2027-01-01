@@ -25,7 +25,7 @@ from app.engine import testes
 from app.engine.effects import tem_efeito
 from app.engine.rng import anotar, linha_da_rerrolagem, rerrolar_d20, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus, pericias_proficientes
-from app.engine.acao_comum import ATTACK_WORDS, RISK_DICE, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, soma_do_teste
+from app.engine.acao_comum import ATTACK_WORDS, afirma, RISK_DICE, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, soma_do_teste
 from app.engine.acao_vida import _apply_damage, _finish, _hazard_check
 from app.engine.tipos import como_dict
 
@@ -264,7 +264,7 @@ def pode_rerrolar(sheet: dict, world: dict) -> bool:
 def quer_rerrolar_ataque(world: dict, sheet: dict, action: str) -> bool:
     """O jogador pediu a Inspiração logo depois de um ataque que errou (e não pediu outra ação no mesmo texto)?"""
     folded = _fold(action)
-    if not re.search(HEROIC_WORDS, folded) or re.search(ATTACK_WORDS, folded) or _tem_outra_acao(folded):
+    if not re.search(HEROIC_WORDS, folded) or afirma(ATTACK_WORDS, folded) or _tem_outra_acao(folded):
         return False
     last = (world or {}).get("ultimaRolagem") or {}
     return last.get("tipo") == "ataque" and pode_rerrolar(sheet, world)
@@ -285,7 +285,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     folded = _fold(action)
     wants_bonus = re.search(BONUS_WORDS, folded) is not None
     wants_reroll = re.search(HEROIC_WORDS, folded) is not None
-    if not (wants_bonus or wants_reroll) or re.search(ATTACK_WORDS, folded):
+    if not (wants_bonus or wants_reroll) or afirma(ATTACK_WORDS, folded):
         return None
     last = world.get("ultimaRolagem") or {}
     eligible = last.get("tipo") == "teste" and last.get("resultado") == "falha" and not last.get("bonusAplicado") and not last.get("repetida")

@@ -568,7 +568,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     - objetivoStatus concluida/falhou numa missão com roteiro: só se os marcos (ou a derrota) confirmarem.
     """
     from app.engine.identidade import unificar_patch
-    from app.engine.resolve import ATTACK_WORDS, MOVE_WORDS
+    from app.engine.resolve import ATTACK_WORDS, MOVE_WORDS, afirma
     from app.marco_acao import avanca, so_movimento
     from app.story_progresso import como_creditou
 
@@ -579,7 +579,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
             patch.pop(chave, None)
     folded = _fold_text(player_text or "")
     moved = abertura or re.search(MOVE_WORDS, folded) is not None
-    aggressive = re.search(ATTACK_WORDS, folded) is not None or re.search(_PROVOKE_WORDS, folded) is not None
+    aggressive = afirma(ATTACK_WORDS, folded) is not None or re.search(_PROVOKE_WORDS, folded) is not None
     updates: dict = {}
 
     local = patch.pop("local", None)

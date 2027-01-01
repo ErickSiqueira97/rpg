@@ -21,7 +21,7 @@ from app.engine import concentracao, turno
 from app.engine import testes
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, hp_at_level_one, proficiency_bonus
-from app.engine.acao_comum import ATTACK_WORDS, RISK_DICE, _active_enemies, _fold, _in_combat, _roll_d20_for, _roll_dominion, _save_bonus, _sync_pe
+from app.engine.acao_comum import ATTACK_WORDS, afirma, RISK_DICE, _active_enemies, _fold, _in_combat, _roll_d20_for, _roll_dominion, _save_bonus, _sync_pe
 from app.engine.tipos import como_dict, pe_atual
 
 
@@ -99,7 +99,7 @@ def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None,
     # O NPC do painel que é o próprio inimigo (codinome, nome real) não conta como "outra pessoa".
     npc_names = {_fold(str(npc.get("nome") or "")) for npc in world.get("npcs") or []
                  if isinstance(npc, dict) and intencao.inimigo_pelo_nome(world, npc.get("nome")) is None}
-    has_target = bool(wanted) or re.search(ATTACK_WORDS + r"\s+(\w+\s+)?\w{2,}", folded) is not None
+    has_target = bool(wanted) or afirma(ATTACK_WORDS + r"\s+(\w+\s+)?\w{2,}", folded) is not None
     targets_npc = bool(wanted) and any(wanted in name or name in wanted for name in npc_names if name)
     if len(enemies) == 1 and has_target and not targets_npc:
         return _start_fight(world, enemies[0])

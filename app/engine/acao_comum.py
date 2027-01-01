@@ -118,6 +118,28 @@ ATTACK_WORDS = (
 )
 
 
+# Cartão 406 (QA, 31/12): a negação faz parte da intenção. "Sem atacar ninguém" virava ataque e "examino a bica sem
+# fechar" fechava a bica: o verbo casava dentro da negação. Negador + até 3 auxiliares ou clíticos ("não vou atacar",
+# "sem o atacar", "nunca mais ataco") cancela o verbo logo depois; o resto da frase segue valendo.
+NEGADOR = r"(?:nao|nem|nunca|jamais|sem)"
+_ENTRE_NEGADOR_E_VERBO = (
+    r"(?:(?:me|te|se|o|a|os|as|lhe|lhes|um|uma|vou|vai|vamos|quero|queria|pretendo|tento|tentar|preciso|devo|posso|"
+    r"consigo|pensar em|penso em|ir|mais|ainda|sequer|chego a|chegar a|ousar|ouso)\s+){0,3}"
+)
+_NEGADO_ANTES = re.compile(r"\b" + NEGADOR + r"\s+" + _ENTRE_NEGADOR_E_VERBO + r"$")
+
+
+def afirma(padrao: str, folded: str) -> re.Match | None:
+    """O primeiro trecho do texto (já dobrado) que casa com o padrão sem estar negado, ou None.
+
+    "Sem atacar ninguém" não afirma ataque; "não fujo, ataco" afirma (o "ataco" vem depois de uma vírgula). Padrão
+    que começa pelo próprio negador (a palavra-gatilho "não conto") afirma: a negação é o que ele pede."""
+    for achado in re.finditer(padrao, folded):
+        if not _NEGADO_ANTES.search(folded[: achado.start()]):
+            return achado
+    return None
+
+
 # "Selo" sozinho é objeto da cena (o selo falsificado da Fiel da Balança): só "faço os selos" é técnica.
 TECHNIQUE_WORDS = (
     r"\b(tecnica|magia|conjuro|conjurar|lanco|feitico|encantamento|truque|cura|curo|curar|"

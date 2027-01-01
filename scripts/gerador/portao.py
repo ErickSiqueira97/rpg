@@ -114,8 +114,24 @@ def mecanica_de_verdade(m: dict) -> list[Defeito]:
         d.append(Defeito("P1", "escolha", "sem duas opções de efeito diferente (escolha de enfeite)"))
     if len((m.get("desfecho") or {}).get("opcoes") or []) < 2:
         d.append(Defeito("P1", "desfecho", "menos de 2 saídas"))
+    d += chips_escolhem_a_propria_opcao(m.get("escolha") or {})
     if not (molde.get("capangas") or molde.get("ameaca")):
         d.append(Defeito("P1", "combate", "o único combate é o chefe (sem capangas nem ameaça)"))
+    return d
+
+
+def chips_escolhem_a_propria_opcao(escolha: dict) -> list[Defeito]:
+    """P1 (cartão 406, régua do cartão 409): o texto que o chip escreve escolhe a própria opção pela leitura do motor
+    (app/escolhas.reconhecer, que não conta a palavra negada). Chip que nega a outra saída ("deixo a bica correr, sem
+    fechar a bica") ou que nenhuma palavra reconhece deixaria a escolha sem dono, ou com o dono errado."""
+    from app.escolhas import reconhecer
+
+    d = []
+    for o in escolha.get("opcoes") or []:
+        achada = reconhecer(escolha, str(o.get("texto") or ""))
+        if (achada or {}).get("id") != o.get("id"):
+            quem = f"escolhe {achada['id']!r}" if achada else "não escolhe nenhuma opção"
+            d.append(Defeito("P1", f"escolha {o.get('id')}", f"o texto do chip {quem} pela leitura do motor"))
     return d
 
 

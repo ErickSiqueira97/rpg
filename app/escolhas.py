@@ -123,12 +123,16 @@ def aberta(world: dict | None) -> dict | None:
 
 
 def reconhecer(escolha: dict, texto: str) -> dict | None:
-    """A opção que o texto escolhe. Pergunta, ou texto que cita as duas saídas, não escolhe nenhuma."""
+    """A opção que o texto escolhe. Pergunta, ou texto que cita as duas saídas, não escolhe nenhuma. A saída negada
+    ("sem fechar a bica", "não vou poupar a horta") não é escolhida."""
+    from app.engine.acao_comum import afirma
+
     dobrado = _fold(texto)
     if not dobrado or dobrado.endswith("?"):
         return None
+    # Cartão 406: a palavra negada não escolhe ("examino a bica sem fechar a bica" não fecha a bica).
     achadas = [o for o in escolha["opcoes"]
-               if any(re.search(r"(?<!\w)" + re.escape(p), dobrado) for p in o["palavras"])]
+               if any(afirma(r"(?<!\w)" + re.escape(p), dobrado) for p in o["palavras"])]
     return achadas[0] if len(achadas) == 1 else None
 
 
