@@ -5140,11 +5140,9 @@ function preencherFichaAventura(ficha, mundo) {
   }));
   preencherLista("#ficha-aventura-tecnicas", "#ficha-aventura-tecnicas-vazio", techniques);
   // "Técnicas que você leva para a missão", com o custo igual ao da carta e ao que o motor cobra.
-  const custos = {};
-  ((tecnicasData && tecnicasData.tecnicas) || []).forEach((t) => { custos[t.nome] = t.custoPe; });
-  const deck = (powers.deck && powers.deck.itens || []).map((entry) => {
+  const deck = (powers.deck && powers.deck.itens || []).map((entry, indice) => {
     const nomeTec = typeof entry === "string" ? entry : entry.nome || "Técnica";
-    const custo = custos[nomeTec];
+    const custo = entry.custoPe ?? powers.deck.custosPe?.[indice];
     return { nome: nomeTec + (custo === undefined ? "" : custo ? " · " + custo + " PE" : " · não gasta PE") };
   });
   preencherLista("#ficha-aventura-deck", "#ficha-aventura-deck-vazio", deck);

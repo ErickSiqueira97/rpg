@@ -20,8 +20,9 @@ export function custoEmPe(tecnica) {
   // Bug 6 do playtest de 15/12: a API manda o custo em "custoPe" (o mesmo número da Ficha e da cobrança). O painel
   // lia "custo", que não existe, e mostrava 2 PE para tudo.
   if (!tecnica) return 0;
-  if (tecnica.custoPe !== undefined && tecnica.custoPe !== null) return Number(tecnica.custoPe) || 0;
-  return Number(tecnica.circulo) === 0 ? 0 : 2;
+  if (tecnica.custoPe != null && Number.isFinite(Number(tecnica.custoPe))) return Number(tecnica.custoPe);
+  // Dados antigos da teia podem trazer só a camada. Fora dos truques o custo depende da ficha.
+  return Number(tecnica.circulo ?? tecnica.camada ?? NaN) === 0 ? 0 : null;
 }
 
 // O texto que o "Usar" escreve no campo. Citar a técnica do deck pelo nome faz o motor resolver essa técnica
@@ -77,7 +78,7 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
     const li = el("li", { className: "tj-tecnica" });
     li.dataset.modo = t.modo;
     const cabeca = el("p", { className: "tj-tecnica-nome" }, [el("strong", { textContent: t.nome }),
-      el("small", { textContent: " · " + (NOMES_MODO[t.modo] || t.modoNome || t.modo) + " · " + (custo ? custo + " PE" : "não gasta PE") })]);
+      el("small", { textContent: " · " + (NOMES_MODO[t.modo] || t.modoNome || t.modo) + " · " + (custo === null ? "custo indisponível" : custo ? custo + " PE" : "não gasta PE") })]);
     li.append(cabeca, el("p", { className: "tj-tecnica-efeito", textContent: t.efeito || "" }));
     if (t.modo === "reacao") {
       li.append(el("p", { className: "muted tj-tecnica-nota", textContent: "Reação: dispara sozinha quando o momento chega." }));
@@ -111,7 +112,7 @@ export function barraDeTecnicas(barra, teia, { pe, alvo, campo, envio }) {
     if (!no.utilizavel || ["passiva", "passivo", "reacao"].includes(no.modo)) continue;
     const custo = custoEmPe(no);
     const falta = custo > Number(pe || 0);
-    const titulo = no.nome + " · " + custo + " PE" + (falta ? " (PE insuficiente)" : "");
+    const titulo = no.nome + " · " + (custo === null ? "custo indisponível" : custo ? custo + " PE" : "não gasta PE") + (falta ? " (PE insuficiente)" : "");
     const b = el("button", { type: "button", className: "golpe-tecnica", title: titulo, disabled: falta });
     b.setAttribute("aria-label", titulo);
     if (custo) b.dataset.custaPe = "1";
