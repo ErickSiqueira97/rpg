@@ -93,6 +93,45 @@ def pessoas(world: dict | None) -> tuple[str, ...]:
     return tuple(str(p) for p in (escolha or {}).get("pessoas") or () if p)
 
 
+def _nome_de_painel(nome: str) -> str:
+    """"o sineiro velho" → "Sineiro velho": a descrição vira nome de lista; nome próprio fica como está."""
+    nome = re.sub(r"^(?:o|a|os|as)\s+", "", str(nome).strip())
+    return nome[:1].upper() + nome[1:]
+
+
+def quem_encontra(escolha: dict | None) -> list[str]:
+    """Quem a escolha põe em cena, como a lista de NPCs mostra: os nomeados (``pessoas``) e quem aparece sem nome
+    próprio (``encontro``, ex. "Guarda do cais")."""
+    nomes = [*((escolha or {}).get("pessoas") or ()), *((escolha or {}).get("encontro") or ())]
+    return list(dict.fromkeys(_nome_de_painel(n) for n in nomes if n))
+
+
+def conhecer(world: dict, escolha: dict, opcao: dict) -> None:
+    """Cartão 394 (prova do Erick, 31/12): feita a escolha, quem ela pôs em cena entra na lista de NPCs, nas duas
+    saídas, com o fato do Diário como nota. O guarda do cais socorrido não tem nome, não fala e não é ator: nenhum
+    outro caminho o punha no painel. Vale para o solo (``_gravar``) e para a mesa (app/grupo_votos.aplicar).
+    A escolha só abre depois que a cena apresentou quem ela nomeia (``revelada``), então essas pessoas já contam
+    como apresentadas."""
+    from app.engine.apresentacao import CHAVE as APRESENTADOS
+    from app.engine.identidade import mesma_entrada
+    from app.engine.objetos import cena_atual, local_do_npc
+
+    lista = list(world.get("npcs") or [])
+    apresentados = list(world.get(APRESENTADOS) or [])
+    local = local_do_npc({"local": cena_atual(world)}, world)
+    for nome in quem_encontra(escolha):
+        novo = {"nome": nome, "presente": True, "notas": opcao["diario"], **({"local": local} if local else {})}
+        igual = next((n for n in lista if isinstance(n, dict) and n.get("nome") and mesma_entrada(world, n, novo)), None)
+        if igual is None:
+            lista.append(novo)
+        elif not igual.get("notas"):
+            igual["notas"] = opcao["diario"]
+        nome_listado = (igual or novo)["nome"]
+        apresentados += [n for n in (nome, nome_listado) if n not in apresentados]
+    world["npcs"] = lista
+    world[APRESENTADOS] = apresentados
+
+
 def _texto_da_escolha(escolha: dict) -> str:
     return "\n".join([escolha["pergunta"], *[t for o in escolha["opcoes"] for t in (o["rotulo"], o["texto"])]])
 
@@ -206,7 +245,8 @@ def _gravar(world: dict, escolha: dict, opcao: dict, *, padrao: bool = False) ->
                                                          "titulo": "Escolha: " + opcao["diario"],
                                                          "descricao": opcao["diario"]}][-40:]
     _cumprir_marco(world, escolha)
-    cabeca = "⚖️ Sem uma saída dita, segue a padrão: " if padrao else "⚖️ Escolha feita: "
+    conhecer(world, escolha, opcao)
+    cabeca ="⚖️ Sem uma saída dita, segue a padrão: " if padrao else "⚖️ Escolha feita: "
     return [cabeca + opcao["diario"], *_aplicar_efeito(world, opcao["efeito"])]
 
 
