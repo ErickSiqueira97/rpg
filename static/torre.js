@@ -96,6 +96,7 @@ function desenharEntrada() {
   if (ultimoFim) partes.push(fim(ultimoFim));
   partes.push(porta(h));
   if (h && estado.ultima && !ultimoFim) partes.push(txt("p", "torre-nota", "Última subida de " + h.nome + ": " + resumoFim(estado.ultima)));
+  if (h && !h.cadeado) { const m = marcosDoHeroi(estado.marcosTemporada, h.nome); if (m) partes.push(txt("p", "torre-nota torre-marcos-temporada", m)); }
   partes.push(regras());
   entrada.replaceChildren(...partes);
 }
@@ -171,6 +172,28 @@ function porta(h) {
   return sec;
 }
 
+// Cartão 412: marco pago uma vez por temporada e marco perdido na queda não voltam. A entrada diz, por herói, o
+// que a escada ainda paga; antes o jogador subia de novo, cruzava o 5º e saía sem Runas sem saber por quê.
+const lista = (andares) => andares.map((a) => a + "º").join(", ").replace(/, ([^,]*)$/, " e $1");
+function marcosDoHeroi(marcos, nome) {
+  if (!marcos || !marcos.length) return "";
+  const de = (estadoMarco) => marcos.filter((m) => m.estado === estadoMarco).map((m) => m.andar);
+  const pagos = de("pago"), perdidos = de("perdido"), livres = marcos.filter((m) => m.estado === "livre");
+  if (!pagos.length && !perdidos.length) return "";
+  const partes = [];
+  if (pagos.length) partes.push("já recebeu o " + lista(pagos));
+  if (perdidos.length) partes.push("perdeu o " + lista(perdidos) + " numa queda");
+  const resto = livres.length
+    ? "Ainda pagam: " + livres.map((m) => m.andar + "º (" + runas(m.runas) + ")").join(", ") + "."
+    : "Nenhum marco paga mais nesta temporada: a subida vale pelo recorde.";
+  return "Nesta temporada, " + nome + " " + partes.join(" e ") + ". " + resto;
+}
+
+// O próximo marco que ainda paga acima do andar (o que o intervalo promete quando nada está em risco).
+function proximoQuePaga(s) {
+  return (s.marcosTemporada || []).find((m) => m.estado === "livre" && m.andar >= (s.intervalo ? s.intervalo.seguir.andar : s.andar)) || null;
+}
+
 function regras() {
   const marcos = (estado.catalogo.marcos || []).map((m) => andarDe(m.andar) + ": " + runas(m.runas) + (m.extra ? " e " + m.extra : ""));
   return el("details", { class: "regra-curta torre-regras" },
@@ -178,8 +201,9 @@ function regras() {
     el("ul", { class: "torre-lista" },
       txt("li", "", "PV e PE não voltam entre andares: cura só com as poções que você leva e técnicas que gastam PE."),
       txt("li", "", "Entre andares: seguir, descansar (+25% do PV máximo e +2 PE, uma vez por intervalo) ou recuar."),
-      txt("li", "", "Recuar guarda 100% dos marcos. Cair (0 PV) encerra a subida com 1 PV e leva metade dos marcos em risco."),
-      marcos.length ? txt("li", "", "Marcos pagam uma vez por temporada: " + marcos.join(" · ") + ".") : null));
+      txt("li", "", "Recuar guarda 100% dos marcos. Cair (0 PV) encerra a subida e leva metade dos marcos em risco" +
+        (estado.queda && estado.queda.arredondamento === "teto" ? ", arredondada para cima: com um marco só, ele se perde." : ".")),
+      marcos.length ? txt("li", "", "Marcos pagam uma vez por temporada, por herói: " + marcos.join(" · ") + ". O marco perdido numa queda não volta na mesma temporada.") : null));
 }
 
 // ------------------------------------------------------------------ a subida (tela cheia, com o HUD)
@@ -213,7 +237,8 @@ function hudDaSubida(s, form) {
   const hud = window.rpgHudMissao;
   if (!hud || hud.modoAtivo() !== "torre") return;
   const h = heroiAtual() || {};
-  hud.atualizar({ chave: "torre:" + s.id, vida: s.heroi.pv, vidaMax: s.heroi.pvMax, xp: h.xp,
+  // Cartão 412: os PV temporários entram no HUD, como na missão (sem eles, o golpe absorvido parecia PV travado).
+  hud.atualizar({ chave: "torre:" + s.id, vida: s.heroi.pv, vidaMax: s.heroi.pvMax, vidaTemp: s.heroi.pvTemp || 0, xp: h.xp,
     xpProximoNivel: h.xpProximoNivel, nivelSeguinte: h.xpProximoNivel == null ? null : h.nivel + 1 });
   hud.pe(form, s.heroi.pe, s.heroi.peMax);
   const g = s.guardiao;
@@ -253,6 +278,14 @@ function luta(s) {
   return partes;
 }
 
+// Cartão 412: "nenhum marco em risco" dizia pouco a quem já recebeu os marcos da temporada. Agora diz qual é o
+// próximo que paga, ou que nenhum paga mais.
+function semRisco(s) {
+  const p = proximoQuePaga(s);
+  if (p) return "Nenhum marco em risco ainda. O próximo que paga é o " + andarDe(p.andar) + " (" + runas(p.runas) + ").";
+  return (s.marcosTemporada || []).length ? "Nenhum marco em risco: os desta temporada já foram pagos ou perdidos." : "Nenhum marco em risco ainda.";
+}
+
 function emRisco(lista) { return lista.map((m) => andarDe(m.andar) + " (" + runas(m.runas) + ")").join(", "); }
 
 function intervalo(s) {
@@ -262,7 +295,7 @@ function intervalo(s) {
   if (i.seguir.pode) {
     escolhas.append(escolha("Seguir para o " + andarDe(i.seguir.andar),
       (g ? "Espera: " + g.nome + " (" + g.vidaMax + " PV, Def " + g.ca + "). " : "") +
-      (i.seguir.emRisco.length ? "Se cair lá, perde " + emRisco(i.seguir.emRisco) + "." : "Nenhum marco em risco ainda."),
+      (i.seguir.emRisco.length ? "Se cair lá, perde " + emRisco(i.seguir.emRisco) + "." : semRisco(s)),
       () => agirTela(async () => aplicar(await chamar("/api/torre/subidas/" + s.id + "/seguir", { personagemId }))), "botao-selo"));
   }
   const d = i.descansar;
@@ -321,7 +354,10 @@ function resumoFim(f, semMotivo) {
   const partes = [semMotivo ? recorde : (MOTIVO[f.motivo] || f.motivo) + recorde].filter(Boolean);
   if (f.marcos && f.marcos.liquidado && f.marcos.liquidado.length) partes.push("guardou " + f.marcos.liquidado.map(andarDe).join(", ") + " (" + runas(f.runas) + ")");
   if (f.marcos && f.marcos.perdido && f.marcos.perdido.length) partes.push("perdeu " + f.marcos.perdido.map(andarDe).join(", "));
-  if (f.estado === "caido") partes.push("saiu com 1 PV");
+  // Cartão 412: sem Runas, a frase diz por quê (marco já pago antes nesta temporada, ou a queda levou os abertos).
+  const anteriores = (f.anteriores || []).filter((m) => m.estado === "pago").map((m) => m.andar);
+  if (!f.runas && anteriores.length) partes.push("o " + lista(anteriores) + " já " + (anteriores.length > 1 ? "tinham" : "tinha") + " sido pago nesta temporada");
+  if (f.estado === "caido") partes.push("saiu com 1 PV da Torre (fora dela a vida volta cheia)");
   const frase = partes.join(" · ");
   return frase && semMotivo ? frase[0].toUpperCase() + frase.slice(1) + "." : frase ? frase + "." : "";
 }
@@ -331,3 +367,6 @@ function fim(f) {
   return el("section", { class: "torre-fim", role: "status", "aria-label": "Fim da subida" },
     txt("h3", "torre-fim-titulo", titulo), txt("p", "", resumoFim(f, true) || "Andar alcançado: " + andarDe(f.andarMaximo) + "."));
 }
+
+// Só as frases (sem DOM), para os testes do cartão 412.
+export const textos = { marcosDoHeroi, semRisco, resumoFim };

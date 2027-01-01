@@ -133,6 +133,8 @@ class TorreService:
         temporada = self.liga.temporada() if self.liga is not None else None
         saida = {"temporada": {"id": temporada["id"], "nome": temporada.get("nome")} if temporada else None,
                  "catalogo": torre_catalogo.resumo(), "nivelMinimo": NIVEL_MINIMO, "herois": herois,
+                 # Cartão 412: a regra da metade na queda, para a tela dizer o que acontece com um marco só.
+                 "queda": {"arredondamento": torre_saida.QUEDA_ARREDONDAMENTO, "perde": torre_saida.QUEDA_PERDE},
                  "personagemId": escolhido["id"] if escolhido else None, "subida": None, "ultima": None}
         if escolhido is None:
             return saida
@@ -140,6 +142,8 @@ class TorreService:
         if escolhido["subidaId"]:
             saida["subida"] = self.vista(self.store.torre_subida(escolhido["subidaId"]), pid)
         saida["ultima"] = self._ultima(pid)
+        # Cartão 412: o que a escada ainda paga a este herói nesta temporada (o pago e o perdido não voltam).
+        saida["marcosTemporada"] = self.marcos_da_temporada(pid, torre_ranking.temporada_corrente(self.liga))
         return saida
 
     def _ultima(self, personagem_id: str) -> dict | None:
@@ -150,14 +154,40 @@ class TorreService:
             return None
         return self._resultado_publico(torre_saida.resultado(self.store, subida))
 
-    @staticmethod
-    def _resultado_publico(r: dict) -> dict:
+    def _resultado_publico(self, r: dict) -> dict:
         recorde = r.get("recorde") or None
+        subida = r["subida"]
         return {"motivo": r["motivo"], "estado": r["heroi"]["estado"], "pv": r["heroi"]["pv"],
                 "pvMax": r["heroi"]["pv_max"], "pe": r["heroi"]["pe"], "peMax": r["heroi"]["pe_max"],
                 "andarSaida": r["heroi"]["andar_saida"], "marcos": r["marcos"], "runas": r["runas"],
                 "recorde": {"andar": recorde["andar"], "turnos": recorde["turnos"]} if recorde else None,
-                "andarMaximo": int(r["subida"]["andar_maximo"])}
+                "andarMaximo": int(subida["andar_maximo"]),
+                # Cartão 412: os marcos que a subida cruzou mas que já tinham sido pagos (ou perdidos) antes, nesta
+                # temporada. Sem isto, "recuou no 12º" sem Runas parece marco sem pagamento.
+                "anteriores": self._marcos_anteriores(subida, r["heroi"]["personagem_id"])}
+
+    def marcos_da_temporada(self, personagem_id: str, temporada: str | None, *, subida: dict | None = None) -> list[dict]:
+        """Cartão 412: cada marco da escada e como ele está para o herói na temporada. ``pago`` e ``perdido`` não
+        voltam nesta temporada (``torre_marcos``: uma vez por temporada; perdido bloqueia, decisão aberta nº 3);
+        ``em_risco`` é o alcançado na subida em curso (paga na saída); ``livre`` ainda paga quando for alcançado."""
+        cat = torre_motor._catalogo_da_subida(subida) if subida else torre_catalogo.catalogo()
+        registros = {int(m["marco"]): m for m in self.store.torre_marcos(personagem_id, temporada)} if temporada else {}
+        estados = {"liquidado": "pago", "perdido": "perdido", "alcancado": "em_risco", "pendente": "em_risco"}
+        saida = []
+        for m in cat.marcos:
+            r = registros.get(m.andar)
+            saida.append({"andar": m.andar, "runas": int(r["runas"]) if r else m.runas,
+                          "estado": estados.get(r["estado"], "livre") if r else "livre"})
+        return saida
+
+    def _marcos_anteriores(self, subida: dict, personagem_id: str) -> list[dict]:
+        """Os marcos até o andar mais alto vencido na subida que já estavam pagos ou perdidos por OUTRA subida."""
+        vencido = int(subida["andar_maximo"])
+        registros = self.store.torre_marcos(personagem_id, subida["temporada"])
+        return [{"andar": int(m["marco"]), "runas": int(m["runas"]),
+                 "estado": "pago" if m["estado"] == "liquidado" else "perdido"}
+                for m in registros if m["subida_id"] != subida["id"] and int(m["marco"]) <= vencido
+                and m["estado"] in ("liquidado", "perdido")]
 
     # ------------------------------------------------------------------ a vista de uma subida
     def vista(self, subida: dict, personagem_id: str) -> dict:
@@ -173,6 +203,9 @@ class TorreService:
             "turnos": int(subida["turnos"]),
             "luta": luta,
             "heroi": {"id": personagem_id, "pv": p["pv"], "pvMax": p["pv_max"], "pe": p["pe"], "peMax": p["pe_max"],
+                      # Cartão 412: os PV temporários (Vida Falsa) absorvem o golpe antes da vida. Sem eles na tela,
+                      # o herói apanhava e o PV ficava parado. Só existem na luta (não atravessam o andar, PR 04).
+                      "pvTemp": max(0, int((combate.get("mundo") or {}).get("vidaTemp") or 0)) if luta else 0,
                       "consumiveis": self._consumiveis(p.get("consumiveis") or [])},
             "marcos": [{"andar": m.andar, "runas": m.runas, "extra": m.extra} for m in cat.marcos],
             "guardiao": self._guardiao(subida, combate, cat, luta),
@@ -182,6 +215,7 @@ class TorreService:
         }
         if subida["estado"] == "ativa" and subida["etapa"] == "intervalo":
             vista["intervalo"] = self._intervalo(subida, p, cat)
+        vista["marcosTemporada"] = self.marcos_da_temporada(personagem_id, subida["temporada"], subida=subida)
         return vista
 
     @staticmethod
