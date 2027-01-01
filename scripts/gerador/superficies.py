@@ -131,7 +131,7 @@ def missao_json(e: dict, info_assets: dict) -> dict:
         "pontos": list(e.get("pontos") or []),
         "marcos": [{"id": m["id"], "rotulo": m["rotulo"], "tipo": TIPOS_MARCO[m["tipo"]]} for m in marcos],
         "desfecho": {"marco": final["id"], "opcoes": list(final["desfecho"]["opcoes"]), "como": final["desfecho"]["como"]},
-        "escolha": {"pergunta": esc["pergunta"], "opcoes": [
+        "escolha": {"pergunta": esc["pergunta"], "encontro": list(esc["encontro"]), "opcoes": [
             {"id": o["id"], "rotulo": o["rotulo"], "texto": o["texto"], "palavras": list(o["palavras"]),
              "diario": o["diario"], "eco": o["eco"], "efeito": dict(o["efeito"])} for o in esc["opcoes"]]},
     }

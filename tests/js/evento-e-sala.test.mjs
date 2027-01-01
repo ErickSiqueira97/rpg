@@ -66,3 +66,40 @@ test("357: só o fim da subida atualiza os saldos do saguão", () => {
   aplicar({ fim: { runas: 30 } });
   assert.equal(cargas, 1);
 });
+
+test("403: ignora resposta atrasada e troca rank vazio pelo de uma sala aberta", async () => {
+  const fila = [];
+  const rankDaVista = { salas: "E" };
+  const tela = montar({ rankDaVista, semTipo: (t) => t, normalizarRank: (r) => r, api: () => new Promise((resolve) => fila.push(resolve)), desenhar() {} },
+    "let salas, pedidoSalas = 0; " + funcao("carregarSalas") + "; return { carregarSalas, lista: () => salas };");
+  const antigo = tela.carregarSalas();
+  const novo = tela.carregarSalas();
+  fila[1]({ salas: [{ rank: "D", titulo: "Ponte" }] });
+  await novo;
+  fila[0]({ salas: [] });
+  await antigo;
+  assert.equal(rankDaVista.salas, "D");
+  assert.equal(tela.lista().length, 1);
+});
+
+test("419: distingue o resultado da busca do total e explica o que conta em cada vista", () => {
+  const legenda = montar({ plural: (n, um, varios) => n + " " + (n === 1 ? um : varios) },
+    funcao("legendaDaContagem") + "; return legendaDaContagem;");
+  const itens = [{ rotina: true }, { status: "bloqueada" }, {}];
+  assert.match(legenda("jogar", itens, 0), /0 de 3/);
+  assert.match(legenda("jogar", itens, null), /1 bloqueada.*1 contrato do dia/);
+  assert.match(legenda("historico", itens, null), /uma vez/);
+});
+
+test("418: a Escolta avisa sobre o limite compartilhado antes de iniciar", async () => {
+  const id = "rotina-escolta-porto-e";
+  let restantes = 1;
+  const conferir = montar({ cidadePersonagemId: "a", api: async () => ({
+    missoes: [{ id, rotinaLimite: 3, rotinaRestantesHoje: restantes }],
+  }) }, funcao("avisoRotina") + funcao("conferirRotina") + "; return conferirRotina;");
+  assert.match(await conferir(id, "a"), /1 de 3/);
+  restantes = 0;
+  assert.match(await conferir(id, "a"), /não paga XP nem Runas/);
+  assert.equal(await conferir(id, "b"), null);
+  assert.equal(await conferir("farol-de-vespera", "a"), "");
+});

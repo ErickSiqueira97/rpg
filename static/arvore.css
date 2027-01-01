@@ -189,17 +189,8 @@
 .arvore[data-ramo] .arv-fio:not([data-ramo], [data-estado], [data-trilha], [data-alvo]) { opacity: 0.22; }
 .arvore[data-ramo] .arv-via-rotulo { opacity: 0.4; }
 
-/* Na missão (modo usar), o nó de outro ramo que o herói não acendeu nem está a caminho sai da teia (o JS marca
-   [data-fora] em static/arvore.js): apagado a 0,28 e sem rótulo no zoom de abertura, ele era um nó-fantasma sem
-   função legível — e os da ponta cortavam na borda do palco (varredura visual, cartão 202). No hub a teia é
-   inteira: aprender e planejar moram lá. Só no palco estreito (celular): no palco largo o zoom de abertura já
-   mostra os rótulos (data-rotulos="todos") e os nós dos outros ramos leem como mapa, não como fantasma. */
-@container arv-corpo (max-width: 64rem) {
-  /* Sem :is() depois do atributo: o minificador de estáticos (app/estaticos.py) come o espaço antes de :is( e o
-     seletor viraria composto (.arvore:is(...)), que não casa com nada — provado na prova visual desta frente. */
-  .arvore[data-modo="usar"] .arv-no[data-fora], .arvore[data-modo="usar"] .arv-fio[data-fora] { display: none; }
-}
-
+/* Cartão 425 (QA, 01/01): na missão os nós dos outros ramos ficam na teia, apagados pelo [data-ramo] como no hub.
+   Escondê-los no palco estreito (#828) deixava o palco com 36% a 78% vazio: a "metade preta". */
 
 /* portões dos Mestres */
 .arvore .arv-portao { cursor: pointer; }

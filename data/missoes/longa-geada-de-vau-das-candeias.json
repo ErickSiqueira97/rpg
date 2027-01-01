@@ -119,6 +119,7 @@
  },
  "escolha": {
   "pergunta": "O vento apaga as pegadas e o frio morde. Cortar caminho pelo lago gelado, reto e rápido mas de gelo fino nas bordas, ou subir pela encosta longa, com abrigo na cabana dos pastores mas horas a mais na serra?",
+  "encontro": [],
   "opcoes": [
    {
     "id": "lago",

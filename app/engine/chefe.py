@@ -45,6 +45,47 @@ def citado(chefe: dict, texto: str, world: dict | None = None) -> bool:
     return bool(nome & set(re.findall(r"\w+", _fold(texto))))
 
 
+# Cartão 420 (QA): a Persuasão pedia 20 natural para todo mundo. A tentativa contra o chefe casava com qualquer palavra
+# do nome dele, e muitas são nome de lugar ou palavra comum: "Convenço a Maíra a me deixar subir ao farol" virava
+# conversa com o Guardião do Farol de Véspera (só o 20 natural, e a falha puxava a luta); "o homem do balcão", com o
+# Homem de capa encerada. Na conversa, o chefe é chamado pelo nome inteiro ou por uma palavra própria do nome: a que
+# não é de um lugar da missão nem serve para qualquer pessoa. Sem nenhuma própria (o Autômato do Contrapeso, na
+# Masmorra do Contrapeso), valem as do nome, como antes.
+QUALQUER_UM = frozenset({"homem", "mulher", "pessoa", "sujeito", "figura", "velho", "velha", "velhos", "velhas",
+                         "jovem", "moco", "moca", "menino", "menina", "senhor", "senhora", "chefe", "mestre",
+                         "primeiro", "primeira"})
+
+
+def _palavras(texto: str) -> set[str]:
+    return {w for w in re.findall(r"\w+", _fold(texto)) if len(w) >= 4}
+
+
+def _palavras_de_lugar(world: dict) -> set[str]:
+    """As palavras dos lugares da missão: o roteiro, o local da cena, os pontos do mapa e os locais dos atores."""
+    from app.engine.npcs import atores
+    from app.mapas import pontos_da_missao
+
+    roteiro = str(world.get("roteiroId") or "")
+    nomes = [roteiro.replace("-", " "), str(world.get("local") or "")]
+    for ponto in pontos_da_missao(roteiro):
+        nomes += [str(ponto.get("nome") or ""), *map(str, ponto.get("nomes") or []), *map(str, ponto.get("apelidos") or [])]
+    nomes += [str(lugar) for ator in atores(world) for lugar in ator.get("locais") or []]
+    return _palavras(" ".join(nomes))
+
+
+def chamado_na_conversa(chefe: dict, texto: str, world: dict | None = None) -> bool:
+    """O texto dirige a conversa ao chefe: o nome inteiro (ou o codinome), ou uma palavra própria do nome."""
+    world = world or {}
+    ator = ator_do_inimigo(world, chefe) or {}
+    nomes = [str(n) for n in (chefe.get("nome"), ator.get("referencia") or ator.get("nomePublico")) if n]
+    dobrado = _fold(texto)
+    if any(re.search(r"\b" + re.escape(_fold(n)) + r"\b", dobrado) for n in nomes):
+        return True
+    palavras = _palavras(" ".join(nomes))
+    proprias = (palavras - QUALQUER_UM - _palavras_de_lugar(world)) or (palavras - QUALQUER_UM) or palavras
+    return bool(proprias & set(re.findall(r"\w+", dobrado)))
+
+
 def tentativa(world: dict, intent: dict, folded: str) -> dict | None:
     """O herói tenta convencer o chefe cara a cara, fora da luta: devolve o chefe, ou None."""
     if intent.get("tipo") != "pericia" or intent.get("pericia") not in SOCIAL:
@@ -52,7 +93,7 @@ def tentativa(world: dict, intent: dict, folded: str) -> dict | None:
     if world.get("pvp") or isinstance(world.get("prova"), dict) or _active_enemies(world):
         return None  # na luta, quem cuida é a negociação (app/engine/combate_vivo.py)
     chefe = chefe_de_pe(world)
-    if chefe is None or not citado(chefe, f"{folded} {intent.get('alvo') or ''}", world):
+    if chefe is None or not chamado_na_conversa(chefe, f"{folded} {intent.get('alvo') or ''}", world):
         return None
     from app.engine.npcs import distracao_preparada, fala_com_testemunha
 

@@ -437,6 +437,7 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
     lembrancas = {nome: store.npc_knowledge(saga_id, nome) for nome in nomes_do_elenco(world)}
     sheet = registrar_conclusao(sheet, world, lembrancas)
     sheet = _feitos_da_conclusao(world, memory, saga_id, sheet, now, e_rotina)
+    sheet = _promocao_da_conclusao(character, world, sheet, now, e_rotina)
     # Poderes e itens que a história declara (plano de poderes, Etapa 5).
     from app.poderes_mundo import conceder_recompensas
 
@@ -651,9 +652,22 @@ def _chamado_da_conclusao(character, world: dict, sheet: dict) -> dict:
     return sheet
 
 
+def _promocao_da_conclusao(character, world: dict, sheet: dict, now: int, e_rotina: bool) -> dict:
+    """Cartão 417: cumpriu o rank seguinte com esta missão, o rank sobe na hora, sem pedir no balcão. A linha sai
+    na tela do fim. A Prova dá o rank pela conta dela; rotina não sobe rank (plano de progressão, fase 3)."""
+    if world.get("prova") or e_rotina:
+        return sheet
+    from app.guilda import promover
+
+    sheet, linhas = promover(sheet, character.attributes, agora=now)
+    for linha in linhas:
+        anotar_evento(world, linha)
+    return sheet
+
+
 def _feitos_da_conclusao(world: dict, memory: dict, saga_id: str, sheet: dict, now: int, e_rotina: bool) -> dict:
     # Guilda: missão (ou ato), chefe e vitória sem luta confirmados pelo motor viram feitos.
-    # Só registra; o rank muda apenas na Prova ou numa reavaliação.
+    # Só registra; quem sobe o rank é _promocao_da_conclusao (cartão 417), logo depois.
     from app.guilda import feitos_da_missao, rank_de_roteiro, registrar_feitos
     from app.missions import mission_by_id
 

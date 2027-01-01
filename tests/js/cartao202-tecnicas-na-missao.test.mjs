@@ -1,6 +1,6 @@
 // Cartão 202 (varredura visual): na missão (modo "usar") em retrato, a roda de Técnicas enquadra o ramo do herói
-// em vez de centrar o anel dos selos (que deixava o terço de baixo do palco vazio), os nós de outros ramos que o
-// herói não tem saem da teia no palco estreito, e o zoom e os "Dons do herói" viram docas ancoradas. Roda os métodos
+// em vez de centrar o anel dos selos (que deixava o terço de baixo do palco vazio), e o zoom e os "Dons do herói"
+// viram docas ancoradas. (Os nós dos outros ramos voltaram à teia da missão no cartão 425.) Roda os métodos
 // de verdade da Teia (static/arvore.js) numa VM, com `this` de mentira, sem DOM — como arvore-desktop-enquadra.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -81,13 +81,8 @@ test("cartão 202: herói sem Via própria abre pela regra do centro", () => {
   assert.equal(t.cam.k, regraDoHub(t));
 });
 
-test("cartão 202: nó de outro ramo some da teia da missão só no palco estreito, sem :is() depois do atributo", () => {
-  const bloco = css.match(/@container arv-corpo \(max-width: 64rem\) \{\n(?:\s*\/\*[\s\S]*?\*\/\n)?\s*(\.arvore\[data-modo="usar"\][^\n]*\[data-fora\][^\n]*)\n\}/);
-  assert.ok(bloco, "a regra do [data-fora] mora no container do palco estreito");
-  assert.ok(!/\]\s*:is\(/.test(bloco[1]), "o minificador come o espaço antes de :is(");
-  assert.match(bloco[1], /display: none/);
-  assert.match(fonte, /this\.foraNaMissao = \(n\) => this\.o\.modo === "usar"/);
-});
+// O esconder dos outros ramos ([data-fora]) saiu no cartão 425: deixava o palco pela metade vazio. O teste que o
+// substitui mora em tests/js/cartao425-arvore-sem-metade-preta.test.mjs.
 
 test("cartão 202: zoom e Dons do herói são docas ancoradas", () => {
   assert.match(css, /\.arvore \.arv-zooms \{[^}]*border: 1px solid[^}]*background:/, "o zoom mora numa caixa só, com fundo e borda");

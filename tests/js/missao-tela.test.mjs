@@ -276,10 +276,41 @@ test("marcos: feitos primeiro, pulado diz pulado e o 'falta' da sala entra no ma
 
 test("Diário igual nos dois modos: pessoas, pistas e linha do tempo", () => {
   const modelo = modeloDaMissao({ mundo: mundoBase({ pergunta: "Quem selou a caixa?" }), linhaDoTempo: ["Você chegou à ponte."] });
-  assert.deepEqual(modelo.diario.map((s) => s.id), ["pergunta", "pessoas", "pistas", "linha"]);
+  // Cartão 319: as decisões têm página própria no Diário-livro (vazia: "Nenhuma decisão ainda.").
+  assert.deepEqual(modelo.diario.map((s) => s.id), ["pergunta", "decisoes", "pessoas", "pistas", "linha"]);
   const host = tela(modelo);
   const texto = achar(host, "mt-painel-diario").textContent;
   for (const trecho of ["Maíra · moleira · na cena", "O selo da caixa é do conde.", "Você chegou à ponte."]) assert.ok(texto.includes(trecho), trecho);
+});
+
+test("cartão 319: o Diário-livro abre na biografia e guarda todas as decisões, boas e ruins", () => {
+  const mundo = mundoBase({
+    biografia: ["Lia Prumo, do povo humano, veio de Véspera.", "Nas próprias palavras: “andarilha do cais”"],
+    diarioGuilda: [{ tipo: "decisao", texto: "Socorreu o guarda preso nas pedras do cais." },
+      { tipo: "decisao", texto: "Foi direto ao chefe, pagando o atalho" }, { tipo: "npc", texto: "Maíra, moleira" }],
+  });
+  const modelo = modeloDaMissao({ mundo });
+  assert.deepEqual(modelo.diario.map((s) => s.id).slice(0, 2), ["biografia", "decisoes"]);
+  const host = tela(modelo);
+  const livro = achar(host, "mt-painel-diario");
+  assert.ok(livro.classList.contains("diario-livro"));
+  const paginas = [...livro.querySelectorAll(".diario-pagina")];
+  assert.equal(paginas[0].dataset.pagina, "biografia");
+  assert.match(paginas[0].textContent, /^Quem souLia Prumo, do povo humano, veio de Véspera\./);
+  const decisoes = livro.querySelector('[data-secao="decisoes"]').textContent;
+  assert.ok(decisoes.includes("Socorreu o guarda preso nas pedras do cais."));
+  assert.ok(decisoes.includes("Foi direto ao chefe, pagando o atalho."), "a decisão ruim também fica, com ponto de frase");
+  assert.ok(!decisoes.includes("Maíra"), "NPC não é decisão");
+  // Regra 10: página não tem página dentro.
+  assert.equal(livro.querySelectorAll(".diario-pagina .diario-pagina").length, 0);
+});
+
+test("cartão 319: sem biografia, a página dela fica escondida e as decisões dizem o vazio", () => {
+  const host = tela(modeloDaMissao({ mundo: mundoBase() }));
+  const livro = achar(host, "mt-painel-diario");
+  assert.equal(livro.querySelector('[data-secao="biografia"]').hidden, true);
+  assert.equal(livro.querySelector('[data-secao-titulo="biografia"]').hidden, true);
+  assert.equal(livro.querySelector('[data-secao="decisoes"]').textContent, "Nenhuma decisão ainda.");
 });
 
 test("missão encerrada: vida cheia ao sair, sem formulário e com o fim à vista", () => {
