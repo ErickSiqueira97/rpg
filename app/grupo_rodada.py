@@ -220,9 +220,9 @@ class RodadaDaMesa:
 
         if historia_id not in HISTORIAS:
             raise GrupoErro(400, "historia", "Use a entrada solo da missão.")
-        gid = self.criar(user, historia_id, personagem_id, [])["id"]
+        gid = self.criar(user, historia_id, personagem_id, [], solo=True)["id"]
         try:
-            self.aceitar(user, gid, personagem_id)
+            self.aceitar(user, gid, personagem_id, solo=True)
             return await self.iniciar(user, gid, solo=True)
         except Exception:
             if self._grupo(gid)["state"] == "lobby":

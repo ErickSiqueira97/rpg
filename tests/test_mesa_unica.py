@@ -232,6 +232,75 @@ async def test_quem_ja_acumulou_mesas_segue_jogando_mas_so_entra_em_outra_sem_ne
     await jogo.sala("ana")
 
 
+async def _solo_pausada(jogo, quem="ana"):
+    """Cartão 431: a missão solo (mesa de um herói só) largada pausa sozinha, como a mesa em grupo."""
+    r = await jogo.post(quem, "/api/grupos", {"historiaId": HISTORIA, "personagemId": jogo.p[quem]["c"], "solo": True})
+    assert r.status_code == 200, r.text
+    solo = r.json()
+    assert solo["solo"] and solo["estado"] == "ativo"
+    jogo.clock.t += CAMPANHA_INATIVA_SEGUNDOS + 60
+    await jogo.mesas(quem)  # a faxina roda e a solo pausa
+    vista = (await jogo.client.get(f"/api/grupos/{solo['id']}", headers=jogo.p[quem]["h"])).json()
+    assert vista["pausada"], vista
+    return solo["id"]
+
+
+@pytest.mark.asyncio
+async def test_solo_pausada_nao_bloqueia_mesa_em_grupo(jogo):
+    """Cartão 431: com a solo pausada, ela cria sala, aceita convite e entra por link numa mesa em grupo."""
+    solo = await _solo_pausada(jogo)
+    minha = await jogo.sala("ana", ["bia"])  # criar
+    await jogo.sair("ana", minha["id"])
+    convite = (await jogo.sala("caio", ["ana"]))["id"]
+    assert (await jogo.aceitar("ana", convite)).status_code == 200  # aceitar convite
+    await jogo.sair("ana", convite)
+    outra = await jogo.sala("davi")
+    r = await jogo.post("ana", "/api/salas/entrar", {"token": outra["link"]})  # link
+    assert r.status_code == 200 and r.json()["meuEstado"] == "aceito"
+    vista = (await jogo.client.get(f"/api/grupos/{solo}", headers=jogo.p["ana"]["h"])).json()
+    assert vista["estado"] == "ativo" and vista["pausada"]  # a solo segue salva
+
+
+@pytest.mark.asyncio
+async def test_solo_pausada_ainda_segura_outra_solo(jogo):
+    await _solo_pausada(jogo)
+    r = await jogo.post("ana", "/api/grupos", {"historiaId": HISTORIA, "personagemId": jogo.p["ana"]["c"], "solo": True})
+    _bloqueada(r, "pausada")
+
+
+@pytest.mark.asyncio
+async def test_solo_em_jogo_ainda_bloqueia_mesa_em_grupo(jogo):
+    r = await jogo.post("ana", "/api/grupos", {"historiaId": HISTORIA, "personagemId": jogo.p["ana"]["c"], "solo": True})
+    assert r.status_code == 200, r.text
+    _bloqueada(await jogo.criar("ana"), "em jogo")
+
+
+@pytest.mark.asyncio
+async def test_solo_pausada_nao_retoma_com_a_mesa_em_grupo_aberta(jogo):
+    """Sentada no grupo, a solo não volta a rodar junto: retomar pede sair da mesa atual; saindo, retoma."""
+    solo = await _solo_pausada(jogo)
+    gid = await jogo.em_jogo("caio", "ana")
+    r = await jogo.post("ana", f"/api/grupos/{solo}/retomar")
+    _bloqueada(r, "em jogo")
+    vista = (await jogo.client.get(f"/api/grupos/{solo}", headers=jogo.p["ana"]["h"])).json()
+    assert vista["pausada"]  # nada mudou na solo
+    await jogo.sair("ana", gid)
+    r = await jogo.post("ana", f"/api/grupos/{solo}/retomar")
+    assert r.status_code == 200 and r.json()["pausa"] is None
+
+
+@pytest.mark.asyncio
+async def test_voltar_leva_a_mesa_em_grupo_e_nao_a_solo_pausada(jogo):
+    solo = await _solo_pausada(jogo)
+    gid = await jogo.em_jogo("caio", "ana")
+    db = jogo.app.state.store._db  # a solo pausada mais recente que a mesa em grupo
+    db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (jogo.clock.t + 10, solo))
+    db.commit()
+    campanha = jogo.app.state.grupos.em_andamento(
+        jogo.app.state.store.user_by_username("ana").id)
+    assert campanha["id"] == gid and not campanha["pausada"]
+
+
 def test_tela_leva_para_a_mesa_atual():
     """O erro ao abrir outra mesa traz o atalho para a atual, seja sala esperando, mesa em jogo ou pausada."""
     js = Path("static/aventuras.js").read_text(encoding="utf-8")

@@ -125,6 +125,7 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - **Sua linha presa**: mora junto das linhas do 4º em diante, então nunca cobre o pódio; some quando a linha de verdade está à vista.
 - **Minha posição** (sem repetir a escada): o seu número grande (15º) com ▲▼, a divisão e o total da temporada; o mini-duelo com quem está logo acima ("Supere wendel por 2 Fragmentos", toque abre o perfil dele) ou "Você lidera a liga"; as últimas 5 em bolinhas V, D e A; escudos; e o botão "Ir para a fila", que leva à fila em Duelos (lá o botão é "Entrar na fila"). No celular sem emblema (ele já está na escada).
 - **Vazio**: emblema apagado e "Seja o primeiro da liga" com "Ir para a fila" na Liga; nos outros, só o emblema apagado e o recado.
+- **Sem temporada** (`RPG_LIGA_INICIO` vazio no servidor): a escada mostra as 7 ligas só com o nome e a regra, sem "0 jogadores nesta liga" nem as 10 cadeiras apagadas do Trono, que liam como ligas vazias (cartão 424). O cabeçalho diz que a liga ainda não começou.
 - **API**: `/api/rankings/eu` traz `rival` (quem está logo acima na Liga, a posição dele e quantos Fragmentos faltam para passar; empate fica com quem chegou antes, por isso +1). As listas dos outros 5 rankings trazem `liga`, `posicaoNome` e `trono` de cada um. O cliente só desenha.
 
 ## Foto de perfil e perfil público (Rankings com cara de jogo, Fase 4)
