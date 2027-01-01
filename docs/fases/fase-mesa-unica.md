@@ -49,6 +49,9 @@ Busca por toda escrita em `grupo_membros` com `state = 'aceito'`:
 Membro `aceito` em grupo `lobby` ou `ativo`. Pausada conta (segue `ativo`). Não contam: mesa
 `encerrado`/`cancelado`, membro `saiu`/`recusado` e convite pendente (`convidado`).
 
+Cartão 431 (01/01): a missão solo pausada (`dados.solo` e pausa) não conta para mesa em grupo; conta para outra solo,
+e retomá-la passa pela mesma trava. O "Voltar" prefere a mesa que não está pausada.
+
 ## Plano
 
 1. Ajudante único `_exigir_mesa_unica`, em `app/grupo_convites.py`, chamado dentro da mesma trava e transação que

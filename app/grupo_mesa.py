@@ -498,6 +498,8 @@ class TelaDaMesa:
         if dados.pop(CAMPO_PAUSA, None):
             now = self.now()
             with self.store._lock, self.db:
+                if dados.get("solo"):  # cartão 431: a solo pausada não segurava a mesa em grupo; retomada, ela volta a contar
+                    self._exigir_mesa_unica(user.id, grupo_id, solo=True)
                 self.db.execute("UPDATE grupos SET dados_json = ?, updated_at = ? WHERE id = ?",
                                 (json.dumps(dados, ensure_ascii=False), now, grupo_id))
                 self._mensagem(grupo_id, int(grupo["round"]), "sistema", None,
@@ -711,9 +713,11 @@ class TelaDaMesa:
         """A campanha em grupo rodando desta conta (para o "Voltar" de quem caiu da internet)."""
         rows = self._rows(
             """SELECT g.* FROM grupos g JOIN grupo_membros m ON m.grupo_id = g.id
-               WHERE m.user_id = ? AND m.state = 'aceito' AND g.state = 'ativo' ORDER BY g.updated_at DESC LIMIT 1""", (user_id,))
+               WHERE m.user_id = ? AND m.state = 'aceito' AND g.state = 'ativo' ORDER BY g.updated_at DESC""", (user_id,))
         if not rows:
             return None
+        # Cartão 431: com a solo pausada e uma mesa em grupo, o "Voltar" leva à mesa que não está pausada.
+        rows = sorted(rows, key=lambda r: bool(json.loads(r["dados_json"] or "{}").get(CAMPO_PAUSA)))
         campanha = historia_por_id(rows[0]["script_id"])
         return {"id": rows[0]["id"], "titulo": campanha.title if campanha else rows[0]["script_id"],
                 "tipo": "missao" if e_missao(campanha) else "campanha",
