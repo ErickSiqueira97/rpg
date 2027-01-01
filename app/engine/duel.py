@@ -37,7 +37,7 @@ def tecnicas_da_ficha(ficha: dict, level: int) -> list[str]:
     from app.techniques import TECNICAS, circulo_maximo, citaveis
 
     teto = circulo_maximo({**ficha, "nivel": level})
-    return [tid for tid in citaveis(ficha) if int(TECNICAS[tid]["circulo"]) <= teto]
+    return [tid for tid in citaveis(ficha) if int(str(TECNICAS[tid]["circulo"])) <= teto]
 
 
 def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, traco: str,
