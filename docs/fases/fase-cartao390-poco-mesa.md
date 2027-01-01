@@ -31,6 +31,7 @@ Print do Erick (Praia dos Ossos, 31/12): o botão "Poço 0/3" não aparece na me
       sem código novo. **Divergência nomeada:** o Poço não depende de dado da missão (é mecanismo), então não há regra
       nova no `portao.py`/`validar_historias.py` — a guarda da classe é a varredura no CI.
 - [x] `tests/test_hud_layout_erick.py`: as asserções do botão passam a exigir também a chamada da mesa.
+- [x] `docs/mapa-do-que-falta.md`: linha do cartão 390.
 - [x] Gates: ruff ✅, catraca ✅, `node --test` 719/719 ✅, pytest da vizinhança 800 passed / 102 skipped ✅ (grupo, mesa, hud, chamado, narrador, torre, fase1d).
 
 ## Fora do escopo (nomeado)
