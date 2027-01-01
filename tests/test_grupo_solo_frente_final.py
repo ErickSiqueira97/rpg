@@ -38,10 +38,15 @@ async def test_dupla_tem_alguem_na_frente_do_chefe(mesa6):  # noqa: F811
     assert sorted(h["local"] for h in w["grupo"]["herois"].values()) == ["cadeia", "portao"]
 
 
-def test_frente_do_chefe_vem_primeiro_na_partida():
+def test_sempre_nasce_alguem_na_frente_do_chefe():
+    """Com 1 a n heróis, a frente do chefe tem alguém; com todas as frentes cobertas, a ordem do roteiro fica."""
     for historia in HISTORIAS.values():
         for ato in historia.atos:
-            partida = ato.frentes_de_partida()
-            assert sorted(partida) == sorted(f for f, _n in ato.frentes)
-            if ato.final_frente:
-                assert partida[0] == ato.final_frente, ato.script.id
+            ids = [f for f, _n in ato.frentes]
+            for n in range(1, len(ids) + 2):
+                partida = ato.frentes_de_partida(n)
+                assert sorted(partida) == sorted(ids)
+                if ato.final_frente:
+                    assert ato.final_frente in partida[:n], (ato.script.id, n)
+                if n >= len(ids):
+                    assert partida == ids

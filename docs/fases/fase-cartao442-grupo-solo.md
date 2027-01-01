@@ -19,9 +19,11 @@ Praça do Patíbulo, Noite I, jogada sozinho. Nó "Superar o Executor de Praça"
 
 ## Correção (mecanismo compartilhado)
 
-- A primeira frente onde os heróis nascem passa a ser a do chefe (`final_frente`), e as outras vêm
-  depois na ordem do roteiro. Com 4 jogadores em 4 frentes, a cobertura é a mesma de antes. Com 1 a 3,
-  alguém sempre começa onde está o alvo do nó `inimigo`.
+- `AtoGrupo.frentes_de_partida(n)`: a ordem do roteiro se mantém. Se a frente do chefe (`final_frente`)
+  ficaria sem ninguém com n heróis, o último herói nasce nela. Sozinho, o herói nasce na frente do chefe.
+  Com 2 ou 3 heróis, o último vai para a frente do chefe. Com n ≥ frentes, nada muda.
+- A primeira versão (frente do chefe sempre primeiro) mexia em quem nasce onde em toda mesa com frentes
+  e quebrava 5 testes da vizinhança. A versão final só mexe quando a frente do chefe ficaria vazia.
 - Verificador do catálogo: todo ato com frentes e marco `inimigo` declara `final_frente`, e ela está
   entre as frentes do ato (sem isso, nenhum herói nasce onde está o alvo).
 
@@ -29,12 +31,14 @@ Praça do Patíbulo, Noite I, jogada sozinho. Nó "Superar o Executor de Praça"
 
 - [x] Repro pela API (herói solo em `portao`, Soldado a 0, nó 0/1)
 - [x] Correção no posicionamento + teste novo (`d4ca147b`). Sem a correção, os 3 testes do arquivo novo
-  falham. Com ela, passam 5 de 5 (dados no máximo com a fixture da casa `dados_no_maximo`).
+  falham. Com ela, passam 5 de 5 (dados no máximo com a fixture da casa `dados_no_maximo`); depois refinada (ver Correção).
 - [x] Verificador + varredura do catálogo (`b28260c3`): família Frentes em `scripts/checar_catalogo_375.py`.
   Os 48 atos de grupo dão zero achados; o relatório versionado ganhou só a frase da família.
 - [x] ruff e catraca limpos (a catraca aponta 1 item que melhorou e não foi gravado, para não mexer na
   linha de base das outras frentes)
-- [ ] Vizinhança (103 arquivos de teste que tocam frentes, grupo e catálogo)
+- [x] Vizinhança: 103 arquivos que tocam frentes, grupo e catálogo, 3670 passaram. Dois testes fixavam o
+  lugar de partida antigo com 2 e 3 heróis e ganharam a frente nova na mesma asserção:
+  `test_grande_contencao` (3º herói em `mercado`) e `test_cartao326` (NPCs da frente Terreiro).
 - [ ] Push + relatório
 
 ## Divergências e limites
@@ -42,7 +46,7 @@ Praça do Patíbulo, Noite I, jogada sozinho. Nó "Superar o Executor de Praça"
 - O brief pede "Diário registra, recompensa paga" no teste. Na mesa, o Diário guarda NPCs, pistas e
   decisões, não a queda do chefe, e a recompensa é paga no fim do ato, depois do marco final. O teste
   cobre o nó fechado no mundo e na vista (`marcos[].feito`). Esse caminho de pagamento não foi tocado.
-- A mudança vale para todas as mesas com frentes: com 1 a 3 heróis, o primeiro nasce na frente do chefe.
-  Com 4 heróis em 4 frentes, a cobertura continua a mesma; só muda quem fica em cada frente.
+- A mudança vale para todas as mesas com frentes e menos heróis que frentes: o último herói nasce na
+  frente do chefe, e não na próxima da lista.
 - Mesa já aberta antes do deploy guarda o `local` antigo: o herói solo continua no Portão até trocar de
   frente ou até a noite seguinte (`manter_local`). Reiniciar a missão resolve.
