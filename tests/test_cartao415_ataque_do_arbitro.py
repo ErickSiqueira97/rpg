@@ -86,6 +86,8 @@ def test_ataque_basico_nao_gasta_pe():
     "Observo o lobo",
     "Falo com o lobo",
     "Me escondo do lobo",
+    "Proponho uma trégua ao lobo",  # negociar tem rolagem própria (combate_vivo)
+    "Fujo do lobo pela porta",
     "Estripo o bandido",  # ninguém com esse nome na luta
 ])
 def test_nao_converte(acao):

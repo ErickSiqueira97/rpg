@@ -298,7 +298,11 @@ def ataque_do_arbitro(world: dict, arbitro: dict, intent: dict, folded: str) -> 
     nomeado = any(_posicoes(str(e.get("nome") or ""), folded) for e in ativos)
     if not nomeado and not (len(ativos) == 1 and re.search(INIMIGO_SEM_NOME, folded)):
         return intent
+    from app.engine.combate_vivo import NEGOCIO_RE, fuga_pedida
+
+    # Negociar ("proponho uma trégua") e fugir na luta têm rolagem própria (combate_vivo), nunca o golpe.
     if (re.search(VERBO_AMBIGUO, folded) or re.search(r"\b(nao|nem|nunca|jamais|sem)\b", folded)
+            or re.search(NEGOCIO_RE, folded) or fuga_pedida(folded)
             or protege(folded) or familias_do_texto(folded) or acao_declarada(intent, folded) is not None
             or re.search(STEALTH_WORDS, folded) or re.search(MOVE_WORDS, folded)):
         return intent
