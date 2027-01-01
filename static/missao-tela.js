@@ -268,9 +268,16 @@ function chaveDaPista(texto) {
 export function diarioDaMissao(mundo, { linhaDoTempo = [], ecos = [] } = {}) {
   const npcs = ((mundo && mundo.npcs) || []).filter((n) => n && n.nome && n.conhecido !== false && (n.apresentado !== false || n.recorrente));
   const secoes = [];
+  // Cartão 319 (Diário-livro): as primeiras páginas são a biografia da criação (app/biografia.py, nos dois modos).
+  const biografia = ((mundo && mundo.biografia) || []).map(String).filter(Boolean);
+  if (biografia.length) secoes.push({ id: "biografia", titulo: "Quem sou", itens: biografia });
   // A grande pergunta da história: a da sala vem em `pergunta`, a do solo no gancho (app/ganchos.py).
   const pergunta = mundo && (mundo.pergunta || (mundo.gancho && mundo.gancho.pergunta));
   if (pergunta) secoes.push({ id: "pergunta", titulo: "A pergunta desta história", itens: [String(pergunta)] });
+  // Cartão 319: o Diário guarda todas as decisões, boas e ruins (o atalho pago também), como o motor as registrou
+  // no Diário da Guilda (solo: a campanha inteira; mesa: as da mesa, app/grupo_mesa.py).
+  const decisoes = ((mundo && mundo.diarioGuilda) || []).filter((e) => e && e.tipo === "decisao" && e.texto).map((e) => String(e.texto));
+  secoes.push({ id: "decisoes", titulo: "Decisões", vazio: "Nenhuma decisão ainda.", itens: decisoes });
   secoes.push({ id: "pessoas", titulo: "Pessoas", vazio: "Ninguém conhecido ainda.",
     itens: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false || n.apresentado === false ? "" : " · na cena")) });
   const pistas = new Map();
@@ -554,19 +561,25 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
   );
   paineis[1].append(el("section", { id: id("inventario-missao"), className: "inventario", attrs: { "aria-label": "Mochila" } }));
   const folhaDiario = (nome, extra) => el("div", { id: id(nome), className: "diario-folha", ...(extra || {}) });
+  // Cartão 319 (Diário-livro): a aba é um caderno; cada seção é uma página (a página é o elemento com borda, Regra 10).
+  const pagina = (filhos, extra) => el("section", { className: "diario-pagina", ...(extra || {}) }, filhos);
+  paineis[3].classList.add("diario-livro");
   paineis[3].append(
-    el("h3", { id: id("painel-pergunta-titulo"), hidden: true, dados: { secaoTitulo: "pergunta" }, textContent: "A pergunta desta história" }),
-    el("p", { id: id("painel-pergunta"), className: "painel-pergunta", hidden: true, dados: { secao: "pergunta" } }),
-    el("h3", { textContent: "Pessoas" }), folhaDiario("painel-pessoas", { dados: { secao: "pessoas" } }),
-    el("h3", { textContent: "Pistas achadas" }), folhaDiario("painel-pistas", { dados: { secao: "pistas" } }),
-    el("button", { type: "button", id: id("painel-pistas-todas"), className: "botao-link mt-pistas-todas", hidden: true, textContent: "Ver todas" }),
-    el("p", { id: id("painel-pistas-vazio"), className: "muted", dados: { secaoVazio: "pistas" }, textContent: "Nenhuma pista ainda." }),
-    el("h3", { id: id("painel-abertos-titulo"), className: "mt-abertos-titulo", hidden: true }), folhaDiario("painel-abertos", { hidden: true, className: "diario-folha mt-abertos" }),
-    el("div", { id: id("painel-guilda"), hidden: true }),
-    el("h3", { id: id("painel-perguntas-titulo"), hidden: true, textContent: "Perguntas em aberto" }), folhaDiario("painel-perguntas", { hidden: true }),
-    el("h3", { id: id("painel-ecos-titulo"), hidden: true, dados: { secaoTitulo: "ecos" }, textContent: "Seus Ecos" }), folhaDiario("painel-ecos", { hidden: true, dados: { secao: "ecos" } }),
-    el("h3", { textContent: "Linha do tempo" }), folhaDiario("diario", { dados: { secao: "linha" } }),
-    el("p", { id: id("diario-vazio"), dados: { secaoVazio: "linha" }, textContent: "O diário ainda está em branco." }),
+    pagina([el("h3", { id: id("painel-biografia-titulo"), hidden: true, dados: { secaoTitulo: "biografia" }, textContent: "Quem sou" }),
+      folhaDiario("painel-biografia", { hidden: true, dados: { secao: "biografia" } })], { dados: { pagina: "biografia" } }),
+    pagina([el("h3", { id: id("painel-pergunta-titulo"), hidden: true, dados: { secaoTitulo: "pergunta" }, textContent: "A pergunta desta história" }),
+      el("p", { id: id("painel-pergunta"), className: "painel-pergunta", hidden: true, dados: { secao: "pergunta" } })]),
+    pagina([el("h3", { textContent: "Decisões" }), folhaDiario("painel-decisoes", { dados: { secao: "decisoes" } })]),
+    pagina([el("h3", { textContent: "Pessoas" }), folhaDiario("painel-pessoas", { dados: { secao: "pessoas" } })]),
+    pagina([el("h3", { textContent: "Pistas achadas" }), folhaDiario("painel-pistas", { dados: { secao: "pistas" } }),
+      el("button", { type: "button", id: id("painel-pistas-todas"), className: "botao-link mt-pistas-todas", hidden: true, textContent: "Ver todas" }),
+      el("p", { id: id("painel-pistas-vazio"), className: "muted", dados: { secaoVazio: "pistas" }, textContent: "Nenhuma pista ainda." })]),
+    pagina([el("h3", { id: id("painel-abertos-titulo"), className: "mt-abertos-titulo", hidden: true }), folhaDiario("painel-abertos", { hidden: true, className: "diario-folha mt-abertos" })]),
+    pagina([el("div", { id: id("painel-guilda"), hidden: true })]),
+    pagina([el("h3", { id: id("painel-perguntas-titulo"), hidden: true, textContent: "Perguntas em aberto" }), folhaDiario("painel-perguntas", { hidden: true })]),
+    pagina([el("h3", { id: id("painel-ecos-titulo"), hidden: true, dados: { secaoTitulo: "ecos" }, textContent: "Seus Ecos" }), folhaDiario("painel-ecos", { hidden: true, dados: { secao: "ecos" } })]),
+    pagina([el("h3", { textContent: "Linha do tempo" }), folhaDiario("diario", { dados: { secao: "linha" } }),
+      el("p", { id: id("diario-vazio"), dados: { secaoVazio: "linha" }, textContent: "O diário ainda está em branco." })]),
   );
   const coluna = el("div", { className: "coluna-log" }, [folhas, cena,
     el("div", { id: id("cena-estado"), className: "cena-estado mt-estado", attrs: { "aria-live": "polite" } }),
@@ -783,9 +796,9 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
     if (folha.dataset.secao === "pistas") itens = modelo.pistasTodas ? itens.slice().reverse() : itens.slice(-PISTAS_ULTIMAS).reverse();
     if (folha.dataset.secao === "pergunta") folha.textContent = itens.join(" ");
     else if (folha.dataset.secao === "linha") folha.replaceChildren(...itens.map((t, i) => el("p", { textContent: frase(t), dados: { passo: String(i + 1) } })));
-    else if (folha.dataset.secao === "pistas") folha.replaceChildren(...itens.map((t) => el("p", { textContent: frase(t) })));
+    else if (["pistas", "decisoes"].includes(folha.dataset.secao)) folha.replaceChildren(...itens.map((t) => el("p", { textContent: frase(t) })));
     else folha.replaceChildren(...itens.map((t) => el("p", { textContent: t })));
-    const opcional = ["pergunta", "ecos"].includes(folha.dataset.secao);
+    const opcional = ["pergunta", "ecos", "biografia"].includes(folha.dataset.secao);
     if (opcional) folha.hidden = !itens.length;
     const titulo = raiz.querySelector('[data-secao-titulo="' + folha.dataset.secao + '"]');
     if (titulo) titulo.hidden = !itens.length;

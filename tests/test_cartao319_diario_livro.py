@@ -3,6 +3,8 @@
 Um mecanismo (app/biografia.py) para os dois modos: o mundo do solo e o ``meuMundo`` de cada herói na mesa.
 """
 
+import json
+
 import httpx
 import pytest
 
@@ -77,6 +79,16 @@ async def test_mesa_cada_heroi_le_a_propria_biografia(tmp_path):
         assert (await client.post(f"/api/grupos/{gid}/iniciar", headers=sol["h"])).status_code == 200
         meu = (await client.get(f"/api/grupos/{gid}", headers=sol["h"])).json()["meuMundo"]["biografia"]
         dele = (await client.get(f"/api/grupos/{gid}", headers=quati["h"])).json()["meuMundo"]["biografia"]
+        # As decisões da mesa chegam no mesmo formato do Diário da Guilda do solo (a página "Decisões").
+        db = app.state.store._db
+        mundo = json.loads(db.execute("SELECT world_json FROM grupos WHERE id = ?", (gid,)).fetchone()["world_json"])
+        mundo["escolhasFeitas"] = [{"tipo": "consequente", "id": "socorrer", "rotulo": "Socorrer", "texto": "Socorreu o guarda."},
+                                   {"tipo": "atalho", "texto": "foi direto ao chefe, sem explorar"}]
+        with db:
+            db.execute("UPDATE grupos SET world_json = ? WHERE id = ?", (json.dumps(mundo, ensure_ascii=False), gid))
+        diario = (await client.get(f"/api/grupos/{gid}", headers=quati["h"])).json()["meuMundo"]["diarioGuilda"]
+    assert [e["texto"] for e in diario] == ["Socorreu o guarda.", "Foi direto ao chefe, pagando o atalho"]
+    assert {e["tipo"] for e in diario} == {"decisao"}
     store = app.state.store
     for p, bio in ((sol, meu), (quati, dele)):
         ficha = store.get_character(store.user_by_username(p["u"]).id, p["c"])

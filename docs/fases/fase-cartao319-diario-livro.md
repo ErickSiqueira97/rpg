@@ -22,10 +22,10 @@ O servidor manda os dados, a tela só compõe.
       gravou (nome, raça, classe, origem, arquétipo e o conceito do jogador, se houver), sem IA e sem inventar. Um
       mecanismo, dois chamadores: o mundo do solo (`app/narrator.py`, junto do `diarioGuilda`) e o `meuMundo` de cada
       herói na mesa (`app/grupo_mesa.py::_meu_mundo`, com a ficha de quem olha).
-- [ ] **Modelo:** `diarioDaMissao` abre com a seção `biografia` ("Quem sou") e ganha `decisoes` ("Decisões"): toda
+- [x] **Modelo:** `diarioDaMissao` abre com a seção `biografia` ("Quem sou") e ganha `decisoes` ("Decisões"): toda
       entrada de `escolhasFeitas` (a consequente, o atalho com custo, a saída padrão e o voto da mesa), na ordem em
       que aconteceram. Pistas seguem na folha delas.
-- [ ] **Marcação:** a aba Diário vira `.diario-livro`; cada seção é uma `section.diario-pagina` (título + texto).
+- [x] **Marcação:** a aba Diário vira `.diario-livro`; cada seção é uma `section.diario-pagina` (título + texto).
 - [ ] **Forma:** páginas em papel (tokens da paleta), folhas visíveis na borda da página (a página é o elemento
       folha: nada de caixa dentro de caixa, Regra 10), letra IM Fell English (já vendorizada em `static/fontes/`,
       sem peso novo na primeira tela), abertura curta ao abrir a aba (desligada com `prefers-reduced-motion`).
@@ -37,7 +37,10 @@ O servidor manda os dados, a tela só compõe.
 
 ## Checkpoint
 
-- Biografia no servidor pronta e testada (`tests/test_cartao319_diario_livro.py`, solo e mesa). Próximo passo: o
-  modelo (`diarioDaMissao`: biografia + decisões) com teste em `tests/js/`.
+- Servidor (biografia + decisões da mesa no formato do Diário da Guilda), modelo e marcação prontos e testados
+  (`tests/test_cartao319_diario_livro.py`, `tests/js/missao-tela.test.mjs`). Próximo passo: a forma (CSS do caderno)
+  e a medição nas três telas.
+- Decisão: a página "Decisões" lê `diarioGuilda` (tipo `decisao`) nos dois modos; no solo o bloco do Diário da Guilda
+  (`app.js::desenharDiarioDaGuilda`) fica só com "Quem você conhece", para a decisão não aparecer duas vezes.
 - Nota de merge: o 390 também mexe em `_meu_mundo` (linha depois de `no_mundo_do_heroi`); o 319 entra numa linha
   antes dela, e a busca da ficha fica num método próprio (`_biografia`). Merge conferido limpo.
