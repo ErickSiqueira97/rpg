@@ -75,6 +75,7 @@
     if (!ok) return;
     const r = await api("/api/casa/" + atual.id + "/melhorar", { method: "POST", body: JSON.stringify(corpo) });
     desenhar(r.casa);
+    if (window.atualizarSaguao) window.atualizarSaguao();
   }
 
   function blocoMelhoria(d) {

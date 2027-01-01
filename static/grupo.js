@@ -38,7 +38,7 @@
     });
   }
   function quem(nome, inicio = true, usuario = "") {
-    if (nome && usuario && homonimos.has(usuario)) return homonimos.get(usuario);
+    if (nome && usuario && homonimos.get(usuario)?.startsWith(nome + " (")) return homonimos.get(usuario);
     return nome || (inicio ? "Um herói" : "um herói");
   }
 
@@ -670,7 +670,10 @@
         b = botao((pausa.motivo === "agora_nao" ? "Não quer jogar agora · " : "Convidar em ") + tempoCurto(pausa.segundos), () => {}, "botao-contorno");
         b.disabled = true;
       } else b = botao("Convidar", () => acao(async () => aplicar(await post("/convidar", { usuario: a.usuario }))));
-      if (!j && cheia) b.disabled = true;
+      if (!j && cheia) {
+        b.disabled = true;
+        b.textContent = "Sala cheia";
+      }
       return el("li", { className: "amigo-cartao" + (a.online ? " amigo-online" : "") }, [
         window.rpgRetrato && rpgRetrato.avatar ? rpgRetrato.avatar(a.heroi, a.status) : null,
         el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: a.usuario }), document.createTextNode(" "),

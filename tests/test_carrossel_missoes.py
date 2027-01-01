@@ -53,3 +53,22 @@ async def test_api_missoes_traz_recompensa_com_e_sem_heroi(tmp_path):
         com_heroi = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]
         assert all("recompensa" in m and isinstance(m["recompensa"]["itens"], list) for m in com_heroi)
     app.state.store.close()
+
+
+def test_413_previa_do_heroi_aplica_repeticao_nivel_e_teto_sem_consumir_saldo():
+    from copy import deepcopy
+    from types import SimpleNamespace
+    from app.progressao import CAMPO_CONCLUSOES, CAMPO_XP_DIA, recompensa_de_conclusao, teto_no_premio
+    from app.rotas_sagas import _previa_da_missao
+    from app.guilda import rank_de_roteiro
+
+    script = CATALOG["livro-do-sal"]
+    rank = rank_de_roteiro(script)
+    sheet = {"nivel": 17, CAMPO_CONCLUSOES: {script.id: 1}, CAMPO_XP_DIA: {"dia": "hoje", "ganho": 999999, "nivel": 17}}
+    antes = deepcopy(sheet)
+    premio = recompensa_de_conclusao(rank, "missao", 17, 1)
+    xp, _, pago = teto_no_premio(sheet, premio, premio["xp"], "hoje")
+    previa = _previa_da_missao(script, SimpleNamespace(sheet=sheet), "hoje")
+    assert (previa["xp"], previa["runas"], previa["motivo"]) == (xp, pago["runas"], pago["motivo"])
+    assert previa["xp"] < XP_POR_RANK[rank] and previa["runas"] < RUNAS_POR_RANK[rank]
+    assert sheet == antes

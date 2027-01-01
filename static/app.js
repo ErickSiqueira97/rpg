@@ -40,6 +40,11 @@ let referenciaConteudo = null;
 let cidadePersonagemId = "";
 let combateEmCurso = false;
 let cidadeData = null;
+// Respostas de leituras antigas não podem substituir uma compra ou o saldo de outra ficha.
+let leituraCidade = 0;
+let leituraTopo = 0;
+let leituraFichas = 0;
+let leituraDiamantes = 0;
 let missoesCatalogo = null;
 let missoesForaDoQuadro = []; // cartão 300: o que o herói jogou e saiu do quadro (a Prova feita)
 let fichasAtuais = [];
@@ -2113,8 +2118,12 @@ function mostrarLobby() {
 // a cada rodada): Runas, Diamantes, nível, XP e turnos frescos, sem recarregar a página.
 async function atualizarTopo() {
   if (!jogadorId) return;
+  const pedido = ++leituraTopo;
+  const conta = jogadorId;
+  const heroi = cidadePersonagemId;
   try {
     const topo = await api("/api/topo" + (cidadePersonagemId ? "?personagemId=" + encodeURIComponent(cidadePersonagemId) : ""));
+    if (pedido !== leituraTopo || conta !== jogadorId || heroi !== cidadePersonagemId) return;
     aplicarTopo(topo);
     // Só o /api/topo do lobby traz o evento: o topo da mesa (rpgTopoDaMesa) não mexe no sininho.
     if (topo) mostrarEvento(topo.eventos || []);
@@ -2122,6 +2131,8 @@ async function atualizarTopo() {
 }
 function aplicarTopo(t) {
   if (!t) return;
+  leituraTopo++;
+  if (typeof t.diamantes === "number") leituraDiamantes++;
   if (t.cota && cotaAtual) cotaCom(t.cota.usados, t.cota.limite);
   if (typeof t.diamantes === "number") contarNumero(document.querySelector("#hud-diamantes"), t.diamantes);
   if (typeof t.runas === "number" && cidadeData && (!t.personagemId || t.personagemId === cidadePersonagemId)) cidadeData.runas = t.runas;
@@ -2232,7 +2243,11 @@ function mostrarRetorno() {
 }
 
 async function carregarFichas() {
+  const pedido = ++leituraFichas;
+  const conta = jogadorId;
   const fichas = await api("/api/personagens");
+  if (pedido !== leituraFichas || conta !== jogadorId) return;
+  const anterior = cidadePersonagemId;
   fichasAtuais = fichas;
   if (window.rpgDuelos) rpgDuelos.personagens(fichas);
   if (window.rpgGrupo) rpgGrupo.personagens(fichas);
@@ -2250,6 +2265,7 @@ async function carregarFichas() {
     const salvo = localStorage.getItem("hubPersonagemId");
     cidadePersonagemId = ativas.some((ficha) => ficha.id === salvo) ? salvo : ativas[0].id;
   }
+  if (anterior !== cidadePersonagemId) limparCidadeAnterior();
   fichas.forEach((ficha) => {
     const card = document.createElement("article");
     card.className = "card card-personagem";
@@ -2709,13 +2725,16 @@ function atualizarHudMoedas() {
   document.querySelector("#abrir-loja").setAttribute("aria-label", "Loja: " + diamantes + " Diamantes" + (runas != null ? ", " + rotuloRunas(runas) : ""));
 }
 async function carregarHudDiamantes() {
+  const conta = jogadorId;
+  const pedido = ++leituraDiamantes;
   try {
     const dados = await api("/api/mesa/cosmeticos");
+    if (conta !== jogadorId || pedido !== leituraDiamantes) return;
     if (dados && typeof dados.diamantes === "number") contarNumero(document.querySelector("#hud-diamantes"), dados.diamantes);
   } catch { /* o chip fica com o traço */ }
   atualizarHudMoedas();
 }
-window.rpgHudDiamantes = (n) => { contarNumero(document.querySelector("#hud-diamantes"), n); atualizarHudMoedas(); };
+window.rpgHudDiamantes = (n) => { leituraDiamantes++; leituraTopo++; contarNumero(document.querySelector("#hud-diamantes"), n); atualizarHudMoedas(); };
 // Fase 1d: a resposta da mesa em grupo traz o topo do seu herói (Runas, PV, nível e o contador único de turnos) e o
 // HUD atualiza a cada rodada, como no solo. Antes o chip do lobby só mudava no solo (o "17/40" velho).
 window.rpgTopoDaMesa = (topo) => aplicarTopo(topo);
@@ -2724,6 +2743,9 @@ function renderizarHub() {
   const hub = document.querySelector("#hub");
   const ficha = fichasAtuais.find((item) => item.id === cidadePersonagemId);
   hub.hidden = !ficha;
+  const casa = document.querySelector("#lista-casa");
+  casa.hidden = !ficha;
+  if (ficha) casa.textContent = "Casa de " + ficha.nome;
   if (!ficha) return;
   // Limpeza do herói (21/12): o painel não repete o nome e a classe em destaque (o cartão escolhido e a barra de cima
   // já nomeiam o herói). O nome fica só no rótulo da seção, para o leitor de tela saber de quem é o painel.
@@ -2742,6 +2764,7 @@ function renderizarHub() {
 function selecionarPersonagem(id, aba) {
   if (!id) return;
   const trocou = id !== cidadePersonagemId;
+  if (trocou) limparCidadeAnterior();
   cidadePersonagemId = id;
   localStorage.setItem("hubPersonagemId", id);
   destacarSelecionado();
@@ -2948,6 +2971,25 @@ async function carregarProgressoMissoes() {
   else atualizarPainel();
 }
 
+function limparCidadeAnterior() {
+  leituraCidade++;
+  leituraTopo++;
+  cidadeData = null;
+  atualizarHudMoedas();
+  limparArena();
+}
+
+async function buscarCidade(heroi) {
+  if (!heroi || heroi !== cidadePersonagemId) return false;
+  const pedido = ++leituraCidade;
+  const conta = jogadorId;
+  const data = await api("/api/personagens/" + heroi + "/cidade");
+  if (pedido !== leituraCidade || conta !== jogadorId || heroi !== cidadePersonagemId) return false;
+  cidadeData = data;
+  renderizarCidade();
+  return true;
+}
+
 async function carregarCidade() {
   carregarProgressoMissoes().catch(() => {});
   if (!cidadePersonagemId) {
@@ -2956,8 +2998,7 @@ async function carregarCidade() {
     renderizarTecnicas(null);
     return;
   }
-  cidadeData = await api("/api/personagens/" + cidadePersonagemId + "/cidade");
-  renderizarCidade();
+  if (!(await buscarCidade(cidadePersonagemId))) return;
   carregarTecnicas().catch(falhaTecnicas);
   carregarForja();
 }
@@ -2966,7 +3007,7 @@ async function carregarCidade() {
 function carregarForja() {
   const host = document.querySelector("#cidade-forja");
   const heroi = cidadePersonagemId;
-  if (host) import("/static/evolucao.js?v=1").then((m) => m.montar(host, heroi, () => api("/api/personagens/" + heroi + "/cidade").then((d) => { if (heroi === cidadePersonagemId) { cidadeData = d; renderizarCidade(); } }))).catch(() => { host.hidden = true; });
+  if (host) import("/static/evolucao.js?v=1").then((m) => m.montar(host, heroi, () => buscarCidade(heroi))).catch(() => { host.hidden = true; });
 }
 
 // ---------------------------------------------------------------- técnicas e deck (F3)
@@ -3078,7 +3119,7 @@ async function montarArvoreHub(forcar) {
         if (volta) volta.focus({ preventScroll: true });
       },
       // Aprender com Mestre gasta Runas: a moeda do topo acompanha, sem redesenhar a teia.
-      aoMudar: () => api("/api/personagens/" + heroi + "/cidade").then((d) => { if (heroi === cidadePersonagemId) { cidadeData = d; renderizarCidade(); } }).catch(() => {}),
+      aoMudar: () => buscarCidade(heroi).catch(() => {}),
     });
   } catch (erro) {
     arvoreDoHeroi = "";
@@ -3271,16 +3312,25 @@ function botaoMochila(rotulo, titulo, acao, tipo) {
   return botao;
 }
 
+function aplicarMudancaCidade(heroi, cidade) {
+  if (heroi !== cidadePersonagemId) return false;
+  leituraCidade++;
+  leituraTopo++;
+  cidadeData = cidade;
+  renderizarCidade();
+  return true;
+}
+
 async function acaoCidade(caminho, corpo) {
-  if (!cidadePersonagemId) return;
+  const heroi = cidadePersonagemId;
+  if (!heroi) return;
   try {
     const chave = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
-    const data = await api("/api/personagens/" + cidadePersonagemId + caminho, {
+    const data = await api("/api/personagens/" + heroi + caminho, {
       method: "POST",
       body: JSON.stringify(Object.assign({ chave }, corpo)),
     });
-    cidadeData = data.cidade;
-    renderizarCidade();
+    if (!aplicarMudancaCidade(heroi, data.cidade)) return;
     avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
   } catch (error) {
     // Em missão: a poção se usa lá; o aviso leva de volta para a aventura em andamento.
@@ -3312,29 +3362,29 @@ window.rpgGuildaDoHeroi = () => (cidadePersonagemId && cidadeData ? cidadeData.g
 window.rpgPedirReavaliacao = (botao) => pedirReavaliacao(botao);
 
 async function comprarNaCidade(item) {
-  if (!cidadePersonagemId) return;
+  const heroi = cidadePersonagemId;
+  if (!heroi) return;
   const chave = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
-  const data = await api("/api/personagens/" + cidadePersonagemId + "/loja", {
+  const data = await api("/api/personagens/" + heroi + "/loja", {
     method: "POST",
     body: JSON.stringify({ item: item.id, chave }),
   });
-  cidadeData = data.cidade;
-  renderizarCidade();
+  if (!aplicarMudancaCidade(heroi, data.cidade)) return;
   avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
   rpgCelebrar("Comprado", rpgInventario.pecas.rotulo(item.nome || ""), "compra");
 }
 
 async function alterarEquipamentoCidade(action, item) {
-  if (!cidadePersonagemId) return;
+  const heroi = cidadePersonagemId;
+  if (!heroi) return;
   try {
-    const data = await api("/api/personagens/" + cidadePersonagemId + "/equipamento", {
+    const data = await api("/api/personagens/" + heroi + "/equipamento", {
       method: "POST",
       body: JSON.stringify(action === "equipar"
         ? { acao: action, item: item.nome }
         : { acao: action, slot: item.slot }),
     });
-    cidadeData = data.cidade;
-    renderizarCidade();
+    if (!aplicarMudancaCidade(heroi, data.cidade)) return;
     avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
   } catch (error) {
     avisarItem(error.message, "erro");
@@ -4295,7 +4345,16 @@ document.querySelector("#traco").addEventListener("change", atualizarAvisosRegra
 document.querySelector("#via").addEventListener("change", atualizarAvisosRegras);
 
 
+let simulacaoArena = 0;
+function limparArena() {
+  simulacaoArena++;
+  document.querySelector("#treino-log").textContent = "";
+}
+document.querySelectorAll(".treino-arena select").forEach((campo) => campo.addEventListener("change", limparArena));
+
 async function lutar(path) {
+  limparArena();
+  const pedido = simulacaoArena;
   const personagem = cidadePersonagemId;
   if (!personagem) {
     say("Selecione um personagem no hub antes de treinar.");
@@ -4310,8 +4369,10 @@ async function lutar(path) {
       oponente: document.querySelector("#treino-tipo").value,
     }),
   });
-  // Fase 2, item 5: herói nivelado, aviso explícito no topo do registro.
-  document.querySelector("#treino-log").textContent = (data.avisoNivel ? "Aviso: " + data.avisoNivel + "\n" : "") + (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
+  if (pedido !== simulacaoArena || personagem !== cidadePersonagemId) return;
+  const oponente = document.querySelector("#treino-tipo").selectedOptions[0].textContent;
+  const cabecalho = oponente + " · nível " + data.nivelOponente + "\n";
+  document.querySelector("#treino-log").textContent = cabecalho + (data.avisoNivel ? "Aviso: " + data.avisoNivel + "\n" : "") + (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
   say(data.vencedor === "jogador" ? "Vitória." : "Derrota.");
 }
 
@@ -4768,7 +4829,8 @@ function paragrafoDoDiario(texto) {
 
 function desenharDiarioDaGuilda(entradas) {
   const caixa = document.querySelector("#painel-guilda");
-  const blocos = [["decisao", "Decisões"], ["npc", "Quem você conhece"]].flatMap(([tipo, titulo]) => {
+  // Cartão 319: as decisões ganharam a página delas no Diário-livro (missao-tela.js, diarioDaMissao), nos dois modos.
+  const blocos = [["npc", "Quem você conhece"]].flatMap(([tipo, titulo]) => {
     const itens = entradas.filter((e) => e.tipo === tipo);
     if (!itens.length) return [];
     const trecho = Object.assign(document.createElement("div"), { className: "diario-folha" });

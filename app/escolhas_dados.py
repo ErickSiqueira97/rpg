@@ -7,6 +7,11 @@ Campo da escolha ``pessoas`` (cartão 159, anti-spoiler): quem a pergunta e os c
 escolha depois que a narração apresentou cada um (app/escolhas.revelada); o narrador a recebe antes, para montar a
 cena. NPC cadastrado da missão (ator) que o texto cite já entra sozinho na mesma régua.
 
+Campo da escolha ``encontro`` (cartão 394): quem a escolha põe em cena sem ser nomeado em ``pessoas`` (o guarda do cais,
+a estalajadeira; ator da missão, pelo nome público). Feita a escolha, em qualquer saída, ``pessoas`` e ``encontro``
+entram na lista de NPCs (app/escolhas.conhecer). Toda escolha declara um dos dois; ``encontro: ()`` diz, de propósito,
+que ela não põe ninguém em cena (um bicho, uma carta).
+
 Campos de cada opção:
 - rotulo: o chip da tela (curto); texto: o que o chip escreve no campo.
 - palavras: trechos (sem acento, minúsculos) que reconhecem a escolha no texto livre do jogador.
@@ -29,7 +34,7 @@ def _op(id_: str, rotulo: str, texto: str, palavras: tuple[str, ...], diario: st
 
 
 ESCOLHAS: dict[str, dict] = {
-    "farol-de-vespera": {"pergunta": "Um dos guardas do cais escorregou na névoa e está preso entre as pedras. Socorrê-lo ou seguir o símbolo enquanto ele ainda brilha no poste?", "opcoes": (
+    "farol-de-vespera": {"encontro": ("Guarda do cais",), "pergunta": "Um dos guardas do cais escorregou na névoa e está preso entre as pedras. Socorrê-lo ou seguir o símbolo enquanto ele ainda brilha no poste?", "opcoes": (
         _op("socorrer", "Socorrer o guarda", "Desço nas pedras e socorro o guarda preso.", ("socorr", "ajudo o guarda", "salvo o guarda", "tiro o guarda"),
             "Socorreu o guarda preso nas pedras do cais.", "socorreu o guarda do cais, a guarda de Véspera mandou um agradecimento em Runas.", vida=2, runas=10),
         _op("seguir", "Seguir o símbolo", "Deixo o guarda para os colegas e sigo o símbolo do poste.", ("sigo o simbolo", "seguir o simbolo", "sigo o poste", "deixo o guarda"),
@@ -43,13 +48,13 @@ ESCOLHAS: dict[str, dict] = {
         _op("contar", "Contar a Odete", "Conto à mestra Odete que Tico deixou o cofre aberto.", ("conto a odete", "conto a mestra", "conto a verdade", "denuncio o tico"),
             "Contou a Odete que Tico deixou o cofre aberto.", "contou a verdade a Odete, a Guilda do Sal pagou um extra pela honestidade.", runas=12),
     )},
-    "contrato-horto-borrado": {"pergunta": "A bica de tinta crua também alimenta a única horta de uma velha jardineira. Fechar a bica agora ou deixá-la correr até o fim do contrato?", "opcoes": (
+    "contrato-horto-borrado": {"encontro": ("Velha jardineira",), "pergunta": "A bica de tinta crua também alimenta a única horta de uma velha jardineira. Fechar a bica agora ou deixá-la correr até o fim do contrato?", "opcoes": (
         _op("fechar", "Fechar a bica agora", "Fecho a bica de tinta crua agora, mesmo com a horta da jardineira.", ("fecho a bica", "fechar a bica", "tapo a bica", "tampo o cano"),
             "Fechou a bica e secou a horta da jardineira.", "fechou a bica cedo, a Lebre Borrão chegou magra e fraca.", chefe=0.2),
         _op("deixar", "Poupar a horta", "Deixo a bica correr e aviso a jardineira para colher antes.", ("deixo a bica", "poupo a horta", "aviso a jardineira", "colher antes"),
             "Poupou a horta da jardineira até a colheita.", "poupou a horta, a jardineira dividiu a colheita e as Runas da venda.", runas=10),
     )},
-    "contrato-feira-horas-vagas": {"pergunta": "No Viaduto das Engrenagens, um vendedor oferece um atalho pelo meio das engrenagens, onde o tempo corre torto. Pegar o atalho ou ir pelo caminho longo?", "opcoes": (
+    "contrato-feira-horas-vagas": {"encontro": ("Vendedor do viaduto",), "pergunta": "No Viaduto das Engrenagens, um vendedor oferece um atalho pelo meio das engrenagens, onde o tempo corre torto. Pegar o atalho ou ir pelo caminho longo?", "opcoes": (
         _op("atalho", "Pegar o atalho", "Pego o atalho pelo meio das engrenagens.", ("pego o atalho", "atalho", "pelo meio das engrenagens"),
             "Cortou caminho pelas engrenagens e perdeu fôlego no tempo torto.", "cortou pelas engrenagens, chegou antes do Ladrão de Minutos montar a armadilha.",
             vida=2, chefe=0.15, reduzirVidaMax=True),
@@ -57,28 +62,28 @@ ESCOLHAS: dict[str, dict] = {
             "Foi pelo caminho longo e viu o homem de luvas cinza seguindo.", "foi pelo caminho longo, descobriu quem te seguia antes da feira.",
             pista="Um homem de luvas cinza seguiu você pelo viaduto inteiro."),
     )},
-    "contrato-ninho-raso": {"pergunta": "Um bicho de sal pequeno, ferido, bloqueia um corredor lateral. Quebrá-lo para passar ou contornar pelos degraus que sobem?", "opcoes": (
+    "contrato-ninho-raso": {"encontro": (), "pergunta": "Um bicho de sal pequeno, ferido, bloqueia um corredor lateral. Quebrá-lo para passar ou contornar pelos degraus que sobem?", "opcoes": (
         _op("quebrar", "Quebrar o bicho", "Quebro o bicho de sal ferido e passo pelo corredor.", ("quebro o bicho", "quebrar o bicho", "esmago"),
             "Quebrou o bicho de sal ferido no corredor lateral.", "abriu o corredor lateral, chegou à Matriarca por trás.", chefe=0.15),
         _op("poupar", "Poupar e contornar", "Deixo o bicho de sal em paz e contorno pelos degraus.", ("deixo o bicho", "poupo o bicho", "contorno", "em paz"),
             "Poupou o bicho de sal e contornou pelos degraus.", "poupou o bicho de sal, ele te seguiu e mostrou onde a rachadura pulsa.",
             pista="O bicho de sal poupado leva até a rachadura que pulsa."),
     )},
-    "contrato-estrada-de-brasa": {"pergunta": "Um carroceiro queimado pede que você leve a filha dele até a vila antes de caçar o bando. Escoltar a menina ou seguir o rastro ainda quente?", "opcoes": (
+    "contrato-estrada-de-brasa": {"encontro": ("Carroceiro queimado", "Filha do carroceiro"), "pergunta": "Um carroceiro queimado pede que você leve a filha dele até a vila antes de caçar o bando. Escoltar a menina ou seguir o rastro ainda quente?", "opcoes": (
         _op("escoltar", "Escoltar a menina", "Levo a filha do carroceiro até a vila primeiro.", ("levo a filha", "escolto a menina", "levo a menina", "escoltar"),
             "Escoltou a filha do carroceiro até a vila.", "escoltou a menina, o carroceiro pagou a viagem em Runas.", runas=10),
         _op("rastro", "Seguir o rastro", "Sigo o rastro do bando enquanto ainda está quente.", ("sigo o rastro", "rastro quente", "persigo o bando"),
             "Seguiu o rastro quente do bando.", "seguiu o rastro quente, achou o arquivo desabado antes de o bando trancar a porta.",
             pista="O rastro do bando termina num arquivo desabado.", chefe=0.1),
     )},
-    "contrato-masmorra-contrapeso": {"pergunta": "Um relojoeiro antigo está preso numa sala que gira. Parar o pêndulo da sala para soltá-lo, mesmo arriscando o ritmo, ou deixá-lo e seguir?", "opcoes": (
+    "contrato-masmorra-contrapeso": {"encontro": ("Relojoeiro desaparecido",), "pergunta": "Um relojoeiro antigo está preso numa sala que gira. Parar o pêndulo da sala para soltá-lo, mesmo arriscando o ritmo, ou deixá-lo e seguir?", "opcoes": (
         _op("soltar", "Soltar o relojoeiro", "Paro o pêndulo da sala e solto o relojoeiro.", ("solto o relojoeiro", "paro o pendulo", "libero o relojoeiro"),
             "Soltou o relojoeiro preso na sala giratória.", "soltou o relojoeiro, ele te ensinou a medir o vai e vem.",
             vida=2, pistaDoAtor=("relojoeiro", "batidas")),
         _op("seguir", "Seguir em frente", "Deixo o relojoeiro e sigo pelo corredor aberto.", ("deixo o relojoeiro", "sigo pelo corredor", "sigo em frente"),
             "Deixou o relojoeiro e seguiu no ritmo.", "seguiu sem parar o ritmo, o Autômato ainda não tinha dado corda.", chefe=0.15),
     )},
-    "contrato-vale-desbotado": {"pergunta": "Uma raposa desbotada, quase cinza, segue você pela trilha. Devolver a ela um pouco da sua tinta ou espantá-la para não denunciar sua chegada?", "opcoes": (
+    "contrato-vale-desbotado": {"encontro": (), "pergunta": "Uma raposa desbotada, quase cinza, segue você pela trilha. Devolver a ela um pouco da sua tinta ou espantá-la para não denunciar sua chegada?", "opcoes": (
         _op("devolver", "Dar cor à raposa", "Passo um pouco da minha tinta na raposa desbotada.", ("dou cor", "devolvo a cor", "passo um pouco da minha tinta", "tinta na raposa"),
             "Devolveu um pouco de cor à raposa desbotada.", "deu cor à raposa, ela te levou pela trilha certa da gruta.",
             pista="A raposa colorida conhece a trilha que leva à gruta pelo lado das cores vivas."),
@@ -92,48 +97,48 @@ ESCOLHAS: dict[str, dict] = {
         _op("guardar", "Guardar como prova", "Guardo o caderno inteiro como prova contra Bráulio.", ("guardo o caderno", "como prova", "fico com o caderno"),
             "Guardou o caderno inteiro como prova.", "guardou o caderno, a Guilda pagou um extra pela prova completa.", runas=12),
     )},
-    "contrato-poco-segundo": {"pergunta": "Um batedor ferido pede que você o leve de volta ao primeiro andar. Carregá-lo para cima ou deixá-lo com água e seguir descendo?", "opcoes": (
+    "contrato-poco-segundo": {"encontro": ("Batedor ferido",), "pergunta": "Um batedor ferido pede que você o leve de volta ao primeiro andar. Carregá-lo para cima ou deixá-lo com água e seguir descendo?", "opcoes": (
         _op("carregar", "Levar o batedor", "Carrego o batedor ferido de volta ao primeiro andar.", ("carrego o batedor", "levo o batedor", "subo com ele"),
             "Carregou o batedor ferido de volta.", "salvou o batedor, os outros batedores te deram o mapa de giz deles.",
             vida=3, pista="O mapa de giz dos batedores marca o andar que se repete diferente."),
         _op("descer", "Seguir descendo", "Deixo água com o batedor e sigo descendo.", ("deixo agua", "sigo descendo", "continuo descendo"),
             "Deixou o batedor com água e seguiu descendo.", "desceu sem perder tempo, chegou ao Guardião antes do coração bater forte.", chefe=0.15),
     )},
-    "contrato-torres-de-cinza": {"pergunta": "Um cinzento que ainda lembra o próprio nome pede para fugir com você. Levá-lo junto ou deixá-lo na fila para não chamar atenção?", "opcoes": (
+    "contrato-torres-de-cinza": {"encontro": ("Cinzento que lembra o nome",), "pergunta": "Um cinzento que ainda lembra o próprio nome pede para fugir com você. Levá-lo junto ou deixá-lo na fila para não chamar atenção?", "opcoes": (
         _op("levar", "Levar o cinzento", "Levo o cinzento que lembra o nome comigo.", ("levo o cinzento", "fuja comigo", "trago o cinzento"),
             "Levou junto o cinzento que lembrava o nome.", "salvou o cinzento, ele mostrou a tenda do Marechal.",
             pista="O cinzento que lembra o nome sabe qual tenda é a do Marechal."),
         _op("deixar", "Deixar na fila", "Deixo o cinzento na fila e sigo escondido.", ("deixo o cinzento", "deixo na fila", "sigo escondido"),
             "Deixou o cinzento na fila e seguiu escondido.", "passou despercebido, o Marechal não teve tempo de fechar a guarda.", chefe=0.15),
     )},
-    "contrato-fenda-rubra": {"pergunta": "Os aldeões oferecem uma ovelha para você usar de isca e afastar a dragoa do ninho. Aceitar a isca ou entrar sem ela?", "opcoes": (
+    "contrato-fenda-rubra": {"encontro": ("Aldeões da fenda",), "pergunta": "Os aldeões oferecem uma ovelha para você usar de isca e afastar a dragoa do ninho. Aceitar a isca ou entrar sem ela?", "opcoes": (
         _op("isca", "Usar a isca", "Aceito a ovelha e uso como isca para afastar a dragoa.", ("aceito a ovelha", "uso a isca", "uso como isca", "como isca"),
             "Usou a ovelha dos aldeões como isca.", "afastou a dragoa com a isca, ela voltou ao ninho cansada.", chefe=0.2),
         _op("sem_isca", "Entrar sem isca", "Recuso a ovelha e entro no ninho sem isca.", ("recuso a ovelha", "sem isca", "devolvo a ovelha"),
             "Recusou a ovelha e entrou sem isca.", "devolveu a ovelha, os aldeões juntaram Runas para a Guilda.", runas=12),
     )},
-    "contrato-lote-sem-mundo": {"pergunta": "Um comprador mascarado oferece uma bolsa para você sair do salão por dez minutos. Aceitar e vigiar de longe ou recusar e ficar ao lado da caixa?", "opcoes": (
+    "contrato-lote-sem-mundo": {"encontro": ("Comprador mascarado",), "pergunta": "Um comprador mascarado oferece uma bolsa para você sair do salão por dez minutos. Aceitar e vigiar de longe ou recusar e ficar ao lado da caixa?", "opcoes": (
         _op("vigiar", "Fingir que aceita", "Finjo aceitar a bolsa e vigio o salão de longe.", ("finjo aceitar", "vigio de longe", "aceito a bolsa"),
             "Fingiu aceitar o suborno e vigiou de longe.", "vigiou de longe, viu Vesna trocar de máscara.",
             pista="Vesna Martelo-Frio usa duas máscaras: a de comprador e a de leiloeira."),
         _op("ficar", "Ficar com a caixa", "Recuso a bolsa e fico ao lado da caixa.", ("recuso a bolsa", "fico ao lado", "fico com a caixa"),
             "Recusou o suborno e ficou com a caixa.", "ficou com a caixa, a Casa de Lances pagou um bônus pela guarda.", runas=12),
     )},
-    "contrato-caderno-de-cinzas": {"pergunta": "Uma página tem o nome de uma criança ainda viva, escrito pela metade. Apagar o nome agora, gastando sua força, ou guardar a página como pista?", "opcoes": (
+    "contrato-caderno-de-cinzas": {"encontro": (), "pergunta": "Uma página tem o nome de uma criança ainda viva, escrito pela metade. Apagar o nome agora, gastando sua força, ou guardar a página como pista?", "opcoes": (
         _op("apagar", "Apagar o nome", "Apago o nome da criança da página de cinzas.", ("apago o nome", "apagar o nome", "risco o nome"),
             "Apagou o nome da criança do caderno.", "salvou a criança do caderno, a família dela te pagou em Runas.", vida=2, runas=10),
         _op("guardar", "Guardar a página", "Guardo a página como pista para achar o autor.", ("guardo a pagina", "como pista", "levo a pagina"),
             "Guardou a página com o nome pela metade.", "guardou a página, a letra levou ao Escriba antes do próximo nome.",
             pista="A letra da página bate com a dos recibos do Arquivo Queimado."),
     )},
-    "contrato-cartas-ao-ontem": {"pergunta": "Uma carta antiga, ainda lacrada, é de uma mãe para o filho que morreu ontem. Postá-la para o dia anterior ou abri-la para ler a mudança?", "opcoes": (
+    "contrato-cartas-ao-ontem": {"encontro": (), "pergunta": "Uma carta antiga, ainda lacrada, é de uma mãe para o filho que morreu ontem. Postá-la para o dia anterior ou abri-la para ler a mudança?", "opcoes": (
         _op("postar", "Postar a carta", "Posto a carta da mãe para o dia anterior.", ("posto a carta", "postar a carta", "mando a carta"),
             "Postou a carta da mãe para o dia anterior.", "postou a carta, o filho da vizinha amanheceu vivo e a rua inteira te agradeceu.", runas=10),
         _op("abrir", "Abrir a carta", "Abro a carta lacrada para ler o que muda.", ("abro a carta", "abrir a carta", "leio a carta"),
             "Abriu a carta e leu a mudança.", "leu a carta, descobriu o horário em que o Postilhão carimba.",
             pista="O Postilhão carimba às três da manhã, quando o sino torto toca sozinho."),
     )},
-    "contrato-estalagem-sem-nome": {"pergunta": "A estalajadeira oferece uma chave de ouro: um quarto de descanso de verdade, mas com o risco de esquecer. Aceitar a chave ou trabalhar a noite sem ela?", "opcoes": (
+    "contrato-estalagem-sem-nome": {"encontro": ("Estalajadeira",), "pergunta": "A estalajadeira oferece uma chave de ouro: um quarto de descanso de verdade, mas com o risco de esquecer. Aceitar a chave ou trabalhar a noite sem ela?", "opcoes": (
         _op("aceitar", "Aceitar a chave", "Aceito a chave de ouro e descanso no quarto.", ("aceito a chave", "chave de ouro", "durmo no quarto"),
             "Aceitou a chave de ouro e quase esqueceu o próprio nome.", "aceitou a chave e lembrou a tempo, o quarto mostrou a porta sem número.",
             vida=2, pista="O quarto da chave de ouro tem uma porta sem número atrás do espelho."),
@@ -175,7 +180,7 @@ ESCOLHAS: dict[str, dict] = {
             "Acobertou o marinheiro em troca de informação.", "acobertou o marinheiro, ele mostrou o fundo falso das caixas de Vasco.",
             pista="As caixas de Vasco têm fundo falso, abertas pela quina de baixo."),
     )},
-    "travessia-fruto-que-nao-apodrece": {"pergunta": "Na tempestade, a caixa dos frutos escorrega para o mar junto com um tripulante. Salvar o tripulante ou a caixa?", "opcoes": (
+    "travessia-fruto-que-nao-apodrece": {"encontro": ("Tripulante",), "pergunta": "Na tempestade, a caixa dos frutos escorrega para o mar junto com um tripulante. Salvar o tripulante ou a caixa?", "opcoes": (
         _op("tripulante", "Salvar o tripulante", "Pulo para segurar o tripulante e deixo a caixa ir.", ("salvo o tripulante", "seguro o tripulante", "deixo a caixa"),
             "Salvou o tripulante e quase perdeu a caixa (a tripulação a pescou depois, com dois frutos a menos).", "salvou o tripulante, a tripulação inteira lutou ao seu lado contra o Colecionador.", chefe=0.2),
         _op("caixa", "Salvar a caixa", "Seguro a caixa dos frutos antes que caia no mar.", ("seguro a caixa", "salvo a caixa", "pego a caixa"),
@@ -195,7 +200,7 @@ ESCOLHAS: dict[str, dict] = {
             "Respeitou o pedido do criado sem nome.", "guardou o segredo do criado, ele te mostrou onde Elói guarda o livro à noite.",
             pista="Elói tranca o livro de hóspedes no forno frio da cozinha à noite."),
     )},
-    "missao-correio-que-entrega-ontem": {"pergunta": "Silvano oferece mandar uma carta sua para o dia de ontem. Escrever a carta ou recusar e examinar a caixa velha?", "opcoes": (
+    "missao-correio-que-entrega-ontem": {"encontro": ("o agente do correio de luvas pretas",), "pergunta": "Silvano oferece mandar uma carta sua para o dia de ontem. Escrever a carta ou recusar e examinar a caixa velha?", "opcoes": (
         _op("escrever", "Escrever a carta", "Escrevo uma carta para mim mesmo, no dia de ontem.", ("escrevo uma carta", "escrever a carta", "mando uma carta"),
             "Escreveu uma carta para o dia de ontem e acordou um pouco mais cansado.", "escreveu para o ontem, você chegou avisado e o Mastim errou o bote.",
             vida=2, chefe=0.15),
@@ -203,7 +208,7 @@ ESCOLHAS: dict[str, dict] = {
             "Recusou a carta e examinou a caixa velha.", "examinou a caixa, achou o carimbo que a fera vem comer.",
             pista="A caixa velha tem um carimbo de ferro mordido: a fera vem atrás dele."),
     )},
-    "missao-exame-dos-cartografos": {"pergunta": "Na segunda etapa, outro candidato pede para copiar o seu mapa. Dividir o mapa ou guardá-lo para você?", "opcoes": (
+    "missao-exame-dos-cartografos": {"encontro": ("Outro candidato",), "pergunta": "Na segunda etapa, outro candidato pede para copiar o seu mapa. Dividir o mapa ou guardá-lo para você?", "opcoes": (
         _op("dividir", "Dividir o mapa", "Divido o meu mapa com o outro candidato.", ("divido o meu mapa", "divido o mapa", "dividir o mapa", "empresto o mapa"),
             "Dividiu o mapa com outro candidato.", "dividiu o mapa, o outro candidato te contou quem a examinadora reprova.",
             pista="Mestra Íngrid só reprova quem desenha o que ainda não existe."),
@@ -217,7 +222,7 @@ ESCOLHAS: dict[str, dict] = {
         _op("banquete", "Ir ao banquete", "Vou ao banquete do Barão e como bem antes da luta.", ("vou ao banquete", "banquete", "como bem"),
             "Foi ao banquete do Barão antes da luta.", "comeu bem no banquete, entrou na arena descansado.", chefe=0.1, runas=5),
     )},
-    "missao-muralha-de-brumal": {"pergunta": "Uma família de pastores pede para entrar na cidade antes do anoitecer. Abrir o portão para eles ou mantê-lo fechado como manda o conselho?", "opcoes": (
+    "missao-muralha-de-brumal": {"encontro": ("Família de pastores",), "pergunta": "Uma família de pastores pede para entrar na cidade antes do anoitecer. Abrir o portão para eles ou mantê-lo fechado como manda o conselho?", "opcoes": (
         _op("abrir", "Abrir o portão", "Abro o portão para a família de pastores.", ("abro o portao", "deixo entrar", "abrir o portao"),
             "Abriu o portão para os pastores.", "abriu o portão, os pastores contaram que os gigantes nunca tocam quem fica fora.",
             pista="Os gigantes passam pelos pastores sem tocar: eles só vêm atrás de quem está dentro do muro."),
@@ -260,7 +265,7 @@ ESCOLHAS: dict[str, dict] = {
             "Mandou silenciar os sinos para ouvir a cidade.", "silenciou os sinos, ouviu o bronze ranger no porão do Solar.",
             pista="No silêncio, um bronze range no porão do Solar dos Sinos."),
     )},
-    "missao-tres-que-cavam-a-cinza": {"pergunta": "Um dos condenados é pego tentando fugir com o mapa do outro. Amarrar o fujão ou deixá-lo ir com a parte dele?", "opcoes": (
+    "missao-tres-que-cavam-a-cinza": {"encontro": ("Condenado fujão",), "pergunta": "Um dos condenados é pego tentando fugir com o mapa do outro. Amarrar o fujão ou deixá-lo ir com a parte dele?", "opcoes": (
         _op("amarrar", "Amarrar o fujão", "Amarro o condenado fujão e seguimos os três.", ("amarro", "amarrar o fujao", "prendo o fujao"),
             "Amarrou o condenado que tentou fugir.", "manteve os três juntos, os pedaços do mapa levaram direto à Seiva.",
             pista="Os três pedaços do mapa juntos marcam um atalho pelo leito da brasa velha."),
@@ -288,7 +293,7 @@ ESCOLHAS: dict[str, dict] = {
             "Fingiu aceitar o pedido para ler o contrato.", "leu o contrato do Tutor, achou a cláusula da Grande Ampulheta.",
             pista="O contrato do Tutor diz que cada vidro vira um grão da Grande Ampulheta."),
     )},
-    "cripta-de-khorval": {"pergunta": "Os mineiros de Pedrasul mal falam dos sumidos, de medo. Ganhar a confiança da vila antes de descer ou forçar a entrada da cripta por conta própria?", "opcoes": (
+    "cripta-de-khorval": {"encontro": ("Mineiros de Pedrasul",), "pergunta": "Os mineiros de Pedrasul mal falam dos sumidos, de medo. Ganhar a confiança da vila antes de descer ou forçar a entrada da cripta por conta própria?", "opcoes": (
         _op("ouvir", "Ouvir os mineiros", "Fico na vila e ouço os mineiros antes de descer.", ("ouco os mineiros", "ouvir os mineiros", "falo com os mineiros", "converso com a vila"),
             "Ouviu os mineiros de Pedrasul antes de descer à cripta.", "ouviu os mineiros, desceu sabendo onde o chão da cripta é firme.",
             pista="Os mineiros marcam os trechos firmes do chão da cripta: quem desce avisado não acorda a pedra à toa."),
@@ -335,7 +340,7 @@ def _escolhas_da_escolta() -> dict[str, dict]:
         for rank, (runas, chefe, vida) in _ESCOLTA_POR_RANK.items():
             saida[f"{PREFIXO}escolta-{lugar['id']}-{rank.lower()}"] = {
                 # Quem avança na rota sem dizer qual (teste vencido mirando o marco) segue a volta segura.
-                "marco": "rotaEscolhida", "padrao": lid,
+                "marco": "rotaEscolhida", "padrao": lid, "encontro": ("Carregador da Guilda",),
                 "pergunta": _ESCOLTA_PERGUNTA.format(**campos), "opcoes": (
                     _op(cid, crot, ctex, cpal, cdia.format(**campos), ceco.format(**campos),
                         pista=cpista.format(**campos), runas=runas),

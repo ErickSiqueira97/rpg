@@ -102,6 +102,8 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
             if "visto_at" not in membros:
                 # visto_at: quando o convidado abriu a sala (antes disso o saguão mostra "Convite pendente").
                 self.db.execute("ALTER TABLE grupo_membros ADD COLUMN visto_at INTEGER NOT NULL DEFAULT 0")
+            if "nome_heroi" not in {r[1] for r in self.db.execute("PRAGMA table_info(grupo_chat)").fetchall()}:
+                self.db.execute("ALTER TABLE grupo_chat ADD COLUMN nome_heroi TEXT")
             migrar_assentos(self.db)  # mesa de até 8 (Fase 4.2+4.4)
             self.db.commit()
 
