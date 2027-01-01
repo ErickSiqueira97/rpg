@@ -44,3 +44,6 @@ dele. Lint, 3.12 grupos 1 e 2, telas e cobertura passaram. O log pede login, ent
   (32 min 49 s). O único FAILED é `test_carga::test_cem_jogadores_simultaneos` (p95 51,5 s de teto 30 s), o flake de
   CPU desta VM; isolado em 3.13 passa (30 s). Nenhuma falha que o código do 338 cause: sem mudança de código
 - [x] Push do rebase (force-with-lease sobre `893bfd50`) para rerodar o CI do #785
+- [x] CI do `8d62206a`: `python 3.13`, 3.12 grupos 1 e 2, lint, telas ci/duelo **verdes**. Vermelho só em
+  `testes de tela (paineis)`, passo "Loja na tela cheia" — o mesmo do #846, que falha local também na main `bae6b669`
+  (corrida R21 da Loja no 360, nota do cartão 200). Fora desta frente; a branch não toca `static/`
