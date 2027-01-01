@@ -18,15 +18,20 @@ Print do Erick (Praia dos Ossos, 31/12): o botão "Poço 0/3" não aparece na me
 
 ## Correção (no mecanismo, nada por missão nem por tela)
 
-- [ ] `app/engine/chamado.py`: `pagar_pendente` (XP do Chamado na ficha) usado pelo solo (`narrator.py`) e pela mesa.
-- [ ] `app/grupo_narracao.py`: a ficha da ação guarda Inspiração **e** Chamado (`_guardar_ficha_da_acao`), e paga o XP.
-- [ ] `app/grupo_comum.py`: `chamado` é só do herói (`SO_DO_HEROI`), nunca do mundo comum.
-- [ ] `app/grupo_mesa.py`: `_meu_mundo` calcula `chamado.publico` pela ficha de quem olha.
-- [ ] `static/hud-missao.js` + `static/grupo.js`: `hud.poco(chamado, heroi, tela)`; a mesa chama com `#grupo-partida`.
-- [ ] `static/hud-missao.css`: a regra do computador vale para `#grupo-partida` também.
-- [ ] Verificador/varredura: teste que percorre TODA missão/campanha de mesa do catálogo e exige `meuMundo.chamado`
-      (classe do erro: "modo mesa sem Poço"). Missão nova entra pelo importador e cai nessa varredura sem código novo.
-- [ ] Gates: ruff, catraca, `node --test`, pytest da vizinhança.
+- [x] `app/engine/chamado.py`: `pagar_pendente` (XP do Chamado na ficha) usado pelo solo (`narrator.py`) e pela mesa.
+- [x] `app/grupo_narracao.py`: a ficha da ação guarda Inspiração **e** Chamado (`_guardar_ficha_da_acao`), e paga o XP.
+- [x] `app/grupo_comum.py`: `chamado` é só do herói (`SO_DO_HEROI`), nunca do mundo comum.
+- [x] `app/grupo_mesa.py`: `_meu_mundo` calcula `chamado.publico` pela ficha de quem olha.
+- [x] `static/hud-missao.js` + `static/grupo.js`: `hud.poco(chamado, heroi, tela)`; a mesa chama com `#grupo-partida`.
+- [x] `static/hud-missao.css`: a regra do computador vale para `#grupo-partida` também.
+- [x] Verificador/varredura: `tests/test_cartao390_poco_mesa.py::test_varredura_toda_mesa_do_catalogo_mostra_o_poco`
+      percorre todo ato de toda campanha (`HISTORIAS`) e de toda missão do catálogo que abre mesa (`embrulhar`), monta o
+      mundo pela rodada real (`_montar_ato`) e exige `meuMundo.chamado` 3 objetivos para cada herói. Zerada (0 defeitos);
+      sem o fix ela falha (conferido red→green). Missão nova entra pelo importador → `CATALOG` → cai na varredura no CI,
+      sem código novo. **Divergência nomeada:** o Poço não depende de dado da missão (é mecanismo), então não há regra
+      nova no `portao.py`/`validar_historias.py` — a guarda da classe é a varredura no CI.
+- [x] `tests/test_hud_layout_erick.py`: as asserções do botão passam a exigir também a chamada da mesa.
+- [x] Gates: ruff ✅, catraca ✅, `node --test` 719/719 ✅, pytest da vizinhança 800 passed / 102 skipped ✅ (grupo, mesa, hud, chamado, narrador, torre, fase1d).
 
 ## Fora do escopo (nomeado)
 
@@ -36,4 +41,4 @@ Print do Erick (Praia dos Ossos, 31/12): o botão "Poço 0/3" não aparece na me
 
 ## Checkpoint
 
-- Passo atual: documento aberto; próximo é o servidor.
+- Tudo pronto e verificado; branch pushada. PR fica com a mesa (sessão da Sasa não abre PR).
