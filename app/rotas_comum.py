@@ -203,6 +203,7 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
         "nivel": level,
         "dificuldade": difficulty,
         "oponente": opponent,
+        "nivelOponente": right["nivel"],
         # Fase 2, item 5: ficha equipada real; nivelada, com o aviso explícito na tela.
         "nivelReal": int((character.sheet or {}).get("nivel") or 1),
         "avisoNivel": aviso_de_nivelamento(left),
