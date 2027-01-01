@@ -373,8 +373,8 @@ def _modelos():
          "Seguir os rastros que {aPraga} deixam {em} até o ninho, enfrentar o maior da praga e resolver o que será do "
          "ninho.",
          ("Um morador {de} mostra o estrago: {aPraga} roeram o que havia de mais útil e voltam toda noite.",
-          "O caminho até a origem é o rastro: {sinaisDaPraga}. Quem percebe os sinais é o motor, pela Percepção "
-          "passiva ou por investigar com teste, e a espécie vai para o bestiário e o Diário antes do ninho.",
+          "O caminho até a origem é o rastro: {sinaisDaPraga}. Um caçador atento pode "
+          "reconhecer a espécie pelos sinais e consultar o bestiário antes de chegar ao ninho.",
           "No ninho, onde o rastro termina, a ninhada tem guarda: {inimigo}. Dá para enfrentar, afugentar ou atrair "
           "para longe com astúcia.",
           "Superado o maior da praga, resta o ninho, que mostra a ninhada a quem ainda não tinha lido os sinais: "

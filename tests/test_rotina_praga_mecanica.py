@@ -85,6 +85,7 @@ def test_beats_fazem_do_rastro_o_caminho():
         lugar = next(item for item in R.LUGARES if item["id"] == rid.split("-")[2])
         assert script.objective.startswith(f"Seguir os rastros que {lugar['aPraga']} deixam {lugar['em']}")
         assert R._RASTROS_DA_PRAGA[lugar["id"]]["sinaisDaPraga"] in script.beats[1]
+        assert "motor" not in " ".join(script.beats)
         assert "bestiário" in script.beats[1] and "onde o rastro termina" in script.beats[2]
         # Marcos, inimigo e mapa seguem os de antes.
         assert [m[0] for m in script.markers] == ["origemAchada", "pragaVencida", "destinoDoNinho"]
