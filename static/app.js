@@ -1984,13 +1984,13 @@ lojaDialog.querySelectorAll(".loja-abas [role=tab]").forEach((aba) => aba.addEve
 lojaDialog.addEventListener("cancel", (event) => {
   if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
 });
-// Na tela da cidade (sem modal) o navegador não manda o Esc ao diálogo: aqui ele fecha só o detalhe
-// aberto. A Loja em si não fecha no Esc — sai-se dela pela barra de navegação, como das irmãs.
-// Ouve no documento: abrir o detalhe redesenha a grade e o foco sai da Loja. Com uma janela modal
-// por cima (confirmar compra), o Esc é dela.
+// Na cidade o diálogo não é modal. Respeitar a confirmação de compra e fechar uma camada por tecla.
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !lojaEmTela() || document.querySelector("dialog:modal")) return;
-  if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
+  if (event.key !== "Escape" || event.defaultPrevented || event.repeat || event.isComposing ||
+      !lojaEmTela() || document.querySelector("dialog:modal")) return;
+  event.preventDefault();
+  if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) return;
+  lojaDialog.close();
 });
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
 // Aba Diamantes: compra com Pix (static/diamantes.js). O saldo da Loja se atualiza quando o servidor credita.
@@ -5517,6 +5517,7 @@ lojaDialog.addEventListener("close", () => {
   const voltar = abaAntesDaLoja;
   abaAntesDaLoja = null;
   ativarAba(voltar);
+  document.getElementById(voltar)?.focus({ preventScroll: true });
 });
 // Fase 1d: "Ficha" abre a ficha privada do herói (a mesma da missão); o perfil público fica no Rankings.
 document.querySelector("#hub-perfil").addEventListener("click", () => {
