@@ -893,8 +893,39 @@ def _vestindo(world: dict, item: dict) -> dict:
     return {**world, "equipados": {**(world.get("equipados") or {}), item["slot"]: {"id": item["id"], "nome": item["nome"]}}}
 
 
-def _media_dado(item: dict | None) -> float:
-    return (int(item.get("dado") or 0) + 1) / 2 if item and item.get("dado") else 0.0
+def _dano_no_espaco(world: dict, item: dict | None, attributes: dict | None, sheet: dict | None) -> tuple[str, float]:
+    """(texto, média) do dano da arma do espaço dela, pela conta do motor (combat.dano_da_arma). Sem ficha, só os dados
+    da arma (quantidade e dado; o versátil sem escudo)."""
+    if not item:
+        return "—", 0.0
+    zona = "corpo" if item["slot"] == "arma" else "longe"
+    if sheet is not None and attributes is not None:
+        from app.engine.combat import dano_da_arma
+        from app.engine.effects import atributos_com_itens
+
+        conta = dano_da_arma(str(sheet.get("classeId") or ""), sheet, atributos_com_itens(attributes, world), world, zona)
+        return conta["texto"], conta["qtd"] * (conta["lados"] + 1) / 2 + conta["fixo"]
+    qtd = max(1, int(item.get("qtdDados") or 1))
+    lados = int(item.get("dadoVersatil") or 0) if _versatil_livre(world, item) else int(item.get("dado") or 0)
+    return f"{qtd}d{lados}", qtd * (lados + 1) / 2
+
+
+def dano_no_golpe(world: dict, slot: str, attributes: dict, sheet: dict) -> dict:
+    """Cartão 443: texto e origem do dano da arma do espaço, pela conta do motor ("2d6 + 9 cortante" e
+    "Força +3, corte decisivo +2, evolução +4")."""
+    from app.engine.combat import dano_da_arma
+    from app.engine.effects import atributos_com_itens
+
+    conta = dano_da_arma(str(sheet.get("classeId") or ""), sheet, atributos_com_itens(attributes, world), world,
+                         "corpo" if slot == "arma" else "longe")
+    return {"texto": conta["texto"], "detalhe": conta["detalhe"], "qtd": conta["qtd"], "lados": conta["lados"],
+            "fixo": conta["fixo"]}
+
+
+def _versatil_livre(world: dict, item: dict) -> bool:
+    """Arma versátil sem escudo: usa o dado maior (a mesma regra de combat._equipped_weapon_profile)."""
+    return bool("versatil" in (item.get("propriedades") or []) and item.get("dadoVersatil")
+                and equipped_item(world, "escudo") is None)
 
 
 def comparar(world: dict, item: dict, attributes: dict | None = None, sheet: dict | None = None) -> dict:
@@ -918,9 +949,13 @@ def comparar(world: dict, item: dict, attributes: dict | None = None, sheet: dic
         if antes != depois or item["slot"] in {"armadura", "escudo"}:
             linhas.append({"rotulo": "Defesa", "antes": str(antes), "depois": str(depois), "delta": depois - antes})
     if item["slot"] in {"arma", "distancia"}:
-        antes_txt = f"d{atual['dado']}" if atual and atual.get("dado") else "—"
-        delta = _media_dado(item) - _media_dado(atual)
-        linhas.append({"rotulo": "Dano", "antes": antes_txt, "depois": f"d{item['dado']}",
+        # Cartão 443: o dano da comparação é o do golpe (dano_da_arma, a conta do motor): quantos dados (o Montante
+        # rola 2d6), o dado versátil sem escudo, a arma que escala com o nível e o fixo da ficha. Antes mostrava
+        # "d6" para o Montante e dizia que ele batia menos que a espada longa.
+        antes_dano = _dano_no_espaco(world, atual, attributes, sheet)
+        depois_dano = _dano_no_espaco(hipotese, item, attributes, sheet)
+        delta = depois_dano[1] - antes_dano[1]
+        linhas.append({"rotulo": "Dano", "antes": antes_dano[0] if atual else "—", "depois": depois_dano[0],
                        "delta": 0 if not atual else (1 if delta > 0 else -1 if delta < 0 else 0)})
 
     def textos(mundo: dict, peca: dict | None) -> list[str]:
@@ -946,8 +981,12 @@ def equipment_details(world: dict, class_id: str = "", attributes: dict | None =
         item = equipped_item(world, slot)
         if not item:
             continue
-        equipped_items.append({**item, "slotNome": SLOT_NAMES[slot],
-                               "efeitosTexto": [descrever_efeito(e) for e in item.get("efeitos") or []]})
+        entrada = {**item, "slotNome": SLOT_NAMES[slot],
+                   "efeitosTexto": [descrever_efeito(e) for e in item.get("efeitos") or []]}
+        if slot in {"arma", "distancia"} and sheet is not None and attributes is not None:
+            # Cartão 443: o dano que o golpe com essa arma soma de verdade, para o espaço dela no Inventário.
+            entrada["danoNoGolpe"] = dano_no_golpe(world, slot, attributes, {**sheet, "classeId": sheet.get("classeId") or class_id})
+        equipped_items.append(entrada)
         bonus_ca += int(item.get("bonusCA") or 0)
 
     # Toda peça equipável da mochila vira opção, inclusive para espaço ocupado (equipar troca).
