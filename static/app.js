@@ -4715,7 +4715,7 @@ function textoObjetivo(data) {
 function resumoMundo(mundo) {
   const stars = mundo.procurado ? " · procurado " + mundo.procurado : "";
   const runas = mundo.runas ? " · " + mundo.runas + " runas" : "";
-  return "Lugar: " + (mundo.lugar || "—") + " · " + (mundo.quando || "—") + stars + runas;
+  return "Lugar: " + (mundo.local || mundo.lugar || "—") + " · " + (mundo.quando || "—") + stars + runas;
 }
 
 async function atualizarFichaAventura() {

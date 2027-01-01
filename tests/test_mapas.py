@@ -361,3 +361,12 @@ def test_objetivo_antes_da_descoberta_nao_nomeia_o_chefe_e_volta_depois():
                 depois = objetivo_do_marco(roteiro, obj["marco"], "", {obj["revelaQuando"]: True}, {})
                 assert depois == obj["pendenteRevelado"], roteiro
     assert guardados >= 33  # os 31 deste cartão e os dois da Longa Geada
+
+
+def test_404_mapa_usa_o_local_da_cena_sem_trocar_a_regiao_da_previa():
+    rid = "cicatriz-ato-1"
+    regiao = mapa_da_missao(rid)["lugar"]
+    local = "Cais e tabernas de Véspera"
+    assert mapa_da_missao(rid, {"local": local, "lugar": "Véspera"})["lugar"] == local
+    assert mapa_da_missao(rid, {"lugar": local})["lugar"] == local
+    assert mapa_da_missao(rid)["lugar"] == regiao
