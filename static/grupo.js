@@ -38,7 +38,7 @@
     });
   }
   function quem(nome, inicio = true, usuario = "") {
-    if (nome && usuario && homonimos.has(usuario)) return homonimos.get(usuario);
+    if (nome && usuario && homonimos.get(usuario)?.startsWith(nome + " (")) return homonimos.get(usuario);
     return nome || (inicio ? "Um herói" : "um herói");
   }
 

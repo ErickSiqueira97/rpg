@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS grupo_chat (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     grupo_id TEXT NOT NULL REFERENCES grupos(id),
     user_id TEXT,
+    nome_heroi TEXT,
     texto TEXT NOT NULL,
     created_at INTEGER NOT NULL
 );
