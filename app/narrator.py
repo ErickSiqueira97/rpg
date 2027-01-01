@@ -23,6 +23,7 @@ from app.llm import (
     player_failure_text,
 )
 from app import diario_guilda, reputacao, retorno, rever
+from app.biografia import paginas
 from app.moderation import fade_to_black
 from app.genero import ajustar as ajustar_genero
 from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, mensagens_unicas, narracao_escolhida
@@ -93,7 +94,7 @@ zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr)
 Em combate, fugir da luta usa intencao fugir e negociar, render ou convencer o inimigo usa intencao negociar; os dois são testes: escolha a dificuldade pela cena (inimigo cercando, ponte estreita, inimigo ferido ou desesperado)."""
 
 PROTECTED_WORLD = (
-    "diarioGuilda", "ecosTardios", "reputacaoHeroi", "conviteGuilda",
+    "diarioGuilda", "biografia", "ecosTardios", "reputacaoHeroi", "conviteGuilda",
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
@@ -647,6 +648,7 @@ class Narrator:
         # vem depois que o turno for salvo (_depois_de_gravar), para um turno recusado não deixar entrada.
         world["diarioGuilda"] = diario_guilda.publico(diario_guilda.previa(
             self.store, character_id=character.id, saga_id=saga_id, world=world, turno=turno))
+        world["biografia"] = paginas(character)  # cartão 319: a primeira página do Diário (app/biografia.py)
         return registro
 
     def _echo_do_turno(self, registro: dict, user, character, saga_id: str, memory: dict, world: dict, resolved: dict,

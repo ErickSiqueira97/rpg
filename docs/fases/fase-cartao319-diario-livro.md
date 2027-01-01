@@ -18,7 +18,7 @@ O servidor manda os dados, a tela só compõe.
 
 ## Plano
 
-- [ ] **Servidor, biografia:** `app/biografia.py::paginas(character)` escreve a biografia a partir do que a criação
+- [x] **Servidor, biografia:** `app/biografia.py::paginas(character)` escreve a biografia a partir do que a criação
       gravou (nome, raça, classe, origem, arquétipo e o conceito do jogador, se houver), sem IA e sem inventar. Um
       mecanismo, dois chamadores: o mundo do solo (`app/narrator.py`, junto do `diarioGuilda`) e o `meuMundo` de cada
       herói na mesa (`app/grupo_mesa.py::_meu_mundo`, com a ficha de quem olha).
@@ -37,4 +37,7 @@ O servidor manda os dados, a tela só compõe.
 
 ## Checkpoint
 
-- Documento aberto; próximo passo: `app/biografia.py` + teste.
+- Biografia no servidor pronta e testada (`tests/test_cartao319_diario_livro.py`, solo e mesa). Próximo passo: o
+  modelo (`diarioDaMissao`: biografia + decisões) com teste em `tests/js/`.
+- Nota de merge: o 390 também mexe em `_meu_mundo` (linha depois de `no_mundo_do_heroi`); o 319 entra numa linha
+  antes dela, e a busca da ficha fica num método próprio (`_biografia`). Merge conferido limpo.
