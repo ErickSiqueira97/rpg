@@ -517,13 +517,9 @@ class Teia {
     // O ramo da Via do herói se desenha aceso e os outros ficam apagados ao fundo (QA de 23/12 17:35). Sem Via, nada
     // apaga: a teia inteira é só leitura e nenhum ramo é "o dele".
     if (meu !== null) this.raiz.dataset.ramo = meu; else delete this.raiz.dataset.ramo;
-    // Na missão (modo usar, varredura visual, cartão 202): nó de outro ramo que o herói não acendeu é ruído — não dá
-    // para aprender no meio da partida e, apagado a 0,28 sem rótulo no zoom de abertura, lia como nó-fantasma
-    // flutuando (e os da ponta cortavam na borda do palco). Ele sai da teia da missão (o CSS esconde [data-fora]);
-    // no hub (progredir) a teia continua inteira. O que ele já tem de qualquer ramo (aceso, herança, concedida,
-    // suspenso, caminho) fica: é técnica dele, usável ou a caminho.
-    const dele = (n) => ["aceso", "heranca", "concedida", "suspenso", "caminho"].includes(n.estado);
-    this.foraNaMissao = (n) => this.o.modo === "usar" && meu !== null && n.tronco !== meu && !dele(n);
+    // Cartão 425 (QA, 01/01): a missão não tira mais os nós dos outros ramos da teia. O #828 (cartão 202) os escondia
+    // no palco estreito, e o palco ficava com 36% a 78% vazio (o fundo escuro, a "metade preta"), em pé e deitado,
+    // conforme a Via. Eles seguem apagados pelo [data-ramo], como no hub: o mapa em volta do ramo do herói.
     const fios = s("g", { class: "arv-fios" });
     const nos = s("g", { class: "arv-nos" });
     this.elNos = {};
@@ -542,12 +538,10 @@ class Teia {
         else if (aceso(n) && (!pai || aceso(pai))) caminho.dataset.estado = "aceso";
         if (!pai) caminho.dataset.raiz = "";
         if (n.tronco === meu) caminho.dataset.ramo = "";
-        if (this.foraNaMissao(n)) caminho.dataset.fora = "";
         fios.append(caminho);
         this.elFios[n.id] = caminho;
       }
       const g = this.no(n);
-      if (this.foraNaMissao(n)) g.dataset.fora = "";
       nos.append(g);
       this.elNos[n.id] = g;
     });
