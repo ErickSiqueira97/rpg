@@ -34,3 +34,6 @@ dele. Lint, 3.12 grupos 1 e 2, telas e cobertura passaram. O log pede login, ent
 - [x] Rebase na main `2052113e` (25 commits; conflito só no `mapa-do-que-falta.md`, as duas linhas ficaram; `#PENDENTE` → `#785`)
 - [x] venv 3.13 (`../venv-313`, mesmo install do job); `test_cartao338_verbos_pe` + `test_bambu_a3_tecnica_generica` 50/50 em 3.13
 - [ ] Suíte cheia em 3.13 (`-n 4 --dist loadfile`, como o job): em andamento, log em `../338-tmp/suite313.log`
+- [x] A suíte cheia de 16:56 morreu em 37% (a sessão caiu). Retomada 01/01 17:11: rebase de novo na main `bae6b669`
+  (sem conflito). Em 3.13, as 50 técnicas/Krampus (`grep circulo|_pagar_tecnica|Krampus` em tests/) 1562 passed
+- [ ] Suíte cheia em 3.13 com `--cov=app` (como o job), log em `../338-tmp/suite313b.log`
