@@ -628,7 +628,10 @@ class LiteLLMGateway(RotaReservaMixin):
                 raise
             raise exc if is_transient(exc) or last is None else last
         text = message_text(response)
-        piece = Piece(text=text, model=attempt.model or chunk_model(response), finish_reason=chunk_finish(response))
+        prompt, completion = chunk_usage(response)
+        piece = Piece(text=text, model=attempt.model or chunk_model(response), prompt_tokens=prompt,
+                      completion_tokens=completion, cached_tokens=chunk_cached(response),
+                      finish_reason=chunk_finish(response))
         if not _usable([piece], expect):
             _log_empty_prose(attempt, [piece])
             raise TimeoutError("sem prosa")
@@ -741,6 +744,7 @@ class LiteLLMGateway(RotaReservaMixin):
             "stream_timeout": self.settings.first_token_seconds,
             "max_tokens": output_tokens,
             "drop_params": True,
+            **_pedir_usage(stream),
         }
         if not omit_temperature:
             kwargs["temperature"] = self.settings.temperature if temperature is None else temperature
@@ -776,6 +780,12 @@ class LiteLLMGateway(RotaReservaMixin):
             model=model_id,
             reason=reason,
         )
+
+
+def _pedir_usage(stream: bool) -> dict:
+    """Cartão 439: sem stream_options.include_usage o LiteLLM não repassa o usage do stream, e o painel não via os
+    tokens reais nem os servidos do cache de prefixo (01/01: 0 em 3.073 chamadas). Vale para todo provedor da fila."""
+    return {"stream_options": {"include_usage": True}} if stream else {}
 
 
 async def _default_pause(remaining: float) -> None:

@@ -14,7 +14,10 @@ Escopo: só o item 1 do 439 (cache). Provedores e a dieta de turnos ficam para a
   vida/local/pista mudam, memória +1 evento, histórico desliza). Prefixo comum: 2.857 de 4.188 tokens (68%) no
   caminho de 2 chamadas; 3.332 de 4.662 (71%) na chamada única. Corta no resumo, e o MUNDO inteiro (~1.000
   tokens) vinha depois dele.
-- [ ] 3. Medição: as chamadas em streaming passam a pedir `usage` (`stream_options.include_usage`).
+- [x] 3. Medição (`_pedir_usage` em `LiteLLMGateway._call`): toda chamada em streaming pede
+  `stream_options.include_usage`. Provado com o LiteLLM real contra um servidor falso no formato OpenAI:
+  sem a opção, 0 pedaços com `cached_tokens`; com ela, 3.063. **Este é o motivo do "0 em 3.073"**: o painel
+  não via o usage de nenhuma chamada em streaming. O reenvio sem streaming também passa a guardar o usage.
 - [x] 4. Ordem do pacote (`assemble_context` + `partes_do_mundo`): ROTEIRO → FICHA → MUNDO (fixo: época, saga,
   lugar, fim do roteiro, NPCs, missões) → MEMÓRIA DA SAGA → MEMÓRIA ESTRUTURADA → CENA (local, vida, itens,
   pistas, inimigos, presentes, segredos) → histórico → ação. `format_world` continua com o texto idêntico.

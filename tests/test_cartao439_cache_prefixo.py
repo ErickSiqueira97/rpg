@@ -91,3 +91,45 @@ def test_partes_do_mundo_sao_as_mesmas_linhas_de_format_world():
     assert "Vida:" in estado and "Vida:" not in fixo
     assert "Local exato" in estado and "NPCs presentes na cena" in estado
     assert "- Maíra (guia" in fixo and "Missões:" in fixo and "Época:" in fixo
+
+
+# ---------------------------------------------------------------- medição: o stream pede o usage
+def _pedaco(texto="", usage=None, fim=None):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=texto), finish_reason=fim)]
+                           if texto or fim else [], model="m", usage=usage)
+
+
+@pytest.mark.asyncio
+async def test_stream_pede_usage_e_o_painel_conta_os_tokens_de_cache():
+    """Sem stream_options.include_usage o LiteLLM não repassa o usage do stream: o painel via 0 tokens de cache em
+    toda chamada em streaming (01/01: 0 em 3.073), acertasse o provedor o cache ou não."""
+    from app.config import Settings
+    from app.llm import LiteLLMGateway, build_spec
+
+    settings = Settings(gemini_api_key="k", llm_call_seconds=2, first_token_seconds=1, turn_budget_seconds=3,
+                        llm_timeout=2)
+    pedidos = []
+
+    async def complete(**kw):
+        pedidos.append(kw)
+
+        async def gen():
+            yield _pedaco("<narrativa>\nA névoa se abre.\n</narrativa>")
+            yield _pedaco(fim="stop")
+            if (kw.get("stream_options") or {}).get("include_usage"):
+                yield _pedaco(usage={"prompt_tokens": 4188, "completion_tokens": 20,
+                                     "prompt_tokens_details": {"cached_tokens": 3063}})
+        return gen()
+
+    async def nada(_r):
+        return
+
+    gw = LiteLLMGateway(build_spec(settings), settings, complete=complete, pause=nada)
+    contagem = []
+    gw.contador = lambda slot, evento, n=1: contagem.append((evento, n))
+    pecas = [p async for p in gw.stream("free", [{"role": "user", "content": "oi"}], live=True)]
+    assert "névoa" in "".join(p.text for p in pecas)
+    assert pedidos and all(p["stream_options"] == {"include_usage": True} for p in pedidos if p["stream"])
+    assert ("cache", 3063) in contagem and ("tokens", 4208) in contagem
