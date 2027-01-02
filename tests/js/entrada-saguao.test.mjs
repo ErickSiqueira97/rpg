@@ -72,6 +72,7 @@ function montar({ dialogo = null, espiarAbrirSaga = false } = {}) {
   const corpo = `
     let sagaId = "", fichaAtual = null, mundoAtual = null, tutorialAtual = null, turnosNestaMissao = 0;
     const hudAnterior = {};
+    let saguaoAbriu = false; const esperandoSaguao = []; // cartão 272: a Loja pedida no carregamento espera o saguão
     ${recortar("carregando")}
     ${recortar("mostrarLobby")}
     ${recortar("escolherSaga", false)}
