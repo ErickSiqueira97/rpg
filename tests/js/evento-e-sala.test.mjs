@@ -82,6 +82,43 @@ test("403: ignora resposta atrasada e troca rank vazio pelo de uma sala aberta",
   assert.equal(tela.lista().length, 1);
 });
 
+test("446: com a vista Salas na tela, a lista se relê sozinha e a sala aberta depois do toque aparece", async () => {
+  let servidor = [];
+  const estado = { vista: "salas", oculta: false, naTela: true, desenhos: 0 };
+  const tela = montar({
+    rankDaVista: { salas: "E" }, semTipo: (t) => t, normalizarRank: (r) => r, desenhar() { estado.desenhos++; },
+    api: async () => ({ salas: servidor }), vistaAtual: () => estado.vista, avisar() { throw new Error("avisou"); }, say() {},
+    document: { get hidden() { return estado.oculta; } }, $: () => ({ getClientRects: () => (estado.naTela ? [1] : []) }),
+  }, "let salas, pedidoSalas = 0; " + funcao("carregarSalas") + funcao("vigiarSalas")
+    + "; return { carregarSalas, vigiarSalas, lista: () => salas };");
+  await tela.carregarSalas(); // o toque em Salas, antes de a Sol deixar a mesa pública
+  assert.equal(tela.lista().length, 0);
+  servidor = [{ id: "relicario", rank: "D", titulo: "Rotina D" }];
+  tela.vigiarSalas();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(tela.lista().map((s) => s.id), ["relicario"]);
+  // Fora da tela (outra vista, aba do navegador escondida ou a mesa por cima), não pede nada.
+  for (const fora of [{ vista: "jogar" }, { oculta: true }, { naTela: false }]) {
+    Object.assign(estado, { vista: "salas", oculta: false, naTela: true }, fora);
+    servidor = [];
+    tela.vigiarSalas();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(tela.lista().length, 1, JSON.stringify(fora));
+  }
+  assert.match(fonte, /setInterval\(vigiarSalas, SALAS_A_CADA\)/);
+});
+
+test("446: a releitura de fundo que falha não avisa a cada volta", async () => {
+  let avisos = 0;
+  const tela = montar({ rankDaVista: {}, semTipo: (t) => t, normalizarRank: (r) => r, desenhar() {}, vistaAtual: () => "salas",
+    api: async () => { throw new Error("sem rede"); }, avisar() { avisos++; }, say() {} },
+  "let salas, pedidoSalas = 0; return " + funcao("carregarSalas"));
+  await tela(true);
+  assert.equal(avisos, 0);
+  await tela();
+  assert.equal(avisos, 1);
+});
+
 test("419: distingue o resultado da busca do total e explica o que conta em cada vista", () => {
   const legenda = montar({ plural: (n, um, varios) => n + " " + (n === 1 ? um : varios) },
     funcao("legendaDaContagem") + "; return legendaDaContagem;");
