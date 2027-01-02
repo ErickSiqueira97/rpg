@@ -171,6 +171,11 @@ class CarteiraStoreMixin:
                            (user_id, item_id, now, f"conjunto:{bundle_id}"))
             return {"ok": True, "jaTinha": False, "saldo": moved["saldo"], "pecas": faltam}
 
+    def wallet_tem_chave(self, key: str) -> bool:
+        """Já existe movimento com esta chave de idempotência (cartão 299: o prêmio do andar da Torre já pago)."""
+        with self.transaction() as db:
+            return db.execute("SELECT 1 FROM wallet_transactions WHERE idempotency_key = ?", (key,)).fetchone() is not None
+
     def wallet_history(self, owner_type: str, owner_id: str, currency: str, limit: int | None = None) -> list[dict]:
         """Extrato da mais nova para a mais antiga. Cartão 282: sem limite, o histórico vem inteiro (as entradas
         antigas de Diamantes sumiam depois da 20ª); `limit` fica para quem só quer as últimas."""

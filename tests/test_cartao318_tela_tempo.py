@@ -33,9 +33,9 @@ def test_escolhas_moram_no_painel_missao_e_nao_na_acao():
 
 
 def test_lista_do_painel_mostra_3_a_4_e_rola():
-    regra = re.search(r":is\(#jogo, #grupo-partida\) :is\(#painel-missao, #grupo-painel-missao\) \.atalhos:not\(\[hidden\]\) \{([^}]+)\}", HUD).group(1)
+    regra = re.search(r":is\(#jogo, #grupo-partida, #torre\) :is\(#painel-missao, #grupo-painel-missao, #torre-painel-missao\) \.atalhos:not\(\[hidden\]\) \{([^}]+)\}", HUD).group(1)
     assert "max-height: calc(3.5 * var(--toque-fino)" in regra and "overflow: hidden auto" in regra
-    assert ":is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalhos-titulo:has(+ .atalhos[hidden]) { display: none; }" in HUD
+    assert ":is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalhos-titulo:has(+ .atalhos[hidden]) { display: none; }" in HUD
 
 
 def test_escolher_fecha_a_folha_menos_a_pocao():
@@ -54,12 +54,12 @@ def test_uma_linha_de_direcao_e_o_aviso_do_desfecho_so_para_leitor_de_tela():
 
 
 def test_consequencias_do_lance_sem_caixa():
-    regras = re.findall(r":is\(#jogo, #grupo-partida\) :is\(#log, #grupo-log\) \.consequencias li[^{]*\{([^}]+)\}", GRAVURA)
+    regras = re.findall(r":is\(#jogo, #grupo-partida, #torre\) :is\(#log, #grupo-log, #torre-log\) \.consequencias li[^{]*\{([^}]+)\}", GRAVURA)
     assert regras and not any("border" in r for r in regras)
 
 
 def test_pe_junto_da_acao_com_custo_no_painel_ou_em_combate():
-    assert (":is(#jogo, #grupo-partida):not(:has(:is(#atalhos, #grupo-atalhos) .atalho[data-custa-pe], :is(#golpes, #grupo-golpes) .atalho[data-custa-pe], :is(#tecnicas-cena, #grupo-tecnicas-cena) [data-custa-pe])) :is(#acao, #grupo-acao) > .hud-pe-linha:not(:has(.hud-turno)) "
+    assert (":is(#jogo, #grupo-partida, #torre):not(:has(:is(#atalhos, #grupo-atalhos, #torre-atalhos) .atalho[data-custa-pe], :is(#golpes, #grupo-golpes, #torre-golpes) .atalho[data-custa-pe], :is(#tecnicas-cena, #grupo-tecnicas-cena, #torre-tecnicas-cena) [data-custa-pe])) :is(#acao, #grupo-acao, #torre-acao) > .hud-pe-linha:not(:has(.hud-turno)) "
             "{ display: none; }") in HUD
 
 
@@ -72,5 +72,5 @@ def test_golpes_moram_na_cena_e_no_maximo_4_a_vista():
     assert "const daCena = modelo.opcoes.lista.map((o) => naCena || Boolean(o.naCena));" in DESENHAR
     assert "listaGolpes.replaceChildren(...naCenaBotoes);" in DESENHAR
     assert "golpes.hidden = !naCenaBotoes.length;" in DESENHAR
-    regra = re.search(r":is\(#jogo, #grupo-partida\) :is\(#golpes, #grupo-golpes\):not\(\[hidden\]\) \{([^}]+)\}", HUD).group(1)
+    regra = re.search(r":is\(#jogo, #grupo-partida, #torre\) :is\(#golpes, #grupo-golpes, #torre-golpes\):not\(\[hidden\]\) \{([^}]+)\}", HUD).group(1)
     assert "max-height: calc(4 * var(--toque-fino)" in regra and "overflow: hidden auto" in regra

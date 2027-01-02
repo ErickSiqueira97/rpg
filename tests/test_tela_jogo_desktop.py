@@ -1,7 +1,7 @@
 """Mapa na frente da missão (16/12): no computador, o painel da missão fica na coluna ao lado da cena.
 
 O "#jogo .mesa" de uma coluna (celular), lá em cima no ux.css, pesa mais que ".tela-jogo .mesa". Sem a forma composta
-":is(#jogo, #grupo-partida).tela-jogo .mesa" no bloco do computador, a mesa fica com uma coluna só e o painel (Missão com o mapa, Mochila,
+":is(#jogo, #grupo-partida, #torre).tela-jogo .mesa" no bloco do computador, a mesa fica com uma coluna só e o painel (Missão com o mapa, Mochila,
 Técnicas, Diário) cai embaixo da cena e cobre a narração e a ação. O teste de tela do CI mede isso no navegador
 (scripts/ux/checar-ci.mjs, 1280 e 1440); este resolve a cascata sem navegador: de todas as regras da página que pegam
 no elemento naquela largura, vale a de maior peso e, no empate, a última.

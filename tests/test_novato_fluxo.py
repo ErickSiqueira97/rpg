@@ -290,11 +290,11 @@ def test_textos_e_botoes_do_novato():
     # UX5-02 (R5): o Feedback mora uma vez só, no menu da conta (o "Enviar feedback" da Aparência saiu).
     assert ">Relatar<" not in html and 'aria-label="Fale com a gente"' in html and 'id="abrir-feedback-menu"' not in html
     assert "Enter envia · Shift+Enter quebra a linha." in html and "Enter age" not in html
-    assert ":is(#jogo, #grupo-partida) .acao-dica-teclas { display: none; }" in css
+    assert ":is(#jogo, #grupo-partida, #torre) .acao-dica-teclas { display: none; }" in css
     # UX-1: navegação igual no saguão e na missão; o Feedback volta ao topo da missão (antes ficava só no menu).
     assert "body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none; }" not in css
     ux = (STATIC / "ux.css").read_text(encoding="utf-8")
-    assert "body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in ux  # mesa espelho: a mesma barra na mesa
+    assert "body:has(:is(#jogo, #grupo-mesa, #torre):not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in ux  # mesa espelho: a mesma barra na mesa
     assert "Técnicas que você leva para a missão" in html and "registro, não valida disponibilidade" not in js
     cota = (STATIC / "cota.js").read_text(encoding="utf-8")
     assert '"turnos ilimitados hoje"' in cota and "sem teto" not in js

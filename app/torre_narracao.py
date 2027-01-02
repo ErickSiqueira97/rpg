@@ -17,7 +17,9 @@ from app.llm import NarratorUnavailable, log_narrator_failure
 
 TORRE_NOTA = """
 TORRE INFINITA
-- Não há roteiro de missão: é a luta de um andar da Torre, o herói contra o guardião (e os reforços dele).
+- Não há roteiro de missão: é um andar da Torre, o herói contra o guardião (e os reforços dele). Se vier ANDAR, o
+  andar tem uma prova antes ou junto da luta (passar escondido, achar a porta, quebrar o selo): narre a etapa que ele
+  diz, sem pôr o guardião na cena antes da hora.
 - Narre só a ação do jogador com o RESULTADO_TRAVADO e a resposta do guardião. O resultado não muda.
 - Ninguém foge e ninguém descansa no meio da luta. Não feche o andar antes de o resultado dizer que ele acabou.
 - Prosa de 1 a 3 parágrafos curtos. Termine com a luta aberta para a próxima ação.
@@ -30,13 +32,13 @@ def _reserva(res: dict, antes: dict, texto: str) -> str:
     return narrativa_de_reserva(res, antes, texto).strip()
 
 
-def _mensagens(ficha, texto: str, res: dict, antes: dict, andar: int, anterior: str) -> list[dict]:
+def _mensagens(ficha, texto: str, res: dict, antes: dict, andar: int, anterior: str, nota: str = "") -> list[dict]:
     from app.engine.resolve import format_locked
     from app.story import SYSTEM_PROMPT, format_sheet, format_world
 
     return [
         {"role": "system", "content": SYSTEM_PROMPT + TORRE_NOTA},
-        {"role": "user", "content": (f"TORRE INFINITA · {andar}º andar\n\n{format_sheet(ficha)}\n\n{format_world(antes)}"
+        {"role": "user", "content": (f"TORRE INFINITA · {andar}º andar{nota}\n\n{format_sheet(ficha)}\n\n{format_world(antes)}"
                                      f"\n\nÚltima cena:\n{anterior or '(início do andar)'}"
                                      f"\n\n<acao_do_jogador>\n{texto}\n</acao_do_jogador>\n{format_locked(res)}")},
     ]
@@ -66,7 +68,7 @@ async def _prosa(narrator, settings, rota: str, mensagens: list[dict], mundo: di
 
 
 async def narrar(narrator, store, settings, user, ficha, *, texto: str, res: dict, antes: dict, andar: int,
-                 anterior: str, now: int) -> str:
+                 anterior: str, now: int, nota: str = "") -> str:
     """A prosa do turno da Torre. Nunca falha: sem narrador, devolve a reserva do motor."""
     from app.limite_ia import limite_unico
     from app.plans import day_key, effective_plan, llm_route
@@ -81,7 +83,7 @@ async def narrar(narrator, store, settings, user, ficha, *, texto: str, res: dic
     rota = llm_route(effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate))
     narrada = ""
     try:
-        narrada = await _prosa(narrator, settings, rota, _mensagens(ficha, texto, res, antes, andar, anterior), mundo,
+        narrada = await _prosa(narrator, settings, rota, _mensagens(ficha, texto, res, antes, andar, anterior, nota), mundo,
                               antes=antes, heroi=getattr(ficha, "name", ""))
     except NarratorUnavailable as exc:
         log_narrator_failure(exc, settings.secrets)
