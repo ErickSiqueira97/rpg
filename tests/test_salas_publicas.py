@@ -7,9 +7,13 @@ anfitrião no saguão, com aceitar/recusar; aceito senta direto; recusado, venci
 para quem pediu.
 """
 
+import os
+from urllib.parse import urlsplit, urlunsplit
+
 import httpx
 import pytest
 
+from app import rotina as rotina_mod
 from app.config import Settings
 from app.factory import create_app
 from app.grupo import GrupoService
@@ -219,3 +223,52 @@ async def test_403_sala_cheia_recente_nao_oculta_sala_com_vaga(mesa, monkeypatch
     monkeypatch.setattr(GrupoService, "_lugares", staticmethod(lambda campanha: 2))
     assert (await _post(client, p, "lia", f"/api/grupos/{cheia}/entrar")).status_code == 200
     assert [s["id"] for s in await _salas(client, p, "teemo")] == [livre]
+
+
+PG_URL = os.getenv("RPG_TEST_POSTGRES_URL")
+
+
+@pytest.fixture(params=["sqlite", "postgresql"])
+def banco_url(request):
+    if request.param == "sqlite":
+        yield None
+        return
+    if not PG_URL:
+        pytest.skip("Requer PostgreSQL descartável")
+    import psycopg
+
+    partes = urlsplit(PG_URL)
+    nome = f"{partes.path.strip('/')}_salas_publicas"
+    with psycopg.connect(PG_URL, autocommit=True) as admin:
+        admin.execute(f'DROP DATABASE IF EXISTS "{nome}" WITH (FORCE)')
+        admin.execute(f'CREATE DATABASE "{nome}"')
+    try:
+        yield urlunsplit(partes._replace(path=f"/{nome}"))
+    finally:
+        with psycopg.connect(PG_URL, autocommit=True) as admin:
+            admin.execute(f'DROP DATABASE IF EXISTS "{nome}" WITH (FORCE)')
+
+
+@pytest.mark.asyncio
+async def test_446_rotina_publica_aparece_para_o_trio_nos_dois_bancos(tmp_path, monkeypatch, banco_url):
+    """A prova do trio (01/01): a Sol abre a Rotina D, chama o Bambu e deixa a sala pública. A lista de Salas traz a sala
+    para os três (o anfitrião, o convidado e quem não foi chamado), no rank D, no SQLite e no PostgreSQL."""
+    rotina = rotina_mod.ROTINAS["rotina-achado-vespera-d"]
+    monkeypatch.setattr(rotina_mod, "oferta_do_dia", lambda *_a, **_k: [rotina])
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), database_url=banco_url, fake=True), now=Clock())
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        p = {}
+        for name in ("sol", "bambu", "tercio"):
+            token = (await client.post("/api/cadastro", json={"usuario": name, "senha": "segredo"})).json()["token"]
+            h = {"Authorization": f"Bearer {token}"}
+            p[name] = {"h": h, "c": (await client.post("/api/personagens", headers=h, json={**SHEET, "nome": name.title()})).json()["id"]}
+        await _amigos(client, p, "sol", "bambu")
+        r = await _post(client, p, "sol", "/api/grupos", {"historiaId": rotina.id, "personagemId": p["sol"]["c"], "convidados": ["bambu"]})
+        assert r.status_code == 200, r.text
+        gid = r.json()["id"]
+        await _post(client, p, "sol", f"/api/grupos/{gid}/aceitar", {"personagemId": p["sol"]["c"]})
+        assert (await _post(client, p, "sol", f"/api/grupos/{gid}/publica", {"ligada": True})).json()["publica"] is True
+        for quem, minha in (("sol", True), ("bambu", True), ("tercio", False)):
+            [sala] = await _salas(client, p, quem)
+            assert (sala["id"], sala["rank"], sala["minha"]) == (gid, "D", minha), quem
+    app.state.store.close()

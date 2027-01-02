@@ -23,6 +23,7 @@ from app.llm import (
     player_failure_text,
 )
 from app import diario_guilda, reputacao, retorno, rever
+from app import dieta_turno as dieta
 from app.biografia import paginas
 from app.moderation import fade_to_black
 from app.genero import ajustar as ajustar_genero
@@ -413,6 +414,10 @@ class Narrator:
         route, complexidade = rota_do_turno(llm_route(plan), memory["mundo"], player_text or action,
                                             abertura=abertura, encerrar=encerrar)
         relogio.marcar("complexidade", complexidade)
+        # Cartão 439 (dieta): o tipo do turno decide o teto de saída, o pedido de extensão e, no clímax e no
+        # fechamento, a fila do gateway começa pelo slot com mais turnos bons no dia.
+        tipo = dieta.tipo_do_turno(complexidade)
+        relogio.marcar("tipoTurno", tipo)
         consumed = False
         saved = False
         premio_guardiao = None
@@ -423,6 +428,7 @@ class Narrator:
         # Uso de IA deste turno (log por turno: chamadas, tentativas por provedor, tokens, motivo e tempo).
         CHAMADAS_DO_TURNO.set([])
         USO_DO_TURNO.set([])
+        dieta.TIPO_DO_TURNO.set(tipo)
         try:
             # No teto, a ação repetida (sem IA) ainda responde, sem gastar nada.
             cobrar = cobrar and not self._repetida_no_teto(user, saga_id, key, memory, player_text, limit, day)
@@ -580,6 +586,7 @@ class Narrator:
                 **({"turnosDevolvidos": turnos_devolvidos} if turnos_devolvidos else {}),
             })
         finally:
+            dieta.TIPO_DO_TURNO.set(dieta.CENA)  # fora do turno, ninguém herda o tipo deste
             if consumed and not saved:
                 self.store.refund_turn(user.id, day)
 
@@ -745,7 +752,7 @@ class Narrator:
             world=locked_world,
             summary=self._resumo_compacto(character, saga_id, locked_world, memory["resumo"]),
             recent=[StoryMessage(item["role"], item["content"]) for item in memory["mensagens"]],
-            action=action + "\n\n" + format_locked(resolved),
+            action=_com_extensao(action + "\n\n" + format_locked(resolved)),
             script=script_text,
             max_recent=self.settings.max_recent,
             max_context_tokens=self.settings.max_context_tokens,
@@ -926,7 +933,7 @@ class Narrator:
         relogio.marcar("tokensUnica", sum(estimate_tokens(m["content"]) for m in mensagens))
         bruto, uso.model, uso.prompt, uso.completion = await self._gather(
             route, mensagens, expect="json", temperature=0.5, prazo=prazo,
-            max_tokens=teto_unica(self.settings),
+            max_tokens=teto_unica(self.settings, dieta.TIPO_DO_TURNO.get()),
             validar=_unica_valida,
         )
         unica = ler_resposta_unica(bruto)
@@ -965,7 +972,7 @@ class Narrator:
         """A narração em streaming: o texto bruto fica em raw; a tela recebe a prosa só depois de conferida."""
         extractor = NarrativeExtractor()
         stream = self._stream(route, mensagens, expect="prose", sem_temperatura=True, prazo=prazo,
-                              max_tokens=teto_narracao(self.settings, curta))
+                              max_tokens=teto_narracao(self.settings, curta, dieta.TIPO_DO_TURNO.get()))
         async for piece in stream:
             if getattr(piece, "reset", False):
                 # A tentativa que já escrevia falhou: o rascunho sai da tela e a nova recomeça.
@@ -998,7 +1005,8 @@ class Narrator:
             with relogio.etapa("reescrita"):
                 # A reescrita (a narração divergiu do motor) sobe para o melhor modelo da cadeia.
                 retried, uso.model, uso.prompt, uso.completion = await self._gather(
-                    "free" if route == ROTA_SIMPLES else route, retry, expect="prose", prazo=prazo
+                    "free" if route == ROTA_SIMPLES else route, retry, expect="prose", prazo=prazo,
+                    max_tokens=teto_narracao(self.settings, tipo=dieta.TIPO_DO_TURNO.get()),
                 )
         except NarratorUnavailable:
             return parsed, False
@@ -1055,7 +1063,11 @@ class Narrator:
         diario = diario_guilda.bloco(diario_guilda.ler(self.store, character_id=character.id, saga_id=saga_id,
                                                        world=world))
         fama = reputacao.bloco(character.sheet or {}, world)
-        return "\n\n".join(parte for parte in (diario, fama, recuperado["texto"]) if parte)
+        bloco = "\n\n".join(parte for parte in (diario, fama, recuperado["texto"]) if parte)
+        if not self.settings.narrador_poda_echo:
+            return bloco
+        # Cartão 439 (dieta): o que o mundo do motor já diz no mesmo prompt (pistas, objetos) não se repete aqui.
+        return dieta.podar_memoria(bloco, format_world(world))
 
     def _mensagens_unicas(self, character, memory: dict, *, script_text: str, action: str, player_text: str,
                           saga: bool) -> list[dict]:
@@ -1072,7 +1084,7 @@ class Narrator:
             character=character, world=world,
             summary=self._resumo_compacto(character, memory.get("id") or "", world, memory["resumo"]),
             recent=[StoryMessage(item["role"], item["content"]) for item in memory["mensagens"]],
-            action=action, script=script_text, max_recent=self.settings.max_recent,
+            action=_com_extensao(action), script=script_text, max_recent=self.settings.max_recent,
             max_context_tokens=self.settings.max_context_tokens, history_max_tokens=self.settings.history_max_tokens,
             summary_max_tokens=self.settings.summary_max_tokens, message_max_tokens=self.settings.message_max_tokens,
             memory_block=self._bloco_de_memoria(character, memory.get("id") or "", world, recuperado),
@@ -1146,17 +1158,24 @@ def _narracao_da_unica(unica: dict, intent_raw: str, resolved: dict, relogio: "_
     return escolhida
 
 
-def teto_narracao(settings: Settings, curta: bool = False) -> int:
-    """max_tokens de uma narração em prosa: NARRADOR_MAX_SAIDA (padrão 400). Rende mais turnos na cota
-    (o pedido conta menos no limite de tokens por minuto) sem mudar a regra de 1 chamada por turno."""
-    teto = max(64, int(getattr(settings, "narrador_max_saida", 400) or 400))
+def teto_narracao(settings: Settings, curta: bool = False, tipo: str = dieta.CENA) -> int:
+    """max_tokens de uma narração em prosa: o teto do tipo do turno (cartão 439: comum 320, cena
+    NARRADOR_MAX_SAIDA=400, clímax 400, fechamento 560). Rende mais turnos na cota (o pedido conta menos no
+    limite de tokens por minuto) sem mudar a regra de 1 chamada por turno."""
+    teto = dieta.teto_do_tipo(settings, tipo)
     return min(teto, settings.narrador_max_tokens_curta) if curta else teto
 
 
-def teto_unica(settings: Settings) -> int:
-    """max_tokens da resposta única: ela traz até 2 narrações (sucesso e falha) de NARRADOR_MAX_SAIDA cada,
+def teto_unica(settings: Settings, tipo: str = dieta.CENA) -> int:
+    """max_tokens da resposta única: ela traz até 2 narrações (sucesso e falha) do teto do tipo do turno,
     mais a decisão e o estado (~200). Nunca acima de NARRADOR_MAX_TOKENS_UNICA."""
-    return min(settings.narrador_max_tokens_unica, 2 * teto_narracao(settings) + 200)
+    return min(settings.narrador_max_tokens_unica, 2 * teto_narracao(settings, tipo=tipo) + 200)
+
+
+def _com_extensao(acao: str) -> str:
+    """A ação do turno com o pedido de extensão do tipo dele, no fim (o prefixo do prompt não muda)."""
+    pedido = dieta.pedido_de_extensao(dieta.TIPO_DO_TURNO.get())
+    return acao + "\n\n" + pedido if pedido else acao
 
 
 def _unica_valida(texto: str) -> bool:

@@ -3,7 +3,7 @@ o NPC Gerlo Cardo de "Rimo-Pardo", o nome do chefe da mesma missão. O contexto 
 amarrar nome → papel. Aqui se prova o que dá sem provedor real: o texto do prompt e a montagem do contexto."""
 
 from app.missions import mission_by_id
-from app.story import REGRA_NOMES, SYSTEM_PROMPT, assemble_context, format_world, initial_world
+from app.story import REGRA_INIMIGOS, REGRA_NOMES, SYSTEM_PROMPT, assemble_context, format_world, initial_world
 from tests.test_ajustes_origem_admin_cd_marcos import _hero
 
 KRAMPUS = "longa-geada-de-vau-das-candeias"
@@ -60,13 +60,15 @@ def test_contexto_montado_para_a_cena_do_gerlo_amarra_os_dois_nomes():
                               max_recent=8, max_context_tokens=6000, summary_max_tokens=450, message_max_tokens=180)
     sistema, canon = pacote.messages[0]["content"], pacote.messages[1]["content"]
     assert "NPC e inimigo = mundo" in sistema
-    mundo = canon.split("MUNDO E NPCS", 1)[1]
-    inimigos, npcs = mundo.split("Inimigos presentes:", 1)[1].split("NPCs:", 1)
+    # Cartão 439: a lista de NPCs fica na parte fixa do mundo; os inimigos e os segredos, no estado da cena.
+    npcs = canon.split("\n\nMUNDO\n\n", 1)[1].split("MEMÓRIA DA SAGA", 1)[0].split("NPCs:", 1)[1]
+    cena = canon.split("\n\nCENA\n\n", 1)[1]
+    inimigos = cena.split("Inimigos presentes:", 1)[1].split(REGRA_INIMIGOS, 1)[0]
     assert "Rimo-Pardo (cervo da geada; chefe da missão; em Clareira do Altar de Gelo" in inimigos
     assert "Gerlo" not in inimigos
     assert f"- Gerlo [nome do ator: {GERLO}" in npcs
     # O bloco do segredo continua chamando o Gerlo pelo nome público, sem o nome do chefe na linha dele.
-    segredo = _linha(npcs, f"- {GERLO} (em cena)")
+    segredo = _linha(cena.split("NPCs com segredo", 1)[1], f"- {GERLO} (em cena)")
     assert f'Chame-o só de "{GERLO}"' in segredo and "Rimo" not in segredo
 
 

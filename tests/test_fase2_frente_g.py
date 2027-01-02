@@ -76,13 +76,14 @@ async def test_item30_prefixo_byte_a_byte_igual_entre_herois_e_turnos(tmp_path, 
 
 @pytest.mark.asyncio
 async def test_item30_parte_estavel_vem_antes_do_que_muda(tmp_path):
-    """Depois do prompt fixo vem o roteiro (igual a missão inteira) e a ficha; a memória e o mundo vêm depois.
-    Assim o cache de prefixo também cobre o roteiro entre os turnos da mesma mesa."""
+    """Depois do prompt fixo vem o roteiro (igual a missão inteira), a ficha e a parte fixa do mundo; a memória e o
+    estado do turno vêm depois (cartão 439). Assim o cache de prefixo também cobre o roteiro entre os turnos."""
     por_heroi = await _jogar(tmp_path, unica=True, nomes=("Lia Prumo",),
                              acoes=("Olho a névoa do cais.", "Pergunto ao vigia do farol."))
     canons = [m[1]["content"] for _r, m in por_heroi["Lia Prumo"]]
     assert all(c.startswith("ROTEIRO") for c in canons)
-    assert all(c.index("FICHA") < c.index("MEMÓRIA DA SAGA") < c.index("MUNDO E NPCS") for c in canons)
+    assert all(c.index("FICHA") < c.index("\n\nMUNDO\n\n") < c.index("MEMÓRIA DA SAGA")
+               < c.index("\n\nCENA\n\n") for c in canons)
     roteiros = {c.split("\n\nFICHA", 1)[0] for c in canons}
     assert len(roteiros) == 1  # o mesmo começo em todos os turnos
 

@@ -40,7 +40,9 @@ PESOS_PADRAO = {
     "gemini": 250, "groq": 100, "huggingface": 90, "openrouter": 25, "cloudflare": 220, "zai": 100,
     "groq:openai/gpt-oss-120b": 60, "groq:openai/gpt-oss-20b": 40, "groq:qwen/qwen3.8-27b": 40,
     "gemini:gemini-3.5-flash-lite": 250, "gemini:gemini-3.1-flash-lite": 250,
-    "gemini:gemma-4-31b-it": 350, "gemini:gemma-4-26b-a4b-it": 350,
+    # Gemma 31b: 63 sucessos em 922 chamadas em 01/01 (581 timeouts); o 26b, 609 em 894. O peso segue os turnos
+    # bons do dia (cartão 438): o 26b é o Gemma principal e o 31b fica atrás dele.
+    "gemini:gemma-4-31b-it": 60, "gemini:gemma-4-26b-a4b-it": 350,
     # Flash 3.x: cota grátis pequena (~20/dia). Peso baixo: entra pouco, só pela qualidade.
     "gemini:gemini-3.8-flash": 15, "gemini:gemini-3.6-flash": 15,
     "cloudflare:@cf/qwen/qwen3-30b-a3b-fp8": 220, "zai:glm-4.7-flash": 100,
@@ -96,8 +98,8 @@ MARCAS_DIARIAS = {
 
 
 def ler_mapa(texto: str, padrao: dict[str, float]) -> dict[str, float]:
-    """"gemini:250, groq:100, gemini:gemma-4-31b-it:350" -> {"gemini": 250.0, "groq": 100.0,
-    "gemini:gemma-4-31b-it": 350.0}, por cima dos padrões. O número é o que vem depois do último ":";
+    """"gemini:250, groq:100, gemini:gemma-4-31b-it:60" -> {"gemini": 250.0, "groq": 100.0,
+    "gemini:gemma-4-31b-it": 60.0}, por cima dos padrões. O número é o que vem depois do último ":";
     antes dele, um provedor ou um slot provedor:modelo (modelo pode ter "/" e "@"). Item ruim é ignorado."""
     mapa = dict(padrao)
     for parte in (texto or "").split(","):
@@ -239,6 +241,16 @@ def repartir_uso(linhas: list[dict], slots: list[dict]) -> dict[str, dict]:
     return por
 
 
+def _carregar(carregar: Callable[[str], dict[str, int]] | None, dia: str) -> dict[str, int]:
+    """O contador do dia guardado no banco ({slot: número}); vazio sem banco ou com erro (nunca derruba um turno)."""
+    if carregar is None:
+        return {}
+    try:
+        return {k: int(v) for k, v in (carregar(dia) or {}).items()}
+    except Exception:
+        return {}
+
+
 def chave_da_tentativa(tentativa) -> str:
     """O slot de uma tentativa (provedor:modelo). Tentativas antigas sem slot usam o modelo."""
     bruta = getattr(tentativa, "slot", "") or getattr(tentativa, "model", "")
@@ -272,9 +284,12 @@ class FilaProvedores:
         self.ocupados: dict[str, int] = {}  # por slot: chamadas em andamento agora
         self.formato: dict[str, deque] = {}  # por slot: últimas respostas (True = formato bom)
         self.uso: dict[str, int] = {}  # chamadas do dia por slot (rodízio e RPD)
+        self.bons: dict[str, int] = {}  # cartão 439: turnos bons do dia por slot (escalonamento por importância)
         self._dia_uso = ""
-        # Uso do dia guardado no banco (sobrevive a reinício): dia -> {slot: chamadas}.
+        # Uso do dia guardado no banco (sobrevive a reinício): dia -> {slot: chamadas}. E os sucessos do dia
+        # (o mesmo contador do painel ADM): dia -> {slot: sucessos}.
         self.carregar_uso: Callable[[str], dict[str, int]] | None = None
+        self.carregar_bons: Callable[[str], dict[str, int]] | None = None
         # Pausas longas no banco (sobrevivem a reinício): guardar(slot, ate, motivo) e carregar(agora) ->
         # {slot: (ate, motivo)}. Erros do banco nunca derrubam um turno.
         self.guardar_pausa: Callable[[str, float, str], None] | None = None
@@ -324,13 +339,21 @@ class FilaProvedores:
         hoje = self.dia()
         if hoje != self._dia_uso:
             self._dia_uso = hoje
-            self.uso = {}
-            if self.carregar_uso is not None:
-                try:
-                    self.uso = {k: int(v) for k, v in (self.carregar_uso(hoje) or {}).items()}
-                except Exception:  # o banco nunca derruba um turno
-                    self.uso = {}
+            self.uso = _carregar(self.carregar_uso, hoje)
+            self.bons = _carregar(self.carregar_bons, hoje)
         return self.uso
+
+    def registrar_bom(self, chave: str) -> None:
+        """Um turno bom (resposta no formato) neste slot hoje: entra na qualidade do escalonamento."""
+        self._uso()
+        self.bons[chave] = self.bons.get(chave, 0) + 1
+
+    def qualidade(self, chave: str) -> float:
+        """Turnos bons ÷ chamadas do slot hoje, suavizado (+1 bom, +2 chamadas): slot sem dado vale 0,5, e um
+        acerto isolado não passa na frente de quem acertou 95 de 100."""
+        chamadas = self._uso().get(chave, 0)
+        bons = min(self.bons.get(chave, 0), chamadas)
+        return (bons + 1) / (chamadas + 2)
 
     def pedidos_do_dia(self, chave: str) -> int:
         return self._uso().get(chave, 0)
@@ -526,13 +549,17 @@ class FilaProvedores:
             return "tpm"
         return ""
 
-    def ordenar(self, cadeia: list, tokens: int) -> tuple[list, list[tuple[object, str]]]:
+    def ordenar(self, cadeia: list, tokens: int, *, importante: bool = False) -> tuple[list, list[tuple[object, str]]]:
         """(fila desta chamada, [(tentativa, motivo)] puladas). Cada slot vale por si: sai da fila se
         estiver em pausa, ocupado (concorrência) ou sem folga no minuto/dia, sem esperar. Os livres vão
         pela fração da capacidade do dia já gasta (NARRADOR_PESOS); o 1º slot configurado tem a folga
         NARRADOR_PREFERENCIA. Slots lentos (NARRADOR_LENTOS) vão depois de todos os rápidos livres, qualquer
         que seja o rodízio: continuam na fila como última reserva, mas não gastam o prazo do turno à frente
-        de um Flash-Lite que responde em 2-5 s."""
+        de um Flash-Lite que responde em 2-5 s.
+
+        Cartão 439 (dieta): ``importante`` (clímax, fechamento) troca o rodízio pela qualidade do dia: o slot
+        livre com mais turnos bons por chamada vai primeiro (empate: a ordem de NARRADOR_PROVEDORES). Lentos
+        seguem no fim."""
         pulados: list[tuple[object, str]] = []
         livres = []
         preferido = chave_da_tentativa(cadeia[0]) if cadeia else ""
@@ -542,7 +569,10 @@ class FilaProvedores:
             if motivo:
                 pulados.append((tentativa, motivo))
                 continue
-            nota = self.fracao(chave) - (self.preferencia if chave == preferido else 0.0)
+            if importante:
+                nota = -self.qualidade(chave)
+            else:
+                nota = self.fracao(chave) - (self.preferencia if chave == preferido else 0.0)
             livres.append((self.lento(chave), nota, indice, tentativa))
         livres.sort(key=lambda item: (item[0], item[1], item[2]))
         return [t for _, _, _, t in livres], pulados

@@ -159,13 +159,17 @@ def credita_chegada(world: dict, local: object, accepted: dict, abertura: bool) 
     roteiro = str(world.get("roteiroId") or "")
     if abertura or not roteiro or isinstance(world.get("prova"), dict):
         return
-    ponto = ponto_do_local(roteiro, local or world.get("local"))
-    if ponto is None:
-        return
-    # Dois marcos podem dividir o ponto (a origem do canto e os esporos, na primeira câmara): vale o nome do lugar.
-    nomes = {_fold(n) for n in ponto.get("nomes") or []}
-    aqui = {str(p["id"]).removeprefix("obj-") for p in pontos_da_missao(roteiro)
-            if str(p["id"]).startswith("obj-") and {_fold(n) for n in p.get("nomes") or []} == nomes}
+    from app.engine.objetos import cenas_dos_herois
+
+    aqui: set[str] = set()
+    for lugar in [local] if local else cenas_dos_herois(world):  # na mesa, o lugar de cada herói (cartão 450)
+        ponto = ponto_do_local(roteiro, lugar)
+        if ponto is None:
+            continue
+        # Dois marcos podem dividir o ponto (a origem do canto e os esporos, na primeira câmara): vale o nome do lugar.
+        nomes = {_fold(n) for n in ponto.get("nomes") or []}
+        aqui |= {str(p["id"]).removeprefix("obj-") for p in pontos_da_missao(roteiro)
+                 if str(p["id"]).startswith("obj-") and {_fold(n) for n in p.get("nomes") or []} == nomes}
     for marco in _marcos_narrativos_abertos(world):
         if marco["id"] in aqui and _marco_no_molde(world, marco["id"]).get("credito") == LOCAL_ALCANCADO:
             accepted[marco["id"]] = True

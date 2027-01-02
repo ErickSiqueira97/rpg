@@ -1,0 +1,58 @@
+{
+  "versao": "provas-1",
+  "nota": "Cartão 299: os andares 1 a 3 da Torre como mini-missões, cada um com a sua mecânica. O servidor monta o teste a partir do andar; a IA só narra. Runas por andar: PROVISÓRIO (decisão do Erick).",
+  "andares": {
+    "1": {
+      "mecanica": "furtividade",
+      "titulo": "O Salão das Sentinelas",
+      "objetivo": "Passar pelas sentinelas sem ser visto e chegar ao guardião",
+      "regra": "Cada passo é um teste de Furtividade. Chegar escondido: o guardião começa desprevenido e você age primeiro. Duas falhas: você é visto e o guardião desperta.",
+      "obstaculos": [
+        {"id": "ronda", "alvo": "a ronda das sentinelas", "rotulo": "Passar pela ronda", "pericia": "furtividade", "dificuldade": "medio"},
+        {"id": "galeria", "alvo": "a galeria das tochas", "rotulo": "Cruzar a galeria iluminada", "pericia": "furtividade", "dificuldade": "medio"}
+      ],
+      "falhasLimite": 2,
+      "premio": {"runas": 3},
+      "textos": {
+        "chegada": "A porta de pedra da Torre se fecha atrás de você. O primeiro andar é um salão comprido, de colunas partidas; sentinelas de armadura oca fazem a ronda entre as tochas. No fundo, sob um arco, o guardião espera de costas.",
+        "passagem": "Você cruza a última sombra sem um ruído. O guardião ainda não sabe que você está ali.",
+        "visto": "Uma armadura range e vira o elmo para você. O alarme ecoa pelo salão e o guardião se volta, desperto."
+      }
+    },
+    "2": {
+      "mecanica": "rastro",
+      "titulo": "O Corredor Sem Porta",
+      "objetivo": "Seguir o rastro e achar a porta escondida do guardião",
+      "regra": "A sala do guardião não tem porta à vista. Siga o rastro e examine as paredes: cada pista falsa custa PV (armadilhas de pó e agulha). Achar a porta abre a luta.",
+      "obstaculos": [
+        {"id": "rastro", "alvo": "o rastro no pó", "rotulo": "Seguir o rastro", "pericia": "sobrevivencia", "dificuldade": "medio"},
+        {"id": "porta", "alvo": "a parede oca", "rotulo": "Achar a porta escondida", "pericia": "investigacao", "dificuldade": "medio"}
+      ],
+      "abordagens": [
+        {"padrao": "olho|observ|escut|ouço|ouco|percebo", "pericia": "percepcao"},
+        {"padrao": "rastr|pegad|pista|pó|po\\b|marca|sigo|seguir", "pericia": "sobrevivencia"},
+        {"padrao": "parede|porta|examin|investig|tateio|bato|oca|fresta", "pericia": "investigacao"}
+      ],
+      "custoFalha": {"pv": 2},
+      "premio": {"runas": 4},
+      "textos": {
+        "chegada": "A escada termina num corredor que dá voltas sobre si mesmo. Não há porta nenhuma: só pó, marcas de garras que somem na pedra e, em algum lugar, a respiração pesada do guardião.",
+        "passagem": "A pedra cede sob os seus dedos e uma porta estreita gira para dentro. O guardião está do outro lado, à sua espera.",
+        "falha": "Uma pista falsa: a pedra estala e uma agulha de pó ardente acerta você."
+      }
+    },
+    "3": {
+      "mecanica": "selo",
+      "titulo": "O Trono do Selo",
+      "objetivo": "Quebrar o selo que protege o guardião e vencê-lo",
+      "regra": "O guardião luta dentro de um selo de runas (+4 de Defesa). Um teste para quebrar o selo (Arcano, ou Atletismo se for à força) tira a proteção, no meio da luta.",
+      "selo": {"defesa": 4, "padrao": "selo|runa|c[ií]rculo|dissip|romp|quebr|desfa", "pericia": "arcano", "dificuldade": "medio",
+        "abordagens": [{"padrao": "for[cç]a|arranc|chut|empurr|quebr", "pericia": "atletismo"}]},
+      "premio": {"runas": 5},
+      "textos": {
+        "chegada": "O terceiro andar é uma sala redonda. No centro, um círculo de runas acesas gira devagar em volta do trono, e o guardião se levanta de dentro dele, protegido pela luz.",
+        "seloQuebrado": "As runas se apagam uma a uma e o círculo se desfaz em fumaça. Agora o guardião está exposto."
+      }
+    }
+  }
+}

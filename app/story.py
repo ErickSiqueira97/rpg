@@ -1154,6 +1154,19 @@ REGRA_NOMES = (
 
 
 def format_world(world: dict) -> str:
+    return "\n".join(_partes_do_mundo(world)[0])
+
+
+def partes_do_mundo(world: dict) -> tuple[str, str]:
+    """As mesmas linhas de ``format_world``, em duas partes: (o que quase não muda na missão, o estado do turno).
+
+    Cartão 439 (cache): o pacote do narrador põe a parte fixa antes da memória e o estado do turno no fim, para o
+    cache de prefixo do provedor reaproveitar o começo entre os turnos."""
+    _todas, fixas, do_turno = _partes_do_mundo(world)
+    return "\n".join(fixas), "\n".join(do_turno)
+
+
+def _partes_do_mundo(world: dict) -> tuple[list[str], list[str], list[str]]:
     from app.engine.npcs import atores, nome_em_cena
     from app.engine.objetos import npcs_presentes
 
@@ -1215,14 +1228,17 @@ def format_world(world: dict) -> str:
         and (enemy_engaged(enemy) or ator_do_inimigo(world, enemy) is None)
     ]
     secret_lines = contexto_narrador(world)
-    lines = [
-        f"Época: {world.get('era')}",
-        f"Saga: {world.get('saga')}",
-        f"Lugar: {world.get('lugar')}",
+    # Cartão 439 (cache): estas linhas quase não mudam na missão; partes_do_mundo as põe antes do estado do turno.
+    fim_do_roteiro = f"Fim do roteiro: {world.get('objetivoOriginal') or 'o mesmo'}"
+    cabeca = [f"Época: {world.get('era')}", f"Saga: {world.get('saga')}", f"Lugar: {world.get('lugar')}"]
+    bloco_npcs = ["NPCs:", *(npc_lines or ["- nenhum"])]
+    bloco_missoes = ["Missões:", *(quests or ["- nenhuma"])]
+    turno_a = [
         f"Local exato do protagonista: {world.get('local') or 'início da cena'} (só muda quando o jogador declara movimento)",
         f"Quando: {world.get('quando')}",
         f"Objetivo ({world.get('objetivoStatus') or 'ativa'}): {world.get('objetivo') or 'indefinido'}",
-        f"Fim do roteiro: {world.get('objetivoOriginal') or 'o mesmo'}",
+    ]
+    turno_b = [
         (
             f"Vida: {world.get('vida')}/{world.get('vidaMax')} (temp {world.get('vidaTemp') or 0}) · "
             f"PE: {world.get('pe', world.get('energia'))}/{world.get('peMax', world.get('energiaMax'))} · "
@@ -1262,25 +1278,23 @@ def format_world(world: dict) -> str:
         "Inimigos presentes:",
         *(enemies or ["- nenhum"]),
         REGRA_INIMIGOS,
-        "NPCs:",
-        *(npc_lines or ["- nenhum"]),
+    ]
+    turno_c = [
         "NPCs presentes na cena (lista do motor, vale sobre qualquer lembrança): " + (", ".join(presentes) or "nenhum"),
         REGRA_PRESENTES,
         *([REGRA_NOMES] if npcs and enemies else []),
     ]
     if secret_lines or world.get("ambiente") or (world.get("furtivo") or {}).get("escondido"):
         amb = ambiente_do_local(world)
-        lines += [
+        turno_c += [
             f"Ambiente: luz {amb['luz']}, cobertura {amb['cobertura']}, ruído {amb['ruido']}. "
             f"Protagonista escondido: {'sim' if furtivo(world)['escondido'] else 'não'}.",
         ]
     if secret_lines:
-        lines += ["NPCs com segredo e comportamento decididos pelo motor:", *secret_lines]
-    lines += [
-        "Missões:",
-        *(quests or ["- nenhuma"]),
-    ]
-    return "\n".join(lines)
+        turno_c += ["NPCs com segredo e comportamento decididos pelo motor:", *secret_lines]
+    # format_world mantém a ordem de sempre; partes_do_mundo separa as fixas do estado do turno.
+    todas = [*cabeca, *turno_a, fim_do_roteiro, *turno_b, *bloco_npcs, *turno_c, *bloco_missoes]
+    return todas, [*cabeca, fim_do_roteiro, *bloco_npcs, *bloco_missoes], [*turno_a, *turno_b, *turno_c]
 
 
 def _linhas_fuga(world: dict) -> list[str]:
@@ -1579,23 +1593,29 @@ def assemble_context(
     window = list(recent[-max_recent:])
 
     def build(chosen: list[StoryMessage], memory: str) -> list[dict[str, str]]:
-        # Fase 2, item 30: do mais estável ao que muda a cada turno. O prompt de sistema é igual para todos; o
-        # roteiro é o mesmo a missão inteira e a ficha quase nunca muda. Assim o cache de prefixo do provedor
-        # reaproveita também esse começo entre os turnos da mesma mesa. O que muda (memória, mundo) vem depois.
+        # Fase 2, item 30 e cartão 439 (cache): do mais estável ao que muda a cada turno. O prompt de sistema é
+        # igual para todos; o roteiro é o mesmo a missão inteira; a ficha e a parte fixa do mundo (época, lugar,
+        # NPCs, missões) quase nunca mudam. A memória da saga cresce pelo fim (a linha nova entra por último). O
+        # estado do turno (local, vida, pistas, inimigos, presentes) muda toda vez e vem no fim, antes do
+        # histórico e da ação. Assim o cache de prefixo do provedor reaproveita o começo entre os turnos.
+        mundo_fixo, estado_do_turno = partes_do_mundo(world)
         blocks = []
         if script:
             blocks.extend(["ROTEIRO", script])
         blocks.extend([
             "FICHA",
             format_sheet(character),
+            "MUNDO",
+            mundo_fixo,
             "MEMÓRIA DA SAGA",
             memory or "(ainda não há memória)",
-            "MUNDO E NPCS",
-            format_world(world),
         ])
         if memory_block:
             # Eventos e fatos persistentes: não somem quando o resumo é compactado.
             blocks.extend(["MEMÓRIA ESTRUTURADA", memory_block])
+        # Rótulos curtos de propósito: "MUNDO" + "CENA" custam o mesmo que o antigo "MUNDO E NPCS" (a parte fixa não
+        # cresce: test_memoria::test_h_custo_de_recuperacao_nao_cresce_com_a_campanha).
+        blocks.extend(["CENA", estado_do_turno])
         canon = "\n\n".join(blocks)
         messages: list[dict[str, str]] = [
             {"role": "system", "content": SYSTEM_PROMPT},

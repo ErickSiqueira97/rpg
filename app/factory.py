@@ -215,14 +215,16 @@ def create_app(
         # Rodízio: o dia do jogo e o uso do dia guardado no banco (sobrevive a reinício).
         # A mesma regra do painel: "groq/modelo" e "Groq:Modelo" contam no slot; linha antiga
         # só com o provedor soma no único slot dele.
-        def _uso_guardado(dia: str) -> dict[str, int]:
+        def _uso_guardado(dia: str, campo: str = "chamadas") -> dict[str, int]:
             config = getattr(gateway, "settings", None)
             config = config if isinstance(config, Settings) else settings
             por = repartir_uso(store.narrador_uso_do_dia(dia), slots_do_painel(config))
-            return {chave: int(uso.get("chamadas") or 0) for chave, uso in por.items()}
+            return {chave: int(uso.get(campo) or 0) for chave, uso in por.items()}
 
         fila.dia = lambda: day_key(clock(), settings.day_offset_hours)
         fila.carregar_uso = _uso_guardado
+        # Cartão 439 (dieta): os turnos bons do dia por slot, do mesmo contador, para escalonar o clímax.
+        fila.carregar_bons = lambda dia: _uso_guardado(dia, "sucessos")
     if fila is not None and hasattr(fila, "carregar_pausas"):
         # Pausas longas (cota do dia ou do mês, chave recusada, formato) sobrevivem a reinício e deploy, com a
         # impressão da chave do slot: trocou a chave, a pausa antiga é apagada ao carregar. A chave fica aqui;

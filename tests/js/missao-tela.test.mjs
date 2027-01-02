@@ -520,7 +520,7 @@ test("31/12: a mesa em jogo usa o quadro do solo (altura da tela) e a barra de t
   assert.ok(hud.includes("body:has(#grupo-mesa[data-em-jogo]:not([hidden]) #grupo-partida:not([hidden])) { height: var(--vv-altura, 100dvh); overflow: hidden; display: flex; flex-direction: column; padding-top: 0; padding-bottom: 0; }"));
   assert.ok(hud.includes("#grupo-mesa[data-em-jogo]:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }"));
   // A barra: a mesma regra nos dois modos, 6 à vista e o resto pela rolagem lateral (sem corte).
-  const barra = hud.match(/:is\(#jogo, #grupo-partida\) :is\(#tecnicas-cena, #grupo-tecnicas-cena\):not\(:empty\) \{([^}]*)\}/);
+  const barra = hud.match(/:is\(#jogo, #grupo-partida, #torre\) :is\(#tecnicas-cena, #grupo-tecnicas-cena, #torre-tecnicas-cena\):not\(:empty\) \{([^}]*)\}/);
   assert.ok(barra, "a regra da barra vale para #grupo-tecnicas-cena");
   assert.match(barra[1], /overflow-x: auto/);
   assert.match(barra[1], /grid-auto-columns: calc\(\(100% - 5 \* var\(--vao\)\) \/ 6\)/);

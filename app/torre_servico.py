@@ -9,15 +9,19 @@ chama o motor e monta a vista da tela.
 - Abrir (``torre_motor.abrir_subida_solo``) já abre o 1º andar: o equipamento trava na entrada (PR 04, item 6).
 - Agir (``torre_motor.agir``) e, depois, a cena do narrador das missões (``torre_narracao``, cartão 392); a derrota aplica a queda na hora (``torre_saida.cair``: 1 PV, metade dos marcos).
 - Seguir (``abrir_andar``), descansar (``torre_motor.descansar``, régua do PR 04/#415), recuar (``torre_saida.recuar``).
+- Cartão 299: a subida nova liga as provas dos andares 1–3 (``torre_provas``); abrir o andar grava a cena de chegada
+  como narração do andar (o narrador continua dela), e a vista leva a prova e os prêmios por andar.
 - Temporada: a subida grava o id da liga (``torre_ranking.temporada_corrente``); antes da 1ª temporada, não abre.
 """
 
 from __future__ import annotations
 
+import copy
 import threading
 
+from app.engine import npcs
 from app.engine.math import XP_BY_LEVEL
-from app import guilda, torre_catalogo, torre_marcos, torre_motor, torre_narracao, torre_ranking, torre_saida
+from app import guilda, torre_catalogo, torre_marcos, torre_motor, torre_narracao, torre_provas, torre_ranking, torre_saida
 from app.torre_motor import DERROTA, EM_CURSO, VITORIA
 from app.torre_store import ParticipacaoAtiva, TorreErro
 
@@ -102,6 +106,15 @@ class TorreService:
         """O relato fica na trilha (a retomada lê). Subida já encerrada não aceita: a resposta da ação leva o relato."""
         if linhas:
             self._registrar(subida_id, RELATO, {"andar": andar, "linhas": linhas})
+
+    def _chegada(self, subida: dict) -> None:
+        """Cartão 299: a cena de chegada do andar com prova (a porta, a escada, o andar novo) fica como a narração do
+        andar: a tela mostra e o narrador continua dela. Reabrir o mesmo andar não grava de novo."""
+        combate = subida.get("combate") or {}
+        andar = int(combate.get("andar") or 0)
+        texto = torre_provas.chegada(andar) if combate.get("prova") else ""
+        if texto and not self._narracao(subida, andar):
+            self._registrar(subida["id"], NARRACAO, {"andar": andar, "texto": texto})
 
     def _registrar(self, subida_id: str, tipo: str, detalhe: dict) -> None:
         try:
@@ -216,6 +229,10 @@ class TorreService:
         if subida["estado"] == "ativa" and subida["etapa"] == "intervalo":
             vista["intervalo"] = self._intervalo(subida, p, cat)
         vista["marcosTemporada"] = self.marcos_da_temporada(personagem_id, subida["temporada"], subida=subida)
+        vista["prova"] = torre_provas.vista(combate.get("prova")) if luta else None
+        # Cartão 299: a tela é o componente de missão; ele lê o mesmo mundo público do solo (chips, golpes, ideias).
+        vista["mundo"] = npcs.mundo_publico(copy.deepcopy(combate.get("mundo") or {})) if luta else None
+        vista["premios"] = torre_provas.premios_da_temporada(self.store, subida, personagem_id) if combate.get("provas") else []
         return vista
 
     @staticmethod
@@ -232,6 +249,11 @@ class TorreService:
         """O guardião da luta (vivo) ou, no intervalo, o do próximo andar (o que espera depois da escada)."""
         if luta:
             g = torre_motor._guardiao_no_mundo(combate.get("mundo") or {})
+            if not g:  # cartão 299: a prova do andar vem antes; o guardião espera fora da cena
+                g = combate["guardiao"]
+                return {"nome": g.get("nome"), "andar": int(combate["andar"]), "vida": int(g.get("vidaMax") or 0),
+                        "vidaMax": int(g.get("vidaMax") or 0), "ca": g.get("ca"), "invocador": bool(g.get("invocador")),
+                        "proximo": False, "espera": True}
             return {"nome": g.get("nome"), "andar": int(combate["andar"]), "vida": max(0, int(g.get("vida") or 0)),
                     "vidaMax": int(g.get("vidaMax") or 0), "ca": g.get("ca"), "invocador": bool(g.get("invocador")),
                     "proximo": False}
@@ -295,9 +317,10 @@ class TorreService:
         now = self.now()
         try:
             subida = torre_motor.abrir_subida_solo(self.store, user.id, ficha.id, temporada=temporada, now=now)
-            subida = torre_motor.abrir_andar(self.store, subida["id"], now=now)
+            subida = torre_motor.abrir_andar(self.store, subida["id"], now=now, provas=True)
         except TorreErro as erro:
             raise _recusa(erro) from erro
+        self._chegada(subida)
         return self.estado(user, ficha.id) | {"subida": self.vista(subida, ficha.id)}
 
     async def agir(self, user, subida_id: str, personagem_id: str, texto: str) -> dict:
@@ -322,15 +345,18 @@ class TorreService:
             if r["estado"] == DERROTA:
                 fim = torre_saida.cair(self.store, subida_id, now=now)  # PR 06: quem caiu já caiu
         # Fora da trava (ela é de thread): o motor já gravou o turno; a narração não muda nada dele.
+        nota = torre_provas.nota_do_narrador((r["subida"].get("combate") or {}).get("prova"))
         narracao = await torre_narracao.narrar(self.narrator, self.store, self.settings, user, r["heroi"], texto=texto,
                                                res=r["resolvido"], antes=r["antes"], andar=andar, anterior=anterior,
-                                               now=now)
+                                               now=now, nota=nota)
         self._registrar(subida_id, NARRACAO, {"andar": andar, "texto": narracao})
         subida = self.store.torre_subida(subida_id)
         saida = {"estado": r["estado"], "narracao": narracao, "linhas": linhas,
                  "subida": self.vista(subida, personagem_id) if subida["estado"] == "ativa" else None}
         if fim is not None:
             saida["fim"] = self._resultado_publico(fim)
+        if r.get("premio"):
+            saida["premio"] = r["premio"]  # cartão 299: as Runas do andar vencido, na hora
         return saida
 
     def seguir(self, user, subida_id: str, personagem_id: str) -> dict:
@@ -340,6 +366,7 @@ class TorreService:
                 subida = torre_motor.abrir_andar(self.store, subida_id, now=self.now())
             except TorreErro as erro:
                 raise _recusa(erro) from erro
+            self._chegada(subida)
             return {"subida": self.vista(subida, personagem_id)}
 
     def descansar(self, user, subida_id: str, personagem_id: str) -> dict:
