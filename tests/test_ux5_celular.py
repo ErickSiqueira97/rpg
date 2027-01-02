@@ -61,7 +61,7 @@ def test_alvos_de_toque_no_celular():
 def test_botao_de_som_da_mesa_vence_o_min_width_zero_do_log():
     # gravura.css zera o min-width de tudo em "#jogo #log *" (2 ids; desde o cartão 375 na forma :is, mesmo peso); o
     # botão de som precisa de 2 ids.
-    assert ":is(#jogo, #grupo-partida) :is(#log, #grupo-log) *" in _ler("gravura.css")
+    assert ":is(#jogo, #grupo-partida, #torre) :is(#log, #grupo-log, #torre-log) *" in _ler("gravura.css")
     css = _ux5()
     assert ":is(#jogo, #grupo-mesa, #duelo) :is(#log, #grupo-log, #duelo-log) .mesa-jogo .mesa-jogo-som" in css
 
@@ -79,7 +79,7 @@ def test_hud_desliza_e_respeita_menos_movimento():
 
 def test_status_do_jogo_ganha_linha_propria_no_topo():
     css = _ux5()
-    assert "body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }" in css  # mesa espelho: a mesma barra na mesa
+    assert "body:has(:is(#jogo, #grupo-mesa, #torre):not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }" in css  # mesa espelho: a mesma barra na mesa
     assert re.search(r"#status:not\(:empty\) \{ flex: 1 0 100%; order: 3;", css)
 
 

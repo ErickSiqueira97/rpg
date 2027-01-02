@@ -61,25 +61,25 @@ def test_hud_do_heroi_logo_abaixo_do_objetivo_como_na_missao():
 def test_estilos_do_topo_e_do_hud_sao_os_da_missao():
     gravura, ux = _ler("gravura.css"), _ler("ux.css")
     # Grade do cabeçalho: a mesma regra serve as duas telas.
-    assert ":is(#jogo, #grupo-mesa) .topo {\n  display: grid;" in gravura
-    assert ":is(#jogo, #grupo-mesa) .topo {\n  flex: none;" in ux
-    assert ":is(#jogo, #grupo-mesa) .topo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }" in ux
-    assert ":is(#jogo, #grupo-partida) .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }" in ux
+    assert ":is(#jogo, #grupo-mesa, #torre) .topo {\n  display: grid;" in gravura
+    assert ":is(#jogo, #grupo-mesa, #torre) .topo {\n  flex: none;" in ux
+    assert ":is(#jogo, #grupo-mesa, #torre) .topo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }" in ux
+    assert ":is(#jogo, #grupo-partida, #torre) .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }" in ux
     assert ":is(#jogo .topo > #abrir-ficha-aventura, #grupo-mesa .topo > #grupo-ficha) { grid-column: 4; }" in ux
-    assert ":is(#jogo, #grupo-mesa) .topo .jogo-menu { grid-column: 5; }" in ux
+    assert ":is(#jogo, #grupo-mesa, #torre) .topo .jogo-menu { grid-column: 5; }" in ux
     # Início, Ficha e ⋯ com o mesmo desenho (carmim, mesma altura) nas duas telas.
     assert (":is(#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #grupo-mesa .topo > :is(#grupo-voltar, #grupo-ficha)), "
-            ":is(#jogo, #grupo-mesa) .topo .jogo-menu > summary {\n  display: inline-flex;") in ux
+            ":is(#jogo, #grupo-mesa, #torre) .topo .jogo-menu > summary {\n  display: inline-flex;") in ux
     # Linha do subtítulo: o plano da missão e o "ao vivo · rodada" da mesa no mesmo lugar.
     assert ":is(#jogo #meta-jogo, #grupo-mesa .grupo-meta-linha) {\n  /* Respiro" in ux
     # O cabeçalho próprio da mesa no celular (uma coisa por linha) saiu.
     assert "#grupo-mesa .topo { display: flex" not in gravura + ux
     assert "#grupo-mesa .topo h1 { flex: 1 1 100%" not in gravura + ux
     # HUD: as mesmas barras com o número dentro; o contêiner não tem borda (borda só na barra, Regra 10).
-    assert ":is(#jogo, #grupo-mesa) .cena-estado.cena-estado {\n  position: static; flex: none; margin: 0 0 var(--espaco-compacto); padding: var(--espaco-compacto) 0; border-bottom: 0;" in ux
+    assert ":is(#jogo, #grupo-mesa, #torre) .cena-estado.cena-estado {\n  position: static; flex: none; margin: 0 0 var(--espaco-compacto); padding: var(--espaco-compacto) 0; border-bottom: 0;" in ux
     for regra in (".hud-medidor .barra-pequena { height: 1.75rem;", ".hud-topo {\n  position: absolute;",
                   '.hud-medidor[data-tipo="xp"] { grid-column: 1 / -1; }'):
-        assert ":is(#jogo, #grupo-mesa) " + regra in ux, regra
+        assert ":is(#jogo, #grupo-mesa, #torre) " + regra in ux, regra
     # Com a partida rolando, a mesa usa a largura da missão; a sala de espera guarda o limite antigo.
     assert "#grupo-mesa:not(:has(#grupo-preparo:not([hidden]))) { max-width: none; }" in ux
 

@@ -27,37 +27,37 @@ body:has(> #hud-missao):has(#jogo:not([hidden])) #jogo > .topo { display: none !
 body:has(> #hud-missao) #grupo-mesa[data-em-jogo] > .topo { display: none !important; }
 /* PV, PE e XP saem do bloco da cena (PV e XP estão no HUD; PE vai para junto da ação). Condições e Chamado ficam.
    O #grupo-estado é o mesmo bloco na mesa em grupo (mesa espelho, #403): vale a mesma regra, para não repetir PV e XP. */
-body:has(#hud-missao) :is(#cena-estado, #grupo-cena-estado) > .hud-medidor { display: none; }
-body:has(#hud-missao) :is(#cena-estado, #grupo-cena-estado):not(:has(> :not(.hud-medidor))) { display: none; }
+body:has(#hud-missao) :is(#cena-estado, #grupo-cena-estado, #torre-cena-estado) > .hud-medidor { display: none; }
+body:has(#hud-missao) :is(#cena-estado, #grupo-cena-estado, #torre-cena-estado):not(:has(> :not(.hud-medidor))) { display: none; }
 /* A iniciativa mora na faixa contextual (atual + 2 + "Ordem"): o bloco grande não se repete na cena. */
-body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate) > .cena-iniciativa { display: none; }
+body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate, #torre-cena-combate) > .cena-iniciativa { display: none; }
 /* Cartão 212: o alvo aparece uma vez só, na faixa (nome, barra, PV e defesa). Com ela à vista, o cartão dele e o título
    saem da caixa "Em combate", que fica com o que é dela (Ação/Bônus/Reação); os outros inimigos, se houver, ficam. */
-body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate) :is(.cena-inimigo[data-alvo], .cena-combate-titulo) { display: none; }
-body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate) .cena-inimigos:not(:has(> .cena-inimigo:not([data-alvo]))) { display: none; }
-body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate) > .turno-recursos:last-child { margin-bottom: 0; }
-body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate):not(:has(> :is(.turno-recursos, .cena-sombras, .cena-inimigos:has(> .cena-inimigo:not([data-alvo]))))) { display: none !important; }
+body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate, #torre-cena-combate) :is(.cena-inimigo[data-alvo], .cena-combate-titulo) { display: none; }
+body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate, #torre-cena-combate) .cena-inimigos:not(:has(> .cena-inimigo:not([data-alvo]))) { display: none; }
+body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate, #torre-cena-combate) > .turno-recursos:last-child { margin-bottom: 0; }
+body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate, #torre-cena-combate):not(:has(> :is(.turno-recursos, .cena-sombras, .cena-inimigos:has(> .cena-inimigo:not([data-alvo]))))) { display: none !important; }
 /* Pedido do Erick (27/12): Ação · Bônus · Reação moram na linha do PE (hud-missao.js, turno). As do bloco de combate
    saem de vista; sem mais nada dentro (concentração, cobertura, outro inimigo, sombras), a caixa com borda some. */
-body:has(:is(#acao, #grupo-acao) .hud-turno) :is(#cena-combate, #grupo-cena-combate) > .turno-recursos > .turno-recurso { display: none; }
-body:has(:is(#acao, #grupo-acao) .hud-turno) :is(#cena-combate, #grupo-cena-combate) > .turno-recursos:not(:has(> :not(.turno-recurso))) { display: none; }
-body:has(:is(#acao, #grupo-acao) .hud-turno):has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate):not(:has(> :is(.turno-recursos:has(> :not(.turno-recurso)), .cena-sombras, .cena-inimigos:has(> .cena-inimigo:not([data-alvo]))))) { display: none !important; }
+body:has(:is(#acao, #grupo-acao, #torre-acao) .hud-turno) :is(#cena-combate, #grupo-cena-combate, #torre-cena-combate) > .turno-recursos > .turno-recurso { display: none; }
+body:has(:is(#acao, #grupo-acao, #torre-acao) .hud-turno) :is(#cena-combate, #grupo-cena-combate, #torre-cena-combate) > .turno-recursos:not(:has(> :not(.turno-recurso))) { display: none; }
+body:has(:is(#acao, #grupo-acao, #torre-acao) .hud-turno):has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-cena-combate, #torre-cena-combate):not(:has(> :is(.turno-recursos:has(> :not(.turno-recurso)), .cena-sombras, .cena-inimigos:has(> .cena-inimigo:not([data-alvo]))))) { display: none !important; }
 /* Cartão 212: dica do recurso no balão da mochila, logo abaixo do chip, sem somar altura. Absoluto com o chip e o
    #cena-combate sem posição: o bloco de contenção é a .coluna-log (relative, a que rola), então o balão escapa do
    overflow do #cena-combate (ux.css) e rola junto. No celular ocupa a largura da coluna, sem estourar a borda.
    Mora aqui, e não no gravura.css, porque as caixinhas só existem no combate da missão: este CSS já baixou com a
    saga (carregarHudMissao) e a primeira tela fica sem esse peso (teto de test_peso_do_front). */
-:is(#jogo, #grupo-partida) .turno-recurso::after { content: attr(data-dica); position: absolute; z-index: 6; display: none; margin-top: var(--espaco-compacto);
+:is(#jogo, #grupo-partida, #torre) .turno-recurso::after { content: attr(data-dica); position: absolute; z-index: 6; display: none; margin-top: var(--espaco-compacto);
   width: max-content; max-width: 15rem; padding: var(--espaco-compacto) var(--espaco-grupo); pointer-events: none;
   background: var(--fixo-breu); color: var(--fixo-pergaminho); border: 1px solid var(--fixo-bronze); font: 400 var(--fs-sm)/1.3 var(--texto); }
-@media (max-width: 40rem) { :is(#jogo, #grupo-partida) .turno-recurso::after { left: var(--espaco); right: var(--espaco); width: auto; max-width: none; } }
-@media (hover: hover) { :is(#jogo, #grupo-partida) .turno-recurso:hover::after { display: block; } }
-:is(#jogo, #grupo-partida) .turno-recurso:focus::after { display: block; }
+@media (max-width: 40rem) { :is(#jogo, #grupo-partida, #torre) .turno-recurso::after { left: var(--espaco); right: var(--espaco); width: auto; max-width: none; } }
+@media (hover: hover) { :is(#jogo, #grupo-partida, #torre) .turno-recurso:hover::after { display: block; } }
+:is(#jogo, #grupo-partida, #torre) .turno-recurso:focus::after { display: block; }
 /* Cartão 271: o gasto se lê parado. O livre é sólido; o usado, tracejado no tom claro da sépia (a borda segue a cor
    do texto). Antes ia para a tinta e ficava mais forte que o livre. O carimbo do gasto é do static/animar.js (gasto).
    Mora aqui pelo mesmo motivo do balão: o chip só existe no combate da missão, e este CSS baixa com a saga, antes do
    primeiro gasto. A primeira tela (teto de test_peso_do_front) não tem folga para a regra depois do merge com a main. */
-:is(#jogo, #grupo-partida) .turno-recursos .turno-recurso[data-usada="true"] { border: 1px dashed; color: var(--sepia-claro); }
+:is(#jogo, #grupo-partida, #torre) .turno-recursos .turno-recurso[data-usada="true"] { border: 1px dashed; color: var(--sepia-claro); }
 /* Mesa: a página rola; o HUD gruda no alto e a faixa logo abaixo. */
 body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-top: 0; }
 
@@ -162,12 +162,12 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 @media (min-width: 48rem) { .hud-contexto { --hud-altura-atual: 68px; } }
 /* Missão solo (pedido do Erick, 27/12): a faixa mora na coluna, logo abaixo de Missão · Mochila · Árvore · Diário
    (hud-missao.js, posicionarContexto). No celular a coluna rola: ela gruda embaixo da fileira, que gruda no topo. */
-:is(#jogo, #grupo-partida) .hud-contexto { position: static; margin: 0; padding: var(--espaco-minimo) 0 var(--espaco-compacto); }
+:is(#jogo, #grupo-partida, #torre) .hud-contexto { position: static; margin: 0; padding: var(--espaco-minimo) 0 var(--espaco-compacto); }
 /* Dentro da coluna, o alvo usa a largura dela: alinhado à fileira e à narração, sem o recuo do centro de 720 px. */
-:is(#jogo, #grupo-partida) .hud-contexto-conteudo { max-width: none; }
+:is(#jogo, #grupo-partida, #torre) .hud-contexto-conteudo { max-width: none; }
 @media (max-width: 59.99rem) {
-  :is(#jogo, #grupo-partida) .coluna-log > .hud-contexto { position: sticky; top: var(--folhas-altura, 3.5rem); z-index: 13; }
-  :is(#jogo, #grupo-partida) .coluna-log { scroll-padding-top: calc(var(--topo-coluna, 3.5rem) + 0.5rem); }
+  :is(#jogo, #grupo-partida, #torre) .coluna-log > .hud-contexto { position: sticky; top: var(--folhas-altura, 3.5rem); z-index: 13; }
+  :is(#jogo, #grupo-partida, #torre) .coluna-log { scroll-padding-top: calc(var(--topo-coluna, 3.5rem) + 0.5rem); }
 }
 .hud-contexto-conteudo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-minimo) var(--espaco-amplo); max-width: 720px; margin: 0 auto; }
 .hud-alvo { position: relative; flex: 1 1 12rem; min-width: 0; }
@@ -221,20 +221,20 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 .hud-pe-cheio { display: block; height: 100%; background: var(--fixo-bronze, #8f7440); }
 .hud-pe-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hud-turno { display: flex; flex: none; align-items: baseline; gap: 0 var(--espaco-grupo); margin: 0 0 0 auto; padding: 0; list-style: none; }
-:is(#jogo, #grupo-partida) .hud-turno .cena-condicao { margin: 0; padding: 0; border: 0; background: none; color: var(--tinta); font: 600 var(--fs-sm)/1.3 var(--texto); white-space: nowrap; }
+:is(#jogo, #grupo-partida, #torre) .hud-turno .cena-condicao { margin: 0; padding: 0; border: 0; background: none; color: var(--tinta); font: 600 var(--fs-sm)/1.3 var(--texto); white-space: nowrap; }
 .hud-turno-estado { margin-left: var(--espaco-minimo); font-weight: 400; font-size: var(--fs-xs); color: var(--tinta-suave); }
 /* Usada: o nome apaga (o estado em palavra continua dito); livre: o nome em tinta cheia. */
-:is(#jogo, #grupo-partida) .hud-turno .turno-recurso[data-usada="true"] { color: var(--tinta-suave); font-weight: 400; }
+:is(#jogo, #grupo-partida, #torre) .hud-turno .turno-recurso[data-usada="true"] { color: var(--tinta-suave); font-weight: 400; }
 
 /* ---------------------------------------------------------------- botão "Poço" na fileira da missão */
 /* Pequeno, no começo da fileira (o lugar do antigo Mapa): a coluna dele é do tamanho do texto, as outras quatro dividem
    o resto. No computador a fileira não existe (abas no painel ao lado): o Poço fica junto das abas. */
-:is(#jogo, #grupo-partida) .jogo-folha-poco[hidden] { display: none !important; }
-:is(#jogo, #grupo-partida) .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { grid-template-columns: auto; }
-:is(#jogo, #grupo-partida) .jogo-folha-poco { padding-inline: var(--espaco-compacto); }
+:is(#jogo, #grupo-partida, #torre) .jogo-folha-poco[hidden] { display: none !important; }
+:is(#jogo, #grupo-partida, #torre) .jogo-folhas:has(> .jogo-folha-poco:not([hidden])) { grid-template-columns: auto; }
+:is(#jogo, #grupo-partida, #torre) .jogo-folha-poco { padding-inline: var(--espaco-compacto); }
 .jogo-folha-poco-num { font-variant-numeric: tabular-nums lining-nums; }
 @media (min-width: 60rem) {
-  :is(#jogo, #grupo-partida) .coluna-painel > .jogo-folha-poco {
+  :is(#jogo, #grupo-partida, #torre) .coluna-painel > .jogo-folha-poco {
     width: 100%; min-height: var(--toque); margin: 0 0 var(--espaco-compacto); padding: 0 var(--espaco);
   }
 }
@@ -287,89 +287,89 @@ dialog.hud-sem-turnos p { margin: 0 0 var(--espaco-amplo); line-height: 1.4; }
    Narração soberana e plana; bandeja com o PE junto da ação; escolhas em 1 coluna de 48 px no celular, em corpo normal;
    "Seguir" é a primeira escolha. Regra de construção do desenho: um elemento é plano, ou folha com borda, ou linha com
    filete — nunca dois. Mora aqui (baixa com a saga) para não pesar a primeira tela. */
-:is(#jogo, #grupo-partida) .log-moldura { outline: 0; box-shadow: none; padding: 0; }
-:is(#jogo, #grupo-partida) .log-moldura > :is(#log, #grupo-log) { padding: var(--espaco-grupo) 0; }
-:is(#jogo, #grupo-partida) :is(#log, #grupo-log) .narrador, :is(#jogo, #grupo-partida) :is(#log, #grupo-log) .narrando { font-size: var(--fs-lg); line-height: 26px; }
+:is(#jogo, #grupo-partida, #torre) .log-moldura { outline: 0; box-shadow: none; padding: 0; }
+:is(#jogo, #grupo-partida, #torre) .log-moldura > :is(#log, #grupo-log, #torre-log) { padding: var(--espaco-grupo) 0; }
+:is(#jogo, #grupo-partida, #torre) :is(#log, #grupo-log, #torre-log) .narrador, :is(#jogo, #grupo-partida, #torre) :is(#log, #grupo-log, #torre-log) .narrando { font-size: var(--fs-lg); line-height: 26px; }
 /* "Sua jogada": só o filete de 3 px, sem caixa e sem fundo. */
-:is(#jogo, #grupo-partida) :is(#log, #grupo-log) .jogador { border-left-width: 3px; background: none; }
+:is(#jogo, #grupo-partida, #torre) :is(#log, #grupo-log, #torre-log) .jogador { border-left-width: 3px; background: none; }
 /* A rolagem já resolvida é a única folha com borda da narração: 1 px, cantos no raio único da casa (--raio, 8 px), respiro de 12 px. O selo do
    veredito, dentro dela, vira texto colorido (sem segunda caixa). */
-:is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mesa-jogo-fim { padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio); }
-:is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mesa-jogo-fim .mesa-placar-selo { padding: 0; border: 0; box-shadow: none; background: none; }
-:is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mesa-jogo-fim .mesa-placar-selo[data-tom="critico"] { color: var(--carmim); }
+:is(#jogo, #grupo-partida, #torre) :is(#log, #grupo-log, #torre-log) .mesa-jogo-fim { padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio); }
+:is(#jogo, #grupo-partida, #torre) :is(#log, #grupo-log, #torre-log) .mesa-jogo-fim .mesa-placar-selo { padding: 0; border: 0; box-shadow: none; background: none; }
+:is(#jogo, #grupo-partida, #torre) :is(#log, #grupo-log, #torre-log) .mesa-jogo-fim .mesa-placar-selo[data-tom="critico"] { color: var(--carmim); }
 /* Cartão 391 (Erick, 31/12): a Cena é só o presente; o "Falta: ..." mora no painel Missão (missao-tela.js), plano,
    e quebra em quantas linhas precisar: nunca corta com reticências. */
-:is(#jogo, #grupo-partida) .cena { padding: 0; }
-:is(#jogo, #grupo-partida) .cena-local { display: none; }
+:is(#jogo, #grupo-partida, #torre) .cena { padding: 0; }
+:is(#jogo, #grupo-partida, #torre) .cena-local { display: none; }
 .mt-painel-missao .mt-direcao:not([hidden]) {
   margin: 0 0 var(--espaco); font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta);
   white-space: normal; overflow-wrap: break-word;
 }
 /* Cartão 318 (Erick, 29/12): a ação embaixo é só o campo e a linha do PE (em combate, com Ação · Bônus · Reação). */
-:is(#jogo, #grupo-partida) :is(#acao, #grupo-acao) { padding-top: var(--espaco-compacto); }
+:is(#jogo, #grupo-partida, #torre) :is(#acao, #grupo-acao, #torre-acao) { padding-top: var(--espaco-compacto); }
 /* Campo de ação de uma linha: o toque (44 px), sem respiro em cima e embaixo. É linha com filete (embaixo), não
    caixa: o "Agir" dentro dele é a única folha com borda (C-07, nada de caixa dentro de caixa). */
-:is(#jogo, #grupo-partida) .acao-campo { padding-block: 0; border-width: 0 0 1px; background: none; }
-:is(#jogo, #grupo-partida) .acao-campo:focus-within { box-shadow: 0 1px 0 0 var(--foco); }
+:is(#jogo, #grupo-partida, #torre) .acao-campo { padding-block: 0; border-width: 0 0 1px; background: none; }
+:is(#jogo, #grupo-partida, #torre) .acao-campo:focus-within { box-shadow: 0 1px 0 0 var(--foco); }
 /* PE só quando há o que custe PE (uma escolha com custo no painel, ou um golpe com custo na Cena) ou em combate (Ação · Bônus · Reação). */
-:is(#jogo, #grupo-partida):not(:has(:is(#atalhos, #grupo-atalhos) .atalho[data-custa-pe], :is(#golpes, #grupo-golpes) .atalho[data-custa-pe], :is(#tecnicas-cena, #grupo-tecnicas-cena) [data-custa-pe])) :is(#acao, #grupo-acao) > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
+:is(#jogo, #grupo-partida, #torre):not(:has(:is(#atalhos, #grupo-atalhos, #torre-atalhos) .atalho[data-custa-pe], :is(#golpes, #grupo-golpes, #torre-golpes) .atalho[data-custa-pe], :is(#tecnicas-cena, #grupo-tecnicas-cena, #torre-tecnicas-cena) [data-custa-pe])) :is(#acao, #grupo-acao, #torre-acao) > .hud-pe-linha:not(:has(.hud-turno)) { display: none; }
 /* Cartão 318: o que dá para fazer fora de combate (escolhas, caminhos, decisões) mora no painel Missão, que é o
    futuro da missão. Uma coluna; 3 a 4 à vista (a metade da seguinte avisa que a lista rola). Escolhas em corpo normal, sem versalete. */
-:is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalhos-titulo { margin: 0 0 var(--espaco-compacto); }
-:is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalhos-titulo:has(+ .atalhos[hidden]) { display: none; }
-:is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalhos:not([hidden]) {
+:is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalhos-titulo { margin: 0 0 var(--espaco-compacto); }
+:is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalhos-titulo:has(+ .atalhos[hidden]) { display: none; }
+:is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalhos:not([hidden]) {
   display: flex; flex-direction: column; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-amplo); padding: 0;
   max-height: calc(3.5 * var(--toque-fino) + 3 * var(--espaco-compacto)); overflow: hidden auto; overscroll-behavior: contain;
   -webkit-mask-image: none; mask-image: none;
 }
-:is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalhos-lista, :is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalhos-viagens:not([hidden]) { display: contents; }
-:is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalho {
+:is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalhos-lista, :is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalhos-viagens:not([hidden]) { display: contents; }
+:is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalho {
   flex: none; width: 100%; max-width: none; height: auto; min-height: var(--toque-fino); margin: 0; padding: var(--espaco-minimo) var(--espaco);
   font: 400 var(--fs-md)/1.2 var(--texto); letter-spacing: 0; text-transform: none; font-variant: normal; white-space: normal;
   text-align: left; justify-content: center; align-items: flex-start; border-style: solid; border-color: var(--filete);
 }
-:is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalho small { display: block; }
-:is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalho.atalho-desfecho { border-color: var(--carmim); }
-:is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalho:is(.atalho-encerrar, :disabled) { border-style: dashed; }
-:is(#jogo, #grupo-partida) :is(#painel-missao, #grupo-painel-missao) .atalhos-vazio { margin: 0; }
+:is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalho small { display: block; }
+:is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalho.atalho-desfecho { border-color: var(--carmim); }
+:is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalho:is(.atalho-encerrar, :disabled) { border-style: dashed; }
+:is(#jogo, #grupo-partida, #torre) :is(#painel-missao, #grupo-painel-missao, #torre-painel-missao) .atalhos-vazio { margin: 0; }
 /* Cartão 318, decisão do Erick (30/12): em combate, os golpes moram na Cena, acima do campo — foi pra isso que a
    divisão pelo tempo liberou espaço. Faixa compacta: no máximo 4 à vista (4 × --toque-fino + os vãos); o resto
    rola dentro da própria faixa, sem empurrar a narração. */
-:is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes):not([hidden]) {
+:is(#jogo, #grupo-partida, #torre) :is(#golpes, #grupo-golpes, #torre-golpes):not([hidden]) {
   display: flex; flex-direction: column; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-compacto); padding: 0;
   max-height: calc(4 * var(--toque-fino) + 3 * var(--espaco-compacto)); overflow: hidden auto; overscroll-behavior: contain;
 }
-:is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes) .golpes-lista { display: contents; }
-:is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes) .atalho {
+:is(#jogo, #grupo-partida, #torre) :is(#golpes, #grupo-golpes, #torre-golpes) .golpes-lista { display: contents; }
+:is(#jogo, #grupo-partida, #torre) :is(#golpes, #grupo-golpes, #torre-golpes) .atalho {
   flex: none; width: 100%; max-width: none; height: auto; min-height: var(--toque-fino); margin: 0; padding: var(--espaco-minimo) var(--espaco);
   font: 400 var(--fs-md)/1.2 var(--texto); letter-spacing: 0; text-transform: none; font-variant: normal; white-space: normal;
   text-align: left; justify-content: center; align-items: flex-start; border-style: solid; border-color: var(--filete);
 }
-:is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes) .atalho small { display: block; }
-:is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes) .atalho.atalho-desfecho { border-color: var(--carmim); }
-:is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes) .atalho:is(.atalho-encerrar, :disabled) { border-style: dashed; }
+:is(#jogo, #grupo-partida, #torre) :is(#golpes, #grupo-golpes, #torre-golpes) .atalho small { display: block; }
+:is(#jogo, #grupo-partida, #torre) :is(#golpes, #grupo-golpes, #torre-golpes) .atalho.atalho-desfecho { border-color: var(--carmim); }
+:is(#jogo, #grupo-partida, #torre) :is(#golpes, #grupo-golpes, #torre-golpes) .atalho:is(.atalho-encerrar, :disabled) { border-style: dashed; }
 /* Cartão 378 (R24/R36): a escolha consequente fora de combate mora aqui, logo abaixo da narração que termina na
    pergunta; a balança da casa (carmim, antes do rótulo) diz que ela tem consequência, sem legenda de sistema. */
 :is(#jogo, #grupo-partida, #grupo-mesa) .atalho[data-consequencia] { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--espaco-compacto); }
 /* 422: só as escolhas da Cena. Golpes e atalhos do painel conservam a sua disposição. */
-:is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes)[data-escolha="true"]:not([hidden]) {
+:is(#jogo, #grupo-partida, #torre) :is(#golpes, #grupo-golpes, #torre-golpes)[data-escolha="true"]:not([hidden]) {
   gap: var(--espaco-minimo); margin-block-end: var(--espaco-minimo);
 }
-:is(#jogo, #grupo-partida) :is(#golpes, #grupo-golpes)[data-escolha="true"] .atalho {
+:is(#jogo, #grupo-partida, #torre) :is(#golpes, #grupo-golpes, #torre-golpes)[data-escolha="true"] .atalho {
   box-sizing: border-box; align-items: center; justify-content: center; text-align: center;
   padding: var(--espaco-minimo) var(--espaco-compacto); overflow-wrap: anywhere;
 }
 :is(#jogo, #grupo-partida, #grupo-mesa) .atalho-balanca { flex: none; color: var(--carmim); font-family: var(--texto); }
 /* "Seguir" não é rótulo: é a primeira escolha, com a seta no fim. */
-:is(#jogo, #grupo-partida) .atalho-viagem[data-tipo="seguir"] { order: -1; }
-:is(#jogo, #grupo-partida) .atalho-viagem > span::before { content: none; }
-:is(#jogo, #grupo-partida) .atalho-viagem[data-tipo="seguir"] > span::after { content: " →"; color: var(--carmim); }
+:is(#jogo, #grupo-partida, #torre) .atalho-viagem[data-tipo="seguir"] { order: -1; }
+:is(#jogo, #grupo-partida, #torre) .atalho-viagem > span::before { content: none; }
+:is(#jogo, #grupo-partida, #torre) .atalho-viagem[data-tipo="seguir"] > span::after { content: " →"; color: var(--carmim); }
 
 /* "Sair da mesa" mora só no ⋯ (último item, com a confirmação de sempre); o botão da página sai de vista. */
 body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
 
 /* Cartão 348: só as técnicas rolam na faixa acima de Agir. */
-:is(#jogo, #grupo-partida) :is(#tecnicas-cena, #grupo-tecnicas-cena):not(:empty) {
+:is(#jogo, #grupo-partida, #torre) :is(#tecnicas-cena, #grupo-tecnicas-cena, #torre-tecnicas-cena):not(:empty) {
   --vao: clamp(0px, (100% - 6 * var(--toque)) / 5, var(--espaco-grupo));
   display: grid; grid-auto-flow: column; gap: var(--vao);
   grid-auto-columns: calc((100% - 5 * var(--vao)) / 6);
@@ -378,30 +378,30 @@ body:has(> #hud-missao) #grupo-mesa[data-em-jogo] #grupo-sair { display: none; }
 }
 /* #773: no computador as técnicas quebram em linhas, sem rolagem lateral. */
 @media (min-width: 60rem) {
-  :is(#jogo, #grupo-partida) :is(#tecnicas-cena, #grupo-tecnicas-cena):not(:empty) {
+  :is(#jogo, #grupo-partida, #torre) :is(#tecnicas-cena, #grupo-tecnicas-cena, #torre-tecnicas-cena):not(:empty) {
     grid-auto-flow: row; grid-template-columns: repeat(auto-fill, 3.75rem);
     gap: var(--espaco-grupo); max-width: none; overflow: visible; scroll-snap-type: none;
   }
 }
-:is(#jogo, #grupo-partida) :is(#acao, #grupo-acao):has(:is(#tecnicas-cena, #grupo-tecnicas-cena):not(:empty)) :is(#golpes, #grupo-golpes) [data-generica],
+:is(#jogo, #grupo-partida, #torre) :is(#acao, #grupo-acao, #torre-acao):has(:is(#tecnicas-cena, #grupo-tecnicas-cena, #torre-tecnicas-cena):not(:empty)) :is(#golpes, #grupo-golpes, #torre-golpes) [data-generica],
 /* Cartão 391: a barra fica à vista com o d20 esperando o toque; só cede lugar enquanto o dado rola (a área de ação inteira some). */
-:is(#jogo, #grupo-partida)[data-mesa-rolando] :is(#tecnicas-cena, #grupo-tecnicas-cena):not(:empty) { display: none; }
-:is(#jogo, #grupo-partida) :is(#tecnicas-cena, #grupo-tecnicas-cena) .golpe-tecnica {
+:is(#jogo, #grupo-partida, #torre)[data-mesa-rolando] :is(#tecnicas-cena, #grupo-tecnicas-cena, #torre-tecnicas-cena):not(:empty) { display: none; }
+:is(#jogo, #grupo-partida, #torre) :is(#tecnicas-cena, #grupo-tecnicas-cena, #torre-tecnicas-cena) .golpe-tecnica {
   display: grid; place-items: center; scroll-snap-align: start; margin: 0;
   min-width: 0; min-height: var(--toque); aspect-ratio: 1; padding: 0;
   color: var(--tinta); background: transparent; border: 1px solid transparent;
 }
-:is(#jogo, #grupo-partida) .golpe-tecnica :is(.arv-carta-arte, img, svg) {
+:is(#jogo, #grupo-partida, #torre) .golpe-tecnica :is(.arv-carta-arte, img, svg) {
   display: block; width: 100%; height: 100%; min-width: 0; min-height: 0;
 }
-:is(#jogo, #grupo-partida) .golpe-tecnica :is(.arv-miolo, .arv-moldura) { fill: none; stroke: currentColor; stroke-width: 2; }
-:is(#jogo, #grupo-partida) :is(#tecnicas-cena, #grupo-tecnicas-cena) .golpe-tecnica[aria-pressed="true"] {
+:is(#jogo, #grupo-partida, #torre) .golpe-tecnica :is(.arv-miolo, .arv-moldura) { fill: none; stroke: currentColor; stroke-width: 2; }
+:is(#jogo, #grupo-partida, #torre) :is(#tecnicas-cena, #grupo-tecnicas-cena, #torre-tecnicas-cena) .golpe-tecnica[aria-pressed="true"] {
   border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim);
   background: color-mix(in srgb, var(--carmim) 12%, var(--papel));
 }
-:is(#jogo, #grupo-partida) :is(#tecnicas-cena, #grupo-tecnicas-cena) .golpe-tecnica:disabled { opacity: 0.55; }
+:is(#jogo, #grupo-partida, #torre) :is(#tecnicas-cena, #grupo-tecnicas-cena, #torre-tecnicas-cena) .golpe-tecnica:disabled { opacity: 0.55; }
 /* Só cresce quando o texto realmente ocupa a segunda linha. */
-:is(#jogo, #grupo-partida) :is(#acao, #grupo-acao):has(.golpe-tecnica[aria-pressed="true"]) :is(#texto, #grupo-texto) {
+:is(#jogo, #grupo-partida, #torre) :is(#acao, #grupo-acao, #torre-acao):has(.golpe-tecnica[aria-pressed="true"]) :is(#texto, #grupo-texto, #torre-texto) {
   field-sizing: content; height: auto; max-height: calc(2lh + 2 * var(--espaco-grupo)); overflow-y: auto;
 }
 

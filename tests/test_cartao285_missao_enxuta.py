@@ -62,16 +62,16 @@ def test_item2_faixa_presa_no_alto_da_coluna_que_rola():
     css = _ler("ux.css")
     # O bloco do celular em que a coluna da cena rola (Reteste de 10/12 · 02).
     bloco = css.split("body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }", 1)[1].split("\n}\n", 1)[0]
-    assert ":is(#jogo, #grupo-partida) .coluna-log { overflow-y: auto;" in bloco
-    regra = bloco.split(":is(#jogo, #grupo-partida) .jogo-folhas {", 1)[1].split("}", 1)[0]
+    assert ":is(#jogo, #grupo-partida, #torre) .coluna-log { overflow-y: auto;" in bloco
+    regra = bloco.split(":is(#jogo, #grupo-partida, #torre) .jogo-folhas {", 1)[1].split("}", 1)[0]
     assert "position: sticky; top: 0;" in regra
     # Fundo de papel (o texto que rola por baixo não aparece) e nenhuma borda (regra 10: borda só nos botões).
     assert "background-color: var(--papel)" in regra and "border" not in regra
     # A ação presa embaixo e o cartão de dicas continuam por cima da faixa.
     z = int(re.search(r"z-index: (\d+)", regra).group(1))
-    assert z < 15 and ":is(#jogo, #grupo-partida) :is(#acao, #grupo-acao) { position: sticky; bottom: 0; z-index: 15; }" in bloco
+    assert z < 15 and ":is(#jogo, #grupo-partida, #torre) :is(#acao, #grupo-acao, #torre-acao) { position: sticky; bottom: 0; z-index: 15; }" in bloco
     # Rolar até um elemento dentro da coluna para abaixo da faixa, não por trás dela.
-    assert ":is(#jogo, #grupo-partida) .coluna-log { scroll-padding-top:" in bloco
+    assert ":is(#jogo, #grupo-partida, #torre) .coluna-log { scroll-padding-top:" in bloco
 
 
 def test_item4_menu_da_missao_solo_sem_repetir_a_faixa():

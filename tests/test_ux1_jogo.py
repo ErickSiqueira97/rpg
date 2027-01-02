@@ -102,7 +102,7 @@ def test_ux_css_vem_por_ultimo_e_tira_o_limite_do_body():
 def test_tela_de_jogo_em_100dvh_e_so_a_narracao_rola():
     ux = _ux()
     assert "height: 100vh; height: 100dvh; overflow: hidden;" in ux
-    assert ":is(#jogo, #grupo-partida) .log-moldura > :is(#log, #grupo-log) { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;" in ux
+    assert ":is(#jogo, #grupo-partida, #torre) .log-moldura > :is(#log, #grupo-log, #torre-log) { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;" in ux
 
 
 def test_agir_dentro_do_campo_e_regra_so_para_o_leitor_de_tela():
@@ -121,7 +121,7 @@ def test_agir_dentro_do_campo_e_regra_so_para_o_leitor_de_tela():
     coluna = montar.split('const coluna = el("div", { className: "coluna-log" }, [', 1)[1].split("]);", 1)[0]
     assert coluna.index('className: "log-moldura"') < coluna.index("fim, dicas, tutorial, form")
     ux = _ux()
-    assert ":is(#jogo, #grupo-partida) .coluna-log > .dicas-primeiro-turno { flex: none; }" in ux
+    assert ":is(#jogo, #grupo-partida, #torre) .coluna-log > .dicas-primeiro-turno { flex: none; }" in ux
     assert ".dicas-primeiro-turno:not([hidden]) { position" not in ux and ".dicas-primeiro-turno:not([hidden]) {\n  position" not in ux
 
 
@@ -134,14 +134,14 @@ def test_microfone_do_campo_fica_fora_da_primeira_tela_e_so_com_a_api():
     ditado = (STATIC / "ditado.js").read_text(encoding="utf-8")
     assert 'rec.lang = "pt-BR"' in ditado and "submit()" not in ditado and "requestSubmit" not in ditado
     ux = _ux()
-    assert ':is(#jogo, #grupo-partida) .acao-ditar[aria-pressed="true"] { color: var(--carmim); box-shadow: inset 0 0 0 2px var(--carmim); }' in ux
-    assert "animation" not in ux.split(":is(#jogo, #grupo-partida) .acao-ditar {", 1)[1].split(":is(#jogo, #grupo-partida) .acao-botoes", 1)[0]
+    assert ':is(#jogo, #grupo-partida, #torre) .acao-ditar[aria-pressed="true"] { color: var(--carmim); box-shadow: inset 0 0 0 2px var(--carmim); }' in ux
+    assert "animation" not in ux.split(":is(#jogo, #grupo-partida, #torre) .acao-ditar {", 1)[1].split(":is(#jogo, #grupo-partida, #torre) .acao-botoes", 1)[0]
 
 
 def test_caixa_de_acao_tem_tamanho_fixo_no_solo_no_grupo_e_no_duelo():
     # 22/12: arrastado ou cheio de texto, o campo engolia a tela e escondia a história.
     # A medida em tela (360, 412 e 1366) fica em scripts/ux/checar-caixa-acao.mjs.
-    solo = _ux().split(":is(#jogo, #grupo-partida) .acao-campo textarea, :is(#jogo, #grupo-partida) .acao-campo textarea:focus-visible {", 1)[1].split("}", 1)[0]
+    solo = _ux().split(":is(#jogo, #grupo-partida, #torre) .acao-campo textarea, :is(#jogo, #grupo-partida, #torre) .acao-campo textarea:focus-visible {", 1)[1].split("}", 1)[0]
     assert "min-height: var(--toque); height: var(--toque); max-height: var(--toque);" in solo and "resize: none" in solo
     gravura = (STATIC / "gravura.css").read_text(encoding="utf-8")
     assert ":is(#grupo-acao, #duelo-acao) textarea { height: 5.5rem; min-height: 0; resize: none; }" in gravura
@@ -154,7 +154,7 @@ def test_abandonar_no_menu_mais_e_navegacao_igual_ao_saguao():
     topo = html.split('<section id="jogo"', 1)[1].split("</header>", 1)[0]
     menu = topo.split('<details class="menu-mais jogo-menu">', 1)[1]
     assert 'id="abandonar"' in menu
-    assert "body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in _ux()  # mesa espelho: a mesma barra na mesa
+    assert "body:has(:is(#jogo, #grupo-mesa, #torre):not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in _ux()  # mesa espelho: a mesma barra na mesa
 
 
 def test_missao_salva_tem_x_e_nao_reaparece_ao_voltar_pelo_inicio():
@@ -199,4 +199,4 @@ def test_npcs_em_chips_e_falar_so_para_quem_esta_na_cena():
 
 def test_moldura_sem_narracao_nao_ocupa_lugar():
     # Cartão 189: na abertura, antes do primeiro lance, a moldura vazia era um bloco de 7rem entre as abas e a ação.
-    assert ":is(#jogo, #grupo-partida) .log-moldura:has(> :is(#log, #grupo-log):empty) { display: none; }" in _ux()
+    assert ":is(#jogo, #grupo-partida, #torre) .log-moldura:has(> :is(#log, #grupo-log, #torre-log):empty) { display: none; }" in _ux()

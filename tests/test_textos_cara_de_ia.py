@@ -102,7 +102,7 @@ console.log(JSON.stringify(casos));
 
 def test_a04_glifo_da_linha_do_motor_ja_e_ouro():
     css = _ler("static/gravura.css")
-    assert ":is(#jogo, #grupo-partida) :is(#log, #grupo-log) .mecanica .glifo { color: var(--ouro-texto);" in css
+    assert ":is(#jogo, #grupo-partida, #torre) :is(#log, #grupo-log, #torre-log) .mecanica .glifo { color: var(--ouro-texto);" in css
     assert "--ouro-texto: #cfa94a;" in _ler("static/styles.css")
 
 
