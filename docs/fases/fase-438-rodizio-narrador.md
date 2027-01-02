@@ -41,9 +41,19 @@ reserva 48/454 turnos = 11%. OpenRouter e Z.ai: configurados, livres, **0 chamad
   A/B do p95 (script fora do pytest, 3 rodadas alternadas): HEAD 39,5–40,1 s × pai-main `76b57916` 39,8–41,6 s —
   a frente não pesa. No CI, o grupo 1 do #873 levou 10m54s (outros runs: 3m54s–6m28s): runner lento. Sem log
   (exige login), a causa fica como **provável**: flake de tempo do `test_carga`, não o rodízio.
-- [ ] 9. Main atual `c7fee610` está VERMELHA no próprio push (grupo 1 + 3.13, run 53231048200). Merge dela na
-  branch e suíte local para separar o que é da main do que é da frente.
-- [ ] 10. Gates verdes, push.
+- [x] 9. Main `c7fee610` mergeada na branch (`a5eea178`, pushado na retomada 4, 02/01 ~23:50).
+- [x] 10. Tratamento do `test_carga` (teste/infra, não código do rodízio) — `fd0e70b4`:
+  - Medição (máquina com load ~7,5/4 núcleos): CPU do teste ≈ 34 s igual em tmpfs e em disco; em disco o fsync
+    do SQLite soma ~30 s de parede (commit = 1/3 do perfil). Em 24/12 o `.test_durations` marcava 8 s.
+    O p95 de 100 corrotinas num loop só ≈ tempo total de CPU + fsync: sob `-n auto` mede o vizinho.
+  - Tratamento: marcador `carga`; o `-n auto` da 3.12 e da 3.13 roda `-m "not carga"`, e o teste roda num passo
+    próprio, serial, no mesmo job do portão (grupo 1 com `--cov-append`; 3.13 logo depois). **Teto de 30 s
+    intacto**, nada pulado.
+  - Causa no código compartilhado: `_protected_alias` recriava o conjunto de arquétipos a cada apelido
+    (`lru_cache`): 1,78 s → 0,05 s de CPU por 100 fichas.
+  - Aberto para a mesa: a CPU da jornada do teste subiu ~4× desde 24/12 (pipeline do turno inteiro, sem ponto
+    quente único além do cache). Não é do 438 (A/B da retomada 3).
+- [ ] 11. CI do `fd0e70b4` verde → relatório avisa a mesa (draft → merge é dela).
 
 ## Divergências do plano
 
