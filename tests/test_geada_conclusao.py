@@ -366,7 +366,7 @@ def test_banner_da_geada_antes_de_jogar_nao_mostra_o_cervo():
 
 
 @pytest.mark.asyncio
-async def test_catalogo_so_devolve_a_pintura_do_cervo_a_quem_ja_concluiu(tmp_path):
+async def test_catalogo_mostra_o_cervo_no_cartao_liberado_antes_e_depois_da_conclusao(tmp_path):
     from app.progressao import marcar_conclusao
 
     app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
@@ -384,7 +384,7 @@ async def test_catalogo_so_devolve_a_pintura_do_cervo_a_quem_ja_concluiu(tmp_pat
             missoes = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]
             return next(m for m in missoes if m["id"] == MISSAO)
 
-        assert "imagem" not in (await cartao())["banner"]
+        assert (await cartao())["banner"]["imagem"].endswith(MISSAO + ".webp")
         uid = store._db.execute("SELECT user_id FROM characters WHERE id = ?", (pid,)).fetchone()[0]
         heroi = store.get_character(uid, pid)
         heroi.sheet = marcar_conclusao(heroi.sheet or {}, MISSAO)

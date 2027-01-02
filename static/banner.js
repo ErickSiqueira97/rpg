@@ -144,7 +144,7 @@
     return (b.imagem && !b.fechado ? pintura : gravura)(b, opcoes || {});
   }
 
-  // 456: Vau das Candeias antes da revelação. A prévia não carrega a pintura do desfecho.
+  // 456: Vau das Candeias quando a pintura do cervo está indisponível.
   function vilaNaGeada(svg, r) {
     function forma(d, fill) { svg.appendChild(s("path", { d: d, fill: fill })); }
     var neve = "#dcecf1", noite = "#10213b", luz = "#ffd289";

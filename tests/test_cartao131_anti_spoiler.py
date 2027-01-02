@@ -2,7 +2,7 @@
 
 1. Farol: o Guardião e a caixa da Maíra não aparecem antes da hora (objetivo, Diário, painel, ideias, narrador).
 2. Livro-caixa: Tico e Odete não aparecem antes de a narração apresentá-los (a escolha não se oferece sozinha).
-3. Longa Geada: a pintura do cervo não sai em nenhuma resposta antes de o herói viver a revelação.
+3. Longa Geada: a pintura do cervo só aparece no cartão liberado (456).
 
 Onde cada vazamento nascia: docs/fases/fase-cartao131-anti-spoiler.md.
 """
@@ -100,16 +100,15 @@ def test_livro_caixa_nada_nomeia_tico_nem_conta_o_papel_dele_antes_da_narracao()
 
 
 @pytest.mark.asyncio
-async def test_nenhuma_resposta_do_pre_jogo_manda_a_pintura_do_cervo(tmp_path):
-    """A pintura (static/art/banners/longa-geada-…webp) mostra o cervo inteiro: antes da revelação, nenhuma rota a
-    cita (nem a versão leve de 768 px). O cartão, a Guilda, as campanhas e o topo servem a gravura da vila."""
+async def test_pre_jogo_reserva_o_cervo_ao_cartao_liberado(tmp_path):
+    """A exceção do cartão 456 não se estende ao catálogo anônimo ou às outras telas."""
     app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         token = (await client.post("/api/cadastro", json={"usuario": "sol_131", "senha": "segredo1"})).json()["token"]
         h = {"Authorization": f"Bearer {token}"}
         ficha = {"nome": "Sol", "origem": "Porto", "arquetipo": "Errante", "conceito": "", "atributos": ATTRS}
         pid = (await client.post("/api/personagens", headers=h, json=ficha)).json()["id"]
-        rotas = ["/api/missoes", f"/api/missoes?personagemId={pid}", f"/api/aventuras?personagemId={pid}",
+        rotas = ["/api/missoes", f"/api/aventuras?personagemId={pid}",
                  "/api/campanhas", "/api/topo", "/api/catalogo"]
         for rota in rotas:
             r = await client.get(rota, headers=h)
@@ -117,6 +116,6 @@ async def test_nenhuma_resposta_do_pre_jogo_manda_a_pintura_do_cervo(tmp_path):
             assert "longa-geada-de-vau-das-candeias.webp" not in r.text and "longa-geada-de-vau-das-candeias-768" not in r.text, rota
         cartao = next(m for m in (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]
                       if m["id"] == "longa-geada-de-vau-das-candeias")
-        assert "imagem" not in cartao["banner"] and cartao["banner"]["motivos"] == ["chama", "lua"]
+        assert cartao["liberada"] and cartao["banner"]["imagem"].endswith(cartao["id"] + ".webp")
         assert cartao["banner"]["previaGeada"] is True
     app.state.store.close()
