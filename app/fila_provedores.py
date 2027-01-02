@@ -40,7 +40,9 @@ PESOS_PADRAO = {
     "gemini": 250, "groq": 100, "huggingface": 90, "openrouter": 25, "cloudflare": 220, "zai": 100,
     "groq:openai/gpt-oss-120b": 60, "groq:openai/gpt-oss-20b": 40, "groq:qwen/qwen3.8-27b": 40,
     "gemini:gemini-3.5-flash-lite": 250, "gemini:gemini-3.1-flash-lite": 250,
-    "gemini:gemma-4-31b-it": 350, "gemini:gemma-4-26b-a4b-it": 350,
+    # Gemma 31b: 63 sucessos em 922 chamadas em 01/01 (581 timeouts); o 26b, 609 em 894. O peso segue os turnos
+    # bons do dia (cartão 438): o 26b é o Gemma principal e o 31b fica atrás dele.
+    "gemini:gemma-4-31b-it": 60, "gemini:gemma-4-26b-a4b-it": 350,
     # Flash 3.x: cota grátis pequena (~20/dia). Peso baixo: entra pouco, só pela qualidade.
     "gemini:gemini-3.8-flash": 15, "gemini:gemini-3.6-flash": 15,
     "cloudflare:@cf/qwen/qwen3-30b-a3b-fp8": 220, "zai:glm-4.7-flash": 100,
@@ -96,8 +98,8 @@ MARCAS_DIARIAS = {
 
 
 def ler_mapa(texto: str, padrao: dict[str, float]) -> dict[str, float]:
-    """"gemini:250, groq:100, gemini:gemma-4-31b-it:350" -> {"gemini": 250.0, "groq": 100.0,
-    "gemini:gemma-4-31b-it": 350.0}, por cima dos padrões. O número é o que vem depois do último ":";
+    """"gemini:250, groq:100, gemini:gemma-4-31b-it:60" -> {"gemini": 250.0, "groq": 100.0,
+    "gemini:gemma-4-31b-it": 60.0}, por cima dos padrões. O número é o que vem depois do último ":";
     antes dele, um provedor ou um slot provedor:modelo (modelo pode ter "/" e "@"). Item ruim é ignorado."""
     mapa = dict(padrao)
     for parte in (texto or "").split(","):

@@ -186,7 +186,8 @@ def test_pesos_e_tpm_por_slot_e_por_provedor():
     assert padrao.limite_tpm("groq:qwen/qwen3.8-27b") == 8000
     assert padrao.limite_tpm("gemini:gemma-4-26b-a4b-it") == 16000
     assert padrao.limite_tpm("gemini:gemini-3.5-flash-lite") == 250000
-    assert padrao.peso("gemini:gemma-4-31b-it") == 350 and padrao.peso("openrouter:x:free") == 25
+    assert padrao.peso("gemini:gemma-4-31b-it") == 60 and padrao.peso("gemini:gemma-4-26b-a4b-it") == 350  # cartão 438
+    assert padrao.peso("openrouter:x:free") == 25
     assert padrao.peso("gemini:gemini-3.8-flash") == 15  # Flash 3.x: cota pequena, peso baixo
     assert padrao.limite_concorrencia("zai:glm-4.7-flash") == 1 and padrao.limite_concorrencia("groq:x") == 0
 
@@ -402,9 +403,10 @@ async def test_painel_mostra_cada_slot_e_o_teste_chama_cada_slot_uma_vez(tmp_pat
         teste = await client.post("/api/admin/narrador/testar", headers=headers, json={})
         painel = await client.get("/api/admin/narrador", headers=headers)
     resultados = {r["slot"]: r for r in teste.json()["resultados"]}
+    # O OpenRouter tem chave e não está na lista: entra no fim da cadeia (cartão 438) e também é testado.
     assert set(resultados) == {"gemini:gemma-4-31b-it", "gemini:gemini-3.5-flash-lite", "zai:glm-4.7-flash",
-                               "groq:qwen/qwen3.8-27b"}
-    assert len(fake.chamadas) == 4  # 1 chamada por slot, sem repetir
+                               "groq:qwen/qwen3.8-27b", "openrouter:google/gemma-4-26b-a4b-it:free"}
+    assert len(fake.chamadas) == 5  # 1 chamada por slot, sem repetir
     assert all(r["ok"] and r["jsonValido"] and r["modelo"] for r in resultados.values())
     assert resultados["zai:glm-4.7-flash"]["modelo"] == "glm-4.7-flash"
     slots = {x["slot"]: x for x in painel.json()["slots"]}
@@ -468,7 +470,8 @@ async def test_contagem_antiga_por_provedor_aparece_no_slot_ou_numa_linha(tmp_pa
     """O que o painel mostrou: 10 chamadas no resumo e zero em todo slot, porque o banco só tinha o provedor.
 
     Hugging Face e Cloudflare têm um slot só: a linha antiga soma nele. Gemini e Groq têm vários:
-    a linha fica visível, sem escolher um modelo. OpenRouter não está na fila e mesmo assim aparece.
+    a linha fica visível, sem escolher um modelo. OpenRouter e Z.ai não estão na lista, mas têm chave: desde o
+    cartão 438 entram no fim da cadeia com slot próprio, e a linha antiga do OpenRouter soma no único slot dele.
     """
     gw = _gateway(Fake(), _todas_as_chaves(narrador_provedores=FILA_DO_JOGO))
     async with _mesa(tmp_path, gw, admin_usuarios=("lia",)) as (app, client, headers, _sid):
@@ -508,8 +511,10 @@ async def test_contagem_antiga_por_provedor_aparece_no_slot_ou_numa_linha(tmp_pa
     assert slots["gemini"]["chamadas"] == 5 and slots["gemini"]["falhasCota"] == 3 and slots["gemini"]["sucessos"] == 0
     assert slots["groq"]["chamadas"] == 1 and slots["groq"]["sucessos"] == 1 and slots["groq"]["tokens"] == 5469
     assert slots["groq:openai/gpt-oss-20b"]["chamadas"] == 1  # o id groq/openai/... caiu neste slot
-    assert slots["openrouter"]["chamadas"] == 1 and slots["openrouter"]["falhasCota"] == 1
-    assert "zai" not in slots and "zai:glm-4.7-flash" not in slots
+    orouter = slots["openrouter:google/gemma-4-26b-a4b-it:free"]
+    assert orouter["chamadas"] == 1 and orouter["falhasCota"] == 1 and orouter["configurado"] is True
+    assert "openrouter" not in slots and "zai" not in slots
+    assert slots["zai:glm-4.7-flash"]["chamadas"] == 0 and slots["zai:glm-4.7-flash"]["configurado"] is True
     por = {p["provedor"]: p for p in painel["provedores"]}
     assert por["openrouter"]["configurado"] is True and por["zai"]["configurado"] is True
     assert por["zai"]["chamadas"] == 0

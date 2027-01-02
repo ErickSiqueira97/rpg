@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import unicodedata
+from functools import lru_cache
 from pathlib import Path
 
 log = logging.getLogger("uvicorn.error")
@@ -895,6 +896,8 @@ def _with_summary(build: dict, hits: dict[str, dict] | None, text: str = "", pro
     return build
 
 
+# Puro sobre constantes do módulo; sem cache, cada ficha renormalizava o catálogo inteiro (~4 mil _normalize_name).
+@lru_cache(maxsize=None)
 def _protected_alias(alias: str) -> bool:
     """Apelido que é nome de personagem/obra (e não um papel genérico, como "ladino")."""
     if any(alias in terms for terms in CLASS_KEYWORDS.values()):
