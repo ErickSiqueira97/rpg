@@ -26,6 +26,10 @@ PREFIXO = "rotina-"
 POR_DIA = 3
 LIMITE_PAGO_DIA = 3
 CAMPO_DIA = "rotinaDia"
+# Cartão 452: o corte pelo limite aparece na conclusão (solo e mesa), na voz do jogo. O Chamado do Poço ainda paga.
+AVISO_SEM_PAGAMENTO = (f"A Guilda paga só {LIMITE_PAGO_DIA} contratos de rotina por dia a cada herói, e os seus de hoje "
+                       "já foram pagos. Este foi cumprido, mas não rendeu XP nem Runas do contrato. Amanhã o balcão "
+                       "volta a pagar.")
 
 # Nível de cada rank para montar o contrato (meio da faixa do rank).
 NIVEL_DO_RANK = {"E": 1, "D": 3, "C": 6, "B": 9, "A": 13, "S": 18}

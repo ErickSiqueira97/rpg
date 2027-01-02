@@ -635,7 +635,9 @@ def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: st
     world["xpGanho"] = xp_ganho
     linha_xp = f"+{xp_ganho} XP (missão de rank {premio['rank']})"
     if rotina_sem_pagamento:
-        linha_xp = f"Contrato concluído sem pagamento: {premio['motivo']}."
+        from app.rotina import AVISO_SEM_PAGAMENTO
+
+        linha_xp = AVISO_SEM_PAGAMENTO
     elif premio["motivo"]:
         linha_xp += f": reduzido por {premio['motivo']}"
     anotar_evento(world, linha_xp)
