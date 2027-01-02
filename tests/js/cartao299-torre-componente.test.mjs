@@ -52,6 +52,18 @@ test("andar 1: a prova é o painel Missão e o próximo passo é a ideia (sem go
   assert.equal(modelo.acao.habilitado, true);
 });
 
+test("andar 1 vencido escondido: o guardião que não te viu vira o golpe de surpresa, na Cena", () => {
+  const s = { ...furtividade(["ronda", "galeria"]), guardiao: { nome: "Arminho Gigante", vida: 6, vidaMax: 6, ca: 13 },
+    mundo: { vida: 70, vidaMax: 76, pe: 5, peMax: 6, condicoes: [], quando: "a chegada",
+      inimigos: [{ nome: "Arminho Gigante", vida: 6, vidaMax: 6, torre: true, ativo: false, desprevenido: true }] } };
+  s.prova.estado = "feita";
+  const { host, modelo } = tela(s);
+  assert.equal(modelo.cena.emCombate, false); // o critério do componente não muda
+  assert.deepEqual(rotulos(host, ".mt-golpes"), ["Atacar de surpresa"]);
+  assert.equal(host.querySelector(".mt-golpes").hidden, false);
+  assert.equal(modelo.cena.lugar, "Torre Infinita · 1º andar: O Salão das Sentinelas");
+});
+
 test("andar 3: o selo é uma opção da luta, junto dos golpes do componente", () => {
   const s = { ...furtividade(), andar: 3, guardiao: { nome: "Lobo", vida: 20, vidaMax: 20, ca: 17 },
     prova: prova("selo", [{ id: "selo", rotulo: "Quebrar o selo", feito: false }]),

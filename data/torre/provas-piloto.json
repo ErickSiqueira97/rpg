@@ -29,7 +29,7 @@
         {"id": "porta", "alvo": "a parede oca", "rotulo": "Achar a porta escondida", "pericia": "investigacao", "dificuldade": "medio"}
       ],
       "abordagens": [
-        {"padrao": "olho|observ|escut|ouço|ouco|percebo|procuro", "pericia": "percepcao"},
+        {"padrao": "olho|observ|escut|ouço|ouco|percebo", "pericia": "percepcao"},
         {"padrao": "rastr|pegad|pista|pó|po\\b|marca|sigo|seguir", "pericia": "sobrevivencia"},
         {"padrao": "parede|porta|examin|investig|tateio|bato|oca|fresta", "pericia": "investigacao"}
       ],

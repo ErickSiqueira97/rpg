@@ -175,6 +175,23 @@ def test_inspiracao_troca_a_falha_sem_pular_passo(store, monkeypatch):
     assert (c["prova"]["feitos"], c["prova"]["falhas"], c["mundo"]["vida"]) == (["rastro"], 0, pv)
 
 
+def test_andar_2_nao_trava_a_terceira_abordagem_passa_com_custo(store, monkeypatch):
+    """A perícia que falhou fica presa pela repetição do motor; o andar não trava porque o desafio do motor passa com
+    custo na 3ª abordagem diferente depois de 2 falhas (testes.FALHAS_PARA_PASSAR). "Procuro rastros" é
+    Sobrevivência (o "procuro" sozinho não escolhe a perícia): as três abordagens do andar são alcançáveis."""
+    h = heroi(store, "perdida")
+    s = subida(store, h, andar=2)
+    pv = s["combate"]["mundo"]["vida"]
+    _rolagem_fixa(monkeypatch, "falha")
+    frases = ["Procuro rastros no pó", "Olho com cuidado as marcas no chão", "Examino a parede oca atrás de uma fresta"]
+    r = None
+    for i, frase in enumerate(frases, 1):
+        r = _agir(store, r["subida"] if r else s, h, frase, i)
+    c = r["subida"]["combate"]
+    assert (c["prova"]["feitos"], c["prova"]["falhas"]) == (["rastro"], 2)
+    assert c["mundo"]["vida"] == pv - 4  # as duas pistas falsas; a passagem com custo é a do motor
+
+
 def test_pista_falsa_nunca_derruba():
     prova = {"andar": 2, "mecanica": "rastro", "estado": "em_curso", "feitos": [], "falhas": 0}
     mundo = {"vida": 1, "inimigos": []}

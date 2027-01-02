@@ -66,6 +66,8 @@ async function agirTela(fn) {
     ocupado = false;
     tela.removeAttribute("aria-busy");
     entrada.removeAttribute("aria-busy");
+    // O componente desenha o Agir travado enquanto envia (eventos.ocupado): solto o envio, a subida se redesenha.
+    if (!tela.hidden && mt && estado && estado.subida) desenharSubida();
   }
 }
 
@@ -266,6 +268,7 @@ export function mundoDaTorre(s) {
   const prova = s.luta ? s.prova : null;
   const mundo = s.luta && s.mundo ? { ...s.mundo }
     : { vida: s.heroi.pv, vidaMax: s.heroi.pvMax, pe: s.heroi.pe, peMax: s.heroi.peMax, inimigos: [] };
+  delete mundo.quando; // a hora da cena na Torre é o andar
   mundo.local = "Torre Infinita · " + andarDe(s.andar) + (prova && prova.titulo ? ": " + prova.titulo : "");
   mundo.objetivo = s.luta ? (prova && prova.objetivo) || "Vencer o guardião do " + andarDe(s.andar)
     : andarDe(s.andarMaximo) + " vencido. Siga, descanse ou recue";
@@ -283,8 +286,14 @@ export function mundoDaTorre(s) {
 export function opcoesDaTorre(s) {
   if (s.luta) {
     const p = s.prova;
-    return p && p.mecanica === "selo" && p.estado === "em_curso"
-      ? [{ rotulo: "Quebrar o selo", nota: "teste · tira a proteção do guardião", texto: "Tento quebrar o selo do guardião." }] : [];
+    if (p && p.mecanica === "selo" && p.estado === "em_curso") {
+      return [{ rotulo: "Quebrar o selo", nota: "teste · tira a proteção do guardião", texto: "Tento quebrar o selo do guardião." }];
+    }
+    // Passou escondido: o guardião está na cena sem ter despertado (o componente, com razão, não conta isso como
+    // luta). O golpe de surpresa fica na Cena; o motor dá a iniciativa ao herói.
+    const quieto = ((s.mundo && s.mundo.inimigos) || []).find((e) => e.torre && e.desprevenido && e.ativo === false && e.vida > 0);
+    return quieto ? [{ rotulo: "Atacar de surpresa", nota: "ele não te viu · você age primeiro", naCena: true,
+      texto: "Ataco " + quieto.nome + " de surpresa." }] : [];
   }
   const i = s.intervalo;
   if (!i) return [];
