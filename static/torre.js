@@ -327,11 +327,18 @@ export function vistaDaTorre(s) {
     premio ? "Este andar paga " + runas(premio.runas) + (premio.pago ? " (já pago nesta temporada)" : "") : ""].filter(Boolean).join(" · ");
 }
 
+// A linha do motor na marcação da crônica da missão (a li é grade: glifo | linha; app.js, linhaMecanica).
+function linhaDoMotor(linha) {
+  const m = String(linha).trim().match(/^([^\p{L}\p{N}\s]+)\s*(.*)$/u);
+  return el("li", {}, el("span", { class: "glifo", "aria-hidden": "true", textContent: m ? m[1] : "·" }),
+    el("span", { class: "linha", textContent: m ? m[2] : String(linha).trim() }));
+}
+
 function desenharLog(s) {
   const log = tela.querySelector(".mt-log");
   const prosa = String(s.narracao || "").split(/\n\s*\n/).filter((p) => p.trim());
   const partes = [];
-  if ((s.relato || []).length) partes.push(el("ul", { class: "mecanica", "aria-label": "Resultado da jogada" }, ...s.relato.map((l) => txt("li", "", l))));
+  if ((s.relato || []).length) partes.push(el("ul", { class: "mecanica", "aria-label": "Resultado da jogada" }, ...s.relato.map(linhaDoMotor)));
   if (prosa.length) partes.push(el("div", { class: "prosa" }, ...prosa.map((p) => txt("p", "", p.trim()))));
   log.replaceChildren(...partes);
 }
@@ -351,6 +358,7 @@ function desenharSubida() {
     ocupado: () => ocupado,
   });
   tela.querySelector("#torre-mundo").textContent = vistaDaTorre(s);
+  tela.querySelector("#torre-missao-ficha").hidden = true; // a ficha da luta não abre daqui ainda (frente seguinte)
   desenharLog(s);
   hudDaSubida(s);
 }
