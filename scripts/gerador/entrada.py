@@ -586,7 +586,11 @@ def validar(e: dict, raiz_entrada: Path, bestiario: dict | None = None, consumiv
         if m.get("credito") == "ponto_achado" and not any(p.get("alimenta") == m.get("id") for p in e.get("pontos") or []):
             erros.append(f"marco {m.get('id')}: credito ponto_achado sem ponto de interesse que o alimente")
     if not erros:
+        from app.validar_historias import requisitos_da_missao
         from scripts.gerador.portao import regressoes_da_entrada
+
+        opcoes = {o["id"] for m in marcos for o in (m.get("escolha") or {}).get("opcoes", [])}
+        erros.extend(requisitos_da_missao(chaves, e.get("npcs") or [], e.get("caca") or [], opcoes))
 
         erros.extend(str(d) for d in regressoes_da_entrada(e))
     return erros
