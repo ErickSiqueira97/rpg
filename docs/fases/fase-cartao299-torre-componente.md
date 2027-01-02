@@ -1,6 +1,6 @@
 # Cartão 299 — Torre-dungeon no Componente Master de Missão (piloto dos andares 1–3)
 
-Branch `caju/cartao299-torre-componente` · Conta 3 · base `ssh/main` `76b57916` (rebase de 01/01 22:26).
+Branch `caju/cartao299-torre-componente` · Conta 3 · base `ssh/main` `c7fee610` (rebase de 02/01 ~01:10; antes `76b57916`).
 Brief: `briefs-fila-01-01/brief-conta3-299-torre-componente.md` + `prompt-conta3-299-retomada-vigia-2226.md`.
 NÃO mexe no PR #679 (piloto de botões reprovado). A mesa abre o PR.
 
@@ -36,10 +36,14 @@ andar raro de adestrar o guardião.
 
 - [x] Rebase na `ssh/main` fresca (76b57916), worktree limpo.
 - [x] Leitura: Torre atual (motor/serviço/narração/tela) e componente 375.
-- [ ] CSS do componente vale para `#torre` (`:is(#jogo, #grupo-partida)` → `+ #torre`; ids `+ #torre-X`) e os pins dos
+- [x] Pausa da mesa 01/01 22:52 (prioridade 438); retomada 02/01 00:56. Checkpoint commitado (`data/torre/` liberado
+      no `.gitignore`), repro `test_zz_299_local.py` descartado (era só print de depuração), rebase em `c7fee610`
+      (conflito em `gravura.css`: lado da main com o `.acao-motivo` do 161, mais `#torre`).
+- [x] CSS do componente vale para `#torre` (`:is(#jogo, #grupo-partida)` → `+ #torre`; ids `+ #torre-X`) e os pins dos
       testes acompanham (mesmo contrato, um prefixo a mais). Peso da 1ª tela medido.
-- [ ] Dados + `app/torre_provas.py` + motor (abrir_andar/agir) + testes do motor.
-- [ ] Recompensa por andar + testes (vitória paga; recuo/marco segue pagando; não paga duas vezes).
+- [x] Dados + `app/torre_provas.py` + motor (abrir_andar/agir) + testes do motor (11 em `test_torre_provas_299.py`).
+- [x] Recompensa por andar no motor + teste (vitória paga; recuo segue; não paga duas vezes na temporada).
+      Falta: o caminho andar a andar pela API (serviço), junto do item seguinte.
 - [ ] Serviço/vista + narração com a etapa + testes da API.
 - [ ] Tela: torre.js monta o componente; JS test; checador nas 3 telas.
 - [ ] Gates: ruff, catraca, pytest focado + vizinhança, JS.
@@ -47,4 +51,12 @@ andar raro de adestrar o guardião.
 
 ## Divergências (nomeadas)
 
-- (a preencher)
+- **Furtividade: passo falho é atravessado com ruído.** O plano dizia "duas falhas = visto" sem dizer o que a falha
+  faz com o passo. O motor compartilhado não rerrola a mesma Furtividade no mesmo alvo (regra de repetição), então
+  ficar no passo tornava a 2ª falha impossível. A falha atravessa o passo e soma 1; duas = visto.
+- **Obstáculos do andar em `mundo["perigosAvisados"]`.** Sem isso, "sigo as pegadas" era dispensado como ação
+  trivial (`testes.dispensar_trivial`) e o andar 2 não rolava. É o mecanismo que o componente já tem (perigo
+  anunciado não é trivial), não um atalho da Torre.
+- **Inspiração Heroica na prova:** a rerrolagem troca a falha (sai da conta; a pista fica achada), não é tentativa
+  nova. O PV da pista falsa não volta (a armadilha já disparou). Rerrolar a falha que já deixou o herói visto não
+  desfaz o "visto" (a prova já fechou): fica para a frente seguinte, se o Erick quiser.
