@@ -233,28 +233,56 @@
     window.scrollTo(0, 0);
   }
 
-  function agendar() {
+  function agendar(atraso = 3000) {
     clearTimeout(espera);
-    espera = setTimeout(async () => {
-      if ($("#grupo-mesa").hidden || !mesaAtual || document.hidden) return agendar();
-      try {
-        const pedida = mesaAtual.id;
-        const desenhadaAntes = desenhos;
-        const d = await api("/api/grupos/" + pedida, { signal: AbortSignal.timeout(12000) });
-        if (!mesaAtual || mesaAtual.id !== pedida) return agendar();  // trocou de mesa no meio
-        // Controle de ordem (Fase 1d, "Ponte desmarcada na luta"): se outra resposta (a da sua ação, por exemplo)
-        // foi desenhada enquanto esta consulta viajava, esta é mais velha e não pode desfazer marcos nem PV.
-        if (desenhos !== desenhadaAntes) return agendar();
-        aplicar(d);
-      } catch (e) { /* tenta de novo */ }
-      agendar();
-    }, 3000);
+    espera = setTimeout(consultar, atraso);
   }
+
+  // Cartão 447: o polling lembra os desenhos que falharam. Na 2ª falha seguida ele reabre a mesa do zero (abrir),
+  // uma vez por sequência, em vez de repetir o mesmo desenho quebrado para sempre. Falha de rede só tenta de novo.
+  let consultando = false;
+  let falhasSeguidas = 0;
+  let ressincronizou = false;
+  async function consultar() {
+    if ($("#grupo-mesa").hidden || !mesaAtual || document.hidden) return agendar();
+    if (consultando) return;  // a consulta que está viajando reagenda quando voltar
+    consultando = true;
+    let falhou = false;
+    try {
+      const pedida = mesaAtual.id;
+      const desenhadaAntes = desenhos;
+      let d = null;
+      try { d = await api("/api/grupos/" + pedida, { signal: AbortSignal.timeout(12000) }); } catch (e) { /* rede: tenta de novo */ }
+      // Trocou de mesa no meio, ou (Fase 1d, "Ponte desmarcada na luta") outra resposta foi desenhada enquanto esta
+      // viajava: esta é mais velha e não pode desfazer marcos nem PV.
+      if (d && mesaAtual && mesaAtual.id === pedida && desenhos === desenhadaAntes) {
+        try {
+          aplicar(d);
+          falhou = desenhos !== desenhadaAntes && falhasNoDesenho > 0;
+        } catch (erro) {
+          falhou = true;
+          console.warn("Mesa: o desenho da consulta falhou:", erro);
+        }
+      }
+    } finally { consultando = false; }
+    if (!falhou) { falhasSeguidas = 0; ressincronizou = false; }
+    else if (++falhasSeguidas >= 2 && !ressincronizou && mesaAtual) {
+      ressincronizou = true;
+      falhasSeguidas = 0;
+      return abrir(mesaAtual.id).catch(() => agendar());
+    }
+    agendar();
+  }
+  // Aba ou app que volta ao primeiro plano consulta na hora (o navegador do celular segura o timer da aba oculta).
+  function aoVoltar() { if (!document.hidden && mesaAtual && !$("#grupo-mesa").hidden) agendar(0); }
+  document.addEventListener("visibilitychange", aoVoltar);
+  window.addEventListener("focus", aoVoltar);
 
   let estadoVisto = "";
   let desenhos = 0;  // quantas respostas já foram desenhadas (o polling descarta a que ficou para trás)
   function renderizar(d) {
     desenhos += 1;
+    falhasNoDesenho = 0;
     // Cartão 323: com dado na fila (ou chegando nesta resposta), o PV e o resultado esperam o dado (vistaDaRodada).
     if (!dadosNaFila && !rolagemChegando(d)) mesaNaTela = d;
     d = vistaDaRodada(d, mesaNaTela);
@@ -266,14 +294,56 @@
       if (estadoVisto === "lobby") say("");
       estadoVisto = d.estado;
     }
+    // Cartão 447: a virada saguão x partida vem antes de tudo. Ficava no fim, e um erro num bloco abaixo (com o
+    // payload daquele assento) prendia aquele jogador no saguão com a mesa já jogando.
+    virarEstado(d);
     $("#grupo-titulo").textContent = d.titulo;
     document.title = d.titulo + " · RPG Multiverso";
     const noite = d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") + " · " : "";
     $("#grupo-meta").textContent = d.estado === "ativo" ? noite + "Rodada " + d.rodada + (d.frentes && d.frentes.length ? "" : (d.lugar ? " · " + d.lugar : "")) : "";
     // O círculo do topo é o herói que você levou para esta mesa (app.js, atualizarAvatarTopo).
     const meuNaMesa = (d.jogadores || []).find((j) => j.voce);
-    if (window.rpgHeroiDoTopo) window.rpgHeroiDoTopo(meuNaMesa && meuNaMesa.personagemId);
-    // Crônica: só acrescenta o que é novo
+    bloco("herói do topo", () => { if (window.rpgHeroiDoTopo) window.rpgHeroiDoTopo(meuNaMesa && meuNaMesa.personagemId); });
+    const cenas = bloco("crônica", () => cronica(d)) || [];
+    // Voz do narrador (app.js, mesmas preferências da missão): lê a cena nova da rodada, se a voz está ligada.
+    bloco("voz", () => { if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\n\n")); });
+    bloco("ferramentas", () => ferramentas(d));
+    // Fase 1d: o topo (Runas, nível e o contador único de turnos) atualiza a cada resposta da mesa.
+    bloco("topo", () => { if (d.meuTopo && window.rpgTopoDaMesa) window.rpgTopoDaMesa(d.meuTopo); });
+    bloco("HUD", () => hudMesa(d));
+    if (d.estado !== "lobby") bloco("partida", () => desenharPartida(d));
+    // Liga Ranqueada: a noite ranqueada fechou e você ainda não viu o resultado (o pós-partida abre por cima).
+    if (d.ligaPendente) bloco("liga", () => window.rpgRankings?.posPartida?.());
+    if (d.estado === "lobby") bloco("saguão", () => saguao(d));
+    return falhasNoDesenho;
+  }
+
+  // Cartão 447: um bloco que quebra degrada só o pedaço dele; o erro fica no console com o nome do bloco.
+  let falhasNoDesenho = 0;
+  function bloco(nome, fn) {
+    try { return fn(); } catch (erro) {
+      falhasNoDesenho += 1;
+      console.warn("Mesa: o bloco \"" + nome + "\" falhou:", erro);
+      return undefined;
+    }
+  }
+
+  // Saguão (sala de espera) x partida (o componente, rodando ou no fim)
+  function virarEstado(d) {
+    $("#grupo-mesa .grupo-saguao").hidden = d.estado !== "lobby";
+    // O #grupo-preparo nasce hidden no index.html e o ux.css lê o atributo dele (largura da mesa): ele segue o saguão.
+    $("#grupo-preparo").hidden = d.estado !== "lobby";
+    $("#grupo-partida").hidden = d.estado === "lobby";
+    $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
+    $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
+    // A anfitriã encerra a campanha em jogo para todos, pausada ou não (Bambu, cartões 140/11). Sozinho, vale o
+    // "Encerrar a partida" do aviso de quem sobrou.
+    $("#grupo-encerrar").textContent = d.solo ? "Encerrar partida" : "Encerrar para todos";
+    $("#grupo-encerrar").hidden = !(d.estado === "ativo" && d.anfitriao && !d.narrando && !(d.sozinho && !d.sozinhoDecidido));
+  }
+
+  // Crônica: só acrescenta o que é novo. Devolve as cenas novas sem dado, para a voz.
+  function cronica(d) {
     const log = $("#grupo-log");
     const novas = d.mensagens.filter((m) => m.id > ultimaMensagem && !mensagensVistas.has(m.id));
     const cenas = [];
@@ -309,27 +379,7 @@
     });
     // A coluna da cena é a que rola (o mesmo quadro do solo, hud-missao.css): a última narração fica acima do campo.
     if (novas.length) { log.scrollTop = log.scrollHeight; const coluna = $("#grupo-partida .coluna-log"); if (coluna) coluna.scrollTop = coluna.scrollHeight; }
-    // Voz do narrador (app.js, mesmas preferências da missão): lê a cena nova da rodada, se a voz está ligada.
-    if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\n\n"));
-    ferramentas(d);
-    // Fase 1d: o topo (Runas, nível e o contador único de turnos) atualiza a cada resposta da mesa.
-    if (d.meuTopo && window.rpgTopoDaMesa) window.rpgTopoDaMesa(d.meuTopo);
-    hudMesa(d);
-    // Saguão (sala de espera) x partida (o componente, rodando ou no fim)
-    $("#grupo-mesa .grupo-saguao").hidden = d.estado !== "lobby";
-    // O #grupo-preparo nasce hidden no index.html e o ux.css lê o atributo dele (largura da mesa): ele segue o saguão.
-    $("#grupo-preparo").hidden = d.estado !== "lobby";
-    $("#grupo-partida").hidden = d.estado === "lobby";
-    $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
-    $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
-    // A anfitriã encerra a campanha em jogo para todos, pausada ou não (Bambu, cartões 140/11). Sozinho, vale o
-    // "Encerrar a partida" do aviso de quem sobrou.
-    $("#grupo-encerrar").textContent = d.solo ? "Encerrar partida" : "Encerrar para todos";
-    $("#grupo-encerrar").hidden = !(d.estado === "ativo" && d.anfitriao && !d.narrando && !(d.sozinho && !d.sozinhoDecidido));
-    if (d.estado !== "lobby") desenharPartida(d);
-    // Liga Ranqueada: a noite ranqueada fechou e você ainda não viu o resultado (o pós-partida abre por cima).
-    if (d.ligaPendente) window.rpgRankings?.posPartida?.();
-    if (d.estado === "lobby") saguao(d);
+    return cenas;
   }
 
   // O texto do fim: o resultado da partida e o que o seu herói ganhou, item por item (bug 1 do playtest de 15/12).
@@ -369,8 +419,8 @@
       // Pronto marcado ou sem turnos hoje: o campo espera (desmarcar devolve a escrita).
       texto.disabled = Boolean(d.minhaAcao.pronto) || Boolean(d.limiteIa);
     }
-    desenharCombateDaMesa(d);
-    fimAmigos(d);
+    bloco("combate", () => desenharCombateDaMesa(d));
+    bloco("amigos do fim", () => fimAmigos(d));
   }
 
   // Um toque (ideia, técnica, mapa, pergaminho) preenche o campo; a ação só vale quando você marca pronto (cartão 327).

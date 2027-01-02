@@ -15,10 +15,11 @@ function corpo(inicio, fim) {
 
 test("cada desenho conta, e o polling descarta a resposta que ficou para trás", () => {
   assert.match(corpo("function renderizar(d) {", "\n  }\n"), /^function renderizar\(d\) \{\n\s+desenhos \+= 1;/);
-  const agendar = corpo("function agendar() {", "\n  let estadoVisto");
+  // Cartão 447: o corpo do polling saiu do agendar para o consultar (que conta as falhas de desenho).
+  const agendar = corpo("async function consultar() {", "\n  // Aba ou app");
   const antes = agendar.indexOf("const desenhadaAntes = desenhos;");
   const pedido = agendar.indexOf('await api("/api/grupos/" + pedida,');
-  const guarda = agendar.indexOf("if (desenhos !== desenhadaAntes) return agendar();");
+  const guarda = agendar.indexOf("desenhos === desenhadaAntes) {");
   const aplica = agendar.indexOf("aplicar(d);");
   assert.ok(antes >= 0 && antes < pedido && pedido < guarda && guarda < aplica, "a guarda precisa vir entre o pedido e o desenho");
 });
