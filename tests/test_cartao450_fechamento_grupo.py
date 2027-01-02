@@ -102,7 +102,8 @@ def test_o_marco_do_lugar_vale_para_o_heroi_da_mesa_que_esta_nele():
     mundo = _mundo_comum_da_mesa(CAVERNA, {"a": "Boca da gruta", "b": "Beira do lago luminoso"})
     assert objetos.cenas_dos_herois(mundo) == ["Boca da gruta", "Beira do lago luminoso"]
     assert desfecho.marco_da_acao(mundo, "Examino tudo com cuidado", ["aldeoesEncantados"]) == "aldeoesEncantados"
-    assert desfecho.marco_da_acao(mundo, "Examino tudo com cuidado", ["bocaDaGruta"]) is None  # ninguém na câmara
+    longe = _mundo_comum_da_mesa(CAVERNA, {"a": "Ilha do lago"})
+    assert desfecho.marco_da_acao(longe, "Examino tudo com cuidado", ["bocaDaGruta"]) is None  # ninguém na gruta
     solo = new_saga_world(_Ficha(), mission_by_id(CAVERNA))
     solo["local"] = "Beira do lago luminoso"
     assert objetos.cenas_dos_herois(solo) == ["Beira do lago luminoso"]  # o solo segue lendo o lugar do herói
