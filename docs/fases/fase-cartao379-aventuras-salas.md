@@ -58,6 +58,11 @@ Checadores, rodados lado a lado na main `9caad8c5` e na branch, banco novo:
 - [x] R19 seletor igual e um número só
 - [x] R17 trancadas agrupadas: feito, tirado (31/12) e de volta depois do 365 (01/01)
 - [x] rebase sobre `9caad8c5` (01/01)
+- [x] rebase sobre `c7fee610` (02/01): só a578cbf6 conflitou, 4 trechos de `aventuras.js` contra o #856 (QA 403/419).
+  Fica da main: `legendaDaContagem` (também em Em andamento/Histórico, agora sem grade), a contagem "N de M" da busca no
+  título, `andamento`/`atual` na foto de Salas e o "Voltar à minha mesa" no vazio. Fica do R18: Salas sem rank e sem
+  grade, todas as salas com losango; a dica da mesa aparece antes do `return` do vazio com mesa atual. O
+  `rankDaVista.salas` do `carregarSalas` fica (teste 403 o fixa), sem efeito fora da grade
 - [x] checadores do bloco: `checar-campanha-rank` e `checar-sobras` (01/01)
 - [x] gates de 01/01: ruff ok · catraca ok · JS 732/732 · anti-IA `ux.css` 0→0 · pytest da vizinhança (117 arquivos)
   1231 passed + os 52 que leem `ux.css`/CSP depois do ajuste do bloco: 416 passed · checadores na branch (banco novo):
