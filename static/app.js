@@ -1273,6 +1273,7 @@ async function entrar(path) {
       senha: document.querySelector("#senha").value,
       termo: path === "/api/cadastro" && document.querySelector("#termo-aceite").checked,
       convite: path === "/api/cadastro" ? new URLSearchParams(location.search).get("convite") || "" : "",
+      email: path === "/api/cadastro" ? document.querySelector("#email").value.trim() : "",
     }),
   });
   token = "1";
@@ -1299,6 +1300,11 @@ function modoAcesso(modo) {
   document.querySelector("#auth-erro").textContent = "";
 }
 document.querySelectorAll(".auth-modos [role=tab]").forEach((aba) => aba.addEventListener("click", () => modoAcesso(aba.dataset.modo)));
+// Cartão 369: recuperar a senha pelo e-mail (static/recuperar.js, fora da primeira tela). O link do e-mail traz ?recuperar=.
+const recuperar = (codigo) => carregarTardio("/static/recuperar.js?v=1").then(() => rpgRecuperar.abrir(codigo)).catch((e) => say(e.message));
+document.querySelector("#esqueci-email").addEventListener("click", () => recuperar(""));
+const codigoDoLink = new URLSearchParams(location.search).get("recuperar"); // depois do app.js inteiro (carregarTardio)
+if (codigoDoLink) document.addEventListener("DOMContentLoaded", () => recuperar(codigoDoLink));
 // Fase 2, item 27: quem chega pelo link de convite já cai em "Criar conta".
 if (new URLSearchParams(location.search).get("convite")) modoAcesso("criar");
 // Mesma regra do servidor (app/factory.py, USERNAME): avisa no campo, antes do envio (Fase 0, item 12).
@@ -1411,8 +1417,12 @@ function textoPlano(plano, cota, diasDeTeste) {
   return "Plano " + ({ paid: "Pro", trial: "teste", free: "grátis" }[plano] || plano) + dias + " · " + turnos;
 }
 
+// Cartão 272, R21: o saguão desta entrada já abriu? Pedidos de Loja feitos antes disso esperam em esperandoSaguao.
+let saguaoAbriu = false;
+const esperandoSaguao = [];
 function mostrarJogador(jogador) {
   jogadorId = jogador.id;
+  saguaoAbriu = false; // entrada nova: a Loja espera o saguão desta conta (cartão 272, R21)
   proAteAtual = jogador.proAte || 0;
   // O HUD de quem entrou (moedas, avatar e sino) aparece antes de tudo: as preferências abaixo (cota, tinta, som, voz)
   // mexem em módulos à parte, e uma falha em qualquer uma delas deixava as moedas escondidas (relato do Erick, 21/12).
@@ -1939,7 +1949,12 @@ function heroiDaPrevia() {
   return f ? { nome: f.rotulo || f.nome || "", nivel: f.nivel || 1, retrato: (f.ficha || {}).retrato || null, racaId: f.racaId || "", corpo: f.corpo || "" } : null;
 }
 let lojaAbrindo = false;
+// Cartão 272 (R21 da varredura da Loja): as moedas do topo aparecem com o jogador (mostrarJogador), antes do saguão.
+// Quem tocava nelas durante o carregamento caía na Loja-janela de aventura ("Você está numa aventura", só Visuais e
+// Diamantes), porque o modo é decidido pelo saguão à vista. A entrada sempre pousa no saguão (abrirJogo), então o
+// pedido espera o saguão abrir (saguaoAbriu, ao lado de mostrarJogador) e a Loja abre como tela da cidade.
 async function abrirLoja(aba) {
+  if (!saguaoAbriu && lobbyEl.hidden) await new Promise((seguir) => esperandoSaguao.push(seguir));
   lojaAbrindo = true;
   try {
     ativarAba(aba || "loja-tab-mesa");
@@ -2111,6 +2126,8 @@ function mostrarLobby() {
   document.querySelector("#grupo-mesa").hidden = true;
   document.querySelector("#torre").hidden = true;
   lobbyEl.hidden = false;
+  saguaoAbriu = true;
+  esperandoSaguao.splice(0).forEach((seguir) => seguir());
   atualizarTopo();
 }
 

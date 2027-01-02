@@ -1,6 +1,18 @@
 {
  "nota": "Gerado por scripts/arte/medir_borda_icones.py (cartão 288): raio da pedra e da ponta das gemas, em fração da largura.",
  "icones": {
+  "aura_brado_racha": {
+   "pedra": 0.398,
+   "gemas": 0.445
+  },
+  "aura_couraca": {
+   "pedra": 0.417,
+   "gemas": 0.448
+  },
+  "aura_estalo": {
+   "pedra": 0.382,
+   "gemas": 0.429
+  },
   "aura_impacto": {
    "pedra": 0.402,
    "gemas": 0.441
@@ -8,6 +20,14 @@
   "aura_onda": {
    "pedra": 0.405,
    "gemas": 0.456
+  },
+  "aura_onda_choque": {
+   "pedra": 0.421,
+   "gemas": 0.448
+  },
+  "aura_onda_sismica": {
+   "pedra": 0.402,
+   "gemas": 0.437
   },
   "aura_pele_ferro": {
    "pedra": 0.39,

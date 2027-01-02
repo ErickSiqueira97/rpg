@@ -311,6 +311,11 @@ jobs:
       - name: Loja → Visuais
         if: matrix.grupo == 'paineis'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-loja-visuais.mjs /tmp/telas-ci/loja-visuais
+    # Cartão 272 (31/12): a Loja na tela cheia. Moedas tocadas no carregamento abrem a Loja da cidade (R21), a Loja da
+      # cidade na régua do saguão com um recuo só e a da missão cobrindo a tela, em 360, 412 e 1366.
+      - name: Loja na tela cheia
+        if: matrix.grupo == 'paineis'
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-loja-tela-cheia.mjs /tmp/telas-ci/loja-tela-cheia
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log
@@ -466,9 +471,9 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
-      # Sem xdist aqui de propósito: os três arquivos dividem o MESMO banco PostgreSQL do serviço;
+      # Sem xdist aqui de propósito: os arquivos dividem o MESMO banco PostgreSQL do serviço;
       # paralelizar poderia fazer um arquivo limpar a tabela que o outro está usando.
-      - run: python -m pytest -q tests/test_postgresql_migration.py tests/test_postgresql_upsert.py tests/test_postgresql_fase1d.py
+      - run: python -m pytest -q tests/test_postgresql_migration.py tests/test_postgresql_upsert.py tests/test_postgresql_fase1d.py tests/test_postgresql_recuperacao.py
 
   # Trava do Padrão Anti-IA (cartão 108, docs/padrao-anti-ia.md): catraca por arquivo, SÓ nos arquivos
   # mudados. CSS mudado passa pelo stylelint de tokens (scripts/anti-ia/stylelint-tokens.config.cjs);

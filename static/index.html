@@ -161,11 +161,13 @@
       <div id="auth-confirmar" hidden>
         <label for="senha2">Repita a nova senha</label>
         <input id="senha2" name="senha2" type="password" minlength="6" maxlength="72" autocomplete="new-password">
+        <label for="email">E-mail para recuperar a senha (opcional)</label>
+        <input id="email" name="email" type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false">
         <label class="auth-termo"><input id="termo-aceite" type="checkbox"> <span>Li e aceito o <button type="button" id="ver-termo" class="botao-link">termo de conduta</button></span></label>
       </div>
       <details id="auth-esqueci" class="auth-esqueci">
         <summary>Esqueci a senha</summary>
-        <p>O jogo não guarda e-mail, então não dá para mandar um link de recuperação. Chame a equipe no <a href="https://discord.gg/GfQUvEndq" target="_blank" rel="noopener noreferrer">Discord</a> com o seu nome de usuário que a gente ajuda a recuperar a conta.</p>
+        <p>Pôs um e-mail na conta? <button type="button" id="esqueci-email" class="botao-link">Receba um código</button> para criar outra senha. Sem e-mail, chame a equipe no <a href="https://discord.gg/GfQUvEndq" target="_blank" rel="noopener noreferrer">Discord</a> com o seu nome de usuário que a gente ajuda a recuperar a conta.</p>
       </details>
       <p id="auth-erro" class="auth-erro" role="alert"></p>
       <button type="submit" id="auth-enviar" class="botao-selo auth-enviar-cheio">Entrar</button>
@@ -1173,7 +1175,7 @@
   <script defer src="/static/lore.js?v=1"></script>
   <script defer src="/static/app.js?v=134"></script>
   <script defer src="/static/duelos.js?v=41"></script>
-  <script defer src="/static/grupo.js?v=40"></script>
+  <script defer src="/static/grupo.js?v=41"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
   <script defer src="/static/rankings-entrada.js?v=13"></script>
