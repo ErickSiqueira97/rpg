@@ -23,7 +23,7 @@ Fora do escopo: 446 (lista de salas) e 147 (convite).
 ## Checkpoint
 
 - [x] Doc da fase (este arquivo)
-- [ ] Correção em `static/grupo.js`
+- [x] Correção em `static/grupo.js` (virarEstado no topo, bloco() por subsistema, consultar() com re-sync, aoVoltar); pinos de fonte de 2 testes JS reapontados (323 agora reprova bloco falho)
 - [ ] Teste backend: todos os aceitos veem `ativo` pós-início (mesa2/mesa3)
 - [ ] Checador `scripts/ux/checar-mesa-inicio.mjs` (2+ clientes, variante sabotada, aba oculta)
 - [ ] Gates: testes focados + vizinhança mesa/grupo, JS, checador

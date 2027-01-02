@@ -66,10 +66,12 @@ function montar() {
   const nomes = ["renderizar", "encenar", "rolagemChegando", "vistaDaRodada", "rolagensDaRodada", "desenharPartida", "textoDoFim",
     "eventosDaTela", "escreverNoCampo",
     "desenharCombateDaMesa", "hudMesa", "acoesHudMesa", "ordemDaMesa", "minhaUltimaAcao", "participantesMesa",
-    "marcarHomonimos", "quem", "el", "estadoDoPronto", "que", "fimAmigos", "avisoSalaFechada"];
+    "marcarHomonimos", "quem", "el", "estadoDoPronto", "que", "fimAmigos", "avisoSalaFechada",
+    // Cartão 447: a virada de estado, a crônica e o isolamento dos blocos saíram do renderizar.
+    "virarEstado", "cronica", "bloco"];
   const codigo = `
     let dadosNaFila = 0, mesaNaTela = null, mesaVista = null, filaDados = Promise.resolve(), desenhos = 0, estadoVisto = "",
-      ultimaMensagem = 0, mesaAtual = null, homonimos = new Map(), hudMesaLigado = false, semTurnosAvisado = "", lerCenas = true, pistasTodasAbertas = false;
+      ultimaMensagem = 0, falhasNoDesenho = 0, mesaAtual = null, homonimos = new Map(), hudMesaLigado = false, semTurnosAvisado = "", lerCenas = true, pistasTodasAbertas = false;
     const mensagensVistas = new Set(), narracoesVistas = new Set(), hudMemoria = {}, vistasAgora = [];
     const ROTULO_ECO = {}, enviandoAcao = false, ferramentasModulo = null;
     const acao = () => {}, aplicar = () => {}, post = () => {}, enviarAcao = () => {}, narrar = () => {}, pausar = () => {},
@@ -78,7 +80,9 @@ function montar() {
     const marcarVista = (id) => vistasAgora.push(id);
     const ferramentas = (d) => tela.ferramentas.push(d.meuMundo && d.meuMundo.vida);
     ${nomes.map(funcao).join("\n")}
-    return { renderizar, filaDados: () => filaDados, mesa: (d) => { mesaAtual = d; } };`;
+    // Cartão 447: o renderizar engole o erro de um bloco (o jogador não fica preso); aqui um bloco que falha reprova.
+    const desenhar = (d) => { const falhas = renderizar(d); if (falhas) throw new Error(falhas + " bloco(s) do renderizar falharam"); };
+    return { renderizar: desenhar, filaDados: () => filaDados, mesa: (d) => { mesaAtual = d; } };`;
   const api = new Function("$", "window", "document", "mesaModulo", "tela", "rpgAnimar", "mt", codigo)($, window, document, mesaModulo, tela, undefined, mt);
   return { ...api, $, tela, lances };
 }
