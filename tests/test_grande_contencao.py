@@ -95,7 +95,8 @@ async def test_frentes_cada_heroi_num_lugar_e_inimigos_por_frente(mesa):
     gid, m = await _comecar(client, p)
     assert m["ato"] == {"numero": 1, "total": 3, "titulo": "A Primeira Maré"}
     assert [f["id"] for f in m["frentes"]] == ["cais", "salinas", "farol", "mercado"]
-    assert [j["frente"] for j in m["jogadores"]] == ["cais", "salinas", "farol"]  # distribuídos de início
+    # Distribuídos de início; com 3 heróis em 4 frentes, o último nasce na frente do chefe (cartão 442).
+    assert [j["frente"] for j in m["jogadores"]] == ["cais", "salinas", "mercado"]
     # O jogador troca de frente junto com a ação.
     trocou = (await client.post(f"/api/grupos/{gid}/acao", headers=p["teemo"]["h"],
                                 json={"texto": "Corro para o mercado", "pronto": False, "frente": "mercado"})).json()

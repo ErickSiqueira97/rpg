@@ -10,6 +10,8 @@ As seções de revisão mostram o retorno de `app.desfecho` para decisões sem 3
 
 A família Caminho de avanço (cartão 395) joga cada roteiro só pelo motor, no pior caso: a rede do turno parado move cada passo narrativo, as pistas fecham a identidade, e com o chefe vencido o desfecho abre e cada chip fecha a missão (`app.caminho_de_avanco`). Sem a seção, a varredura zerou nesta classe.
 
+A família Frentes (cartão 442) confere que o ato de grupo com marco inimigo põe o chefe numa das frentes do ato: os heróis começam por ela. Sem a seção, a varredura zerou nesta classe.
+
 Para atualizar, execute `python -m scripts.checar_catalogo_375 --gravar`. Use `--check` para comparar com o arquivo versionado e `--estrito` para falhar por violações.
 
 ## Balanceamento · Roteiros 2 · Ocorrências 2
