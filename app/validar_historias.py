@@ -80,6 +80,46 @@ def _contrato_de_conclusao(rid: str, marcos) -> list[str]:
     return [] if palavras else [f"{rid}: o marco final não cita o objeto da decisão"]
 
 
+def requisitos_da_missao(marcos, atores, caca, opcoes) -> list[str]:
+    """409: referências que o motor consulta no progresso, nas escolhas e nas pistas do próprio ator."""
+    erros = []
+    for i, registro in enumerate(caca):
+        pista = registro.get("pista") or {}
+        onde = f"caca[{i}].pista"
+        if pista.get("tipo") != "sonho" and pista.get("onde") not in marcos:
+            erros.append(f"{onde}.onde sem marco {pista.get('onde')!r}")
+        condicao = str(pista.get("condicao") or "qualquer")
+        tipo, _, alvo = condicao.partition(":")
+        if condicao not in ("qualquer", "noite") and not (
+                (tipo == "apos_marco" and alvo in marcos) or (tipo == "escolha" and alvo in opcoes)):
+            erros.append(f"{onde}.condicao inválida ou sem alvo na missão: {condicao}")
+    for ator in atores:
+        exige = (ator.get("preparo") or {}).get("exige")
+        if exige and exige not in marcos:
+            erros.append(f"{ator.get('id')}.preparo.exige aponta para marco ausente {exige}")
+        erros.extend(_requisitos_sociais(ator, marcos))
+    return erros
+
+
+def _requisitos_sociais(ator, marcos) -> list[str]:
+    from app.engine.chefe import rotas_da_superacao
+
+    erros = []
+    pistas = {p["id"] for p in ator.get("pistas") or ()}
+    for i, rota in enumerate(rotas_da_superacao(ator.get("superacao") or {})):
+        regra = rota.get("exige", {"revelado": True})
+        onde = f"{ator.get('id')}.superacao[{i}].exige"
+        if not isinstance(regra, dict) or not any(regra.values()) or set(regra) - {"revelado", "marco", "pistas"}:
+            erros.append(f"{onde} inválido")
+            continue
+        if regra.get("marco") and regra["marco"] not in marcos:
+            erros.append(f"{onde} aponta para marco ausente {regra['marco']}")
+        for pista in regra.get("pistas") or ():
+            if pista not in pistas:
+                erros.append(f"{onde} aponta para pista ausente neste ator: {pista}")
+    return erros
+
+
 def validar_roteiro(script) -> list[str]:
     rid = getattr(script, "id", "") or "?"
     erros = []
@@ -93,6 +133,13 @@ def validar_roteiro(script) -> list[str]:
         erros.append(f"{rid}: nível recomendado fora de 1 a {NIVEL_MAX}")
     erros += _contrato_de_conclusao(rid, script.markers)
     chaves = [m[0] for m in script.markers]
+    from app.escolhas import da_missao
+
+    escolha = da_missao({"roteiroId": rid}) or {}
+    if escolha.get("marco") and escolha["marco"] not in chaves:
+        erros.append(f"{rid}: escolha presa a marco ausente {escolha['marco']}")
+    opcoes = {o["id"] for o in escolha.get("opcoes", ())}
+    erros += [f"{rid}: {e}" for e in requisitos_da_missao(set(chaves), script.atores, script.caca, opcoes)]
     if len(chaves) != len(set(chaves)):
         erros.append(f"{rid}: marcos repetidos")
     inimigo = getattr(script, "final_enemy", None)
