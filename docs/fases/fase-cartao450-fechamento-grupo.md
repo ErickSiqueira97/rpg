@@ -32,8 +32,23 @@ gruta" fecha `bocaDaGruta` no solo e deixava 0/1 no trio).
 
 ## Checkpoint
 
-- [ ] Teste de reprodução falhando no código atual
-- [ ] Correção no mecanismo compartilhado
-- [ ] Verificador do catálogo
-- [ ] Gates: grupo + vizinhança (398/406/442), ruff, catraca
-- [ ] Push da branch, relatório em comentarios/
+- [x] Teste de reprodução falhando no código atual (`tests/test_cartao450_fechamento_grupo.py`: o do trio e os dois
+  unitários falhavam; o solo de referência passava)
+- [x] Correção no mecanismo compartilhado (`cenas_dos_herois` em `credita_chegada` e `marco_da_acao`)
+- [x] Verificador do catálogo (`caminho_de_avanco.chegada_na_mesa`, dentro de `conferir`). Varredura de 418
+  roteiros: com a leitura antiga, 3 na classe (caverna-dos-cogumelos-cantores, labirinto-dos-espelhos-quebrados,
+  minas-do-rei-sem-sombra); agora zero. `checar_catalogo_375 --check` passou sem mudar o relatório versionado.
+- [x] Gates: 67 arquivos da vizinhança (grupo, mesa, 316/352, 345, 358, 359, 375, 395, 398, 406, 410, 442,
+  desfecho, mapas, marcos, pontos; 447 fora), 1171 passaram e 55 foram pulados. ruff limpo. A catraca sai com
+  exit 0 e aponta 1 ganho, que não gravei para não mexer na linha de base das outras frentes.
+- [x] Push da branch e relatório em comentarios/
+
+## Divergências do brief
+
+- O brief desconfiava de `grupo_rodada.py`/`grupo_mesa.py`. A causa está no juiz compartilhado do turno
+  (`passo_da_cena`/`desfecho`), que lia só o `local` do mundo, e a correção foi feita lá. Os arquivos da mesa
+  não mudaram.
+- O relicário (crédito por pistas do ator) rende o mesmo no solo e no trio, nas sondagens com dados fixos. Não
+  achei um defeito só da mesa nas pistas de Intuição e Percepção. O que achei na mesa foi o crédito pelo lugar.
+  As instâncias de campanha (Resgate, Contenção) passam pelo `marco_da_acao` corrigido, mas não foram
+  reproduzidas uma a uma.
