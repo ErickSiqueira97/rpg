@@ -7,6 +7,7 @@ import json
 import logging
 import time
 
+from app import dieta_turno as dieta
 from app.config import Settings
 from app.fila_provedores import FilaProvedores, chave_da_tentativa
 from app.llm_ao_vivo import _fica_com_o_corte, _resto_do_stream
@@ -398,8 +399,10 @@ class LiteLLMGateway(RotaReservaMixin):
         return livres
 
     def _ordenar(self, attempts: list[Attempt], tokens: int) -> list[Attempt]:
-        """Fila desta chamada: sem provedor em pausa nem acima do limite do minuto, pelo rodízio."""
-        fila, pulados = self.fila.ordenar(attempts, tokens)
+        """Fila desta chamada: sem provedor em pausa nem acima do limite do minuto, pelo rodízio. No clímax e no
+        fechamento (cartão 439, NARRADOR_ESCALONAR), pelos turnos bons do dia: o melhor slot livre primeiro."""
+        importante = bool(self.settings.narrador_escalonar) and dieta.importante(dieta.TIPO_DO_TURNO.get())
+        fila, pulados = self.fila.ordenar(attempts, tokens, importante=importante)
         for tentativa, motivo in pulados:
             log.info("narrador pula provedor=%s modelo=%s motivo=%s", tentativa.label, tentativa.model, motivo)
         return fila
@@ -465,6 +468,7 @@ class LiteLLMGateway(RotaReservaMixin):
     def _contar_sucesso(self, chave: str, entrada: dict) -> None:
         """Sucesso no contador do dia: tokens reais (ou estimados) e os de entrada servidos do cache de prompt."""
         self._contar(chave, "ok")
+        self.fila.registrar_bom(chave)
         reais = int(entrada.get("tokensEntrada") or 0) + int(entrada.get("tokensSaida") or 0)
         self._contar(chave, "tokens", reais or int(entrada.get("tokensEstimados") or 0))
         if entrada.get("tokensCache"):

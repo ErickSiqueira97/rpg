@@ -154,6 +154,16 @@ class Settings:
     narrador_concorrencia: str = ""
     # Teto de tokens de saída de cada narração (a resposta única leva 2 narrações + o estado).
     narrador_max_saida: int = 400
+    # Cartão 439, item 3 (dieta de turnos, app/dieta_turno.py). Cada mudança liga e desliga sozinha, para medir
+    # uma de cada vez em turnos bons/dia. Teto de saída por tipo de turno: o turno comum (pede 1 a 2 parágrafos),
+    # o clímax (chefe de pé, desfecho) e o fechamento (encerrar a missão). Abertura, escolha e marco ficam em
+    # NARRADOR_MAX_SAIDA. Poda: a memória estruturada não repete o que o mundo do motor já diz no mesmo prompt.
+    # Escalonamento: clímax e fechamento vão primeiro ao slot com mais turnos bons no dia.
+    narrador_max_saida_comum: int = 320
+    narrador_max_saida_climax: int = 400
+    narrador_max_saida_fechamento: int = 560
+    narrador_poda_echo: bool = True
+    narrador_escalonar: bool = True
     # Fase 2, item 32: modelo do turno simples (ação curta, fala de NPC) no Groq. Cena, marco, escolha e clímax
     # seguem no melhor modelo da cadeia. Vazio desliga o roteamento (todo turno vai na cadeia normal).
     narrador_modelo_simples: str = "openai/gpt-oss-20b"
@@ -341,6 +351,11 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         narrador_rpd=get("NARRADOR_RPD").strip(),
         narrador_concorrencia=get("NARRADOR_CONCORRENCIA").strip(),
         narrador_max_saida=_int("NARRADOR_MAX_SAIDA", get("NARRADOR_MAX_SAIDA"), 400),
+        narrador_max_saida_comum=_int("NARRADOR_MAX_SAIDA_COMUM", get("NARRADOR_MAX_SAIDA_COMUM"), 320),
+        narrador_max_saida_climax=_int("NARRADOR_MAX_SAIDA_CLIMAX", get("NARRADOR_MAX_SAIDA_CLIMAX"), 400),
+        narrador_max_saida_fechamento=_int("NARRADOR_MAX_SAIDA_FECHAMENTO", get("NARRADOR_MAX_SAIDA_FECHAMENTO"), 560),
+        narrador_poda_echo=_bool(get("NARRADOR_PODA_ECHO", "1") or "1"),
+        narrador_escalonar=_bool(get("NARRADOR_ESCALONAR", "1") or "1"),
         groq_api_key=one_secret("GROQ_API_KEY", get("GROQ_API_KEY")),
         groq_model=get("LLM_GROQ_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b",
         hf_token=one_secret("HF_TOKEN", get("HF_TOKEN")),
