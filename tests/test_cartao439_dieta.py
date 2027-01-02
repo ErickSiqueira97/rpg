@@ -85,30 +85,32 @@ def test_poda_nao_confunde_objeto_com_o_mesmo_portador_nem_item_curto():
     assert dieta.podar_memoria(MEMORIA, "") == MEMORIA
 
 
-def _canon(narrator, world, bloco_recuperado):
+def _prompt(narrator, world, bloco_recuperado):
+    """O canon do narrador (o prompt de usuário com roteiro, ficha, mundo e memória) montado como no turno."""
     heroi = _heroi()
     diario_guilda.sincronizar(narrator.store, character_id=heroi.id, saga_id="s1", world=world, turno=3)
     bloco = narrator._bloco_de_memoria(heroi, "s1", world, {"texto": bloco_recuperado})
     pacote = assemble_context(character=heroi, world=world, summary="", recent=[], action="Olho o cais.",
                               max_recent=4, max_context_tokens=2800, history_max_tokens=600,
                               summary_max_tokens=300, message_max_tokens=180, memory_block=bloco)
-    canon = pacote.messages[1]["content"]
-    return canon.split("MEMÓRIA ESTRUTURADA", 1)[1], pacote
+    return pacote.messages[1]["content"], bloco
 
 
 @pytest.mark.parametrize("poda", [True, False])
 def test_prompt_do_turno_sem_o_bloco_podado(tmp_path, poda):
     """O prompt de verdade (Diário registrado pelo motor + memória recuperada) não repete a pista e o objeto que o
-    MUNDO já traz. Com NARRADOR_PODA_ECHO=0, repete (o teste mede a mudança, não o acaso)."""
+    MUNDO já traz: cada um aparece no prompt só as vezes que o mundo do motor o diz. Com NARRADOR_PODA_ECHO=0, a
+    memória repete (o teste mede a mudança, não o acaso). Não depende da ordem dos blocos (cartão 439, cache)."""
     app = create_app(Settings(database_path=str(tmp_path / "p.sqlite"), fake=True, moderation="off",
                               narrador_poda_echo=poda))
-    recuperado = MEMORIA.split("\n\n", 1)[1]
-    memoria, pacote = _canon(app.state.narrator, _mundo(), recuperado)
-    mundo = pacote.messages[1]["content"].split("MEMÓRIA ESTRUTURADA", 1)[0]
-    assert PISTA in mundo and "caixa de Maíra: com o protagonista" in mundo  # a verdade do motor continua lá
-    repetidos = [t for t in (PISTA[:50], "caixa de Maíra: com o protagonista") if t in memoria]
-    assert repetidos == ([] if poda else [PISTA[:50], "caixa de Maíra: com o protagonista"])
-    assert "confiança +2" in memoria  # o ECHO que o mundo não diz fica
+    world = _mundo()
+    canon, memoria = _prompt(app.state.narrator, world, MEMORIA.split("\n\n", 1)[1])
+    mundo = format_world(world)
+    for texto in (PISTA[:50], "caixa de Maíra: com o protagonista"):
+        assert texto in mundo  # a verdade do motor continua no prompt
+        assert (canon.count(texto) == mundo.count(texto)) is poda, texto
+        assert (texto in memoria) is not poda, texto
+    assert "confiança +2" in memoria and "confiança +2" in canon  # o ECHO que o mundo não diz fica
 
 
 def test_chave_da_poda_e_do_escalonamento_no_ambiente():
