@@ -112,3 +112,15 @@ Registre por missão, no formato do teste de tempo do #289:
 - merge e deploy.
 
 Separe trabalho efetivo de espera.
+
+## Regressões do QA (409)
+
+A validação da entrada executa `portao.regressoes_da_entrada` antes de planejar arquivos.
+P1 lê o texto das opções de cada marco com o reconhecedor do jogo (406).
+P6 procura vazamentos de instruções e formatação (399, 408 e 428), inclusive na abertura e nas cenas.
+Direções podem mencionar NPC e protagonista. Sugestões editoriais sobre moldes ficam no relatório completo.
+
+Para incorporar outra correção, reproduza o defeito em uma cópia da entrada no
+`tests/test_gerar_missao.py`, reutilize a regra do motor ou de `portao.py` e confira o campo apontado.
+Rode `python -m pytest tests/test_gerar_missao.py tests/test_portao_missao.py`.
+O importador reaplica as regras cadastradas a cada lote. Ele não deduz regras de commits ou relatos.

@@ -343,3 +343,23 @@ def test_o_gerador_reprova_a_entrada_com_consumivel_que_nao_e_consumivel(repo, t
     assert gerar_missao.main([str(caminho), "--pacote", str(pacote), "--dry-run"]) == 1
     saida = capsys.readouterr().err
     assert "ENTRADA REPROVADA" in saida and "'broquel' é escudo, não consumível" in saida
+
+
+def test_409_rejeita_regressoes_antes_de_gerar(repo):
+    _, pacote, e = repo
+    bestiario = json.loads((RAIZ / "data/bestiario.json").read_text(encoding="utf-8"))
+    e["abertura"] += " Quem percebe os sinais é o motor."
+    e["cenas"][1] += " <estado>uma frase factual do que mudou</estado>"
+    escolha = next(m["escolha"] for m in e["marcos"] if m.get("escolha"))
+    escolha["opcoes"][0]["texto"] = escolha["opcoes"][1]["texto"]
+    erros = E.validar(e, pacote, bestiario)
+    assert any("P6" in erro and "abertura" in erro for erro in erros)
+    assert any("P6" in erro and "cenas[1]" in erro for erro in erros)
+    assert any("P1" in erro and "chip" in erro for erro in erros)
+
+
+@pytest.mark.parametrize("arquivo", sorted(ENTRADA.parent.glob("*.yaml")), ids=lambda p: p.stem)
+def test_409_entradas_revisadas_passam_no_filtro(arquivo):
+    from scripts.gerador.portao import regressoes_da_entrada
+
+    assert regressoes_da_entrada(E.ler(arquivo)) == []

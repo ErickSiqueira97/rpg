@@ -141,3 +141,42 @@ def test_corte_da_cena_comeca_numa_frase_e_o_do_jogador_guarda_o_comeco():
     assert len(cortada) <= 200
     fala = "Eu procuro o homem de luvas cinzentas no cais. " * 30
     assert _clip_message(fala, 50).startswith("Eu procuro o homem")
+
+
+@pytest.mark.asyncio
+async def test_429_fim_da_cena_sobrevive_tres_reservas_seguidas(tmp_path):
+    from app.llm_erros import NarratorUnavailable
+
+    class Carga(_Gravador):
+        indisponivel = False
+
+        async def stream(self, route, messages, *, expect="prose", temperature=None, live=False):
+            if self.indisponivel:
+                if expect == "json":
+                    yield Piece(text=fake_intent([{"content": "escondo"}]), model="fake")
+                    return
+                raise NarratorUnavailable("limite simulado", reason="rate_limit")
+            async for item in super().stream(route, messages, expect=expect):
+                yield item
+
+    gateway = Carga([ABERTURA, RESPOSTA_DE_TICO, RESPOSTA_DE_TICO])
+    async with _livro_caixa(tmp_path, gateway) as (app, client, headers, sid):
+        async def turno(**dados):
+            r = await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json=dados)
+            assert r.status_code == 200, r.text[:300]
+            return r.json()
+
+        await turno(abertura=True)
+        await turno(texto=FRASE_DO_BAMBU)
+        gateway.indisponivel = True
+        for lugar in ("banca", "pilha de sacos", "carroça"):
+            dados = await turno(texto=f"Me escondo atrás da {lugar}.")
+            assert dados["provedor"] == "motor"
+            assert "cenaAntesDaReserva" not in dados["mundo"]
+        gateway.indisponivel = False
+        await turno(texto="Olho ao redor com atenção.")
+        assert FIM_DO_TURNO in _historico(gateway.pacotes[-1])
+        assert "carroça" in _historico(gateway.pacotes[-1])
+        assert len(gateway.pacotes) == 3
+        await turno(texto="Pergunto a Odete sobre a chave.")
+        assert "Olho ao redor com atenção." in _historico(gateway.pacotes[-1])

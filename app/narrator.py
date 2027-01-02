@@ -93,6 +93,7 @@ zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr)
 Em combate, fugir da luta usa intencao fugir e negociar, render ou convencer o inimigo usa intencao negociar; os dois são testes: escolha a dificuldade pela cena (inimigo cercando, ponte estreita, inimigo ferido ou desesperado)."""
 
 PROTECTED_WORLD = (
+    "cenaAntesDaReserva",
     "diarioGuilda", "biografia", "ecosTardios", "reputacaoHeroi", "conviteGuilda",
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
@@ -181,6 +182,22 @@ class GameEvent:
     type: str
     data: dict
     status: int = 200
+
+
+def _marcar_cena_antes_da_reserva(world: dict, memory: dict, *, reserva: bool) -> None:
+    """429: guarda no mundo só o índice da última cena completa do narrador.
+
+    Reservas consecutivas mantêm a mesma referência até a próxima cena completa.
+    """
+    world.pop("cenaAntesDaReserva", None)
+    if not reserva:
+        return
+    anterior = memory["mundo"].get("cenaAntesDaReserva")
+    if anterior is None:
+        mensagens = memory["mensagens"]
+        anterior = next((i for i in reversed(range(len(mensagens))) if mensagens[i]["role"] == "narrator"), None)
+    if anterior is not None:
+        world["cenaAntesDaReserva"] = anterior
 
 
 class Narrator:
@@ -489,6 +506,7 @@ class Narrator:
                 texto_jogador=texto_jogador,
                 abertura=abertura, progresso=progresso_turno, protegidos=PROTECTED_WORLD,
             )
+            _marcar_cena_antes_da_reserva(world, memory, reserva=narracao_de_reserva and not abertura and not encerrar)
             # XP proporcional ao jogado (Fase 1d, app/progressao.py): a abertura zera o contador de turnos do herói e
             # cada turno jogado soma um. Ação repetida (sem IA) e o botão de encerrar não contam.
             contar_turno(world, abertura=abertura, conta=not repetida and not encerrar and bool(player_text))
