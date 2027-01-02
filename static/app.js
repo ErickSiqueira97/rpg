@@ -1417,8 +1417,12 @@ function textoPlano(plano, cota, diasDeTeste) {
   return "Plano " + ({ paid: "Pro", trial: "teste", free: "grátis" }[plano] || plano) + dias + " · " + turnos;
 }
 
+// Cartão 272, R21: o saguão desta entrada já abriu? Pedidos de Loja feitos antes disso esperam em esperandoSaguao.
+let saguaoAbriu = false;
+const esperandoSaguao = [];
 function mostrarJogador(jogador) {
   jogadorId = jogador.id;
+  saguaoAbriu = false; // entrada nova: a Loja espera o saguão desta conta (cartão 272, R21)
   proAteAtual = jogador.proAte || 0;
   // O HUD de quem entrou (moedas, avatar e sino) aparece antes de tudo: as preferências abaixo (cota, tinta, som, voz)
   // mexem em módulos à parte, e uma falha em qualquer uma delas deixava as moedas escondidas (relato do Erick, 21/12).
@@ -1945,7 +1949,12 @@ function heroiDaPrevia() {
   return f ? { nome: f.rotulo || f.nome || "", nivel: f.nivel || 1, retrato: (f.ficha || {}).retrato || null, racaId: f.racaId || "", corpo: f.corpo || "" } : null;
 }
 let lojaAbrindo = false;
+// Cartão 272 (R21 da varredura da Loja): as moedas do topo aparecem com o jogador (mostrarJogador), antes do saguão.
+// Quem tocava nelas durante o carregamento caía na Loja-janela de aventura ("Você está numa aventura", só Visuais e
+// Diamantes), porque o modo é decidido pelo saguão à vista. A entrada sempre pousa no saguão (abrirJogo), então o
+// pedido espera o saguão abrir (saguaoAbriu, ao lado de mostrarJogador) e a Loja abre como tela da cidade.
 async function abrirLoja(aba) {
+  if (!saguaoAbriu && lobbyEl.hidden) await new Promise((seguir) => esperandoSaguao.push(seguir));
   lojaAbrindo = true;
   try {
     ativarAba(aba || "loja-tab-mesa");
@@ -2117,6 +2126,8 @@ function mostrarLobby() {
   document.querySelector("#grupo-mesa").hidden = true;
   document.querySelector("#torre").hidden = true;
   lobbyEl.hidden = false;
+  saguaoAbriu = true;
+  esperandoSaguao.splice(0).forEach((seguir) => seguir());
   atualizarTopo();
 }
 

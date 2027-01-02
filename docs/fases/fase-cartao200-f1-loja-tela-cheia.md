@@ -46,3 +46,5 @@ durante o carregamento cai na Loja-janela com o aviso "Você está numa aventura
 `checar-loja-respiro.mjs` clica 1,5 s depois do `goto` e às vezes cai nesse estado (aviso entre cabeçalho e
 abas = FALHA intermitente; essa lógica é a mesma da base, a F1 não toca no JS). A correção mexe no fluxo de carregamento e passa de uma linha:
 **nota para a mesa**, não corrigido aqui.
+
+Corrigido depois, no cartão 272 (`docs/fases/fase-cartao272-loja-tela-cheia.md`): o pedido de Loja espera o saguão abrir.
