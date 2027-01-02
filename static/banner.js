@@ -144,12 +144,41 @@
     return (b.imagem && !b.fechado ? pintura : gravura)(b, opcoes || {});
   }
 
+  // 456: Vau das Candeias quando a pintura do cervo está indisponível.
+  function vilaNaGeada(svg, r) {
+    function forma(d, fill) { svg.appendChild(s("path", { d: d, fill: fill })); }
+    var neve = "#dcecf1", noite = "#10213b", luz = "#ffd289";
+    forma("M0 0H600V200H0Z", noite);
+    svg.appendChild(s("circle", { cx: 373, cy: 51, r: 31, fill: neve }));
+    forma("M0 95L95 33L152 79L253 16L342 91L406 57L470 93L529 42L600 81V200H0Z", "#426283");
+    forma("M178 63L253 16L312 66L261 40L241 50L249 33Z M48 64L95 33L133 64L95 47L85 55L90 44Z", "#a1bfd4");
+    forma("M0 103Q170 77 311 119T600 83V200H0Z", "#244560");
+    forma("M0 137Q126 111 323 143T600 117V200H0Z", "#95b8cb");
+    for (var i = 0; i < 10; i++) {
+      var x = 58 + 52 * i, y = 110 + Math.floor(r() * 30);
+      var casa = s("g", { transform: "translate(" + x + " " + y + ")" });
+      casa.appendChild(s("path", { d: "M-23 18V-7L0-29L23-7V18Z M12-12V-30H18V-10Z", fill: noite }));
+      casa.appendChild(s("path", { d: "M-29-5L0-34L29-5H21L0-26L-21-5Z", fill: neve }));
+      casa.appendChild(s("path", { d: "M-15 0h7v10h-7Z M8 0h7v10h-7Z M-2-14h4v5h-4Z", fill: luz }));
+      svg.appendChild(casa);
+    }
+    forma("M0 148Q170 176 290 153T600 157V200H0Z", neve);
+    forma("M317 151Q239 165 313 176T267 200H380Q425 180 330 171T330 151Z", "#6685a3");
+    [45, 101, 174, 452, 503, 560].forEach(function (x, i) {
+      svg.appendChild(s("path", { transform: "translate(" + x + " 184) scale(" + (i === 2 || i === 3 ? 0.7 : 1.25) + ")",
+        d: "M-3 0V-15H-30L-12-44H-23L-9-65H-16L0-99L16-65H9L23-44H12L30-15H3V0Z", fill: noite }));
+    });
+    for (var j = 0; j < 140; j++) svg.appendChild(s("circle", { cx: r() * 600, cy: r() * 185, r: 0.4 + r(), fill: neve }));
+    return svg;
+  }
+
   var seq = 0;
   function gravura(b, o) {
     var p = PALETAS[b.paleta] || PALETAS.vespera;
     var r = aleatorio(b.semente);
     var uid = "bn" + (++seq).toString(36);
     var svg = s("svg", { viewBox: "0 0 600 200", preserveAspectRatio: "xMidYMid slice", class: "banner-svg", role: "img", "aria-label": o.titulo ? "Banner de " + o.titulo : "Banner" });
+    if (b.previaGeada && !b.fechado) return vilaNaGeada(svg, r);
     svg.appendChild(s("defs", {}, [
       s("linearGradient", { id: uid + "c", x1: 0, y1: 0, x2: 0, y2: 1 }, [s("stop", { offset: 0, "stop-color": p.ceu[0] }), s("stop", { offset: 1, "stop-color": p.ceu[1] })]),
       s("pattern", { id: uid + "h", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(35)" },

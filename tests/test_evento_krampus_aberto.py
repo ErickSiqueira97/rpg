@@ -188,7 +188,7 @@ async def test_matriz_evento_catalogo_solo_e_mesa(tmp_path, monkeypatch, rank, n
 
 
 @pytest.mark.asyncio
-async def test_geada_antes_da_prova_com_aviso_sem_revelar_o_chefe(tmp_path):
+async def test_geada_antes_da_prova_com_pintura_do_cervo_no_cartao_liberado(tmp_path):
     app, client = await _abrir_app(tmp_path, "geada", SESSAO)
     async with client:
         heroi = await _jogador(client, app, "novato", rank=None, nivel=1)
@@ -196,7 +196,7 @@ async def test_geada_antes_da_prova_com_aviso_sem_revelar_o_chefe(tmp_path):
         dados = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()
         roteiro = "longa-geada-de-vau-das-candeias"
         geada = next(m for m in dados["missoes"] if m["id"] == roteiro)
-        assert geada["eventoNoAr"] and geada["liberada"] and not geada["banner"].get("imagem")
+        assert geada["eventoNoAr"] and geada["liberada"] and geada["banner"]["imagem"].endswith(roteiro + ".webp")
         assert not any(m.get("eventoNoAr") for m in dados["missoes"] if m["id"] != roteiro)
         r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": roteiro})
         assert r.status_code == 200, r.text[:200]

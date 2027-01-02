@@ -346,11 +346,13 @@ def _rota_missoes_disponiveis(app, c) -> None:
         agora = clock()
 
         def cartao(script) -> dict:
+            acesso = _campos_rank(guilda.rank_de_roteiro(script), script.rank_minimo, character,
+                                  contrato=script.contrato, avaliacao=av, roteiro_id=script.id, adm=adm,
+                                  nivel_sugerido=script.recommended_level,
+                                  evento_no_ar=missao_de_evento_no_ar(settings, agora, script.id))
+            geada = script.id == "longa-geada-de-vau-das-candeias"
             return {
-                **_campos_rank(guilda.rank_de_roteiro(script), script.rank_minimo, character,
-                               contrato=script.contrato, avaliacao=av, roteiro_id=script.id, adm=adm,
-                               nivel_sugerido=script.recommended_level,
-                               evento_no_ar=missao_de_evento_no_ar(settings, agora, script.id)),
+                **acesso,
                 "id": script.id,
                 "titulo": script.title,
                 "tipo": script.kind,
@@ -364,10 +366,11 @@ def _rota_missoes_disponiveis(app, c) -> None:
                 "pos": POS_NO_MUNDO.get(script.id),
                 "objetivos": objetivos_publicos(script),
                 "mapa": mapa_da_missao(script.id),
-                # Cartão 159: a pintura que mostra o chefe (PINTURAS_GUARDADAS) só volta para quem já concluiu.
+                # 456: o cervo foi aprovado para o cartão liberado, sem abrir a pintura nas outras rotas.
                 "banner": banner_da_historia(script.id, script.title, script.place, objetivo_publico(script),
-                                             revelado=character is not None
-                                             and vezes_concluido(character.sheet, script.id) > 0),
+                                             fechado=geada and acesso.get("liberada") is False,
+                                             revelado=character is not None and (
+                                                 geada or vezes_concluido(character.sheet, script.id) > 0)),
                 "sugerida": script.id == sugerida,
                 # Fase 4.2+4.4: quantos heróis cabem na mesa desta missão (1 = só solo, como a Prova).
                 "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,

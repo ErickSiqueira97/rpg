@@ -32,3 +32,10 @@ test("o fim sem Runas diz que o marco já tinha sido pago, e a queda não promet
     recorde: { andar: 8 }, anteriores: [] };
   assert.equal(resumoFim(queda, true), "Recorde no 8º andar · perdeu 5º andar · saiu com 1 PV da Torre (fora dela a vida volta cheia).");
 });
+
+test("455: a queda discrimina perdas anteriores, andar de saída e crédito real", () => {
+  const texto = resumoFim({ motivo: "queda", andarSaida: 20, runas: 0, anteriores: [{ andar: 5, estado: "perdido" }] });
+  assert.match(texto, /outra subida nesta temporada: 5º/);
+  assert.match(texto, /queda no 20º andar · crédito desta subida: 0 Runas/);
+  assert.match(texto, /vencer o andar/);
+});

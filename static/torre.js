@@ -425,6 +425,12 @@ function resumoFim(f, semMotivo) {
   // Cartão 412: sem Runas, a frase diz por quê (marco já pago antes nesta temporada, ou a queda levou os abertos).
   const anteriores = (f.anteriores || []).filter((m) => m.estado === "pago").map((m) => m.andar);
   if (!f.runas && anteriores.length) partes.push("o " + lista(anteriores) + " já " + (anteriores.length > 1 ? "tinham" : "tinha") + " sido pago nesta temporada");
+  const perdidosAntes = (f.anteriores || []).filter((m) => m.estado === "perdido").map((m) => m.andar);
+  if (perdidosAntes.length) partes.push("marcos perdidos em outra subida nesta temporada: " + lista(perdidosAntes));
+  if (f.motivo === "queda" && f.andarSaida) {
+    partes.push("queda no " + andarDe(f.andarSaida) + " · crédito desta subida: " + runas(f.runas || 0));
+    if (f.andarSaida % 5 === 0) partes.push("o marco só conta ao vencer o andar");
+  }
   if (f.estado === "caido") partes.push("saiu com 1 PV da Torre (fora dela a vida volta cheia)");
   const frase = partes.join(" · ");
   return frase && semMotivo ? frase[0].toUpperCase() + frase.slice(1) + "." : frase ? frase + "." : "";
