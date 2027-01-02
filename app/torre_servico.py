@@ -16,8 +16,11 @@ chama o motor e monta a vista da tela.
 
 from __future__ import annotations
 
+import asyncio
 import copy
+import logging
 import threading
+import time
 
 from app.engine import npcs
 from app.engine.math import XP_BY_LEVEL
@@ -32,6 +35,7 @@ RELATO = "relato"  # as linhas do motor (o registro)
 NARRACAO = "narracao"  # a cena do narrador (cartão 392)
 # Lote piloto aprovado (21/12/2026): "Entrada: nível 3+". O motor não tem porteiro; a entrada é daqui.
 NIVEL_MINIMO = 3
+log = logging.getLogger("uvicorn.error")  # o mesmo do log do turno solo (app/narrator.py)
 
 
 class TorreServicoErro(Exception):
@@ -72,6 +76,9 @@ class TorreService:
         self.narrator = narrator  # o mesmo das missões (cartão 392); sem ele, a narração sai pela reserva do motor
         self._travas: dict[str, threading.Lock] = {}
         self._travas_lock = threading.Lock()
+        # shortcut: a cena em escrita vive neste processo (o servidor roda 1 worker, app/main.py); com vários
+        # workers, a entrega da cena precisa ler da trilha (torre_acoes) em vez desta tarefa.
+        self._narrando: dict[str, tuple[int, asyncio.Task]] = {}  # subida → (andar, a cena em escrita)
 
     # ------------------------------------------------------------------ apoio
     def _trava(self, subida_id: str) -> threading.Lock:
@@ -225,6 +232,8 @@ class TorreService:
             "inimigos": self._capangas(combate) if luta else [],
             "narracao": self._narracao(subida, int(combate.get("andar") or 0)),
             "relato": self._relato(subida, int(combate.get("andar") or 0)),
+            # Cartão 448: a cena do último turno deste andar ainda está sendo escrita (a tela pede em ``narracao``).
+            "narrando": self._em_escrita(subida["id"], int(combate.get("andar") or 0)) is not None,
         }
         if subida["estado"] == "ativa" and subida["etapa"] == "intervalo":
             vista["intervalo"] = self._intervalo(subida, p, cat)
@@ -324,12 +333,18 @@ class TorreService:
         return self.estado(user, ficha.id) | {"subida": self.vista(subida, ficha.id)}
 
     async def agir(self, user, subida_id: str, personagem_id: str, texto: str) -> dict:
-        """O motor resolve e grava o turno (dentro da trava); depois o narrador das missões narra (cartão 392)."""
+        """O motor resolve e grava o turno (dentro da trava) e a resposta sai já. A cena do narrador das missões
+        (cartão 392) é escrita em seguida, fora do botão (cartão 448): ``narracao`` a entrega quando fica pronta."""
         texto = " ".join(str(texto or "").split())
         if not texto:
             raise TorreServicoErro(400, "acao_vazia", "Escreva o que o herói faz.")
         if len(texto) > TEXTO_MAX:
             raise TorreServicoErro(400, "acao_longa", f"A ação na Torre pode ter até {TEXTO_MAX} caracteres.")
+        t0 = time.perf_counter()
+        pendente = self._narrando.get(subida_id, (0, None))[1]
+        if pendente is not None:  # a cena do turno anterior entra na trilha antes (ordem da trilha e "Última cena")
+            await asyncio.shield(pendente)
+        t1 = time.perf_counter()
         with self._trava(subida_id):
             subida = self._minha_subida(user, subida_id, personagem_id)
             now = self.now()
@@ -338,26 +353,61 @@ class TorreService:
                 r = torre_motor.agir(self.store, subida_id, personagem_id, texto, now=now)
             except TorreErro as erro:
                 raise _recusa(erro) from erro
+            t2 = time.perf_counter()
             linhas = limpar_linhas(r["linhas"])
             andar = int((r["subida"].get("combate") or {}).get("andar") or 0)
             self._relatar(subida_id, linhas, andar=andar)
             fim = r.get("conclusao")
             if r["estado"] == DERROTA:
                 fim = torre_saida.cair(self.store, subida_id, now=now)  # PR 06: quem caiu já caiu
-        # Fora da trava (ela é de thread): o motor já gravou o turno; a narração não muda nada dele.
+        t3 = time.perf_counter()
+        # Fora da trava (ela é de thread): o motor já gravou o turno; a narração não muda nada dele (o patch é
+        # ignorado), então o botão não espera por ela.
         nota = torre_provas.nota_do_narrador((r["subida"].get("combate") or {}).get("prova"))
-        narracao = await torre_narracao.narrar(self.narrator, self.store, self.settings, user, r["heroi"], texto=texto,
-                                               res=r["resolvido"], antes=r["antes"], andar=andar, anterior=anterior,
-                                               now=now, nota=nota)
-        self._registrar(subida_id, NARRACAO, {"andar": andar, "texto": narracao})
+        tarefa = asyncio.create_task(self._narrar(user, subida_id, r, texto=texto, andar=andar, anterior=anterior,
+                                                  now=now, nota=nota))
+        self._narrando[subida_id] = (andar, tarefa)
+        tarefa.add_done_callback(lambda t: self._narrando.pop(subida_id, None)
+                                 if self._narrando.get(subida_id, (0, None))[1] is t else None)
         subida = self.store.torre_subida(subida_id)
-        saida = {"estado": r["estado"], "narracao": narracao, "linhas": linhas,
+        saida = {"estado": r["estado"], "narracao": None, "linhas": linhas,
                  "subida": self.vista(subida, personagem_id) if subida["estado"] == "ativa" else None}
+        # A linha "torre turno" é o relógio do botão (log do servidor, como a linha "turno" do solo); o narrador sai
+        # na linha "torre narracao". Motor = resolver e gravar o turno; persistência = relato e queda.
+        log.info("torre turno subida=%s espera=%.3fs motor=%.3fs persistencia=%.3fs resposta=%.3fs", subida_id[:8],
+                 t1 - t0, t2 - t1, t3 - t2, time.perf_counter() - t0)
         if fim is not None:
             saida["fim"] = self._resultado_publico(fim)
         if r.get("premio"):
             saida["premio"] = r["premio"]  # cartão 299: as Runas do andar vencido, na hora
         return saida
+
+    async def _narrar(self, user, subida_id: str, r: dict, *, texto: str, andar: int, anterior: str, now: int,
+                      nota: str) -> str:
+        t = time.perf_counter()
+        try:
+            narracao = await torre_narracao.narrar(self.narrator, self.store, self.settings, user, r["heroi"],
+                                                   texto=texto, res=r["resolvido"], antes=r["antes"], andar=andar,
+                                                   anterior=anterior, now=now, nota=nota)
+        except Exception:  # noqa: BLE001 - sem o botão esperando, ninguém mais veria o erro: cai na reserva do motor
+            log.exception("torre: a narração do turno falhou (subida=%s)", subida_id[:8])
+            narracao = torre_narracao._reserva(r["resolvido"], r["antes"], texto)
+        self._registrar(subida_id, NARRACAO, {"andar": andar, "texto": narracao})
+        log.info("torre narracao subida=%s narrador=%.3fs", subida_id[:8], time.perf_counter() - t)
+        return narracao
+
+    async def narracao(self, user, subida_id: str, personagem_id: str) -> dict:
+        """A cena do último turno (cartão 448): espera a que ainda está sendo escrita; pronta, lê da trilha."""
+        subida = self._minha_subida(user, subida_id, personagem_id)
+        andar = int((subida.get("combate") or {}).get("andar") or 0)
+        pendente = self._em_escrita(subida_id, andar)
+        if pendente is not None:
+            return {"narracao": await asyncio.shield(pendente)}  # shield: quem desiste não cancela a cena
+        return {"narracao": self._narracao(subida, andar)}
+
+    def _em_escrita(self, subida_id: str, andar: int) -> asyncio.Task | None:
+        em, tarefa = self._narrando.get(subida_id, (0, None))
+        return tarefa if em == andar else None
 
     def seguir(self, user, subida_id: str, personagem_id: str) -> dict:
         with self._trava(subida_id):

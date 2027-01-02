@@ -10,7 +10,7 @@ import pytest
 from app.llm import NarratorUnavailable
 from app.llm_fake import FAKE_CENA
 from app.plans import day_key
-from tests.test_torre_servico import ATAQUE, INICIO, _app, conta, post, sementes_fixas  # noqa: F401
+from tests.test_torre_servico import ATAQUE, INICIO, _app, conta, get, post, sementes_fixas  # noqa: F401
 
 pytestmark = pytest.mark.guilda
 
@@ -31,14 +31,21 @@ async def _agir(client, ana, s):
     return await post(client, ana, f"/api/torre/subidas/{s['id']}/agir", {"personagemId": ana["c"], "texto": ATAQUE})
 
 
+async def _cena(client, ana, s) -> str:
+    """Cartão 448: a cena chega depois do botão, pela ação ``narracao``."""
+    return (await post(client, ana, f"/api/torre/subidas/{s['id']}/narracao", {"personagemId": ana["c"]}))["narracao"]
+
+
 @pytest.mark.asyncio
 async def test_o_turno_da_torre_e_narrado_pelo_narrador_das_missoes(tmp_path):
     app, client, ana, s = await _subida(tmp_path)
     try:
         r = await _agir(client, ana, s)
-        assert r["narracao"] == FAKE_CENA  # a cena do narrador (o falso devolve FAKE_CENA)
+        assert await _cena(client, ana, s) == FAKE_CENA  # a cena do narrador (o falso devolve FAKE_CENA)
         assert r["linhas"] and FAKE_CENA not in r["linhas"]  # o log do motor segue, à parte
-        assert r["subida"]["narracao"] == FAKE_CENA and r["subida"]["relato"] == r["linhas"]  # a retomada lê os dois
+        vista = (await get(client, ana, f"/api/torre?personagem={ana['c']}"))["subida"]
+        assert vista["narracao"] == FAKE_CENA and vista["relato"] == r["linhas"]  # a retomada lê os dois
+        assert vista["narrando"] is False
         assert _turnos(app, ana) == 1  # o turno narrado cobra como na missão
     finally:
         await client.aclose()
@@ -50,9 +57,11 @@ async def test_no_teto_a_torre_segue_com_a_reserva_sem_cobrar(tmp_path):
     app, client, ana, s = await _subida(tmp_path, narrador_turnos_ia_dia=1)
     try:
         await _agir(client, ana, s)
+        await _cena(client, ana, s)
         assert _turnos(app, ana) == 1
-        r = await _agir(client, ana, s)
-        assert r["narracao"] and r["narracao"] != FAKE_CENA  # reserva do motor, sem LLM
+        await _agir(client, ana, s)
+        cena = await _cena(client, ana, s)
+        assert cena and cena != FAKE_CENA  # reserva do motor, sem LLM
         assert _turnos(app, ana) == 1
     finally:
         await client.aclose()
@@ -69,7 +78,8 @@ async def test_narrador_fora_do_ar_nao_trava_a_torre_e_devolve_o_turno(tmp_path,
     monkeypatch.setattr(app.state.narrator, "_gather", fora)
     try:
         r = await _agir(client, ana, s)
-        assert r["narracao"] and r["narracao"] != FAKE_CENA and r["linhas"]
+        cena = await _cena(client, ana, s)
+        assert cena and cena != FAKE_CENA and r["linhas"]
         assert _turnos(app, ana) == 0
     finally:
         await client.aclose()

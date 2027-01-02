@@ -53,7 +53,9 @@ async def test_torre_separa_nome_e_frase_colados(tmp_path, monkeypatch):
                     "falso", 0, 0)
 
         monkeypatch.setattr(app.state.narrator, "_gather", colado)
-        r = await post(client, ana, f"/api/torre/subidas/{s['id']}/agir", {"personagemId": ana["c"], "texto": ATAQUE})
+        await post(client, ana, f"/api/torre/subidas/{s['id']}/agir", {"personagemId": ana["c"], "texto": ATAQUE})
+        # Cartão 448: a cena chega depois do botão, pela ação "narracao".
+        r = await post(client, ana, f"/api/torre/subidas/{s['id']}/narracao", {"personagemId": ana["c"]})
         nome = visto["nome"]
         assert r["narracao"] == f"A lâmina corta o ar. O guardião recua, e {nome} avança contra ele."
     finally:

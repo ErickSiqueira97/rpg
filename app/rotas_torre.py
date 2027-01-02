@@ -5,7 +5,7 @@ no formato da casa (``{"codigo", "mensagem"}``).
 
 - ``GET  /api/torre?personagem=``                 o estado da Torre para a conta (heróis, trava, subida, última saída)
 - ``POST /api/torre/subir``                       abre a subida solo do herói (e o 1º andar)
-- ``POST /api/torre/subidas/{id}/{acao}``         ``agir`` | ``seguir`` | ``descansar`` | ``recuar``
+- ``POST /api/torre/subidas/{id}/{acao}``         ``agir`` | ``seguir`` | ``descansar`` | ``recuar`` | ``narracao`` (a cena do último turno)
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ def instalar(app, servico: TorreService, *, authenticate, error, read_body) -> N
             return user
         try:
             corpo = fn(user)
-            if inspect.isawaitable(corpo):  # agir: o narrador (cartão 392)
+            if inspect.isawaitable(corpo):  # agir/narracao: o narrador (cartões 392 e 448)
                 corpo = await corpo
             return JSONResponse(corpo, headers={"Cache-Control": "no-store"})
         except TorreServicoErro as exc:
@@ -49,6 +49,7 @@ def instalar(app, servico: TorreService, *, authenticate, error, read_body) -> N
             "seguir": lambda user: servico.seguir(user, subida_id, pid),
             "descansar": lambda user: servico.descansar(user, subida_id, pid),
             "recuar": lambda user: servico.recuar(user, subida_id, pid),
+            "narracao": lambda user: servico.narracao(user, subida_id, pid),
         }
         if acao not in acoes:
             return error(404, "acao", "Ação desconhecida na Torre.")
