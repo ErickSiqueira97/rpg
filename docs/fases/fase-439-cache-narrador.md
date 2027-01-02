@@ -10,8 +10,14 @@ Escopo: só o item 1 do 439 (cache). Provedores e a dieta de turnos ficam para a
 ## Checkpoint
 
 - [x] 1. Checkpoint aberto (este arquivo).
-- [ ] 2. Medição local do prefixo comum entre turnos (ANTES).
+- [x] 2. Medição local do prefixo comum entre turnos (ANTES): cenário de 2 turnos seguidos (resumo +1 linha,
+  vida/local/pista mudam, memória +1 evento, histórico desliza). Prefixo comum: 2.857 de 4.188 tokens (68%) no
+  caminho de 2 chamadas; 3.332 de 4.662 (71%) na chamada única. Corta no resumo, e o MUNDO inteiro (~1.000
+  tokens) vinha depois dele.
 - [ ] 3. Medição: as chamadas em streaming passam a pedir `usage` (`stream_options.include_usage`).
-- [ ] 4. Ordem do pacote: o que não muda primeiro, o estado do turno no fim (`assemble_context`).
-- [ ] 5. Teste de estabilidade do prefixo entre turnos com estados diferentes.
+- [x] 4. Ordem do pacote (`assemble_context` + `partes_do_mundo`): ROTEIRO → FICHA → MUNDO (fixo: época, saga,
+  lugar, fim do roteiro, NPCs, missões) → MEMÓRIA DA SAGA → MEMÓRIA ESTRUTURADA → CENA (local, vida, itens,
+  pistas, inimigos, presentes, segredos) → histórico → ação. `format_world` continua com o texto idêntico.
+  DEPOIS: 3.063 de 4.188 (73%) e 3.537 de 4.662 (76%), +206 tokens de prefixo por chamada, pacote do mesmo tamanho.
+- [x] 5. `tests/test_cartao439_cache_prefixo.py`: prefixo estável entre turnos com estados diferentes.
 - [ ] 6. Gates (ruff, catraca, testes focados e vizinhança) e relatório.
