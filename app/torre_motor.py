@@ -46,7 +46,7 @@ import re
 from collections import Counter
 from dataclasses import replace
 
-from app import torre_catalogo, torre_marcos
+from app import torre_catalogo, torre_marcos, torre_provas
 from app.torre_store import TorreErro
 
 FORMATO = 1  # versão do desenho do combate_json
@@ -262,8 +262,11 @@ def _mundo_da_luta(character, participante: dict, guardiao: dict, anterior: dict
     return mundo
 
 
-def abrir_andar(store, subida_id: str, *, now: int) -> dict:
-    """Sobe para o andar atual: congela a ficha do guardião e o mundo da luta no ``combate_json``. Devolve a subida."""
+def abrir_andar(store, subida_id: str, *, now: int, provas: bool | None = None) -> dict:
+    """Sobe para o andar atual: congela a ficha do guardião e o mundo da luta no ``combate_json``. Devolve a subida.
+
+    Cartão 299: ``provas`` liga os andares com mecânica (``torre_provas``) na subida; ``None`` segue o que o andar
+    anterior gravou. Andar com prova ANTES do chefe abre sem inimigo no mundo (o guardião espera no combate)."""
     subida = _subida_solo_ativa(store, subida_id)
     if subida["etapa"] != "intervalo":
         raise AcaoRecusada("Já há uma luta neste andar" + (" (queda pendente)" if queda_pendente(subida) else ""))
@@ -278,12 +281,21 @@ def abrir_andar(store, subida_id: str, *, now: int) -> dict:
     # A ficha da luta segue de um andar para o outro (usos gastos não voltam); a primeira é a do Store.
     character = _heroi(store, participante, anterior.get("ficha"))
     guardiao = montar_guardiao(numero, cat.versao)
+    versao_provas = anterior.get("provas") if provas is None else (torre_provas.versao() if provas else None)
+    prova, inimigos = torre_provas.abrir(numero, guardiao) if versao_provas else (None, [copy.deepcopy(guardiao)])
+    mundo = _mundo_da_luta(character, participante, guardiao, anterior)
+    mundo["inimigos"] = inimigos
+    if prova is not None:
+        mundo["objetivo"] = torre_provas.vista(prova)["objetivo"]
+        mundo["missoes"][0]["resumo"] = mundo["objetivo"]
     combate = {
         "formato": FORMATO, "estado": EM_CURSO, "andar": numero, "congeladoEm": now, "turnos": 0,
         "catalogo": {"versao": cat.versao, "impressao": cat.impressao()},
         "guardiao": guardiao, "ficha": copy.deepcopy(character.sheet or {}),
-        "mundo": _mundo_da_luta(character, participante, guardiao, anterior),
+        "mundo": mundo,
     }
+    if versao_provas:
+        combate.update(provas=versao_provas, prova=prova)
     # Trilha antes (com chave), como no fim do andar: refazer a abertura não duplica.
     store.torre_registrar_acao(subida_id, tipo="andar_aberto", personagem_id=participante["personagem_id"], now=now,
                                chave=f"andar:{numero}:aberto", detalhe={
@@ -307,6 +319,8 @@ def _desfecho(mundo: dict) -> str:
     if int(mundo.get("vida") or 0) <= 0:
         return DERROTA
     guardiao = _guardiao_no_mundo(mundo)
+    if not guardiao:
+        return EM_CURSO  # cartão 299: a prova do andar ainda não trouxe o guardião para a cena
     if int(guardiao.get("vida") or 0) <= 0 or guardiao.get("superado"):
         return VITORIA
     return EM_CURSO
@@ -326,12 +340,12 @@ def _pede_restauracao(folded: str) -> bool:
     return bool(re.search(chamado.RESTAURAR, folded))
 
 
-def _resolver(store, subida: dict, combate: dict, acao: str, now: int) -> dict:
+def _resolver(store, subida: dict, combate: dict, acao: str, now: int, intent: dict | None = None) -> dict:
     from app.engine.acao_comum import _fold
     from app.engine.combate_vivo import quer_fugir
     from app.engine.resolve import parse_intent, resolve_action
 
-    intent = parse_intent(acao)
+    intent = parse_intent(acao) if intent is None else intent
     if quer_fugir(intent, _fold(acao)):
         raise AcaoRecusada("Na Torre não se foge no meio da luta: recuar é só entre andares")
     if _pede_descanso(intent, _fold(acao)):
@@ -348,6 +362,24 @@ def _resolver(store, subida: dict, combate: dict, acao: str, now: int) -> dict:
     return res
 
 
+def _turno(store, subida: dict, combate: dict, acao: str, now: int) -> tuple[dict, dict, list[str]]:
+    """Cartão 299: a ação passa pela prova do andar. Obstáculo e selo: o servidor monta o teste (``intencao``) e a
+    prova lê o resultado travado; atacar antes da hora tira o herói da sombra e traz o guardião desperto."""
+    prova = combate.get("prova")
+    intent, tipo = torre_provas.intencao(prova, acao)
+    linhas: list[str] = []
+    if tipo == "ataque_na_prova":
+        mundo = copy.deepcopy(combate["mundo"])
+        prova, linhas = torre_provas.aplicar(prova, tipo, {}, mundo, combate["guardiao"])
+        combate, tipo = {**combate, "prova": prova, "mundo": mundo}, ""
+    res = _resolver(store, subida, combate, acao, now, intent=intent)
+    if tipo:
+        mundo = res["mundo"] if isinstance(res.get("mundo"), dict) else combate["mundo"]
+        prova, extra = torre_provas.aplicar(prova, tipo, res, mundo, combate["guardiao"])
+        combate, linhas = {**combate, "prova": prova}, linhas + extra
+    return combate, res, linhas
+
+
 def agir(store, subida_id: str, personagem_id: str, acao: str, *, now: int) -> dict:
     """Uma ação do herói na luta do andar. Devolve ``{"estado", "linhas", "subida"}``."""
     subida = _subida_solo_ativa(store, subida_id)
@@ -356,7 +388,7 @@ def agir(store, subida_id: str, personagem_id: str, acao: str, *, now: int) -> d
     if subida["etapa"] != "combate" or combate.get("estado") != EM_CURSO:
         raise AcaoRecusada("Não há luta em curso neste andar")
     subida = _reconciliar(store, subida, now)
-    res = _resolver(store, subida, combate, acao, now)
+    combate, res, linhas_prova = _turno(store, subida, combate, acao, now)
     mundo = res["mundo"] if isinstance(res.get("mundo"), dict) else combate["mundo"]
     gastou = 0 if res.get("semRodada") else 1
     # Consumíveis: o que a ação gastou sai do registro; nada entra nele (R03, sem reposição no meio da subida).
@@ -367,8 +399,12 @@ def agir(store, subida_id: str, personagem_id: str, acao: str, *, now: int) -> d
     subida = _gravar(store, subida, novo, estado, gastou, now)
     # PR 05: vencer um andar de marco o alcança (uma vez por temporada). Pago só na saída do herói.
     marcos = torre_marcos.alcancar(store, subida_id, now=now) if estado == VITORIA else []
+    # Cartão 299: o andar vencido paga o prêmio dele na hora (uma vez por temporada e herói).
+    premio = (torre_provas.pagar(store, subida, personagem_id, int(combate["andar"]), now=now)
+              if estado == VITORIA and combate.get("provas") else None)
     # Cartão 392: o que o narrador precisa para narrar o turno (o resultado travado, o mundo de antes e o herói).
-    saida = {"estado": estado, "linhas": list(res.get("linhas") or []), "subida": subida, "marcos": marcos,
+    saida = {"estado": estado, "linhas": list(res.get("linhas") or []) + linhas_prova, "subida": subida,
+             "marcos": marcos, "premio": premio,
              "resolvido": res, "antes": combate["mundo"], "heroi": _heroi(store, _participante(subida), combate["ficha"])}
     if estado == VITORIA and _catalogo_da_subida(subida).concluida(int(subida["andar_maximo"])):
         # PR 06: vencer o topo encerra a escada como conclusão (100% dos marcos, recorde máximo). Na Torre infinita
@@ -385,6 +421,7 @@ def _fechar(combate: dict, estado: str) -> dict:
     """O retrato do andar encerrado: guardião congelado, como ficou, os recursos do herói e a ficha da luta."""
     mundo = combate["mundo"]
     fechado = {k: combate[k] for k in ("formato", "andar", "congeladoEm", "turnos", "catalogo", "guardiao", "ficha")}
+    fechado.update({k: combate[k] for k in ("provas", "prova") if k in combate})  # cartão 299: segue no andar seguinte
     fechado.update(estado=estado, guardiaoFinal=_guardiao_no_mundo(mundo), exaustao=int(mundo.get("exaustao") or 0),
                    heroi={"pv": max(0, int(mundo.get("vida") or 0)), "pe": max(0, int(mundo.get("pe") or 0)),
                           "consumiveis": list(mundo.get("inventario") or [])},
