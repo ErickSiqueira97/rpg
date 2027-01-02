@@ -116,3 +116,28 @@ def test_verificador_pega_a_chegada_que_a_mesa_nao_ve(monkeypatch):
     monkeypatch.setattr(objetos, "cenas_dos_herois", lambda w: [w["local"]] if w.get("local") else [])
     defeitos = caminho_de_avanco.chegada_na_mesa(script)
     assert defeitos and "bocaDaGruta" in defeitos[0]
+
+
+# Um de cada registro do catálogo que fecha passo pelo lugar: contrato, ato de saga, noite de grupo e rotina de caça.
+PELO_LUGAR = {"contrato-fenda-rubra": "origemDoDragao", "cicatriz-ato-2": "clepsidraEncontrada",
+              "grupo-krampus": "couracaRompida", "rotina-caca-vespera-e-urso_pardo": "rastroAchado"}
+
+
+def _roteiro(rid: str):
+    from scripts.checar_catalogo_375 import catalogo
+
+    return next(s for _, _, s in catalogo() if s.id == rid)
+
+
+@pytest.mark.parametrize("rid", [CAVERNA, *PELO_LUGAR])
+def test_missoes_saudaveis_passam_na_checagem_da_mesa(rid):
+    assert caminho_de_avanco.chegada_na_mesa(_roteiro(rid)) == []
+
+
+@pytest.mark.parametrize("rid", PELO_LUGAR)
+def test_verificador_pega_o_marco_do_lugar_que_a_mesa_nao_ve(monkeypatch, rid):
+    """Partes 2 e 3: além da chegada do molde, o teste vencido no lugar (desfecho.marco_da_acao), que serve campanha,
+    contrato, saga e rotina. Com a leitura antiga, o passo do lugar volta com o defeito (a varredura achava 203)."""
+    monkeypatch.setattr(objetos, "cenas_dos_herois", lambda w: [w["local"]] if w.get("local") else [])
+    defeitos = caminho_de_avanco.chegada_na_mesa(_roteiro(rid))
+    assert any(d.startswith(PELO_LUGAR[rid] + ":") and "teste vencido no lugar" in d for d in defeitos), defeitos
