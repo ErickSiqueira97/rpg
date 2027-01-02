@@ -1131,6 +1131,10 @@ def detalhar(nome: object) -> dict:
         texto = f"{qtd if qtd > 1 else ''}d{mec['dado']} {mec.get('tipoDano', '')}".strip()
         if mec.get("dadoVersatil"):
             texto += f" (d{mec['dadoVersatil']} com as duas mãos)"
+        if mec.get("escala"):
+            # Cartão 443: a arma que sobe com o herói rola d10 no nível 5 e d12 no 11 (combat._equipped_weapon_profile);
+            # o cartão dizia só o d8 do começo.
+            texto += " (d10 a partir do nível 5, d12 a partir do 11)"
         atributos.append({"rotulo": "Dano", "valor": texto})
     if mec.get("maestria"):
         from app.engine.maestria import MAESTRIAS

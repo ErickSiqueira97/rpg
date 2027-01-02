@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.frases import plural
-from app.engine.combat import weapon_profile
+from app.engine.combat import UNARMED_DAMAGE, dano_da_arma, weapon_profile
 from app.engine.effects import atributos_com_itens
 from app.engine.math import armor_class_cap, attack_bonus_cap, bonus_de_iniciativa, clamp, modifier, proficiency
 from app.engine.rng import roller
@@ -30,10 +30,24 @@ def via_padrao(class_id: str) -> str:
     return next((str(a.get("via") or "") for a in ARCHETYPES_BY_ID.values() if a["classe"] == class_id), "")
 
 
-def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, traco: str) -> list[dict]:
+def tecnicas_da_ficha(ficha: dict, level: int) -> list[str]:
+    """Cartão 440: o que o herói conjura na luta é o que a ficha tem (deck + nós acesos da Árvore, `citaveis`), no
+    círculo que o nível da luta alcança. Nunca a lista de tudo que a Via abriria no nível (`aprendidas` de uma ficha
+    montada só com classe e nível, que sem Árvore cai no legado e devolve a Via inteira)."""
+    from app.techniques import TECNICAS, circulo_maximo, citaveis
+
+    teto = circulo_maximo({**ficha, "nivel": level})
+    return [tid for tid in citaveis(ficha) if int(str(TECNICAS[tid]["circulo"])) <= teto]
+
+
+def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, traco: str,
+                       ficha: dict | None = None) -> list[dict]:
     """As técnicas de ataque e de área que a ficha sabe, da mais forte para a mais fraca, com custo, dados,
     bônus de ataque e modificador (as fórmulas por círculo do motor: truque 2d6, círculo c (c+2)d6).
-    As de área levam a CD e o atributo da salvaguarda do alvo (como `_tecnica_area` das missões)."""
+    As de área levam a CD e o atributo da salvaguarda do alvo (como `_tecnica_area` das missões).
+
+    Cartão 440: com `ficha` (o herói de um jogador), só as técnicas da ficha (`tecnicas_da_ficha`). Sem ela (o
+    arquétipo e o simulador de balanceamento, que não têm ficha), o que a classe e a Via abrem no nível."""
     from app.catalog import VIAS
     from app.engine.acao_vida import technique_dc
     from app.engine.math import technique_dc_cap
@@ -42,9 +56,12 @@ def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, trac
 
     pool, reserva = pe_max(class_id, level, attrs)
     sheet = {"classeId": class_id, "nivel": level, "viaId": via_id, "reserva": reserva, "traco": traco}
+    if ficha is not None:
+        sheet = {**ficha, **sheet, "reserva": str(ficha.get("reserva") or reserva)}
+    ids = tecnicas_da_ficha(ficha, level) if ficha is not None else aprendidas(sheet)
     via = next((v for v in VIAS if v["id"] == via_id), None)
     saida: list[dict[str, Any]] = []
-    for tid in aprendidas(sheet):
+    for tid in ids:
         t: dict[str, Any] = TECNICAS[tid]
         efeito = t.get("efeito") or {}
         # Área sem dano (Canção de Ninar) só aplica condição, e o treino não tem condições: fica de fora.
@@ -105,8 +122,10 @@ def make_profile(
     estagio: int = 0,
     via_id: str | None = None,
     attrs_da_ficha: dict | None = None,
+    ficha: dict | None = None,
 ) -> dict:
-    """`attrs` são os do combate (com itens). PV e PE saem de `attrs_da_ficha`, sem item, como os máximos da ficha."""
+    """`attrs` são os do combate (com itens). PV e PE saem de `attrs_da_ficha`, sem item, como os máximos da ficha.
+    `ficha`: a ficha do herói de um jogador; as técnicas vêm dela (cartão 440), não do que a classe abriria."""
     attrs_da_ficha = attrs if attrs_da_ficha is None else attrs_da_ficha
     level = max(1, min(20, int(level)))
     spec = CLASSES.get(class_id, CLASSES["espadachim"])
@@ -141,7 +160,7 @@ def make_profile(
         "golpeOculto": (level + 1) // 2 if class_id == "sombra" else 0,
         "olhoNaBrecha": class_id == "sombra" and level >= 3,
         "tempero": tempero_dados(sheet),
-        "tecnicas": _tecnicas_de_duelo(class_id, level, attrs, via_id, traco),
+        "tecnicas": _tecnicas_de_duelo(class_id, level, attrs, via_id, traco, ficha),
         "salvaguardas": _salvaguardas(class_id, attrs, level, sheet),
         "pe": pe_max(class_id, level, attrs_da_ficha)[0],
         "raca": race_id,
@@ -180,13 +199,31 @@ def profile_from_character(character, level: int | None = None) -> dict:
         perfil["vida"] = perfil["vidaMax"] = int(sheet["vidaMax"])
     _ataque_da_ficha(perfil, attrs, {**sheet, "nivel": chosen}, class_id, chosen, equipados)
     if equipados:
-        sides, _tipo, _distancia, _atributo = weapon_profile(class_id, {**sheet, "nivel": chosen}, attrs,
-                                                              "corpo", {"equipados": equipados})
-        perfil["dado"] = max(int(perfil["dado"]), int(sides)) if class_id == "furioso" else int(sides)
+        # Cartão 443: o dado, a quantidade e o fixo do golpe saem da conta do motor (combat.dano_da_arma).
+        conta = dano_da_arma(class_id, {**sheet, "nivel": chosen}, attrs, {"equipados": equipados}, "corpo")
+        sides = int(conta["lados"])
+        perfil["dado"] = max(int(perfil["dado"]), sides) if class_id == "furioso" else sides
+        _dano_da_ficha(perfil, conta)
         perfil["ca"] = min(armor_class_cap(chosen), armor_class(attrs, {**sheet, "nivel": chosen},
                                                                 {"equipados": equipados, "furiaAtiva": class_id == "furioso"}))
         perfil["equipados"] = equipados
     return perfil
+
+
+def _dano_da_ficha(perfil: dict, conta: dict) -> None:
+    """Cartão 443: o golpe do duelo soma o que o golpe das missões soma (combat.dano_da_arma): os dados da arma (o
+    Montante rola 2d6, não 1d6), o dano fixo dos itens (teto +3) e a evolução da arma (+dano e +ataque, à parte).
+    Antes o duelo rolava 1 dado com atributo e marco, e a arma evoluída batia como no T1. Sem arma (lados 0), o
+    golpe é o desarmado: 1 + atributo, sem dado."""
+    if int(perfil["dado"]) == int(conta["lados"]):
+        perfil["qtdDados"] = int(conta["qtd"]) if conta["lados"] else 0
+    fora_do_atributo = {p["tipo"]: p for p in conta["parcelas"] if p["tipo"] != "atributo"}
+    perfil["danoExtra"] = sum(p["valor"] for p in fora_do_atributo.values())
+    perfil["danoOrigem"] = conta["detalhe"]
+    if conta["ataqueEvolucao"]:
+        # D-34.02: a evolução soma depois do teto do bônus, como em acao_ataque._bonus_do_ataque.
+        perfil["ataque"] = int(perfil["ataque"]) + int(conta["ataqueEvolucao"])
+        perfil["ataqueOrigem"] = f"{perfil.get('ataqueOrigem') or ''} · evolução +{conta['ataqueEvolucao']}".lstrip(" ·")
 
 
 def aviso_de_nivelamento(perfil: dict) -> str:
@@ -232,6 +269,7 @@ def _perfil_base(character, sheet: dict, class_id: str, chosen: int, attrs: dict
         estagio=int(sheet.get("estagio") or 0),
         via_id=str(sheet.get("viaId") or ""),
         attrs_da_ficha=character.attributes,
+        ficha=sheet,
     )
 
 
@@ -261,7 +299,7 @@ def _should_defend(
 
 def _expressao_de_dano(qtd: int, sides: int, mod: int, extra: int, furia: int, oculto: int, tempero: int) -> str:
     """A conta do dano no registro do duelo, com cada parcela nomeada ("1d8+3 + fúria 2 + golpe oculto 2d6")."""
-    texto = f"{qtd}d{sides}"
+    texto = f"{qtd}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"
     texto += f"{mod:+d}" if mod else ""
     texto += f"{extra:+d}" if extra else ""
     texto += f" + fúria {furia}" if furia else ""
@@ -288,9 +326,11 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
         hp = max(0, defender["vida"])
         return 0, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs defesa {ac} — errou · {defender['nome']} {previous_hp} → {hp} PV"
     sides = attacker["dado"]
-    # qtdDados: só as criaturas da Caçada (SRD 5.2.1, Etapa 3, scripts/cacada_lutas.py); o herói rola 1 dado.
+    # qtdDados: as criaturas da Caçada (SRD 5.2.1, Etapa 3, scripts/cacada_lutas.py) e, desde o cartão 443, a arma
+    # do herói que rola mais de um dado (Montante 2d6), como no golpe das missões.
     qtd = max(1, int(attacker.get("qtdDados") or 1))
-    dice = [rng.randint(1, sides) for _ in range(qtd * (2 if crit else 1))]
+    # Ataque Desarmado (SRD 5.2, como no motor das missões): 1 + atributo, sem dado; o crítico só dobra dados.
+    dice = [rng.randint(1, sides) for _ in range(qtd * (2 if crit else 1))] if sides else [UNARMED_DAMAGE]
     extra = int(attacker.get("danoExtra") or 0)
     furia = int(attacker.get("danoFuria") or 0) if com_furia else 0
     sneak = [rng.randint(1, 6) for _ in range(oculto)]
@@ -334,7 +374,9 @@ def _oculto_agora(fighter: dict) -> int:
 
 
 def _dano_arma(fighter: dict, oculto: int | None = None) -> float:
-    golpe = min(5, fighter["ataques"]) * ((fighter["dado"] + 1) / 2 + fighter["mod"] + int(fighter.get("danoExtra") or 0)
+    qtd = max(1, int(fighter.get("qtdDados") or 1))
+    dado = qtd * (fighter["dado"] + 1) / 2 if fighter["dado"] else UNARMED_DAMAGE
+    golpe = min(5, fighter["ataques"]) * (dado + fighter["mod"] + int(fighter.get("danoExtra") or 0)
                                          + int(fighter.get("danoFuria") or 0))
     golpe += 3.5 * int(fighter.get("tempero") or 0)
     return golpe + 3.5 * (_oculto_agora(fighter) if oculto is None else oculto)

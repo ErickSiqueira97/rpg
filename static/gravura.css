@@ -1376,6 +1376,9 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 :is(#jogo, #grupo-partida) .acao-botoes button { margin: 0; min-height: var(--toque); }
 :is(#jogo, #grupo-partida) .acao-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-compacto) var(--espaco); margin: var(--espaco-grupo) 0 0; font: italic var(--fs-base)/1.4 var(--titulo-italico); color: var(--tinta-suave); }
 :is(#jogo, #grupo-partida) .acao-aviso[hidden] { display: none; }
+/* Cartão 161: o motivo do Agir e das ideias apagadas, escrito junto deles (o title não aparece no toque). */
+:is(#jogo, #grupo-partida) .acao-motivo { margin: var(--espaco-compacto) 0 0; font: italic var(--fs-sm)/1.4 var(--titulo-italico); color: var(--tinta-suave); }
+:is(#jogo, #grupo-partida) .acao-motivo[hidden] { display: none; }
 :is(#jogo, #grupo-partida) .acao-dado { margin: 0 0 var(--espaco-grupo); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid var(--filete); font-weight: 600; color: var(--tinta); }
 :is(#jogo, #grupo-partida) .acao-dado[hidden] { display: none; }
 :is(#jogo, #grupo-partida) .acao-aviso[data-tipo="erro"], :is(#jogo, #grupo-partida) .acao-aviso[data-tipo="dado"] { font-style: normal; font-weight: 600; color: var(--carmim); }

@@ -92,7 +92,8 @@ def painel(world: dict, equipamento: dict, classe: tuple[str, dict | None] = (""
     vestidos = {entrada["slot"]: entrada for entrada in equipamento.get("equipados") or []}
     espacos = [
         {"slot": slot, "nome": nome,
-         "item": como_epico_de_historia(detalhar(vestidos[slot]["nome"]), historia_epica) if slot in vestidos else None}
+         "item": _com_dano_no_golpe(como_epico_de_historia(detalhar(vestidos[slot]["nome"]), historia_epica),
+                                    vestidos[slot]) if slot in vestidos else None}
         for slot, nome in SLOT_NAMES.items()
     ]
     mochila = agrupar(list(world.get("inventario") or []), equipamento.get("paraEquipar"), classe, historia_epica)
@@ -109,6 +110,17 @@ def painel(world: dict, equipamento: dict, classe: tuple[str, dict | None] = (""
         "conjuntos": equipamento.get("conjuntos") or [],
         "capacidade": capacidade_mochila(MOCHILA_CAPACIDADE, world),
     }
+
+
+def _com_dano_no_golpe(linha: dict, vestido: dict) -> dict:
+    """Cartão 443: a arma vestida mostra o dano que o golpe soma de verdade (a conta do motor, com atributo, marcos,
+    itens e evolução), no lugar dos dados crus do catálogo. Sem a conta (painel sem ficha), fica o catálogo."""
+    dano = vestido.get("danoNoGolpe")
+    if not dano:
+        return linha
+    valor = dano["texto"] + (f" ({dano['detalhe']})" if dano.get("detalhe") else "")
+    atributos = [{**a, "valor": valor} if a.get("rotulo") == "Dano" else a for a in linha.get("atributos") or []]
+    return {**linha, "atributos": atributos, "danoNoGolpe": dano}
 
 
 def capacidade_mochila(base: int | None, world: dict | None) -> int | None:

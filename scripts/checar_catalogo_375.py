@@ -77,6 +77,16 @@ def conclusao(s):
     yield from referencias(s, tipos)
 
 
+ATOS_DE_GRUPO = {ato.script.id: ato for campanha in HISTORIAS.values() for ato in campanha.atos}
+
+
+def frentes(s):
+    """Cartão 442: o chefe do marco inimigo nasce em final_frente, e é por ela que os heróis começam."""
+    ato = ATOS_DE_GRUPO.get(s.id)
+    if ato and ato.frentes and any(t == "inimigo" for _, _, t in s.markers) and ato.final_frente not in dict(ato.frentes):
+        yield "Frentes", f"final_frente {ato.final_frente!r} fora das frentes do ato: ninguém nasce onde está o chefe"
+
+
 def nascimento(s):
     atributos = dict(forca=14, agilidade=16, vigor=14, percepcao=12, intelecto=10, essencia=10)
     ficha = ensure_level_one_marks(blank_sheet("cacador", atributos))
@@ -114,6 +124,7 @@ def verificar(s):
         familia = "Balanceamento" if "fora da faixa" in detalhe else "Validação editorial e de roteiro"
         yield familia, detalhe
     yield from conclusao(s)
+    yield from frentes(s)
     yield from nascimento(s)
     for erro in caminho_de_avanco.conferir(s):  # cartão 395: a partida nunca trava sem saída
         yield "Caminho de avanço", erro
@@ -157,6 +168,9 @@ def relatorio(registros, achados):
         "A família Caminho de avanço (cartão 395) joga cada roteiro só pelo motor, no pior caso: a rede do turno "
         "parado move cada passo narrativo, as pistas fecham a identidade, e com o chefe vencido o desfecho abre e "
         "cada chip fecha a missão (`app.caminho_de_avanco`). Sem a seção, a varredura zerou nesta classe.",
+        "",
+        "A família Frentes (cartão 442) confere que o ato de grupo com marco inimigo põe o chefe numa das frentes "
+        "do ato: os heróis começam por ela. Sem a seção, a varredura zerou nesta classe.",
         "",
         "Para atualizar, execute `python -m scripts.checar_catalogo_375 --gravar`. "
         "Use `--check` para comparar com o arquivo versionado e `--estrito` para falhar por violações.",

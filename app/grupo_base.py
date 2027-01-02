@@ -25,6 +25,15 @@ class AtoGrupo:
     nivel_referencia: int = 0
     teto_golpe: float = 0.0
 
+    def frentes_de_partida(self, n: int) -> list[str]:
+        """Onde os n heróis nascem, em ordem (o herói i vai na i-ésima, em ciclo). Cartão 442: com menos heróis que
+        frentes, a frente do chefe ficava vazia e o golpe no chefe caía no inimigo da frente; agora o último herói
+        nasce nela. Quem já cobria as frentes segue no mesmo lugar."""
+        ids = [f for f, _n in self.frentes]
+        if self.final_frente in ids and ids.index(self.final_frente) >= n > 0:
+            ids.insert(n - 1, ids.pop(ids.index(self.final_frente)))
+        return ids
+
 
 @dataclass(frozen=True)
 class CampanhaGrupo:

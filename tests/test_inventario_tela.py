@@ -78,7 +78,8 @@ def test_comparacao_de_arma_mostra_dano_e_so_compara_o_mesmo_espaco():
     melhor = comparar(world, EQUIPMENT["rapieira"], ATTRS, SHEET)
     assert melhor["atual"]["id"] == "espada_curta"
     dano = next(linha for linha in melhor["linhas"] if linha["rotulo"] == "Dano")
-    assert (dano["antes"], dano["depois"], dano["delta"]) == ("d6", "d8", 1)
+    # Cartão 443: a comparação mostra a conta do golpe (dados + fixo da ficha), não só o dado cru.
+    assert (dano["antes"], dano["depois"], dano["delta"]) == ("1d6 + 2 perfurante", "1d8 + 2 perfurante", 1)
     pior = next(linha for linha in comparar(world, EQUIPMENT["adaga"], ATTRS, SHEET)["linhas"] if linha["rotulo"] == "Dano")
     assert pior["delta"] == -1
     # Botas não se comparam com a arma: o "atual" é o que está nos pés (nada).

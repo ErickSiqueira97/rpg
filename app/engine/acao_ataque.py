@@ -113,7 +113,7 @@ def _separar_elementais(chosen: list[tuple[int, str]], elementais: list | None) 
 def _perfil_do_ataque(character, world: dict, sheet: dict, a) -> None:
     """Dado, tipo de dano, alcance e atributo da arma, com Maestria, Membro de Aço, feral e Liberação."""
     from app.engine import maestria
-    from app.engine.combat import equipped_weapon, weapon_dice_count, weapon_profile
+    from app.engine.combat import dado_com_tracos, equipped_weapon, weapon_dice_count, weapon_profile
 
     level = a.level
     zone = str(world.get("zona") or "corpo")
@@ -123,14 +123,7 @@ def _perfil_do_ataque(character, world: dict, sheet: dict, a) -> None:
     a.weapon_dice = weapon_dice_count(world, zone)
     # Maestria de arma (Fase C9, SRD 5.2): a propriedade da arma equipada, uma vez por ação.
     a.mastery = maestria.ativa(sheet, equipped_weapon(world, zone)) if sides else ""
-    if sheet.get("traco") == "membro_de_aco":
-        if not sides:
-            sides = 6  # Membro de Aço: golpe desarmado 1d6 (app/catalog.py)
-        if world.get("membroTravado"):
-            sides = 4
-    if sheet.get("racaId") == "feral":
-        feral_die = 8 if (int(sheet.get("estagio") or 0) >= 1 or level >= 5) else 6
-        sides = max(sides, feral_die)
+    sides = dado_com_tracos(sides, sheet, world, level)  # Membro de Aço e feral: a mesma conta da tela (cartão 443)
     a.released = int(world.get("liberacaoRodadas") or 0) > 0
     if a.released:
         sides = fontes.dado_liberado(sides)
@@ -142,6 +135,7 @@ def _perfil_do_ataque(character, world: dict, sheet: dict, a) -> None:
     arma = equipped_weapon(world, zone) if sides else None
     a.evo_ataque, a.evo_dano = evolucao.bonus_no_combate(sheet, arma)
     a.evo_elementos = evolucao.dano_elemental(sheet, arma)
+    a.arma = arma
 
 
 def _bonus_do_ataque(character, world: dict, sheet: dict, intent: dict, a, action: str) -> None:
@@ -216,7 +210,6 @@ def _golpes_e_critico(world: dict, sheet: dict, a, action: str) -> None:
     a.crit_min, crit_marco = marcos_classe.critico_minimo(sheet, crit_min)
     if crit_marco:
         a.notes.append(f"{crit_marco}: crítico no {a.crit_min}")
-    a.marco_dano, a.marco_dano_notas = marcos_classe.bonus(sheet, "dano_arma")
 
 
 def _golpe_no_folego(character, world: dict, sheet: dict, a, target: dict, swing_seed: str, swing_notes: list[str]) -> None:
@@ -297,23 +290,27 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
         character, world, sheet, rng, advantage=a.advantage, hit_index=swing, target=target,
         elementos=getattr(a, "evo_elementos", ()) if sides else (), elementais=elementais,
     )
-    ability_mod = modifier(character.attributes.get(a.ability, 10))
-    from app.engine.effects import bonus_dano
+    from app.engine.combat import parcelas_do_dano
 
-    # Dano fixo dos itens (SRD 5.2.1, Etapa 1): só no golpe com arma, teto +3.
-    item_dano, item_notas = bonus_dano(world, bool(a.ranged)) if sides else (0, [])
-    extra_labels = [*extra_labels, *item_notas]
+    # Cartão 443: o fixo do golpe sai da mesma conta que a tela mostra (atributo, marcos, itens com teto +3 e a
+    # evolução à parte). Só a fúria, que depende da cena, soma aqui.
+    parcelas = {p["tipo"]: p for p in parcelas_do_dano(sheet, character.attributes, world, a.ability, bool(a.ranged),
+                                                       getattr(a, "arma", None), bool(sides))}
+    ability_mod = parcelas["atributo"]["valor"]
+    item_dano = parcelas["itens"]["valor"] if "itens" in parcelas else 0
+    extra_labels = [*extra_labels, *(parcelas["itens"]["notas"] if "itens" in parcelas else [])]
     furia = dano_da_furia(world, sheet, a)
     if furia:
         extra_labels = [*extra_labels, f"fúria +{furia}"]
     item_dano += furia
     # Cartão 122: o dano da evolução fica à parte (fora do teto +3 dos itens) e com nome na linha.
-    evo_dano = int(getattr(a, "evo_dano", 0) or 0) if sides else 0
+    evo_dano = parcelas["evolucao"]["valor"] if "evolucao" in parcelas else 0
     if evo_dano:
         extra_labels = [*extra_labels, f"evolução +{evo_dano}"]
-    damage = max(0, sum(rolls) + ability_mod + extra_dmg + a.marco_dano + item_dano + evo_dano)
-    if a.marco_dano:
-        extra_labels = [*extra_labels, *a.marco_dano_notas]
+    marco_dano = parcelas["marco"]["valor"] if "marco" in parcelas else 0
+    damage = max(0, sum(rolls) + ability_mod + extra_dmg + marco_dano + item_dano + evo_dano)
+    if marco_dano:
+        extra_labels = [*extra_labels, *parcelas["marco"]["notas"]]
     damage = _somar_bonus_de_dano(world, sheet, a, rng, swing, damage, target, swing_notes)
     damage += _dano_das_pedras(elementais, target, extra_labels)
     # Itens raros (SRD 5.2.1, Etapa 1, Parte 2): dano contra um tipo de criatura, no crítico, dreno e ferida.
@@ -340,7 +337,7 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
         swing_notes.append("liberação: derrubado")
     fonte = _fonte_do_dano(world, a, sides)
     # Bug 12 (15/12): a linha e a mesa nomeiam a arma (ou o golpe) e mostram os dados já dobrados no crítico.
-    fixo = damage - soma_dos_dados if registro is not None else ability_mod + a.marco_dano + item_dano + evo_dano
+    fixo = damage - soma_dos_dados if registro is not None else ability_mod + marco_dano + item_dano + evo_dano
     anotar(g.seed, dano={"mod": fixo, "bruto": damage, "final": damage,
                          "tipo": str(a.dmg_type), "fonte": fonte})
     dice_label = f"{fonte}: {len(rolls)}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"

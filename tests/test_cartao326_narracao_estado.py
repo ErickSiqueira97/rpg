@@ -69,7 +69,7 @@ async def test_mesa_entrega_o_heroi_caido_como_caido_e_sem_protagonista_do_solo(
     assert "None" not in mundo
     # Quem está em cada frente vem do motor, frente por frente.
     assert "NPCs presentes na frente Sala do Mapa em Branco (lista do motor):" in mundo
-    assert "NPCs presentes na frente Bosque das Raposas (lista do motor):" in mundo
+    assert "NPCs presentes na frente Terreiro do Torneio (lista do motor):" in mundo  # a dupla cobre a frente do chefe (cartão 442)
     assert REGRA_DA_MESA in mundo
 
 

@@ -520,6 +520,8 @@ export function montarTelaMissao(host, { prefixo = "", sala = false } = {}) {
     el("div", { id: id("aviso-caido"), className: "aviso-caido", hidden: true, attrs: { role: "status", "aria-live": "polite" } }, [
       el("p", { className: "aviso-caido-texto" }), el("button", { type: "button", id: id("aviso-caido-abandonar"), className: "botao-secundario", textContent: "Abandonar missão" })]),
     status("acao-aviso", "acao-aviso mt-aviso"),
+    // Cartão 161: o motivo do Agir e das ideias apagadas, escrito junto deles (o title não aparece no toque).
+    status("acao-motivo", "acao-motivo mt-motivo"),
     el("p", { className: "mt-turno", hidden: true }),
     el("div", { id: id("golpes"), className: "golpes mt-golpes", hidden: true }, [el("div", { className: "golpes-lista", attrs: { role: "group", "aria-label": "Ações de combate" } })]),
     el("div", { id: id("tecnicas-cena"), className: "mt-tecnicas", attrs: { role: "group", "aria-label": "Técnicas disponíveis" } }),
@@ -606,6 +608,27 @@ function medidor(el, tipo, rotulo, valor, maximo, extra) {
     el("p", { className: "hud-topo" }, [el("span", { className: "hud-rotulo", textContent: rotulo }), el("span", { className: "hud-valor", textContent: String(valor) }),
       el("span", { className: "hud-max", textContent: "/" + maximo + (extra ? " · " + extra : "") })]),
   ]);
+}
+
+// Cartão 161 (auditoria 141, B2): na vez do jogador, Agir e ideias apagados com o motivo só no title, que no celular
+// não aparece. A linha .mt-motivo, junto do Agir, diz por quê; vazia, ela some. Solo e sala, pelo mesmo caminho.
+export const MOTIVO_ENVIANDO = {
+  solo: "Sua ação está a caminho. As ideias voltam quando a cena chegar.",
+  sala: "Enviando a sua ação. As ideias voltam já.",
+};
+export function motivoDaAcao(modelo, ocupado = false) {
+  if (!modelo || modelo.encerrada) return "";
+  const sala = modelo.presenca;
+  if (ocupado) return sala ? MOTIVO_ENVIANDO.sala : MOTIVO_ENVIANDO.solo;
+  if (!modelo.acao.habilitado) return modelo.acao.motivo || (sala && sala.pausa ? "A partida está pausada. O Agir volta quando a mesa retomar." : "");
+  if (sala && sala.pronto.marcado) return "Sua ação está pronta. Para mudar, toque em Desmarcar pronto.";
+  return "";
+}
+export function mostrarMotivoDaAcao(raiz, texto) {
+  const linha = raiz && raiz.querySelector(".mt-motivo");
+  if (!linha) return;
+  linha.textContent = texto || "";
+  linha.hidden = !texto;
 }
 
 function botaoDeOpcao(el, o, travado, motivo) {
@@ -717,6 +740,7 @@ export function desenharTelaMissao(raiz, modelo, eventos = {}) {
   agir.textContent = modelo.acao.rotulo;
   agir.disabled = !modelo.acao.habilitado || ocupado;
   agir.title = modelo.acao.motivo;
+  mostrarMotivoDaAcao(raiz, motivoDaAcao(modelo, ocupado));
   campo.disabled = Boolean(modelo.presenca && modelo.presenca.pronto.marcado);
   if (!form.dataset.ligado) {
     form.dataset.ligado = "1";

@@ -41,6 +41,8 @@ from app.mesa_contexto import linha_do_heroi, mundo_da_mesa
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import day_key, effective_plan, llm_route
 from app.prosa_limpa import limpar_prosa
+from app.turno_etapas import resposta_do_motor
+from app import grupo_resposta_motor as resposta_motor
 from app.story import (
     apply_engine_updates,
     apply_patch,
@@ -156,12 +158,9 @@ class NarracaoDaMesa:
             nomes_frente = {f: n for f, n in ato.frentes}
             por_assento = sorted(acoes, key=lambda a: membros.get(a["user_id"], {"seat": mesa_escala.TETO_HEROIS})["seat"])
             now = self.now()
-            rota = "free"
-            if por_assento:
-                dono = self._usuario(por_assento[0]["user_id"])
-                if dono:
-                    rota = llm_route(effective_plan(dono.plan, dono.trial_ends_at, now, dono.pro_ate))
+            rota = self._rota_da_rodada(por_assento, now)
             rolagens, travados, avisos = [], [], []
+            respondidas: list[dict] = []  # cartão 338: as ações que o motor respondeu sem resolver (resposta_do_motor)
             motor_extra: list[str] = []  # o que a regra do ato (a couraça do Krampus) resolveu em cada ação
             mundo_antes = json.loads(json.dumps(mundo))
             ecos = []
@@ -197,6 +196,12 @@ class NarracaoDaMesa:
                     resolvido = resolve_action(character=ficha, world=visao, action=acao["texto"], intent=intent,
                                                seed=f"{grupo_id}|{rodada}|{uid}", mode="missao", profile="normal",
                                                abertura=False, now=now)
+                    if resposta_do_motor(resolvido):
+                        # Cartão 338: como no solo, a pergunta do motor (em quem vai a cura, "isso é um ataque?") vai ao
+                        # jogador e a ação não vai ao narrador: nada rolou nem foi cobrado, a IA não narra efeito nenhum.
+                        respondidas.append(acao)
+                        avisos.extend(resposta_motor.linhas_da_resposta(ficha.name, resolvido))
+                        continue
                     # Guarde a cena antes que a próxima ação altere o mundo comum.
                     depois = _cena_echo(_copia(resolvido["mundo"]), local_echo)
                     presentes = [a["nome"] for a in visao["aliadosDaMesa"] if a["perto"]
@@ -216,6 +221,11 @@ class NarracaoDaMesa:
                         visual = mesa_equipada(self.store.user_prefs(uid), self.store.owned_cosmetics(uid))
                         rolagens.append({"id": f"{grupo_id}|{rodada}|{uid}", "userId": uid, "nome": ficha.name,
                                          "mesa": resolvido["mesa"], "visual": visual, "ordem": i})
+                if respondidas and not travados:
+                    # Todos os prontos foram respondidos pelo motor: nada aconteceu; a rodada não passa nem é narrada.
+                    salvo = resposta_motor.responder_sem_rodada(self, grupo_id, rodada, respondidas, avisos, now)
+                    return ""
+                por_assento = [a for a in por_assento if a not in respondidas]  # quem agiu de fato nesta rodada
                 linhas_sino = [] if abertura else [*motor_extra, *self._motor_da_mesa(mundo, ato, dados, nomes, rodada)]
                 historico = self._rows("SELECT * FROM grupo_mensagens WHERE grupo_id = ? ORDER BY id DESC LIMIT 10", (grupo_id,))
                 recente = "\n".join(
@@ -377,6 +387,7 @@ class NarracaoDaMesa:
                 self._registrar_caca(mundo, now)
             salvo = True
             self._presintetizar(narrada)
+            resposta_motor.devolver_turnos(self.store, respondidas)
             if not abertura:
                 self._depois_da_rodada(grupo_id, dados, por_assento, sem_ia)
             if terminou:
@@ -397,13 +408,20 @@ class NarracaoDaMesa:
         """Rodada não gravada (cartão 353): só a ação de quem disparou a narração volta para editar, com o turno de
         volta, porque só ele recebe o erro. As dos outros seguem prontas e pagas: antes, o erro de um jogador zerava o
         pronto da rodada inteira e o outro nunca ficava sabendo (a mesa travava nele até pausar)."""
+        self._devolver_para_editar(grupo_id, rodada, [acao for acao in acoes if acao["user_id"] == quem])
+
+    def _devolver_para_editar(self, grupo_id: str, rodada: int, acoes: list) -> None:
+        """A ação volta para editar (pronto desmarcado), com o turno do dia de volta."""
         for acao in acoes:
-            if acao["user_id"] != quem:
-                continue
-            self.store.refund_turn(quem, acao["turno_dia"])
+            self.store.refund_turn(acao["user_id"], acao["turno_dia"])
             with self.store._lock, self.db:
                 self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
-                                (grupo_id, rodada, quem))
+                                (grupo_id, rodada, acao["user_id"]))
+
+    def _rota_da_rodada(self, por_assento: list, now: int) -> str:
+        """A rota do narrador da rodada: o plano de quem está no primeiro assento (grátis sem ninguém)."""
+        dono = self._usuario(por_assento[0]["user_id"]) if por_assento else None
+        return llm_route(effective_plan(dono.plan, dono.trial_ends_at, now, dono.pro_ate)) if dono else "free"
 
     @asynccontextmanager
     async def _vaga(self):
