@@ -2788,6 +2788,20 @@ button[data-motivo]:disabled::after { content: attr(data-motivo); display: block
 #lobby .aventuras-aviso { margin: 0 0 var(--espaco); }
 #lobby .aventuras-aviso:empty { display: none; }
 @media (min-width: 48rem) { #lobby .aventuras-ranks { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* Cartão 379 (R19): as 4 vistas em 4 colunas iguais, alvo de 44 px, o rótulo quebra em vez de empurrar "Salas" para a
+   borda. Um número só na aba: o de Em andamento; quando uma mesa espera você, ele mesmo fica em destaque (o contador
+   urgente segue no DOM para o agregado da aba Aventuras, mas não aparece de novo ao lado). */
+#lobby .aventuras-vistas.segmentado { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+#lobby .aventuras-vistas.segmentado > [role="tab"] { min-width: 0; min-height: var(--toque); white-space: normal; text-wrap: balance; text-align: center; }
+#lobby .aventuras-vistas .contador { display: none; }
+#lobby .aventuras-vistas [role="tab"]:has(.contador[data-urgente="true"]:not([hidden])) .segmentado-conta {
+  padding: 0.1rem var(--espaco-minimo); border-radius: var(--raio); background: var(--carmim); color: var(--carmim-tinta); font-weight: 700; opacity: 1; }
+/* Cartão 379 (R17): as trancadas pelo mesmo motivo numa linha só, com a borda só nela (Regra 10). Cada li da lista é
+   flex em linha (aventuras.js): o bloco empilha o título e o motivo. */
+#lobby .aventuras-lista > .aventuras-trancadas { flex-direction: column; grid-column: 1 / -1; margin: 0; padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--cartao-raio); list-style: none; }
+#lobby .aventuras-trancadas p { margin: 0; }
+#lobby .aventuras-trancadas-titulo { display: flex; align-items: center; gap: var(--espaco-compacto); font-weight: 600; }
+#lobby .aventuras-trancadas .aventuras-trancadas-motivo { margin-top: var(--espaco-minimo); color: var(--tinta-suave); }
 /* A "Licença SRD" mora no rodapé das outras telas (e dentro da Loja e do Bestiário), não na de jogar. */
 body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display: none; }
 

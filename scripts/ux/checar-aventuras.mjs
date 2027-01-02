@@ -173,7 +173,10 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const lista = () => p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, titulo: e.querySelector(".carta-titulo")?.textContent || "",
     // O rank do cartão é o data-rank do losango, não o texto dele: missão de evento mostra a sigla (ES) no losango,
     // com a cor e o data-rank do rank de verdade (decisão do Erick, 21/12). Conferir pelo texto reprovaria o desenho.
-    rank: e.querySelector(".carta-rank").dataset.rank || e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "", trancada: Boolean(e.querySelector(".carta-cadeado")) })));
+    rank: e.querySelector(".carta-rank").dataset.rank || e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "", trancada: Boolean(e.querySelector(".carta-cadeado")) }))
+    // Cartão 379 (R17): as trancadas pelo mesmo motivo moram num bloco só; cada uma conta como aventura trancada, sem título.
+    .concat([...document.querySelectorAll("#aventuras-lista > li.aventuras-trancadas")].flatMap((e) => e.dataset.conteudos.split(" ").map((id) => ({
+      id, titulo: "", rank: e.dataset.rank, antes: "", selo: "", trancada: Boolean(e.querySelector(".carta-cadeado")) })))));
 
   const janelaAberta = () => p.evaluate(() => Boolean(document.querySelector("#aventura-janela")?.open));
   const fecharJanela = async () => { await p.keyboard.press("Escape"); await esperar(p, SEM_JANELA); };
@@ -188,6 +191,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     return { rolou: scrollY, vistas: [...document.querySelectorAll("#aventuras-vistas > [role=tab]")].map((t) => t.firstChild.textContent.trim()), fimVistas: vistas.bottom, ranks,
       srd: (() => { const d = document.querySelector("footer .credito-srd-dobra"); return d ? d.checkVisibility() : false; })(), avisos: [...document.querySelectorAll("#tela-aventuras .aviso-prova")].filter((e) => e.checkVisibility()).length }; });
   ok(topo.vistas.join() === "Para jogar,Em andamento,Histórico,Salas", `${tag}: as quatro visões (${topo.vistas.join(", ")})`);
+  // Cartão 379 (R19): as 4 abas com a mesma largura, alvo ≥ 44 px e dentro da tela; um número só em "Em andamento".
+  const abas = await p.evaluate(() => [...document.querySelectorAll("#aventuras-vistas > [role=tab]")].map((t) => { const r = t.getBoundingClientRect();
+    return { w: Math.round(r.width), h: Math.round(r.height), fim: Math.round(r.right), numeros: [...t.querySelectorAll("small, .contador")].filter((e) => e.checkVisibility()).length }; }));
+  ok(Math.max(...abas.map((a) => a.w)) - Math.min(...abas.map((a) => a.w)) <= 1 && abas.every((a) => a.h >= 44 && a.fim <= w && a.numeros <= 1),
+    `${tag}: as 4 visões com a mesma largura, 44 px e no máximo um número cada (${JSON.stringify(abas)})`);
   ok(topo.rolou === 0 && topo.ranks.map((r) => r.letra).join("") === "EDCBAS" && topo.ranks.every((r) => r.livre && r.y >= topo.fimVistas && r.fim <= h),
     `${tag}: os 6 ranks inteiros na primeira tela, sem rolar (terminam em ${Math.max(...topo.ranks.map((r) => r.fim))} de ${h})`);
   const larguras = topo.ranks.map((r) => r.w), colunas = new Set(topo.ranks.map((r) => r.x)).size;
@@ -229,6 +237,20 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await abrirVista("jogar");
   await abrirRank(indice.find((x) => x.id === ids.campanha).rank);
   const protegida = await p.evaluate(async (id) => {
+    // Cartão 379 (R17): trancada junto de outras pelo mesmo motivo, ela está no bloco: cadeado e motivo, sem título,
+    // sem arte, sem botão; tocar o bloco ou o atalho não abre nada.
+    const bloco = [...document.querySelectorAll("#aventuras-lista > li.aventuras-trancadas")].find((x) => x.dataset.conteudos.split(" ").includes(id));
+    if (bloco) {
+      if (!bloco.querySelector(".carta-cadeado") || !bloco.querySelector(".aventuras-trancadas-motivo")?.textContent.trim()) return false;
+      // O motivo se lê abaixo do título, dentro do bloco (o li da lista é flex em linha: sem o empilhar, viravam 2 colunas).
+      const titulo = bloco.querySelector(".aventuras-trancadas-titulo").getBoundingClientRect();
+      const motivo = bloco.querySelector(".aventuras-trancadas-motivo").getBoundingClientRect();
+      const caixa = bloco.getBoundingClientRect();
+      if (motivo.top < titulo.bottom - 0.5 || motivo.right > caixa.right + 0.5 || titulo.right > caixa.right + 0.5) return false;
+      bloco.click();
+      await irParaAventuras(id, "jogar");
+      return !bloco.querySelector(".carta-titulo, img, button, svg.banner-svg") && !document.querySelector("#aventura-janela[open]");
+    }
     const li = [...document.querySelectorAll("#aventuras-lista > li")].find((x) => x.dataset.conteudo === id);
     if (!li?.querySelector(".carta-cadeado") || !li.querySelector(".carta-trava")?.textContent.trim()) return false;
     const arte = li.querySelector(".carta-capa .banner-svg");
@@ -500,7 +522,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   }
   await p.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
   await p.evaluate(() => document.querySelector("#aventuras-vista-historico").click()); await p.waitForTimeout(500);
-  ok(await p.evaluate(() => document.querySelector("#historico-vazio").checkVisibility() && document.querySelectorAll("#aventuras-ranks > button").length === 6), `${tag}: Histórico sem concluídas diz o que vai aparecer ali`);
+  // Cartão 379 (R18): a grade de ranks é só de Para jogar; o Histórico vazio diz o que vai aparecer ali, sem a grade.
+  ok(await p.evaluate(() => document.querySelector("#historico-vazio").checkVisibility() && !document.querySelector("#aventuras-ranks").checkVisibility()), `${tag}: Histórico sem concluídas diz o que vai aparecer ali, sem a grade de ranks`);
   await p.screenshot({ path: `${out}/historico-${tag}.png` });
 
   // Relato do Wendel: com 1 ou 3 concluídas, o Histórico tem o mesmo desenho de Em andamento. No painel único as duas
@@ -650,7 +673,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const volta = await p.evaluate(() => ({ andamento: document.querySelector("#aventuras-vista-andamento").getAttribute("aria-selected"),
       linhas: [...document.querySelectorAll("#aventuras-lista .carta-acao")].filter((e) => /mesa|Sua ação|sala/.test(e.textContent)).length, semCodigo: !document.querySelector("#amigos-codigo-form, #amigos-codigo") }));
     ok(volta.andamento === "true" && volta.linhas >= 1 && volta.semCodigo, `${tag}: voltar da mesa cai em Em andamento, com a mesa e sem campo de código (${volta.linhas})`);
-    await p.evaluate(() => document.querySelector("#aventuras-mesas").scrollIntoView()); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector("#aventuras-lista").scrollIntoView()); await p.waitForTimeout(300);
     await p.screenshot({ path: `${out}/mesas-${tag}.png` });
     await api(`/api/grupos/${sala.id}/sair`, {}, amigo.token);
     await api(`/api/grupos/${sala.id}/sair`, {}, token);
@@ -673,7 +696,9 @@ for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
   const vistos = {};
   for (const r of "EDCBAS") {
     await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(150);
-    vistos[r] = await p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, trancada: Boolean(e.querySelector(".carta-cadeado")) })));
+    // Cartão 379 (R17): as trancadas pelo mesmo motivo contam pelo bloco (data-conteudos), depois das cartas.
+    vistos[r] = await p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, trancada: Boolean(e.querySelector(".carta-cadeado")) }))
+      .concat([...document.querySelectorAll("#aventuras-lista > li.aventuras-trancadas")].flatMap((e) => e.dataset.conteudos.split(" ").map((id) => ({ id, trancada: true })))));
   }
   const faltam = [..."EDCBAS"].flatMap((r) => doRank(r).filter((id) => !vistos[r].some((x) => x.id === id)));
   const abertas = Object.values(vistos).flat().filter((x) => !x.trancada).map((x) => x.id);
@@ -742,8 +767,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.goto(BASE + "/", IR); await esperar(p, LOBBY);
   const cartao = '#aventuras-lista > li[data-conteudo="farol-de-vespera"]';
   const abrir = async (vista) => { await p.evaluate((v) => irParaAventuras(null, v), vista);
+    // Fora de Para jogar não há grade de ranks (cartão 379, R18): a lista assentou quando o painel deixa de estar ocupado.
     await esperar(p, (v) => document.querySelector("#aventuras-vista-" + v)?.getAttribute("aria-selected") === "true"
-      && /^\d/.test(document.querySelector("#aventuras-ranks .rank-conta")?.textContent || ""), vista);
+      && !document.querySelector("#aventuras-painel").hasAttribute("aria-busy"), vista);
     await p.waitForFunction((s) => document.querySelector(s), cartao, { timeout: PRAZO }).catch(() => {}); }; // máquina lenta: espera o cartão chegar
   // Responder espera a pergunta fechar e, no "sim", o servidor confirmar: o cartão some de Em andamento (ou a janela fecha).
   const responder = async (r) => { await p.evaluate((x) => document.querySelector(`dialog.confirmar[open] [data-resposta="${x}"]`).click(), r);

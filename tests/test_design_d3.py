@@ -44,7 +44,10 @@ def test_aventuras_usam_um_cartao_so_com_o_par_padrao():
     # O par padrão continua: o "Detalhes" (e a capa) abre o detalhe, agora numa janela por cima da lista.
     assert "rpgCarrossel.carta({" in cartao and "detalhes: ver" in cartao and "banner: item.banner" in cartao
     assert 'const ver = item.status === "bloqueada" ? null : () => abrirDetalhe(item.id);' in cartao and 'detalhesId: "aventura-janela"' in cartao
-    assert AVENTURAS.count("rpgCarrossel.carta(") == 1
+    # Cartão 379 (R20): a sala de Salas é o mesmo cartão (capa, losango, par padrão), não uma linha de texto à parte.
+    assert AVENTURAS.count("rpgCarrossel.carta(") == 2
+    sala = AVENTURAS.split("function cartaoDaSala(s) {")[1].split("\n}\n")[0]
+    assert "rpgCarrossel.carta(" in sala and "banner: item ? item.banner : null" in sala and "function linhaDaSala" not in AVENTURAS
     acao = _funcao(AVENTURAS, "function acaoDaPartida(p)")
     for rotulo in ('"Continuar"', '"Rever"'):
         assert rotulo in acao
