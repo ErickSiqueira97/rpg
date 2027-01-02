@@ -47,6 +47,11 @@ def importante(tipo: str) -> bool:
     return tipo in IMPORTANTES
 
 
+def turno_importante(settings) -> bool:
+    """A chamada em andamento é de um turno importante e o escalonamento está ligado (NARRADOR_ESCALONAR)?"""
+    return bool(getattr(settings, "narrador_escalonar", False)) and importante(TIPO_DO_TURNO.get())
+
+
 def teto_do_tipo(settings, tipo: str) -> int:
     """max_tokens de uma narração em prosa deste tipo de turno (nunca abaixo de 64)."""
     campo = {COMUM: "narrador_max_saida_comum", CLIMAX: "narrador_max_saida_climax",

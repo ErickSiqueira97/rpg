@@ -399,10 +399,9 @@ class LiteLLMGateway(RotaReservaMixin):
         return livres
 
     def _ordenar(self, attempts: list[Attempt], tokens: int) -> list[Attempt]:
-        """Fila desta chamada: sem provedor em pausa nem acima do limite do minuto, pelo rodízio. No clímax e no
-        fechamento (cartão 439, NARRADOR_ESCALONAR), pelos turnos bons do dia: o melhor slot livre primeiro."""
-        importante = bool(self.settings.narrador_escalonar) and dieta.importante(dieta.TIPO_DO_TURNO.get())
-        fila, pulados = self.fila.ordenar(attempts, tokens, importante=importante)
+        """Fila desta chamada: sem provedor em pausa nem acima do limite do minuto, pelo rodízio (cartão 439: o clímax
+        e o fechamento pelos turnos bons do dia, app/dieta_turno.py)."""
+        fila, pulados = self.fila.ordenar(attempts, tokens, importante=dieta.turno_importante(self.settings))
         for tentativa, motivo in pulados:
             log.info("narrador pula provedor=%s modelo=%s motivo=%s", tentativa.label, tentativa.model, motivo)
         return fila
