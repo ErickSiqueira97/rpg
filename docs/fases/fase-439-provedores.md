@@ -35,7 +35,8 @@ Documento vivo da frente. Ele é a fonte da verdade do andamento. Branch `caju/c
 - [x] 3. Testes (`tests/test_cartao439_provedores.py`, 23): servidor falso no formato OpenAI pelo LiteLLM real, validação
   do catálogo, e um slot desligado nunca chamado
 - [x] 4. README e `.env.example`. ruff ok; catraca ok (as duas funções novas abaixo de 12)
-- [ ] 4b. Testes da vizinhança do narrador e do gateway
+- [x] 4b. Vizinhança do narrador/gateway (24 arquivos): 311 passed, 20 skipped (PostgreSQL), 0 falhas
+- [x] 5. Relatório em `comentarios/439-sasa-provedores-20270102.md`
 
 ## Divergências (nomear no PR)
 
@@ -44,4 +45,5 @@ Documento vivo da frente. Ele é a fonte da verdade do andamento. Branch `caju/c
   síncrona dentro do `acompletion`. Isso travava o laço do servidor. Achei o problema no teste do servidor falso,
   que ficou preso no handshake TLS do download.
 - O Mistral não estava no código (nem na main, nem no #873). Ele entra como a linha 1 do catálogo.
-- [ ] 5. Relatório em `comentarios/439-sasa-provedores-20270102.md`
+
+## Estado: ENTREGUE (branch pushada; a mesa abre o PR). O que só se prova em produção está no relatório.
