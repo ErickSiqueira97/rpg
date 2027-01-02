@@ -1067,7 +1067,7 @@ document.querySelectorAll("#aventuras-vistas > [role=tab]").forEach((tab) => tab
 // aventura delas. Cada linha: a missão, o anfitrião e as vagas; tocar entra direto, sem link e sem pedido.
 let salas = null; // null: ainda não chegou
 let pedidoSalas = 0;
-function carregarSalas() {
+function carregarSalas(quieta) {
   const pedido = ++pedidoSalas;
   return api("/api/grupos/salas").then((d) => {
     if (pedido !== pedidoSalas) return;
@@ -1075,11 +1075,20 @@ function carregarSalas() {
     if (salas.length && !salas.some((s) => s.rank === rankDaVista.salas)) rankDaVista.salas = salas[0].rank;
     desenhar();
   }).catch((erro) => {
-    if (pedido !== pedidoSalas || vistaAtual() !== "salas") return;
+    if (quieta || pedido !== pedidoSalas || vistaAtual() !== "salas") return; // a releitura de fundo tenta de novo sozinha
     avisar("Não foi possível atualizar as salas. Toque em Salas para tentar de novo.");
     say(erro.message);
   });
 }
+
+// 446: a lista era a foto do toque em Salas, e quem já estava nela quando uma mesa virou pública lia 0. Com a vista
+// na tela, ela se relê sozinha: a sala nova aparece e a que encheu, começou ou fechou sai, sem tocar de novo.
+const SALAS_A_CADA = 5000;
+function vigiarSalas() {
+  if (!document.hidden && vistaAtual() === "salas" && $("#aventuras-painel").getClientRects().length) carregarSalas(true);
+}
+setInterval(vigiarSalas, SALAS_A_CADA);
+document.addEventListener("visibilitychange", vigiarSalas);
 
 async function atalhoDaMesa(erro) {
   let atalho = null;
