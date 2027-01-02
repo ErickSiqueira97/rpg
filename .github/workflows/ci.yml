@@ -286,12 +286,18 @@ jobs:
       - name: Cena da missão (378)
         if: matrix.grupo == 'ci'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-378-cena.mjs /tmp/telas-ci/cena-378
+    # Cartão 447 (02/01): quando a mesa começa, TODOS os clientes saem do saguão para a partida, inclusive o que tem um
+      # bloco do desenho quebrado e o que estava com a aba oculta (ele consulta na hora ao voltar), em 360, 412 e 1366.
+      - name: início da mesa para todos (447)
+        if: matrix.grupo == 'ci'
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-mesa-inicio.mjs /tmp/telas-ci/mesa-inicio
       # Fase 4 (T): um duelo inteiro entre duas contas, uma no celular e outra no computador.
       - name: duelo ao vivo
         if: matrix.grupo == 'duelo'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-ao-vivo.mjs /tmp/telas-ci/duelo
       # Título do confronto em linha própria, sem empilhar letras (22/12), em 360, 412 e 1366.
       - name: cabeçalho do duelo
+        
         if: matrix.grupo == 'duelo'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-cabecalho.mjs /tmp/telas-ci/duelo-cabecalho
       # Cartão 278 (29/12): depois de um duelo, o Treino abre sem a faixa de painéis nem as abas do duelo (360, 412 e 1366).
