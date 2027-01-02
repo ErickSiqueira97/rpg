@@ -363,3 +363,15 @@ def test_409_entradas_revisadas_passam_no_filtro(arquivo):
     from scripts.gerador.portao import regressoes_da_entrada
 
     assert regressoes_da_entrada(E.ler(arquivo)) == []
+
+
+@pytest.mark.parametrize("campo", ["nome_entrega", "selo"])
+def test_409_recompensa_anunciada_precisa_ser_entregavel(repo, campo):
+    _, pacote, e = repo
+    bestiario = json.loads((RAIZ / "data/bestiario.json").read_text(encoding="utf-8"))
+    assert E.validar(e, pacote, bestiario) == []
+    if campo == "nome_entrega":
+        e["recompensa"]["item"]["nome_entrega"] = "Anel errado"
+    else:
+        e["recompensa_mesa"]["nome"] = " "
+    assert any("P3" in erro for erro in E.validar(e, pacote, bestiario))

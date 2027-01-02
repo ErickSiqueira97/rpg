@@ -114,6 +114,31 @@ def nascimento(s):
             yield "Revisão · Sem perícia de reserva", f"{chave} · {m['rotulo']}"
 
 
+def recompensas(s):
+    """409: a entrega do molde e os itens que o fim de campanha procura pelo id."""
+    from app.dados_missoes import missoes
+    from app.items import ITEMS, id_por_nome
+    from scripts.gerador.portao import recompensas_itemizadas
+
+    for dados in missoes():
+        if dados["id"] != s.id:
+            continue
+        for falha in recompensas_itemizadas(dados):
+            yield "Recompensas", str(falha)
+        item = dados.get("item")
+        entrega = (dados.get("entrega") or {}).get("itens") or []
+        for nome in entrega:
+            if not id_por_nome(nome):
+                yield "Recompensas", f"item sem id na mochila: {nome!r}"
+        if item and not any(id_por_nome(nome) == item["id"] for nome in entrega):
+            yield "Recompensas", f"entrega não resolve o equipamento {item['id']}"
+    for campanha in HISTORIAS.values():
+        if campanha.atos and campanha.atos[-1].script.id == s.id:
+            for chave in (campanha.recompensa_item, *campanha.recompensa_extra):
+                if chave and chave not in ITEMS:
+                    yield "Recompensas", f"{campanha.id}: item ausente do catálogo {chave}"
+
+
 def verificar(s):
     for campo in ("rank", "rank_minimo"):
         valor = getattr(s, campo)
@@ -123,6 +148,7 @@ def verificar(s):
         detalhe = erro.removeprefix(f"{s.id}: ")
         familia = "Balanceamento" if "fora da faixa" in detalhe else "Validação editorial e de roteiro"
         yield familia, detalhe
+    yield from recompensas(s)
     yield from conclusao(s)
     yield from frentes(s)
     yield from nascimento(s)

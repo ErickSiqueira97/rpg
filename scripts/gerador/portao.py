@@ -183,23 +183,39 @@ def _chaves_com_diamante(dados: object, caminho: str = "") -> list[str]:
     return []
 
 
+def _nome_entregue(nome: str) -> str:
+    return _dobrar(re.sub(r"^(?:o|a|os|as)\s+", "", nome.strip(), flags=re.IGNORECASE))
+
+
+def _selo_sem_nome(exclusivo: dict | None) -> bool:
+    return exclusivo is not None and not str(exclusivo.get("nome") or "").strip()
+
+
 def recompensas_itemizadas(m: dict) -> list[Defeito]:
     """P3: o jogador vê item por item o que ganha, e nada de número de recompensa nem Diamante na missão."""
     item, d = m.get("item") or {}, []
-    if not item.get("nome"):
+    itens = (m.get("entrega") or {}).get("itens") or []
+    if not item and itens:
+        from app.items import ITEMS, id_por_nome
+
+        if any(ITEMS.get(id_por_nome(i), {}).get("categoria") != "consumivel" for i in itens):
+            d.append(Defeito("P3", "entrega", "sem equipamento, só consumíveis do catálogo"))
+    elif not item.get("nome"):
         d.append(Defeito("P3", "item", "sem item de recompensa"))
     elif not item.get("efeitos"):
         d.append(Defeito("P3", "item", "item sem efeito"))
     nome = re.sub(r"^(?:o|a|os|as)\s+", "", item.get("nome") or "", flags=re.IGNORECASE)
-    entregues = {_dobrar(i) for i in (m.get("entrega") or {}).get("itens") or []}
-    if nome and _dobrar(nome) not in entregues:
+    entregues = {_nome_entregue(i) for i in itens}
+    if nome and _nome_entregue(nome) not in entregues:
         d.append(Defeito("P3", "entrega", f"o item {nome!r} não está em entrega.itens (o motor não entrega)"))
     for parte in (m, m.get("entrega") or {}, item):
         d += [Defeito("P3", k, "número de recompensa na missão; XP e Runas saem da tabela do rank")
               for k in NUMEROS_DE_RECOMPENSA & set(parte)]
     d += [Defeito("P3", c, "Diamante nunca sai de missão") for c in _chaves_com_diamante(m)]
     molde = _molde(m)
-    if "mesa" in (molde.get("modos") or []) and not molde.get("recompensa_mesa"):
+    if _selo_sem_nome(molde.get("recompensa_mesa")):
+        d.append(Defeito("P3", "recompensa_mesa", "selo sem nome não é entregue"))
+    elif "mesa" in (molde.get("modos") or []) and not molde.get("recompensa_mesa"):
         d.append(Defeito("P3", "recompensa_mesa", "missão de mesa sem recompensa de mesa"))
     return d
 
@@ -288,6 +304,11 @@ def regressoes_da_entrada(e: dict) -> list[Defeito]:
     (créditos, ids, gatilhos) não são prosa e não passam pelo filtro P6.
     """
     falhas = []
+    item = (e.get("recompensa") or {}).get("item")
+    if item and _nome_entregue(item["nome"]) != _nome_entregue(item["nome_entrega"]):
+        falhas.append(Defeito("P3", "recompensa.item.nome_entrega", "difere do item anunciado"))
+    if _selo_sem_nome(e.get("recompensa_mesa")):
+        falhas.append(Defeito("P3", "recompensa_mesa", "selo sem nome não é entregue"))
     textos = _cartao(e) + [("abertura", e.get("abertura"))]
     textos += [(f"cenas[{i}]", cena) for i, cena in enumerate(e.get("cenas") or [])]
     for marco in e.get("marcos") or []:
