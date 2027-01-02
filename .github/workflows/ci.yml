@@ -296,8 +296,7 @@ jobs:
         if: matrix.grupo == 'duelo'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-ao-vivo.mjs /tmp/telas-ci/duelo
       # Título do confronto em linha própria, sem empilhar letras (22/12), em 360, 412 e 1366.
-      - name: cabeçalho do duelo
-        
+      - name: cabeçalho do duelo        
         if: matrix.grupo == 'duelo'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-cabecalho.mjs /tmp/telas-ci/duelo-cabecalho
       # Cartão 278 (29/12): depois de um duelo, o Treino abre sem a faixa de painéis nem as abas do duelo (360, 412 e 1366).
