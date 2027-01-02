@@ -118,4 +118,5 @@ async def test_nenhuma_resposta_do_pre_jogo_manda_a_pintura_do_cervo(tmp_path):
         cartao = next(m for m in (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]
                       if m["id"] == "longa-geada-de-vau-das-candeias")
         assert "imagem" not in cartao["banner"] and cartao["banner"]["motivos"] == ["chama", "lua"]
+        assert cartao["banner"]["previaGeada"] is True
     app.state.store.close()

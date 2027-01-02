@@ -265,6 +265,8 @@ def banner(chave: str, *textos: str, fechado: bool = False, revelado: bool = Fal
         cena = next((cid for cid, palavras in CENAS if _tem(fold, palavras)), "campo")
         paleta = next((pid for pid, palavras in PALETAS if _tem(fold, palavras)), "vespera")
         desc = {"cena": cena, "motivos": motivos or ["chave"], "paleta": paleta, "semente": semente}
+    if guardada and chave_da_imagem(chave) == "longa-geada-de-vau-das-candeias":
+        desc["previaGeada"] = True
     imagem = None if guardada else IMAGENS.get(chave_da_imagem(chave))
     if imagem:
         desc["imagem"] = PASTA_IMAGENS + imagem

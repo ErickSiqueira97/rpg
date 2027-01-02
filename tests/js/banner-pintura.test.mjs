@@ -42,3 +42,9 @@ test("Abandonar só aparece quando pedido, depois do par, e chama a ação", () 
   botoes[2].click();
   assert.equal(saiu, 1);
 });
+
+test("456: Longa Geada aberta antes da conclusão mostra a vila nevada sem a pintura", () => {
+  const arte = tela().rpgBanner.desenhar({ previaGeada: true, semente: 2 }, { titulo: "Longa Geada" });
+  assert.equal(arte.querySelectorAll("g").length, 10);
+  assert.equal(arte.querySelectorAll("img").length, 0);
+});
