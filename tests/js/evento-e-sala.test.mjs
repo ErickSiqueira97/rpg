@@ -59,8 +59,8 @@ test("373: bloqueio oferece a mesa atual e libera o botão", async () => {
 test("357: só o fim da subida atualiza os saldos do saguão", () => {
   let cargas = 0;
   const js = readFileSync(new URL("../../static/torre.js", import.meta.url), "utf8");
-  const aplicar = montar({ window: { atualizarSaguao() { cargas++; } }, voltarAGuilda() {}, desenharSubida() {} },
-    "let ultimoFim, estado = {}; return " + funcao("aplicar", js));
+  const aplicar = montar({ window: { atualizarSaguao() { cargas++; } }, voltarAGuilda() {}, desenharSubida() {}, esperarCena() {} },
+    "let ultimoFim, estado = {}, vez = 0; return " + funcao("aplicar", js));
   aplicar({ subida: {} });
   assert.equal(cargas, 0);
   aplicar({ fim: { runas: 30 } });

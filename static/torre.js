@@ -11,6 +11,7 @@ let estado = null;
 let personagemId = null;
 let ultimoFim = null;
 let ocupado = false;
+let vez = 0; // cartão 448: só a cena pedida pela vista mais nova entra na tela
 
 function el(tag, props, ...filhos) {
   const n = document.createElement(tag);
@@ -339,7 +340,9 @@ function desenharLog(s) {
   const prosa = String(s.narracao || "").split(/\n\s*\n/).filter((p) => p.trim());
   const partes = [];
   if ((s.relato || []).length) partes.push(el("ul", { class: "mecanica", "aria-label": "Resultado da jogada" }, ...s.relato.map(linhaDoMotor)));
-  if (prosa.length) partes.push(el("div", { class: "prosa" }, ...prosa.map((p) => txt("p", "", p.trim()))));
+  // Cartão 448: o motor já respondeu; a cena chega depois (esperarCena) e, até lá, o log diz que ela vem.
+  if (s.narrando) partes.push(el("div", { class: "prosa" }, el("p", { role: "status", textContent: "O narrador está escrevendo…" })));
+  else if (prosa.length) partes.push(el("div", { class: "prosa" }, ...prosa.map((p) => txt("p", "", p.trim()))));
   log.replaceChildren(...partes);
 }
 
@@ -392,6 +395,19 @@ function aplicar(d) {
   }
   if (d.subida) estado.subida = d.subida;
   desenharSubida();
+  vez += 1;
+  if (d.subida && d.subida.narrando) esperarCena(d.subida.id, vez);
+}
+
+// Cartão 448: o botão solta com o resultado do motor; a cena do narrador entra quando fica pronta.
+async function esperarCena(id, minha) {
+  let texto = "";
+  try { texto = (await chamar("/api/torre/subidas/" + id + "/narracao", { personagemId })).narracao || ""; } catch (_) { /* sem cena: fica o relato */ }
+  const s = estado && estado.subida;
+  if (minha !== vez || !s || s.id !== id) return;
+  s.narracao = texto;
+  s.narrando = false;
+  if (!tela.hidden && mt) desenharSubida();
 }
 
 function enviar(texto) {
