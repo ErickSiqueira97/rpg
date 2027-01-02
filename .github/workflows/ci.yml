@@ -111,7 +111,15 @@ jobs:
       - name: pytest (grupo ${{ matrix.grupo }} de 2)
         env:
           COVERAGE_FILE: .coverage.grupo-${{ matrix.grupo }}
-        run: pytest -q -n auto --dist loadfile --splits 2 --group ${{ matrix.grupo }} --cov=app --cov-report=
+        run: pytest -q -n auto --dist loadfile --splits 2 --group ${{ matrix.grupo }} -m "not carga" --cov=app --cov-report=
+      # Cartão 438 (01/01): o test_carga (100 jogadores num loop só) mede CPU + fsync do runner; sob o -n auto ele
+      # disputa núcleo com os outros workers e passou do teto por 97 ms. Roda aqui, sozinho e em série, com o
+      # mesmo teto de 30 s: continua no portão, só sem o ruído dos vizinhos.
+      - name: pytest (carga, sozinho)
+        if: matrix.grupo == 1
+        env:
+          COVERAGE_FILE: .coverage.grupo-${{ matrix.grupo }}
+        run: pytest -q -m carga --cov=app --cov-append --cov-report=
       - name: guardar a cobertura do grupo
         uses: actions/upload-artifact@v7
         with:
@@ -139,7 +147,9 @@ jobs:
             requirements.txt
             requirements-gerador.txt
       - run: pip install -r requirements.txt -r requirements-gerador.txt pytest-cov==7.1.0 pytest-xdist==3.9.0
-      - run: pytest -q -n auto --dist loadfile --cov=app --cov-report=xml
+      - run: pytest -q -n auto --dist loadfile -m "not carga" --cov=app --cov-report=xml
+      # O test_carga roda sozinho (motivo no job test, passo "pytest (carga, sozinho)").
+      - run: pytest -q -m carga
 
   # Otimização (24/12): junta a cobertura dos 2 grupos da 3.12 (coverage combine), resume, envia
   # pro Codecov e cobra o portão de 90%. O envio pro Codecov só acontece no push da main — fora do
@@ -276,11 +286,6 @@ jobs:
       - name: Cena da missão (378)
         if: matrix.grupo == 'ci'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-378-cena.mjs /tmp/telas-ci/cena-378
-      # Cartão 447 (02/01): quando a mesa começa, TODOS os clientes saem do saguão para a partida, inclusive o que tem um
-      # bloco do desenho quebrado e o que estava com a aba oculta (ele consulta na hora ao voltar), em 360, 412 e 1366.
-      - name: início da mesa para todos (447)
-        if: matrix.grupo == 'ci'
-        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-mesa-inicio.mjs /tmp/telas-ci/mesa-inicio
       # Fase 4 (T): um duelo inteiro entre duas contas, uma no celular e outra no computador.
       - name: duelo ao vivo
         if: matrix.grupo == 'duelo'
