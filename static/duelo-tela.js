@@ -235,7 +235,10 @@
     faixa.replaceChildren(...filhos);
   }
   function metaDoTreino(d) {
-    return "Pátio de Treinamento · rodada " + d.rodada + (d.pausado ? " · pausado" : "") + (d.fim ? " · " + d.fim : "");
+    // Cartão 440: a Arena também joga aqui, turno a turno; o cabeçalho diz o lugar e o nível da luta (o aviso de
+    // nivelamento vai na primeira linha do registro).
+    const arena = d.arena ? " · nível " + d.arena.nivel : "";
+    return (d.lugar || "Pátio de Treinamento") + arena + " · rodada " + d.rodada + (d.pausado ? " · pausado" : "") + (d.fim ? " · " + d.fim : "");
   }
 
   // No treino: o campo de texto some (as cartas jogam direto), o "Render-se" vira "Sair do treino" e entram

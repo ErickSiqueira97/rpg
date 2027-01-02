@@ -45,6 +45,14 @@ def anotar_evento(world: dict, linha: str, tipo: str = "recompensa") -> None:
 
 
 # --------------------------------------------------------------------------- antes do árbitro
+def resposta_do_motor(resolved: dict) -> bool:
+    """O motor respondeu sem resolver a ação (``repetida``): a pergunta antes de cobrar (cartão 150: em quem vai a
+    cura, "isso é um ataque?", atacar ou fugir), o "nada mudou" da repetição, a resposta à Inspiração. Nada rolou nem
+    foi cobrado: a resposta é do motor, sem IA e sem gastar turno. Cartão 338: o mesmo contrato no solo
+    (app/narrator.py) e na mesa em grupo (app/grupo_narracao.py) — a sala muda só a presença dos jogadores."""
+    return bool(resolved.get("repetida"))
+
+
 def resposta_sem_ia(mundo: dict, texto: str) -> bool:
     """O motor responde sem IA e sem gastar turno: a ação repetida (v99) ou a resposta à oferta de Inspiração
     (Fase 2, Prompt 1: aceitar ou recusar é parte da rolagem que falhou, não uma ação nova)."""
@@ -280,16 +288,22 @@ def montar_mundo(*, character, memory: dict, locked_world: dict, patch_narrador:
             world[field] = locked_world[field]
     apply_engine_updates(world, engine_updates)
     # Desfecho: liga/desliga, conta os turnos sem decisão e guarda o recado da recusa (app/desfecho.py).
+    # Cartão 441: o "antes" é o mundo de antes do turno (memory), como na mesa (app/grupo_narracao.py) e nos pontos
+    # abaixo. O travado já traz o que o motor fez (avanço com custo, identidade pelas pistas, a própria rede do turno
+    # parado): comparado com ele, o passo que o motor andou não contava e o turnosSemMarco seguia subindo.
     from app.desfecho import atualizar as atualizar_desfecho
 
-    atualizar_desfecho(world, locked_world, engine_updates)
+    antes_do_turno = memory.get("mundo") or locked_world
+    atualizar_desfecho(world, antes_do_turno, engine_updates)
     # Pontos de interesse: visto/achado, turnos parados e o intervalo do rumo (app/pontos.py).
     # A comparação é com o mundo de antes do turno (memory), não com o já resolvido pelo motor.
     from app.pontos import atualizar as atualizar_pontos
 
     atualizar_pontos(world, memory["mundo"], texto_jogador)
     _painel_de_sombras(world, character.sheet)
-    memoria.sincronizar_presenca(world, str(locked_world.get("local") or locked_world.get("lugar") or ""),
+    # Cartão 441: o lugar de antes do turno. O botão do mapa muda o local no motor, e o travado já vinha com o lugar
+    # novo: o herói "não se movia" para a presença, e quem estava na cena de antes ia junto para a nova.
+    memoria.sincronizar_presenca(world, str(antes_do_turno.get("local") or antes_do_turno.get("lugar") or ""),
                                  patch, texto_jogador)
     if locked_world.get("roteiroId"):
         world["lugar"] = locked_world.get("lugar")

@@ -17,6 +17,12 @@ Diferenças da ranqueada, todas a favor de "nada permanente muda":
 - **Pausa, reinício e saída** a qualquer momento, sem custo. A sessão fica guardada (``treino_sessoes``) e pode ser
   retomada por 24 h desde o último lance; depois expira.
 - **Recompensa:** só a linha no Caderno de Treino (``treino_caderno``), privado do próprio jogador.
+
+Cartão 440 (QA, 01/01): a **Arena** também luta aqui. Antes ``/api/arena`` chamava ``engine/duel.fight()``, que
+simulava a luta inteira na entrada (o defeito que o Treino tinha antes do Pátio): a partida andava e terminava sem
+nenhuma jogada de quem estava jogando. Agora a Arena abre uma sessão deste mesmo mecanismo, com as opções dela
+(nível 5, 11 ou 17 e oponente): a vez do herói só anda com a carta do jogador, e o servidor joga só a vez
+do oponente. ``fight()`` fica para os simuladores de balanceamento (``scripts/``), sem ficha de jogador.
 """
 
 from __future__ import annotations
@@ -71,6 +77,15 @@ CREATE TABLE IF NOT EXISTS treino_caderno (
 CREATE INDEX IF NOT EXISTS idx_treino_caderno_user ON treino_caderno(user_id, created_at);
 """
 
+# Cartão 440: as opções da Arena (as mesmas escolhas da tela, #treino-nivel, #treino-dif e #treino-tipo).
+ARENA_NIVEIS = (5, 11, 17)
+# Decisão da mesa (Caju, 01/01): sem o Aprendiz. Ele dava ao oponente 2 de defesa a menos e metade do dano, um
+# desconto escondido que só existia na Arena; o oponente da Arena tem os mesmos números de qualquer luta.
+ARENA_DIFICULDADES = ("padrao", "mestre")
+ARENA_OPONENTES = {"espelho": "Espelho", "tanque": "Tanque", "dano": "Dano", "controle": "Controle",
+                   "conjurador": "Conjurador", "transformador": "Transformador"}
+ARENA_LUGAR = "Arena de duelos"
+
 CARTAS = ("atacar", "atacar_inspiracao", "tecnica", "esconder", "inspiracao_usar", "inspiracao_manter")
 FRASE_FIM = {
     "vitoria": "Vitória no treino.",
@@ -89,13 +104,56 @@ class TreinoErro(Exception):
 
 
 # ---------------------------------------------------------------------------- lutadores
-def foto_do_heroi(character) -> dict:
-    """A cópia da ficha que luta: a foto da ranqueada no nível real, sem consumíveis (nada é gasto no treino)."""
+def foto_do_heroi(character, nivel: int | None = None) -> dict:
+    """A cópia da ficha que luta: a foto da ranqueada no nível real (ou no nível da Arena), sem consumíveis (nada é
+    gasto no treino)."""
     from app.pvp import fighter_snapshot
 
-    level = int((character.sheet or {}).get("nivel") or 1)
+    level = int(nivel or (character.sheet or {}).get("nivel") or 1)
     foto = copy.deepcopy(fighter_snapshot(character, level))
     foto["consumiveis"] = []
+    return foto
+
+
+def opcoes_da_arena(body: dict) -> dict:
+    """As escolhas da Arena, conferidas como a rota antiga conferia (nível inválido é erro; o resto cai no padrão)."""
+    try:
+        nivel = int(body.get("nivel") or 0)
+    except (TypeError, ValueError):
+        nivel = 0
+    if nivel not in ARENA_NIVEIS:
+        raise TreinoErro(400, "arena", "A arena usa fichas no nível 5, 11 ou 17.")
+    dificuldade = str(body.get("dificuldade") or "padrao")
+    if dificuldade not in ARENA_DIFICULDADES:
+        dificuldade = "padrao"
+    oponente = str(body.get("oponente") or "espelho")
+    if oponente not in ARENA_OPONENTES:
+        raise TreinoErro(400, "oponente", "Oponente desconhecido.")
+    return {"nivel": nivel, "dificuldade": dificuldade, "oponente": oponente}
+
+
+def foto_do_oponente_da_arena(heroi: dict, opcoes: dict) -> dict:
+    """O oponente que o servidor joga na Arena: o Espelho (réplica do herói no nível escolhido) ou um arquétipo da
+    classe dele (os mesmos atributos de `engine.duel.ARCHETYPES`), com ficha própria e sem Inspiração."""
+    from app.engine.duel import ARCHETYPES
+    from app.engine.sheet import blank_sheet
+    from app.pvp import fighter_snapshot
+    from app.story import Character
+
+    nome = ARENA_OPONENTES[opcoes["oponente"]]
+    if opcoes["oponente"] == "espelho":
+        foto = foto_do_instrutor(heroi)
+        foto.update(nome=nome, conceito="Espelho da Arena")
+    else:
+        dados = ARCHETYPES[opcoes["oponente"]]
+        attrs = {"forca": dados["forca"], "agilidade": dados["agilidade"], "vigor": dados["vigor"],
+                 "percepcao": 12, "intelecto": 12, "essencia": 12}
+        sheet = {**blank_sheet(dados["classe"], attrs, level=opcoes["nivel"]), "inspiracao": False}
+        ficha = Character(f"arena:{opcoes['oponente']}", "", nome, "", "", "Oponente da Arena", attrs, sheet,
+                          {"inventario": [], "equipados": {}})
+        foto = copy.deepcopy(fighter_snapshot(ficha, opcoes["nivel"]))
+        foto.update(userId=None, characterId=f"arena:{opcoes['oponente']}", consumiveis=[], retrato=None)
+        foto["ca"] = int(foto["ca"]) + int(dados.get("ca_extra") or 0)
     return foto
 
 
@@ -109,20 +167,31 @@ def foto_do_instrutor(heroi: dict) -> dict:
     return foto
 
 
-def _estado_inicial(sessao_id: str, heroi: dict, instrutor: dict, reinicio: int) -> tuple[dict, int]:
+def _estado_inicial(sessao_id: str, heroi: dict, instrutor: dict, reinicio: int,
+                    arena: dict | None = None) -> tuple[dict, int]:
+    """O começo da luta, sem nenhum golpe: só a iniciativa. `arena`: as opções da Arena (cartão 440), ou None no
+    Pátio. O oponente fica guardado como estava (`oponenteInicial`) para o reinício voltar a ele."""
     from app.pvp import seat_world
 
     rng = roller(f"treino|{sessao_id}|{reinicio}|iniciativa")
     rolls = [roll_die(rng, 20) + int(heroi["iniciativa"]), roll_die(rng, 20) + int(instrutor["iniciativa"])]
     primeiro = 0 if rolls[0] >= rolls[1] else 1
     mundos = {"0": seat_world(heroi, instrutor), "1": seat_world(instrutor, heroi)}
+    lugar = ARENA_LUGAR if arena else LUGAR
     for mundo in mundos.values():
-        mundo.update(treino=True, lugar=LUGAR)
-    linha = (f"O pátio se abre. {heroi['nome']} (nível {heroi['nivel']}, {heroi['vidaMax']} PV, defesa {heroi['ca']}) "
-             f"encara {instrutor['nome']}, instrutor do pátio. Iniciativa: {heroi['nome']} {rolls[0]} × "
-             f"{instrutor['nome']} {rolls[1]}. {(heroi, instrutor)[primeiro]['nome']} começa.")
-    estado = {"formato": FORMATO, "heroi": heroi, "instrutor": instrutor, "mundos": mundos, "iniciativa": rolls,
-              "primeiro": primeiro, "reinicios": reinicio, "lances": 0, "ultimaRolagem": None,
+        mundo.update(treino=True, lugar=lugar)
+    abertura = (f"A arena se abre. {heroi['nome']} (nível {heroi['nivel']}, {heroi['vidaMax']} PV, defesa "
+                f"{heroi['ca']}) encara {instrutor['nome']} (nível {instrutor['nivel']})." if arena else
+                f"O pátio se abre. {heroi['nome']} (nível {heroi['nivel']}, {heroi['vidaMax']} PV, defesa {heroi['ca']}) "
+                f"encara {instrutor['nome']}, instrutor do pátio.")
+    linha = (f"{abertura} Iniciativa: {heroi['nome']} {rolls[0]} × {instrutor['nome']} {rolls[1]}. "
+             f"{(heroi, instrutor)[primeiro]['nome']} começa.")
+    aviso = (_resumo_da_arena(arena, heroi, instrutor) or {}).get("avisoNivel")
+    if aviso:
+        linha += f" {aviso}"
+    estado = {"formato": FORMATO, "modo": "arena" if arena else "treino", "arena": arena, "lugar": lugar,
+              "heroi": heroi, "instrutor": instrutor, "oponenteInicial": copy.deepcopy(instrutor), "mundos": mundos,
+              "iniciativa": rolls, "primeiro": primeiro, "reinicios": reinicio, "lances": 0, "ultimaRolagem": None,
               "mensagens": [{"papel": "sistema", "assento": None, "texto": linha}]}
     return estado, primeiro
 
@@ -227,13 +296,16 @@ class TreinoService:
         heroi, instrutor = estado["heroi"], estado["instrutor"]
         mundos = estado["mundos"]
         aberta = row["estado"] in ABERTAS
+        arena = estado.get("arena")
         return {
-            "id": row["id"], "tipo": "treino", "estado": row["estado"], "resultado": row["resultado"],
+            "id": row["id"], "tipo": "treino", "modo": estado.get("modo") or "treino",
+            "lugar": estado.get("lugar") or LUGAR, "arena": _resumo_da_arena(arena, heroi, instrutor),
+            "estado": row["estado"], "resultado": row["resultado"],
             "pausado": row["estado"] == "pausada", "rodada": int(row["round"]),
             "suaVez": row["estado"] == "ativa" and int(row["turn_seat"]) == 0,
             "vezDoAdversario": row["estado"] == "ativa" and int(row["turn_seat"]) == 1,
             "prazo": int(row["expires_at"]) if aberta else None, "atualizado": int(row["updated_at"]),
-            "reinicios": int(estado.get("reinicios") or 0), "adversario": INSTRUTOR_NOME,
+            "reinicios": int(estado.get("reinicios") or 0), "adversario": instrutor["nome"],
             "lutadores": [_lutador(heroi, mundos["0"], 0, voce=True), _lutador(instrutor, mundos["1"], 1, voce=False)],
             "ultimaRolagem": estado.get("ultimaRolagem"), "mensagens": list(estado.get("mensagens") or []),
             "fim": FRASE_FIM.get(row["resultado"] or "") if not aberta else None,
@@ -258,25 +330,35 @@ class TreinoService:
                  "reinicios": int(r["reinicios"]), "em": int(r["created_at"])} for r in rows]
 
     # -------------------------------------------------------------- abrir, pausar, reiniciar, sair
-    def abrir(self, user, character_id: str) -> dict:
-        """Abre o treino do herói, ou devolve o que já está aberto com ele (retomada). Nada é resolvido aqui."""
+    def abrir(self, user, character_id: str, arena: dict | None = None) -> dict:
+        """Abre o treino do herói, ou devolve o que já está aberto com ele (retomada). Nada é resolvido aqui.
+
+        `arena` (cartão 440): as opções da Arena (`opcoes_da_arena`). A Arena é uma sessão deste mesmo mecanismo,
+        turno a turno; o que muda é o nível, o oponente e a dificuldade. Um treino aberto por vez, Pátio ou Arena."""
         aberta = self._aberta(user.id)
         if aberta is not None:
-            if aberta["character_id"] != character_id:
-                heroi = json.loads(aberta["state_json"])["heroi"]["nome"]
-                raise TreinoErro(409, "treino_aberto", f"Você já tem um treino aberto com {heroi}. Saia dele antes.")
+            anterior = json.loads(aberta["state_json"])
+            if aberta["character_id"] != character_id or (anterior.get("arena") or None) != (arena or None):
+                onde = "uma luta na Arena" if anterior.get("modo") == "arena" else "um treino"
+                raise TreinoErro(409, "treino_aberto",
+                                 f"Você já tem {onde} aberto com {anterior['heroi']['nome']}. Saia dele antes.")
             return self.resumo(aberta)
         character = self._heroi_do_treino(user, character_id)
         now = self.now()
         sessao_id = str(uuid.uuid4())
-        heroi = foto_do_heroi(character)
-        estado, primeiro = _estado_inicial(sessao_id, heroi, foto_do_instrutor(heroi), 0)
+        heroi = foto_do_heroi(character, arena["nivel"] if arena else None)
+        if arena:
+            oponente = foto_do_oponente_da_arena(heroi, arena)
+            arena = {**arena, "nivelReal": int((character.sheet or {}).get("nivel") or 1)}
+        else:
+            oponente = foto_do_instrutor(heroi)
+        estado, primeiro = _estado_inicial(sessao_id, heroi, oponente, 0, arena)
         with self.store._lock, self.db:
             self.db.execute(
                 """INSERT INTO treino_sessoes (id, user_id, character_id, adversario, estado, turn_seat, round,
                    created_at, updated_at, expires_at, state_json) VALUES (?, ?, ?, ?, 'ativa', ?, 1, ?, ?, ?, ?)""",
-                (sessao_id, user.id, character.id, INSTRUTOR_ID, primeiro, now, now, now + RETOMADA_SEGUNDOS,
-                 json.dumps(estado, ensure_ascii=False)))
+                (sessao_id, user.id, character.id, oponente["characterId"], primeiro, now, now,
+                 now + RETOMADA_SEGUNDOS, json.dumps(estado, ensure_ascii=False)))
         return self.ver(user, sessao_id)
 
     def _heroi_do_treino(self, user, character_id: str):
@@ -314,7 +396,8 @@ class TreinoService:
         anterior = json.loads(row["state_json"])
         reinicio = int(anterior.get("reinicios") or 0) + 1
         heroi = anterior["heroi"]
-        estado, primeiro = _estado_inicial(row["id"], heroi, foto_do_instrutor(heroi), reinicio)
+        oponente = anterior.get("oponenteInicial") or foto_do_instrutor(heroi)
+        estado, primeiro = _estado_inicial(row["id"], heroi, oponente, reinicio, anterior.get("arena"))
         self._gravar(row, estado, situacao="ativa", vez=primeiro, rodada=1)
         return self.ver(user, sessao_id)
 
@@ -340,7 +423,10 @@ class TreinoService:
         return self.ver(user, sessao_id)
 
     def vez_do_adversario(self, user, sessao_id: str) -> dict:
-        """A vez do instrutor: ele ataca com a arma (o P0 tem um adversário só e uma decisão só)."""
+        """A vez do instrutor (ou do oponente da Arena): ele ataca com a arma (uma decisão só).
+
+        Cartão 440: só joga a vez DELE. Na vez do herói não faz nada (o laço para na hora): nenhuma jogada do herói
+        sai sem a carta de quem joga."""
         row = self._aberta_do(user, sessao_id)
         for _ in range(MAX_LANCES_DO_INSTRUTOR):
             if row["estado"] != "ativa" or int(row["turn_seat"]) != 1:
@@ -394,6 +480,11 @@ class TreinoService:
         if fim:
             with self.store._lock, self.db:
                 self._encerrar(row, estado, fim, now, vez=vez, rodada=rodada)
+            arena = estado.get("arena")
+            if arena:
+                # A Arena guarda a luta na taxa de vitórias por classe (`fights`), como fazia a simulação.
+                self.store.record_fight(row["user_id"], estado["heroi"]["sheet"], arena["oponente"],
+                                        "jogador" if fim == "vitoria" else "oponente", "arena", now)
             return self._row("SELECT * FROM treino_sessoes WHERE id = ?", (row["id"],))
         return self._gravar(row, estado, vez=vez, rodada=rodada)
 
@@ -441,6 +532,20 @@ def _linha_caducou(world: dict) -> str:
     rotulo = str((world.get(CAMPO) or {}).get("rotulo") or "antes")
     return (f"✨ A oferta de Inspiração caducou: vale o resultado de {rotulo} e a Inspiração fica guardada. "
             "A vez passa.")
+
+
+def _resumo_da_arena(arena: dict | None, heroi: dict, oponente: dict) -> dict | None:
+    """O que a tela mostra da Arena (cartão 440): nível da luta, oponente, dificuldade e o aviso de nivelamento."""
+    if not arena:
+        return None
+    from app.engine.duel import aviso_de_nivelamento
+
+    real = int(arena.get("nivelReal") or heroi["nivel"])
+    nivelado = {"de": real, "para": int(arena["nivel"])} if real != int(arena["nivel"]) else None
+    aviso = aviso_de_nivelamento({"nivelado": nivelado})
+    return {"nivel": int(arena["nivel"]), "dificuldade": arena["dificuldade"], "oponente": arena["oponente"],
+            "nomeOponente": oponente["nome"], "nivelOponente": int(oponente["nivel"]), "nivelReal": real,
+            "avisoNivel": aviso}
 
 
 def _desfecho(estado: dict) -> str:

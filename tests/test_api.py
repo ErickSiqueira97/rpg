@@ -62,39 +62,34 @@ async def jogar(client):
 
 
 @pytest.mark.asyncio
-async def test_arena_retorna_log_completo_e_o_treino_nao_resolve_mais_na_entrada(client):
+async def test_arena_e_treino_nao_resolvem_a_luta_na_entrada(client):
     headers, _saga_id = await jogar(client)
     characters = await client.get("/api/personagens", headers=headers)
     character_id = characters.json()[0]["id"]
 
     # Treino jogável (P0, item 11 do Samuel): a rota que devolvia a luta do Treino inteira resolvida saiu.
-    # O Treino agora é o Pátio, turno a turno (tests/test_treino_patio.py). A Arena segue simulando.
+    # O Treino agora é o Pátio, turno a turno (tests/test_treino_patio.py).
     gone = await client.post("/api/professor", headers=headers, json={"personagemId": character_id, "nivel": 5})
     assert gone.status_code in {404, 405}
 
-    response = await client.post(
-        "/api/arena",
-        headers=headers,
-        json={"personagemId": character_id, "nivel": 5},
-    )
-
+    # Cartão 440: a Arena também deixou de simular a luta inteira. Ela abre a luta turno a turno, sem nenhum golpe,
+    # com o nível e o oponente escolhidos (cartão 416: o nível do oponente é o da luta).
+    response = await client.post("/api/arena", headers=headers, json={"personagemId": character_id, "nivel": 5})
     assert response.status_code == 200
     result = response.json()
-    assert result["nivelOponente"] == 5
+    assert result["modo"] == "arena" and result["estado"] == "ativa" and result["resultado"] is None
+    assert result["arena"]["nivelOponente"] == 5 and result["arena"]["nomeOponente"] == "Espelho"
+    assert [m["papel"] for m in result["mensagens"]] == ["sistema"]
+    assert "linhas" not in result and "vencedor" not in result
     for nivel in (11, 17):
-        simulado = await client.post("/api/arena", headers=headers, json={
+        await client.post(f"/api/treino/{result['id']}/sair", headers=headers, json={})
+        result = (await client.post("/api/arena", headers=headers, json={
             "personagemId": character_id, "nivel": nivel, "oponente": "tanque",
-        })
-        assert simulado.status_code == 200
-        assert simulado.json()["nivelOponente"] == nivel
-    assert result["resultado"].endswith(f"em {result['rodadas']} rodadas.")
-    assert result["xp"] == 0
-    assert not any(line.startswith("Aula:") for line in result["linhas"])
-    assert any(line.startswith("── Rodada 1 ──") for line in result["linhas"])
-    # O Espelho aparece numa linha de golpe como alvo ("Espelho 33 → 25 PV") ou como atacante ("⚔️ Espelho:").
-    # Cerca de 1 luta em 600, o Espelho abre com crítico e o herói só defende até cair: não há golpe no Espelho.
-    assert any("Espelho" in line and " → " in line and " PV" in line for line in result["linhas"])
-    assert result["linhas"][-1].startswith("PV finais —")
+        })).json()
+        assert result["arena"]["nivelOponente"] == nivel and result["arena"]["nomeOponente"] == "Tanque"
+        assert result["lutadores"][1]["nivel"] == nivel
+    fora = await client.post("/api/arena", headers=headers, json={"personagemId": character_id, "nivel": 7})
+    assert fora.status_code == 400
 
 
 @pytest.mark.asyncio
