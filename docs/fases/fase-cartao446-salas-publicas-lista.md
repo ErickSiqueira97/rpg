@@ -16,9 +16,16 @@ entrou pelo popup de convite.
 - [x] 2. Repro na **tela** (Playwright, 412×892, servidor local): com a aba Salas já aberta quando a sala vira pública,
   a lista fica parada na foto do toque. A API já devolvia a sala nova, e as três telas seguiam sem ela (com
   o banco vazio, "0"). Só um novo toque em Salas relia a lista.
-- [ ] 3. Correção em `carregarSalas` (o único caminho da lista): a vista Salas se relê sozinha enquanto está na tela.
-- [ ] 4. Testes: JS (falha sem a correção) + teste Python definitivo do fluxo do trio (SQLite e PostgreSQL).
-- [ ] 5. Gates: vizinhos de salas/mesa/aventuras, `ruff check`, `scripts/catraca.py`, `node --test tests/js`.
+- [x] 3. Correção em `carregarSalas` (o único caminho da lista, commit `095ec857`): `vigiarSalas()` relê a lista a
+  cada 5 s e na volta da aba do navegador, só com a vista Salas na tela; a releitura de fundo não avisa erro. Prova na
+  tela depois da correção: com a aba já aberta, as três telas passaram a mostrar a sala nova sem novo toque.
+- [x] 4. Testes: dois em `tests/js/evento-e-sala.test.mjs` (os dois FALHAM no código da base) e
+  `test_446_rotina_publica_aparece_para_o_trio_nos_dois_bancos` em `tests/test_salas_publicas.py` (o repro da sessão
+  anterior, sem o remendo `liberada`; contrato do servidor, passa já na base; PostgreSQL com `RPG_TEST_POSTGRES_URL`).
+  O `tests/test_zz_446_local.py` saiu.
+- [x] 5. Gates: vizinhos (amigos, convites, grupo*, mesa*, salas, sala-espera/fecha, farol em mesa, design d1/d3,
+  eventos, trava de rank) 301 passaram, 1 pulado (o caso PG sem a variável; passou à parte no PG 16 local).
+  `ruff check .` (0.16.9, a do CI) limpo; `scripts/catraca.py` rc 0; `node --test tests/js/*.test.mjs` 759/759.
 - [ ] 6. Push, PR draft, relatório em `comentarios/446-conta3-20270101.md`.
 
 ## Causa raiz
