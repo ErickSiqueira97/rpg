@@ -28,5 +28,9 @@ Fora do escopo: 446 (lista de salas) e 147 (convite).
 - [x] Checador `scripts/ux/checar-mesa-inicio.mjs` (3 mesas, 360/412/1366): branch 36 OK / 0 FALHA; A/B com o
   `grupo.js` da base (`GRUPO_JS=`): 5 FALHAs (sabotado preso no saguão 45 s; volta da aba 2153 ms). Ligado no CI
   (grupo `ci`, passo "início da mesa para todos (447)")
-- [ ] Gates: testes focados + vizinhança mesa/grupo, JS, checador
+- [x] Gates (retomada 02/01, conta 3, head 6b51a8bc, main ainda em 9843f07a): pytest focado + vizinhança
+  (`test_cartao447*`, `test_grupo*`, `test_mesa*`, `test_bug15_grupo_ui`, `test_bug01_campanha_conclui`) 216 passed;
+  todos os `tests/*.py` que leem `grupo.js` 342 passed; `node --test tests/js/*.test.mjs` 769/769; checador na branch
+  36 OK / 0 FALHA; A/B com o `grupo.js` da base, 5 FALHAs (Bambu sabotado preso no saguão; volta da aba 2197 ms × 7 ms)
+- [x] `docs/mapa-do-que-falta.md`: linha do cartão 447 marcada
 - [ ] Relatório em `comentarios/447-conta3-20270102.md` + PR draft
