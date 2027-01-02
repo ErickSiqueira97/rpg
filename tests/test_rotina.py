@@ -128,6 +128,12 @@ async def test_api_quadro_aceite_pagamento_e_limite(tmp_path):
             assert xp[-1] == (previa["xp"], previa["runas"])
             if numero == 3:
                 assert "Limite diário" in previa["motivo"] and "epicoTexto" not in previa
+                # Cartão 452: a conclusão cortada diz por quê, na tela de fim e no registro.
+                assert mundo["recompensa"]["aviso"] == R.AVISO_SEM_PAGAMENTO
+                assert R.AVISO_SEM_PAGAMENTO in mundo["ganhosDaConclusao"]
+            else:
+                assert "aviso" not in mundo["recompensa"]
+                assert R.AVISO_SEM_PAGAMENTO not in mundo["ganhosDaConclusao"]
         # Rank E, meio contrato: 90 XP (Fase 1d, 40% a menos) e 25 Runas, sem freio de repetição; o 4º do dia não paga.
         # (Do 2º em diante o herói está no nível 2, ainda na faixa E.)
         assert xp[:3] == [(90, 25)] * 3

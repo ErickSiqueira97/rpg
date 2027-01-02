@@ -154,14 +154,15 @@ def montar(world: dict, ficha_antes: dict, sheet: dict, premio: dict, *, inventa
     xp0, xp1 = int(ficha_antes.get("xp") or 0), int(sheet.get("xp") or 0)
     runas = int(premio.get("runas") or 0) if pago else 0
     ganho = max(0, xp1 - xp0)
-    motivo = str(premio.get("motivo") or "") or None
+    # Cartão 452: sem pagamento (limite de rotinas do dia), o aviso diz por quê; nada de escala nem motivo no XP.
+    motivo = (str(premio.get("motivo") or "") or None) if pago else None
     xp = {"ganho": ganho, "antes": xp0, "total": xp1,
           # O motivo do corte (teto do dia, repetição, abaixo do nível, turnos): sem ele, "+0" parece erro (19/12).
           "motivo": motivo,
           # Cartão 282: o XP itemizado; o do guardião já entrou na luta (fica fora do ganho, só à vista).
           "parcelas": _parcelas(world, ganho),
           "naLuta": {"rotulo": "Guardião vencido", "xp": int(world["xpGuardiao"])} if world.get("xpGuardiao") else None}
-    cartao = _valor_do_cartao(premio)
+    cartao = _valor_do_cartao(premio) if pago else 0
     if cartao:
         # Cartão 164: o valor do cartão e a frase da escala (Prova 110% com o Chamado do Poço, Feira 62% por turnos).
         xp.update(cartao=cartao, escala=_escala(cartao, ganho, xp["parcelas"], motivo or ""))
@@ -176,5 +177,9 @@ def montar(world: dict, ficha_antes: dict, sheet: dict, premio: dict, *, inventa
         # Fase 2, item 26: fim da Prova (missão guiada) com o convite para a Guilda.
         "convite": (world.get("conviteGuilda") or {}).get("texto") or None,
     }
+    if not pago:
+        from app.rotina import AVISO_SEM_PAGAMENTO
+
+        recompensa["aviso"] = AVISO_SEM_PAGAMENTO
     world["recompensa"] = recompensa
     return recompensa
