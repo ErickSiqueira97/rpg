@@ -23,4 +23,17 @@ Escopo: só o item 1 do 439 (cache). Provedores e a dieta de turnos ficam para a
   pistas, inimigos, presentes, segredos) → histórico → ação. `format_world` continua com o texto idêntico.
   DEPOIS: 3.063 de 4.188 (73%) e 3.537 de 4.662 (76%), +206 tokens de prefixo por chamada, pacote do mesmo tamanho.
 - [x] 5. `tests/test_cartao439_cache_prefixo.py`: prefixo estável entre turnos com estados diferentes.
-- [ ] 6. Gates (ruff, catraca, testes focados e vizinhança) e relatório.
+- [x] 6. Gates: ruff 0.16.9 ok; catraca ok (avisa "1 item melhorou", não gravei); vizinhança do narrador
+  (67 arquivos: narrador, LLM, fila, orçamento, limite de IA, reserva, painel, ADM, story, memória, ECHO, Frente 2,
+  torre, API) 869 ok, 102 pulados, 0 falhas. Replay fixo (`scripts/medir_tokens.py`), turnos 0 a 11 (o trecho
+  determinístico; depois do turno 12 o replay varia até na base): tokens em cache 49.664/49.728 → 51.648/51.648
+  nas mesmas 17 chamadas (+~115 por chamada). Relatório: `comentarios/439-sasa-cache-20270102.md`.
+
+## O que só se mede em produção (depois do deploy)
+
+- Tokens de cache reais por slot no painel ADM ("Tokens por turno", coluna cache). Antes do deploy era cego
+  para toda chamada em streaming; o número de 01/01 não prova que os provedores não acertavam o cache.
+- Se cada provedor faz cache de prefixo automático (Groq gpt-oss, Gemini Flash-Lite, Gemma, Cloudflare, Z.ai,
+  OpenRouter): confirmar pelo painel no 1º dia, slot a slot.
+- `tokensEntrada` passa a ser o número real do provedor (antes, nas chamadas em streaming, o painel usava a
+  estimativa).
