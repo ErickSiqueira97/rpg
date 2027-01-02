@@ -168,6 +168,8 @@
   // a sala só acrescenta a presença. Baixado quando a mesa abre, para a primeira tela não engordar.
   let telaModulo = null;
   let mt = null;
+  // Cartão 161: o último modelo desenhado; soltar o envio devolve à linha junto do Agir o motivo dele (ou a esconde).
+  let modeloDaTela = null;
   async function garantirTela() {
     telaModulo = telaModulo || import("/static/missao-tela.js?v=2");
     mt = await telaModulo;
@@ -359,6 +361,7 @@
       linhaDoTempo: (window.rpgPontos && rpgPontos.linhaDoTempo(d.meuMundo)) || [],
       xp: topo.xpProximoNivel != null ? { xp: topo.xp, xpProximoNivel: topo.xpProximoNivel, nivelSeguinte: Number(topo.nivel || 1) + 1 } : null,
       presenca: mt.presencaDaSala(d, { pronto: estadoDoPronto(d), nomeDe: (j) => quem(j.nome, true, j.usuario) }), fim: fim ? { texto: fim } : null });
+    modeloDaTela = modelo;
     mt.desenharTelaMissao($("#grupo-partida"), modelo, eventosDaTela());
     const texto = $("#grupo-texto");
     if (d.estado === "ativo") {
@@ -988,6 +991,7 @@
     const habilitado = Boolean(mesaAtual) && estadoDoPronto(mesaAtual).habilitado;
     const agir = $("#grupo-partida .mt-agir");
     if (agir) agir.disabled = sim || !habilitado;
+    if (mt) mt.mostrarMotivoDaAcao($("#grupo-partida"), sim ? mt.MOTIVO_ENVIANDO.sala : mt.motivoDaAcao(modeloDaTela));
     // O painel pode ter sido recriado durante o POST. Só solte o bloqueio temporário.
     $("#grupo-partida").querySelectorAll(".atalho").forEach((b) => {
       if (sim && !b.disabled && b.dataset.tipo !== "mochila") {
@@ -1001,7 +1005,9 @@
   }
   async function enviarAcao(texto, pronto, doCampo) {
     if (!mesaAtual || enviandoAcao) return;
-    if (pronto && !estadoDoPronto(mesaAtual).habilitado) return;
+    // Cartão 161: pronto vazio e pronto barrado respondem na hora, sem ida ao servidor e sem silêncio.
+    if (pronto && !String(texto || "").trim()) { say("Escreva o que seu personagem faz antes de agir."); return; }
+    if (pronto && !estadoDoPronto(mesaAtual).habilitado) { say(estadoDoPronto(mesaAtual).motivo || "Espere um instante."); return; }
     const rodadaAntes = mesaAtual.rodadaGeral;
     const mesaId = mesaAtual.id;
     const envio = { mesaId, rodadaAntes };
