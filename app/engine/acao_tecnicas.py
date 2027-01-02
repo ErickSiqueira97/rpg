@@ -83,7 +83,7 @@ def _recuo_rancor(world: dict, sheet: dict, via_id: str, used: int, seed: str, m
 
 def _sem_rolagem(linha: str, world: dict, sheet: dict) -> dict:
     """Resposta de uma técnica que não chega a rolar (bloqueada antes de gastar PE)."""
-    return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet}
+    return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True, "repetida": True}
 
 
 def _tecnica_do_pergaminho(item: str) -> dict:

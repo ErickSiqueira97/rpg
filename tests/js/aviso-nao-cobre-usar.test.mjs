@@ -53,3 +53,20 @@ test("aviso longe do Usar fica no lugar de sempre", () => {
   assert.equal(toast.dataset.lado, undefined);
   aviso.esconder();
 });
+
+test("ao sair pelo teclado o aviso volta a expirar", () => {
+  const { aviso, toast } = montar(caixa(150, 300, 90, 44));
+  const original = globalThis.setTimeout;
+  let expirar;
+  try {
+    toast.ouvintes.focusin[0]();
+    globalThis.setTimeout = (fn) => { expirar = fn; };
+    for (const fn of toast.ouvintes.focusout || []) fn({ relatedTarget: null });
+    assert.equal(typeof expirar, "function");
+    expirar();
+    assert.equal(toast.hidden, true);
+  } finally {
+    globalThis.setTimeout = original;
+    aviso.esconder();
+  }
+});
