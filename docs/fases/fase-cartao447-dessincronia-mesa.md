@@ -33,4 +33,6 @@ Fora do escopo: 446 (lista de salas) e 147 (convite).
   todos os `tests/*.py` que leem `grupo.js` 342 passed; `node --test tests/js/*.test.mjs` 769/769; checador na branch
   36 OK / 0 FALHA; A/B com o `grupo.js` da base, 5 FALHAs (Bambu sabotado preso no saguão; volta da aba 2197 ms × 7 ms)
 - [x] `docs/mapa-do-que-falta.md`: linha do cartão 447 marcada
-- [ ] Relatório em `comentarios/447-conta3-20270102.md` + PR draft
+- [x] Relatório em `comentarios/447-conta3-20270102.md`; corpo do PR em `comentarios/447-conta3-20270102-pr-corpo.md`
+- [ ] PR draft: conector disparado e esperando aprovação; op `push-pr-447-dessincronia-mesa` na fila do vigia. Merge pela
+  página web (o PR toca `ci.yml`). Depois: número do PR no mapa e CI 16/16
