@@ -35,8 +35,15 @@ reserva 48/454 turnos = 11%. OpenRouter e Z.ai: configurados, livres, **0 chamad
 - [x] 6. Remoto em `3d849c9c` (ancestral do local); local `d7705d07` = main mergeada + README. Push SSH caiu no proxy.
 - [x] 7. CI do `3d849c9c` (run 53184554434): só o passo `pytest (grupo 1 de 2)` da 3.12 falhou; o portão é reflexo.
   Lint (ruff + catraca) passou no CI e passa local no head mergeado. A 3.13 (suíte inteira) passou.
-- [ ] 8. Reproduzir o grupo 1 local (`--splits 2 --group 1`) e achar a causa.
-- [ ] 9. Corrigir, gates verdes, push.
+- [x] 8. Grupo 1 local (`-n 4 --dist loadfile --splits 2 --group 1`, head `d7705d07`): 4512 ok, 1 falha —
+  `tests/test_carga.py::test_cem_jogadores_simultaneos` com p95 30.097 ms (teto 30.000). Sozinho passa (2/2).
+  O teste é CPU-bound (100 jogadores num loop só: p50 ≈ p95 ≈ máx) e usa `fake=True` (não passa pela cadeia real).
+  A/B do p95 (script fora do pytest, 3 rodadas alternadas): HEAD 39,5–40,1 s × pai-main `76b57916` 39,8–41,6 s —
+  a frente não pesa. No CI, o grupo 1 do #873 levou 10m54s (outros runs: 3m54s–6m28s): runner lento. Sem log
+  (exige login), a causa fica como **provável**: flake de tempo do `test_carga`, não o rodízio.
+- [ ] 9. Main atual `c7fee610` está VERMELHA no próprio push (grupo 1 + 3.13, run 53231048200). Merge dela na
+  branch e suíte local para separar o que é da main do que é da frente.
+- [ ] 10. Gates verdes, push.
 
 ## Divergências do plano
 
