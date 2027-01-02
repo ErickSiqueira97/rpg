@@ -69,6 +69,13 @@ def abrir(numero: int, guardiao: dict) -> tuple[dict | None, list]:
     return estado, []
 
 
+def perigos(numero: int) -> list[str]:
+    """Os obstáculos que a chegada do andar anuncia, para ``mundo["perigosAvisados"]`` (o componente de missão): o
+    perigo avisado não é ação trivial, então "sigo as pegadas" rola o teste em vez de virar só narração."""
+    prova = do_andar(numero) or {}
+    return [str(o["alvo"]) for o in prova.get("obstaculos") or []]
+
+
 def chegada(numero: int) -> str:
     prova = do_andar(numero)
     return str(prova["textos"]["chegada"]) if prova else ""
@@ -132,6 +139,27 @@ def _entrar_guardiao(mundo: dict, guardiao: dict, *, desprevenido: bool) -> None
     mundo["inimigos"] = [g]
 
 
+def _rerrolagem(prova: dict, estado: dict, o: dict | None, rolagem: dict) -> None:
+    """A Inspiração rerrolou o teste que falhou: o d20 novo TROCA o resultado anterior, não é tentativa nova. Se
+    passar, a falha sai da conta (e a pista do rastro fica achada); se falhar de novo, nada muda (já contou)."""
+    if rolagem.get("resultado") != "sucesso":
+        return
+    estado["falhas"] = max(0, int(estado["falhas"]) - 1)
+    if o is not None and prova["mecanica"] != "furtividade":  # na furtividade o passo falho já foi atravessado
+        estado["feitos"].append(o["id"])
+
+
+def _quebrar_selo(estado: dict, rolagem: dict, mundo: dict, textos: dict) -> list[str]:
+    """O teste do selo deu certo (rolagem nova, não repetida): o guardião perde a Defesa do selo, no meio da luta."""
+    if rolagem.get("resultado") != "sucesso" or rolagem.get("repetida"):
+        return []
+    g = next((e for e in mundo.get("inimigos") or [] if isinstance(e, dict) and e.get("torre")), None)
+    if g and g.get("selo"):
+        g["ca"] = int(g["ca"]) - int(g.pop("selo"))
+    estado["estado"] = FEITA
+    return [textos.get("seloQuebrado") or "O selo se desfaz."]
+
+
 def aplicar(estado: dict, tipo: str, res: dict, mundo: dict, guardiao: dict) -> tuple[dict, list[str]]:
     """Atualiza a prova com o resultado travado do motor. Devolve o estado novo e as linhas da prova (o relato)."""
     estado = copy.deepcopy(estado)
@@ -144,21 +172,21 @@ def aplicar(estado: dict, tipo: str, res: dict, mundo: dict, guardiao: dict) -> 
         _entrar_guardiao(mundo, guardiao, desprevenido=False)
         return estado, [textos.get("visto") or "O guardião percebe você e desperta."]
     if tipo == "selo":
-        if rolagem.get("resultado") == "sucesso" and not rolagem.get("repetida"):
-            g = next((e for e in mundo.get("inimigos") or [] if isinstance(e, dict) and e.get("torre")), None)
-            if g and g.get("selo"):
-                g["ca"] = int(g["ca"]) - int(g.pop("selo"))
-            estado["estado"] = FEITA
-            linhas.append(textos.get("seloQuebrado") or "O selo se desfaz.")
-        return estado, linhas
+        return estado, _quebrar_selo(estado, rolagem, mundo, textos)
     if tipo != "obstaculo" or not rolagem or rolagem.get("repetida") and rolagem.get("resultado") != "sucesso":
         return estado, linhas
     o = _obstaculo(prova, estado)
-    if rolagem.get("resultado") == "sucesso":
+    if rolagem.get("inspiracao"):
+        _rerrolagem(prova, estado, o, rolagem)
+    elif rolagem.get("resultado") == "sucesso":
         if o is not None:
             estado["feitos"].append(o["id"])
     else:
         estado["falhas"] += 1
+        if o is not None and prova["mecanica"] == "furtividade":
+            # O passo falho é atravessado com ruído: a mesma Furtividade no mesmo alvo não rola de novo no motor
+            # (repetição), então a falha seguinte só pode vir do próximo passo. Duas falhas = visto.
+            estado["feitos"].append(o["id"])
         custo = int((prova.get("custoFalha") or {}).get("pv") or 0)
         if custo:
             mundo["vida"] = max(1, int(mundo.get("vida") or 0) - custo)

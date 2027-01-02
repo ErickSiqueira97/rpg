@@ -288,6 +288,7 @@ def abrir_andar(store, subida_id: str, *, now: int, provas: bool | None = None) 
     if prova is not None:
         mundo["objetivo"] = torre_provas.vista(prova)["objetivo"]
         mundo["missoes"][0]["resumo"] = mundo["objetivo"]
+        mundo["perigosAvisados"] = [*(mundo.get("perigosAvisados") or []), *torre_provas.perigos(numero)]
     combate = {
         "formato": FORMATO, "estado": EM_CURSO, "andar": numero, "congeladoEm": now, "turnos": 0,
         "catalogo": {"versao": cat.versao, "impressao": cat.impressao()},
