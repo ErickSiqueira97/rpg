@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from app.config import ConfigError, Settings
 from app.fila_provedores import provedor_da_chave
+from app.provedores_compativeis import ProvedorCompativel, catalogo
 
 log = logging.getLogger("uvicorn.error")
 
@@ -42,7 +43,8 @@ class RouterSpec:
 
 def provider_label(model: str) -> str:
     key = provider_of(model)
-    return PROVIDER_LABELS.get(key, key or "Narrador")
+    compativel = catalogo().get(key)
+    return PROVIDER_LABELS.get(key) or (compativel.rotulo if compativel else "") or key or "Narrador"
 
 
 def log_startup(settings: Settings) -> None:
@@ -75,6 +77,16 @@ def log_startup(settings: Settings) -> None:
         log.info("Provedor %s: %s (modelo %s)", "configurado" if ready else "sem chave", name, model)
         if ready:
             configured.append(name)
+    for p in catalogo().values():
+        listado = any(separar_entrada(e)[0] == p.nome for e in _entradas(settings))
+        if p.fora:
+            if listado:
+                log.warning("Provedor %s está fora do narrador (%s): ignorado.", p.rotulo, p.motivo)
+            continue
+        tem_chave = bool(settings.compativeis_chaves.get(p.nome))
+        if listado or tem_chave:
+            estado = "ligado" if listado and tem_chave else ("sem chave" if listado else "com chave, fora da lista")
+            log.info("Provedor %s: %s (modelo %s)", p.rotulo, estado, _modelo_compativel(settings, p))
     cadeia = cadeia_do_narrador(settings)
     log.info("Narrador: fila de provedores %s; chamada única=%s; orçamento do turno %.0fs",
              " > ".join(a.slot for a in cadeia) or "(vazia)",
@@ -296,7 +308,7 @@ def impressao_da_chave(settings: Settings, slot: str) -> str:
                        if settings.cloudflare_api_key else ""),
         "zai": settings.zai_api_key,
     }
-    chave = chaves.get(provedor) or ""
+    chave = chaves.get(provedor) or settings.compativeis_chaves.get(provedor) or ""
     if not chave and settings.paid_api_key and provedor == provider_of(settings.paid_model or ""):
         chave = settings.paid_api_key  # rota paga num provedor sem chave grátis
     if not chave:
@@ -320,6 +332,24 @@ def separar_entrada(entrada: str) -> tuple[str, str]:
 
 def _sem_prefixo(modelo: str, prefixo: str) -> str:
     return modelo[len(prefixo):] if modelo.startswith(prefixo) else modelo
+
+
+def _modelo_compativel(settings: Settings, p: ProvedorCompativel, modelo: str = "") -> str:
+    # Sem tirar "openai/": no Vercel o id do modelo é "openai/gpt-oss-120b" mesmo.
+    return modelo or settings.compativeis_modelos.get(p.nome) or p.modelo
+
+
+def _attempts_compativeis(settings: Settings, p: ProvedorCompativel, modelo: str) -> list[Attempt]:
+    """Cartão 439: o adaptador genérico. Uma linha do catálogo vira o slot dela pelo caminho "openai/<modelo>" +
+    api_base do LiteLLM. Sem chave: nenhum slot. Provedor fora: ConfigError com o motivo (nunca gera slot)."""
+    if p.fora:
+        raise ConfigError(f"{p.rotulo} está fora do narrador: {p.motivo}.")
+    chave = settings.compativeis_chaves.get(p.nome) or ""
+    if not chave:
+        return []
+    bare = _modelo_compativel(settings, p, modelo)
+    base = settings.compativeis_bases.get(p.nome) or p.base
+    return [Attempt(p.rotulo, "openai/" + bare, chave, base, provedor=p.nome, modelo_id=bare)]
 
 
 def _attempts_da_entrada(settings: Settings, entrada: str) -> list[Attempt]:
@@ -363,8 +393,10 @@ def _attempts_da_entrada(settings: Settings, entrada: str) -> list[Attempt]:
         bare = _sem_prefixo(modelo or settings.zai_model, "openai/")
         # Z.ai (GLM): API compatível com OpenAI; via LiteLLM "openai/" com api_base.
         return [Attempt("Z.ai", "openai/" + bare, settings.zai_api_key, ZAI_BASE, provedor="zai", modelo_id=bare)]
+    if nome in catalogo():
+        return _attempts_compativeis(settings, catalogo()[nome], modelo)
     raise ConfigError(f"NARRADOR_PROVEDORES: provedor desconhecido \"{nome}\" (use gemini, groq, huggingface, "
-                      "openrouter, cloudflare ou zai).")
+                      "openrouter, cloudflare, zai ou um do catálogo app/dados/provedores_compativeis.json).")
 
 
 def slots_do_painel(settings: Settings) -> list[dict]:
@@ -388,6 +420,8 @@ def slots_do_painel(settings: Settings) -> list[dict]:
             previsto = modelo or {"groq": settings.groq_model, "huggingface": settings.hf_model,
                                   "openrouter": settings.openrouter_model, "cloudflare": settings.cloudflare_model,
                                   "zai": settings.zai_model, "gemini": settings.gemini_model}.get(nome, "")
+            if not previsto and nome in catalogo() and not catalogo()[nome].fora:
+                previsto = _modelo_compativel(settings, catalogo()[nome], modelo)
             previsto = previsto.split("/", 1)[1] if nome == "gemini" and previsto.startswith("gemini/") else previsto
             slot = f"{nome}:{previsto}".lower()
             if slot in vistos:
@@ -402,8 +436,12 @@ def provedores_do_painel(settings: Settings) -> list[dict]:
     chave ou aparece em NARRADOR_PROVEDORES."""
     saida = []
     nomes = [n for n in PROVEDORES_CONHECIDOS if n != "zai"]
-    if settings.zai_api_key or any(separar_entrada(e)[0] == "zai" for e in _entradas(settings)):
+    listados = {separar_entrada(e)[0] for e in _entradas(settings)}
+    if settings.zai_api_key or "zai" in listados:
         nomes.append("zai")
+    # Cartão 439: um provedor do catálogo aparece quando está na lista ou tem chave (os fora, nunca).
+    nomes += [p.nome for p in catalogo().values()
+              if not p.fora and (p.nome in listados or settings.compativeis_chaves.get(p.nome))]
     cadeia = cadeia_do_narrador(settings)
     for nome in nomes:
         try:
@@ -411,7 +449,7 @@ def provedores_do_painel(settings: Settings) -> list[dict]:
         except ConfigError:
             tentativas = []
         da_fila = [t.model for t in cadeia if t.provedor == nome]
-        saida.append({"provedor": nome, "rotulo": PROVIDER_LABELS.get(nome, nome),
+        saida.append({"provedor": nome, "rotulo": provider_label(nome),
                       "configurado": bool(tentativas), "modelos": da_fila or [t.model for t in tentativas]})
     return saida
 

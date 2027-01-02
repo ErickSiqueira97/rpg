@@ -33,6 +33,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
+from app.provedores_compativeis import catalogo, pesos_padrao, rpm_padrao, tetos_padrao
+
 # Turnos por dia que cada slot grátis aguenta, estimados (peso do rodízio; ajuste em NARRADOR_PESOS).
 # Chave "provedor:modelo" vale só para aquele slot; chave "provedor" vale para todos os slots dele.
 # Cada modelo do Google e do Groq tem cota própria com a mesma chave, então cada slot tem seu peso.
@@ -85,6 +87,9 @@ PAUSA_GUARDADA_MIN = 5 * 60.0
 PAUSA_SEM_PISTA = 60.0
 PAUSA_CHAVE = 15 * 60.0
 PAUSA_GROQ_DIA = 3600.0
+# Cartão 439: provedor do catálogo compatível que acabou o crédito (402, "insufficient credits"): fica fora até a
+# próxima meia-noite UTC. Se o crédito era de teste e acabou de vez, gasta 1 chamada por dia para descobrir.
+MARCAS_CREDITO = ("402", "payment required", "insufficient", "credit", "quota exceeded", "billing")
 
 MARCAS_DIARIAS = {
     "gemini": ("perday", "per day", "per_day", "daily"),
@@ -173,7 +178,7 @@ def espera_no_texto(texto: str) -> float | None:
 @dataclass
 class Pausa:
     ate: float  # epoch
-    motivo: str  # cota_minuto | cota_diaria | cota_mensal | chave | modelo | formato
+    motivo: str  # cota_minuto | cota_diaria | cota_mensal | credito | chave | modelo | formato
 
 
 def provedor_da_chave(chave: str) -> str:
@@ -256,10 +261,11 @@ class FilaProvedores:
         # Cada mapa junta os padrões e o .env; _config guarda só o que veio do .env, que vence os padrões
         # (um "gemini:20" no .env vale para todos os slots do Gemini, mesmo os que têm padrão próprio).
         self._config: dict[int, dict[str, float]] = {}
-        self.pesos = self._ler(settings, "narrador_pesos", PESOS_PADRAO)
+        # Cartão 439: os provedores do catálogo compatível trazem peso, teto diário e RPM da linha deles.
+        self.pesos = self._ler(settings, "narrador_pesos", {**pesos_padrao(), **PESOS_PADRAO})
         self.tpm = self._ler(settings, "narrador_tpm", TPM_PADRAO)
-        self.rpm = self._ler(settings, "narrador_rpm", RPM_PADRAO)
-        self.rpd = self._ler(settings, "narrador_rpd", RPD_PADRAO)
+        self.rpm = self._ler(settings, "narrador_rpm", {**rpm_padrao(), **RPM_PADRAO})
+        self.rpd = self._ler(settings, "narrador_rpd", {**tetos_padrao(), **RPD_PADRAO})
         self.concorrencia = self._ler(settings, "narrador_concorrencia", CONCORRENCIA_PADRAO)
         self.preferencia = max(0.0, float(getattr(settings, "narrador_preferencia", 0.25) or 0.0))
         self.lentos = ler_lentos(getattr(settings, "narrador_lentos", LENTOS_PADRAO))
@@ -392,6 +398,9 @@ class FilaProvedores:
         if motivo != "cota":
             return
         diario = any(m in texto for m in MARCAS_DIARIAS.get(provedor, ()))
+        if provedor in catalogo() and any(m in texto for m in MARCAS_CREDITO):
+            self.pausar_ate(chave, proximo_reset_utc(agora, 0), "credito")
+            return
         if provedor == "huggingface" and (diario or "402" in texto):
             self.pausar_ate(chave, proximo_mes_utc(agora), "cota_mensal")
             return
