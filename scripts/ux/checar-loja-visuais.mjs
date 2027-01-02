@@ -64,6 +64,16 @@ const medirGrade = () => {
   const ruins = [];
   const proporcoes = new Set();
   let moldura = 1;
+  // "À vista" é o diálogo recortado pela janela e pela barra fixa de baixo (cartão 389): na Loja da cidade (tela cheia,
+  // cartão 272) o #loja-dialog é estático e rola com a página, então o retângulo dele passa da dobra. Por isso o toque
+  // é medido como o jogador faz: rola cada cartão até o meio da vista e toca no meio da prévia. Na Loja-janela o
+  // diálogo rola por dentro e a conta é a mesma.
+  const barra = document.querySelector(".lobby-nav");
+  const vista = () => {
+    const caixa = dlg.getBoundingClientRect();
+    const b = barra && getComputedStyle(barra).position === "fixed" && barra.checkVisibility() ? barra.getBoundingClientRect() : null;
+    return { top: Math.max(caixa.top, 0), bottom: Math.min(caixa.bottom, b && b.top > innerHeight / 2 ? b.top : innerHeight) };
+  };
   for (const c of cartoes) {
     const nome = c.querySelector(".loja-cartao-nome").textContent;
     const mini = c.querySelector(".loja-miniatura").getBoundingClientRect();
@@ -89,13 +99,19 @@ const medirGrade = () => {
     if (retrato && document.querySelector('#mesa-filtros > [aria-pressed="true"]').textContent === "Moldura da carta") {
       moldura = Math.min(moldura, retrato.getBoundingClientRect().height / r.height);
     }
-    // Toque: o cartão inteiramente à vista recebe o toque no meio da prévia.
-    const vista = dlg.getBoundingClientRect();
-    if (r.top >= vista.top && r.bottom <= vista.bottom) {
-      const alvo = document.elementFromPoint((mini.left + mini.right) / 2, (mini.top + mini.bottom) / 2);
-      if (!(alvo && c.querySelector(".loja-cartao-abrir").contains(alvo))) ruins.push(nome + ": toque não chega no cartão");
-    }
   }
+  // Toque: cada cartão, rolado até o meio da vista, fica inteiro à vista e recebe o toque no meio da prévia.
+  const rolagem = [scrollX, scrollY, dlg.scrollTop];
+  for (const c of cartoes) {
+    c.scrollIntoView({ block: "center", behavior: "instant" });
+    const nome = c.querySelector(".loja-cartao-nome").textContent;
+    const r = c.getBoundingClientRect(), mini = c.querySelector(".loja-miniatura").getBoundingClientRect(), v = vista();
+    if (r.top < v.top - 0.5 || r.bottom > v.bottom + 0.5) { ruins.push(nome + ": não cabe inteiro à vista"); continue; }
+    const alvo = document.elementFromPoint((mini.left + mini.right) / 2, (mini.top + mini.bottom) / 2);
+    if (!(alvo && c.querySelector(".loja-cartao-abrir").contains(alvo))) ruins.push(nome + ": toque não chega no cartão");
+  }
+  scrollTo(rolagem[0], rolagem[1]);
+  dlg.scrollTop = rolagem[2];
   return { n: cartoes.length, ruins, proporcoes: [...proporcoes], moldura: Number(moldura.toFixed(2)),
     vaza: document.documentElement.scrollWidth > innerWidth + 1 || dlg.scrollWidth > dlg.clientWidth + 1 };
 };
