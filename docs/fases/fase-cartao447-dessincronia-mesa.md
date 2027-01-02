@@ -25,6 +25,8 @@ Fora do escopo: 446 (lista de salas) e 147 (convite).
 - [x] Doc da fase (este arquivo)
 - [x] Correção em `static/grupo.js` (virarEstado no topo, bloco() por subsistema, consultar() com re-sync, aoVoltar); pinos de fonte de 2 testes JS reapontados (323 agora reprova bloco falho)
 - [x] Teste backend `tests/test_cartao447_inicio_todos.py` (mesa2 + 3º jogador; não há fixture mesa3 no repo): 2 passed
-- [ ] Checador `scripts/ux/checar-mesa-inicio.mjs` (2+ clientes, variante sabotada, aba oculta)
+- [x] Checador `scripts/ux/checar-mesa-inicio.mjs` (3 mesas, 360/412/1366): branch 36 OK / 0 FALHA; A/B com o
+  `grupo.js` da base (`GRUPO_JS=`): 5 FALHAs (sabotado preso no saguão 45 s; volta da aba 2153 ms). Ligado no CI
+  (grupo `ci`, passo "início da mesa para todos (447)")
 - [ ] Gates: testes focados + vizinhança mesa/grupo, JS, checador
 - [ ] Relatório em `comentarios/447-conta3-20270102.md` + PR draft

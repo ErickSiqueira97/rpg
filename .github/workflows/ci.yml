@@ -276,6 +276,11 @@ jobs:
       - name: Cena da missão (378)
         if: matrix.grupo == 'ci'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-378-cena.mjs /tmp/telas-ci/cena-378
+      # Cartão 447 (02/01): quando a mesa começa, TODOS os clientes saem do saguão para a partida, inclusive o que tem um
+      # bloco do desenho quebrado e o que estava com a aba oculta (ele consulta na hora ao voltar), em 360, 412 e 1366.
+      - name: início da mesa para todos (447)
+        if: matrix.grupo == 'ci'
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-mesa-inicio.mjs /tmp/telas-ci/mesa-inicio
       # Fase 4 (T): um duelo inteiro entre duas contas, uma no celular e outra no computador.
       - name: duelo ao vivo
         if: matrix.grupo == 'duelo'
