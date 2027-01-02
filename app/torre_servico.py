@@ -16,8 +16,10 @@ chama o motor e monta a vista da tela.
 
 from __future__ import annotations
 
+import copy
 import threading
 
+from app.engine import npcs
 from app.engine.math import XP_BY_LEVEL
 from app import guilda, torre_catalogo, torre_marcos, torre_motor, torre_narracao, torre_provas, torre_ranking, torre_saida
 from app.torre_motor import DERROTA, EM_CURSO, VITORIA
@@ -228,6 +230,8 @@ class TorreService:
             vista["intervalo"] = self._intervalo(subida, p, cat)
         vista["marcosTemporada"] = self.marcos_da_temporada(personagem_id, subida["temporada"], subida=subida)
         vista["prova"] = torre_provas.vista(combate.get("prova")) if luta else None
+        # Cartão 299: a tela é o componente de missão; ele lê o mesmo mundo público do solo (chips, golpes, ideias).
+        vista["mundo"] = npcs.mundo_publico(copy.deepcopy(combate.get("mundo") or {})) if luta else None
         vista["premios"] = torre_provas.premios_da_temporada(self.store, subida, personagem_id) if combate.get("provas") else []
         return vista
 

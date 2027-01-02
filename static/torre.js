@@ -1,10 +1,9 @@
 // Torre Infinita: a entrada (aba Torre do lobby) e a subida solo (tela cheia, com o HUD da missão).
 // O servidor é o juiz: a tela só mostra o que /api/torre devolve e manda as escolhas reais do motor
 // (agir, seguir, descansar, recuar). Nada aqui calcula PV, marco ou recorde.
-// O HUD é o mesmo da missão (hud-missao.js, modo "torre"): PV e XP no topo, PE junto da ação, o guardião na faixa
-// do alvo. Voltar ao início não encerra: a subida fica salva entre andares e no meio da luta.
+// Cartão 299: a subida é o componente de missão (missao-tela.js, o mesmo do solo e da mesa) montado em #torre; o HUD
+// segue o da missão (hud-missao.js, modo "torre"). Voltar ao início não encerra: a subida fica salva entre andares e na luta.
 const ESTILO = "/static/torre.css?v=1";
-const ATAQUE = "Ataco o guardião";
 
 let entrada = null; // o painel da aba Torre
 let tela = null; // a <section id="torre">
@@ -206,12 +205,27 @@ function regras() {
       marcos.length ? txt("li", "", "Marcos pagam uma vez por temporada, por herói: " + marcos.join(" · ") + ". O marco perdido numa queda não volta na mesma temporada.") : null));
 }
 
-// ------------------------------------------------------------------ a subida (tela cheia, com o HUD)
+// ------------------------------------------------------------------ a subida: o componente de missão (cartão 299)
+// A subida é o componente master de missão (static/missao-tela.js, cartão 375), o MESMO do solo e da mesa, montado em
+// #torre com o prefixo "torre-" (o CSS do componente já vale para #torre). A Torre entra só com dados: o mundo público
+// da luta (o servidor manda) e a vista do andar, que vira o painel Missão. Nada aqui calcula teste, PV ou prêmio.
+let mt = null;
+
+async function garantirTela() {
+  mt = mt || await import("/static/missao-tela.js?v=2");
+  if (!tela.querySelector(".mesa")) {
+    mt.montarTelaMissao(tela, { prefixo: "torre-" });
+    tela.querySelector(".mt-texto").maxLength = 600; // a ação na Torre é curta (app/torre_servico.py, TEXTO_MAX)
+  }
+  return mt;
+}
+
 async function abrirSubida(s) {
   if (!s) return;
   document.getElementById("lobby").hidden = true;
   tela.hidden = false;
   window.scrollTo(0, 0);
+  await garantirTela();
   try {
     const hud = await window.rpgCarregarHudMissao();
     hud.ligar("torre", {
@@ -220,62 +234,121 @@ async function abrirSubida(s) {
       guilda: voltarAGuilda,
       preferencias: window.rpgAbrirPreferencias,
     });
-  } catch (erro) { /* sem HUD a tela segue: os números também estão na própria subida */ }
+  } catch (erro) { /* sem HUD a tela segue: os números também estão na própria Cena */ }
   estado.subida = s;
   desenharSubida();
 }
 
 function voltarAGuilda() {
   tela.hidden = true;
-  tela.replaceChildren();
   document.getElementById("lobby").hidden = false;
   if (window.irParaTela) window.irParaTela("torre");
   recarregar().catch((e) => say(e.message));
 }
 
-function hudDaSubida(s, form) {
+function hudDaSubida(s) {
   const hud = window.rpgHudMissao;
   if (!hud || hud.modoAtivo() !== "torre") return;
   const h = heroiAtual() || {};
   // Cartão 412: os PV temporários entram no HUD, como na missão (sem eles, o golpe absorvido parecia PV travado).
   hud.atualizar({ chave: "torre:" + s.id, vida: s.heroi.pv, vidaMax: s.heroi.pvMax, vidaTemp: s.heroi.pvTemp || 0, xp: h.xp,
     xpProximoNivel: h.xpProximoNivel, nivelSeguinte: h.xpProximoNivel == null ? null : h.nivel + 1 });
-  hud.pe(form, s.heroi.pe, s.heroi.peMax);
   const g = s.guardiao;
-  hud.contexto(s.luta && g ? { tipo: "combate", alvo: { nome: g.nome, vida: g.vida, vidaMax: g.vidaMax, ca: g.ca,
+  hud.contexto(s.luta && g && !g.espera ? { tipo: "combate", alvo: { nome: g.nome, vida: g.vida, vidaMax: g.vidaMax, ca: g.ca,
     condicoes: g.invocador ? ["chama reforço"] : [] }, ordem: [], atual: 0, rodada: null } : null);
+}
+
+const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+
+// O mundo que o componente lê (o contrato dele), a partir da vista do servidor: só a forma, nenhuma regra. Na luta,
+// o mundo público do motor; a prova do andar vira os marcos do painel Missão (o guardião é o marco final).
+export function mundoDaTorre(s) {
+  const prova = s.luta ? s.prova : null;
+  const mundo = s.luta && s.mundo ? { ...s.mundo }
+    : { vida: s.heroi.pv, vidaMax: s.heroi.pvMax, pe: s.heroi.pe, peMax: s.heroi.peMax, inimigos: [] };
+  mundo.local = "Torre Infinita · " + andarDe(s.andar) + (prova && prova.titulo ? ": " + prova.titulo : "");
+  mundo.objetivo = s.luta ? (prova && prova.objetivo) || "Vencer o guardião do " + andarDe(s.andar)
+    : andarDe(s.andarMaximo) + " vencido. Siga, descanse ou recue";
+  mundo.marcosConclusao = prova ? [...prova.passos.map((p) => ({ id: p.id, rotulo: p.rotulo, objetivo: p.rotulo })),
+    { id: "guardiao", rotulo: "Vencer o guardião", objetivo: "Vencer o guardião", tipo: "final" }] : [];
+  mundo.progressoConclusao = prova ? Object.fromEntries(prova.passos.filter((p) => p.feito).map((p) => [p.id, true])) : {};
+  // Antes do guardião não há golpe: a ideia é o próximo passo da prova (o toque só escreve; o servidor monta o teste).
+  const passo = prova && prova.estado === "em_curso" && prova.mecanica !== "selo" ? prova.passos.find((p) => !p.feito) : null;
+  if (passo) mundo.ideiasDaCena = [{ rotulo: passo.rotulo, nota: "o Mestre rola o teste", texto: "Tento " + minuscula(passo.rotulo) + "." }];
+  return mundo;
+}
+
+// As opções que são da Torre, no formato do componente: quebrar o selo na luta; no intervalo, Seguir, Descansar e
+// Recuar (escolhas reais do motor, na Cena: cartão 378, a escolha consequente fica logo abaixo da narração).
+export function opcoesDaTorre(s) {
+  if (s.luta) {
+    const p = s.prova;
+    return p && p.mecanica === "selo" && p.estado === "em_curso"
+      ? [{ rotulo: "Quebrar o selo", nota: "teste · tira a proteção do guardião", texto: "Tento quebrar o selo do guardião." }] : [];
+  }
+  const i = s.intervalo;
+  if (!i) return [];
+  const g = s.guardiao;
+  const lista = [];
+  if (i.seguir.pode) {
+    lista.push({ tipo: "viagem", naCena: true, acao: { tipo: "seguir" }, rotulo: "Seguir para o " + andarDe(i.seguir.andar),
+      nota: (g ? "espera: " + g.nome + " · " : "") + (i.seguir.emRisco.length ? "se cair, perde " + emRisco(i.seguir.emRisco) : minuscula(semRisco(s))) });
+  }
+  if (i.descansar.pode) lista.push({ tipo: "viagem", naCena: true, acao: { tipo: "descansar" }, rotulo: "Descansar", nota: ganhoTexto(i.descansar.ganho) });
+  lista.push({ tipo: "viagem", naCena: true, acao: { tipo: "recuar" }, rotulo: "Recuar e guardar",
+    nota: i.recuar.guarda.length ? "guarda " + emRisco(i.recuar.guarda) : "a subida acaba aqui" });
+  return lista;
+}
+
+// O Diário guarda os andares vencidos (o passado da subida), com o prêmio de cada andar do piloto.
+export function andaresVencidos(s) {
+  const premio = new Map((s.premios || []).map((p) => [p.andar, p]));
+  return Array.from({ length: s.andarMaximo || 0 }, (_, i) => {
+    const p = premio.get(i + 1);
+    return andarDe(i + 1) + " vencido" + (p && p.pago ? " · " + runas(p.runas) : "");
+  });
+}
+
+// A vista da Torre no painel Missão: o recorde, o próximo marco que paga e o prêmio deste andar.
+export function vistaDaTorre(s) {
+  const proximo = proximoQuePaga(s);
+  const premio = (s.premios || []).find((p) => p.andar === s.andar);
+  return ["Recorde nesta subida: " + (s.andarMaximo ? andarDe(s.andarMaximo) : "nenhum andar ainda"),
+    proximo ? "Próximo marco: " + andarDe(proximo.andar) + " (" + runas(proximo.runas) + ")" : "",
+    premio ? "Este andar paga " + runas(premio.runas) + (premio.pago ? " (já pago nesta temporada)" : "") : ""].filter(Boolean).join(" · ");
+}
+
+function desenharLog(s) {
+  const log = tela.querySelector(".mt-log");
+  const prosa = String(s.narracao || "").split(/\n\s*\n/).filter((p) => p.trim());
+  const partes = [];
+  if ((s.relato || []).length) partes.push(el("ul", { class: "mecanica", "aria-label": "Resultado da jogada" }, ...s.relato.map((l) => txt("li", "", l))));
+  if (prosa.length) partes.push(el("div", { class: "prosa" }, ...prosa.map((p) => txt("p", "", p.trim()))));
+  log.replaceChildren(...partes);
 }
 
 function desenharSubida() {
   const s = estado.subida;
-  const cab = el("header", { class: "torre-cab" },
-    // Cartão 336: na Torre infinita não há topo (topo nulo), então o título fica só com o andar.
-    txt("h1", "torre-andar", s.luta ? andarDe(s.andar) + (s.topo ? " de " + s.topo : "") : andarDe(s.andarMaximo) + " vencido"),
-    txt("p", "torre-sub", "Torre Infinita · " + s.turnos + (s.turnos === 1 ? " turno" : " turnos")));
-  const relato = el("div", { class: "torre-relato", role: "log", "aria-label": "O que aconteceu", "aria-live": "polite" },
-    ...String(s.narracao || "").split(/\n\s*\n/).filter((p) => p.trim()).map((p) => txt("p", "torre-cena", p.trim())),
-    ...(s.relato || []).map((l) => txt("p", "torre-linha", l)));
-  const corpo = s.luta ? luta(s) : intervalo(s);
-  tela.replaceChildren(cab, relato, ...corpo);
-  hudDaSubida(s, tela.querySelector(".torre-acao, .torre-pe"));
+  const mundo = mundoDaTorre(s);
+  const modelo = mt.modeloDaMissao({ titulo: "Torre Infinita", mundo, extras: opcoesDaTorre(s), linhaDoTempo: andaresVencidos(s) });
+  if (!s.luta) modelo.acao = { ...modelo.acao, habilitado: false, motivo: "Entre andares: siga, descanse ou recue." };
+  mt.desenharTelaMissao(tela, modelo, {
+    preencher: (texto) => { const c = tela.querySelector(".mt-texto"); c.value = texto; c.focus(); },
+    enviar,
+    viajar: (o) => escolher(s, o.acao.tipo),
+    abrirMochila: () => window.rpgFolhaJogo && window.rpgFolhaJogo.abrir("torre-tab-inventario", tela),
+    ativarAba: (id) => window.rpgAtivarAba && window.rpgAtivarAba(id),
+    voltar: voltarAGuilda,
+    ocupado: () => ocupado,
+  });
+  tela.querySelector("#torre-mundo").textContent = vistaDaTorre(s);
+  desenharLog(s);
+  hudDaSubida(s);
 }
 
-function luta(s) {
-  const partes = [];
-  if ((s.inimigos || []).length) partes.push(txt("p", "torre-nota", "Com o guardião: " + s.inimigos.map((i) => i.nome + " " + i.vida + "/" + i.vidaMax + " PV").join(", ")));
-  const campo = el("textarea", { id: "torre-texto", rows: 1, maxlength: 600, placeholder: "O que você faz?" });
-  const atalhos = el("div", { class: "torre-atalhos", role: "group", "aria-label": "Ações rápidas (um toque envia)" },
-    botao(ATAQUE, () => enviar(ATAQUE.toLowerCase())),
-    ...(s.heroi.consumiveis || []).filter((c) => c.usar).map((c) =>
-      botao("Usar " + c.nome + (c.quantidade > 1 ? " (" + c.quantidade + ")" : ""), () => enviar("uso " + c.nome.toLowerCase()))));
-  const form = el("form", { class: "torre-acao", onsubmit: (e) => { e.preventDefault(); enviar(campo.value); } },
-    atalhos,
-    el("div", { class: "acao-campo" }, el("label", { htmlFor: "torre-texto", class: "visually-hidden", textContent: "Sua ação" }), campo,
-      el("button", { type: "submit", textContent: "Agir" })),
-    txt("p", "torre-nota", "Fugir não vale na Torre: recuar é só entre andares."));
-  campo.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
-  partes.push(form);
-  return partes;
+function escolher(s, tipo) {
+  if (tipo === "recuar") return recuar(s);
+  agirTela(async () => aplicar(await chamar("/api/torre/subidas/" + s.id + "/" + tipo, { personagemId })));
 }
 
 // Cartão 412: "nenhum marco em risco" dizia pouco a quem já recebeu os marcos da temporada. Agora diz qual é o
@@ -288,37 +361,9 @@ function semRisco(s) {
 
 function emRisco(lista) { return lista.map((m) => andarDe(m.andar) + " (" + runas(m.runas) + ")").join(", "); }
 
-function intervalo(s) {
-  const i = s.intervalo;
-  const escolhas = el("ul", { class: "torre-escolhas", "aria-label": "Entre andares" });
-  const g = s.guardiao;
-  if (i.seguir.pode) {
-    escolhas.append(escolha("Seguir para o " + andarDe(i.seguir.andar),
-      (g ? "Espera: " + g.nome + " (" + g.vidaMax + " PV, Def " + g.ca + "). " : "") +
-      (i.seguir.emRisco.length ? "Se cair lá, perde " + emRisco(i.seguir.emRisco) + "." : semRisco(s)),
-      () => agirTela(async () => aplicar(await chamar("/api/torre/subidas/" + s.id + "/seguir", { personagemId }))), "botao-selo"));
-  }
-  const d = i.descansar;
-  escolhas.append(escolha(d.feito ? "Descansou neste intervalo" : "Descansar",
-    d.feito ? "O descanso vale uma vez por intervalo." : ganhoTexto(d.ganho),
-    d.pode ? () => agirTela(async () => aplicar(await chamar("/api/torre/subidas/" + s.id + "/descansar", { personagemId }))) : null));
-  const guarda = i.recuar.guarda;
-  escolhas.append(escolha("Recuar e guardar",
-    (guarda.length ? "Guarda 100% dos marcos: " + emRisco(guarda) + ". " : "") + "O " + andarDe(i.recuar.recorde) + " fica no seu recorde. A subida acaba aqui.",
-    () => recuar(s)));
-  const restam = (s.heroi.consumiveis || []).map((c) => c.nome + (c.quantidade > 1 ? " ×" + c.quantidade : ""));
-  return [txt("p", "torre-nota", "PV e PE seguem como terminaram. Consumíveis: " + (restam.length ? restam.join(", ") : "nenhum") + "."),
-    el("div", { class: "torre-pe" }), escolhas];
-}
-
 function ganhoTexto(g) {
   if (!g.pv && !g.pe) return "PV e PE já estão no máximo: descansar agora não recupera nada.";
   return "Recupera +" + g.pv + " PV e +" + g.pe + " PE (25% do PV máximo e 2 PE). Vale uma vez neste intervalo.";
-}
-
-function escolha(titulo, texto, fn, cls) {
-  return el("li", { class: "torre-escolha" },
-    fn ? botao(titulo, fn, cls || "botao-contorno") : txt("p", "torre-escolha-feita", titulo), txt("p", "torre-escolha-texto", texto));
 }
 
 function aplicar(d) {
@@ -336,7 +381,13 @@ function enviar(texto) {
   const s = estado.subida;
   texto = String(texto || "").trim();
   if (!texto || !s) return;
-  agirTela(async () => aplicar(await chamar("/api/torre/subidas/" + s.id + "/agir", { personagemId, texto })));
+  agirTela(async () => {
+    const d = await chamar("/api/torre/subidas/" + s.id + "/agir", { personagemId, texto });
+    tela.querySelector(".mt-texto").value = "";
+    // Cartão 299: o andar vencido paga na hora (uma vez por temporada e herói).
+    if (d.premio && d.premio.aplicada) say(andarDe(d.premio.andar) + " vencido: +" + runas(d.premio.runas) + ".");
+    aplicar(d);
+  });
 }
 
 async function recuar(s) {
