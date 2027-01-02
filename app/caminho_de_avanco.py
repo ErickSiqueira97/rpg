@@ -124,27 +124,47 @@ def _desfecho_fecha(world: dict) -> list[str]:
     return defeitos
 
 
+def _fecha_no_lugar(script, mid: str, lugar: str, mesa: bool, teste: bool) -> bool:
+    """O herói no ponto do marco o cumpre neste turno? Sem teste, pela chegada; com teste vencido que não cita o marco,
+    pelo marco do lugar (desfecho.marco_da_acao). Na mesa, pelo mundo comum, que não tem ``local``."""
+    from app.story import validate_narrator_patch
+
+    world = _mundo(script)
+    if mesa:
+        world.pop("local", None)
+        world["grupo"] = {"herois": {"h": {"local": lugar, "vida": 10}}, "ordem": ["h"]}
+    else:
+        world["local"] = lugar
+    acao = "Examino tudo com cuidado." if teste else "Olho ao redor."
+    progresso = {"testes": [{"pericia": "investigacao", "resultado": "sucesso", "acao": acao}] if teste else [],
+                 "inimigoCaiu": False}
+    _, updates = validate_narrator_patch(world, {"marcos": {mid: True}} if teste else {}, acao, progresso=progresso)
+    return bool((updates.get("marcos") or {}).get(mid))
+
+
 def chegada_na_mesa(script) -> list[str]:
-    """Cartão 450: o passo de crédito ``local_alcancado`` fecha também na mesa. A rodada reconcilia sobre o mundo comum,
-    que não tem ``local`` (é de cada herói): aqui o herói está no ponto do marco e o juiz do turno precisa vê-lo."""
+    """Cartão 450: o passo que fecha pelo lugar do herói fecha também na mesa. A rodada reconcilia sobre o mundo comum,
+    que não tem ``local`` (é de cada herói): todo marco narrativo com ponto no mapa que o solo cumpre ali (chegada ou
+    teste vencido no lugar) a mesa cumpre com o herói no ponto. O ``local_alcancado`` do molde fecha sempre."""
     from app import dados_missoes, mesa_missoes
     from app.engine.passo_da_cena import LOCAL_ALCANCADO
     from app.mapas import pontos_da_missao
-    from app.story import validate_narrator_patch
+    from app.story import mission_markers
 
     if not mesa_missoes.aceita_mesa(script.id):
         return []
     pontos = {str(p["id"]): (p.get("nomes") or [p["nome"]])[0] for p in pontos_da_missao(script.id)}
+    molde = dados_missoes.marcos_do_molde(script.id)
     defeitos = []
-    for mid, molde in dados_missoes.marcos_do_molde(script.id).items():
-        if molde.get("credito") != LOCAL_ALCANCADO or "obj-" + mid not in pontos:
-            continue  # sem ponto no mapa é defeito do portão (P2), não desta checagem
-        world = _mundo(script)
-        world.pop("local", None)
-        world["grupo"] = {"herois": {"h": {"local": pontos["obj-" + mid], "vida": 10}}, "ordem": ["h"]}
-        _, updates = validate_narrator_patch(world, {}, "Olho ao redor.", progresso={"testes": [], "inimigoCaiu": False})
-        if not (updates.get("marcos") or {}).get(mid):
-            defeitos.append(f"{mid}: o herói da mesa no ponto do marco não o cumpre (local_alcancado fica 0/1)")
+    for m in mission_markers(_mundo(script)):
+        mid, lugar = m["id"], pontos.get("obj-" + m["id"])
+        if m.get("tipo") != "narrativo" or not lugar:
+            continue  # sem ponto no mapa não fecha pelo lugar (o local_alcancado sem ponto volta no portão, P2)
+        for teste, como in ((False, "pela chegada"), (True, "pelo teste vencido no lugar")):
+            chegada = not teste and (molde.get(mid) or {}).get("credito") == LOCAL_ALCANCADO
+            if (chegada or _fecha_no_lugar(script, mid, lugar, False, teste)) and not _fecha_no_lugar(
+                    script, mid, lugar, True, teste):
+                defeitos.append(f"{mid}: o herói da mesa no ponto do marco não o cumpre {como} (fica 0/1; o solo cumpre)")
     return defeitos
 
 
