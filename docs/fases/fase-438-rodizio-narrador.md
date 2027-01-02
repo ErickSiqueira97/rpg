@@ -30,6 +30,14 @@ reserva 48/454 turnos = 11%. OpenRouter e Z.ai: configurados, livres, **0 chamad
   tentativas (01/01). A branch está pronta localmente. Comando:
   `git -C ~/workspace/orquestracao-claude/wt-sasa-438 push ssh caju/cartao438-rodizio-narrador`
 
+## Correção do CI do PR #873 (retomada 3, 01/01 ~22:35)
+
+- [x] 6. Remoto em `3d849c9c` (ancestral do local); local `d7705d07` = main mergeada + README. Push SSH caiu no proxy.
+- [x] 7. CI do `3d849c9c` (run 53184554434): só o passo `pytest (grupo 1 de 2)` da 3.12 falhou; o portão é reflexo.
+  Lint (ruff + catraca) passou no CI e passa local no head mergeado. A 3.13 (suíte inteira) passou.
+- [ ] 8. Reproduzir o grupo 1 local (`--splits 2 --group 1`) e achar a causa.
+- [ ] 9. Corrigir, gates verdes, push.
+
 ## Divergências do plano
 
 - A correção (a) muda a semântica de NARRADOR_PROVEDORES: antes, provedor fora da lista ficava fora da fila; agora
