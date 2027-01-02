@@ -40,15 +40,18 @@ andar raro de adestrar o guardião.
       no `.gitignore`), repro `test_zz_299_local.py` descartado (era só print de depuração), rebase em `c7fee610`
       (conflito em `gravura.css`: lado da main com o `.acao-motivo` do 161, mais `#torre`).
 - [x] CSS do componente vale para `#torre` (`:is(#jogo, #grupo-partida)` → `+ #torre`; ids `+ #torre-X`) e os pins dos
-      testes acompanham (mesmo contrato, um prefixo a mais). Peso da 1ª tela medido.
+      testes acompanham (mesmo contrato, um prefixo a mais). Peso da 1ª tela: 245 623 B de 245 760 (folga 137 B).
 - [x] Dados + `app/torre_provas.py` + motor (abrir_andar/agir) + testes do motor (11 em `test_torre_provas_299.py`).
 - [x] Recompensa por andar no motor + teste (vitória paga; recuo segue; não paga duas vezes na temporada).
       Pela API: `tests/test_torre_provas_api_299.py` (andar a andar 3/4/5 Runas; marco do 5º + recuo = +25).
 - [x] Serviço/vista + narração com a etapa + testes da API (`subir` liga as provas, `seguir` herda; chegada
       gravada como narração do andar; vista com `prova`, `premios`, guardião `espera`; `agir` devolve `premio`).
-- [ ] Tela: torre.js monta o componente; JS test; checador nas 3 telas.
-- [ ] Gates: ruff, catraca, pytest focado + vizinhança, JS.
-- [ ] Push + relatório `comentarios/299-conta3-20270101.md`.
+- [x] Tela: `torre.js` monta o componente em `#torre` (vista manda `mundo` = `npcs.mundo_publico` da luta); teste JS
+      `tests/js/cartao299-torre-componente.test.mjs`; `scripts/ux/checar-torre.mjs` reescrito para o componente:
+      "tudo certo" em 360×640, 412×892 e 1366×768 (andar 1, luta, intervalo, descanso, voltar/continuar, andar 2, recuo).
+- [x] Gates: ruff 0.16.9 ok; catraca ok (54 acima de 12, nenhuma nova); pytest vizinhança 475 passed / 102 skipped (PG);
+      JS 773/773.
+- [x] Push + relatório `comentarios/299-conta3-20270102.md`. A mesa abre o PR.
 
 ## Divergências (nomeadas)
 
@@ -61,3 +64,10 @@ andar raro de adestrar o guardião.
 - **Inspiração Heroica na prova:** a rerrolagem troca a falha (sai da conta; a pista fica achada), não é tentativa
   nova. O PV da pista falsa não volta (a armadilha já disparou). Rerrolar a falha que já deixou o herói visto não
   desfaz o "visto" (a prova já fechou): fica para a frente seguinte, se o Erick quiser.
+- **Guardião desprevenido = "Atacar de surpresa" na Cena.** O componente não conta inimigo `ativo: false` de vida
+  cheia como luta (critério do servidor, o guardião que dorme no farol); o critério não mudou. A Torre põe a opção.
+- **Rastro: "procuro" não escolhe a perícia.** O fail-forward do motor (3ª abordagem diferente passa com custo)
+  só chega se as três perícias forem alcançáveis; "Procuro rastros" é Sobrevivência.
+- **Fora desta entrega, na tela:** barra de técnicas na Torre (o `eventos.tecnicas` pede o módulo de ferramentas da
+  mesa), o botão Ficha do herói (escondido na Torre), o espaço reservado do Mapa (decisão do componente) e os emojis
+  das linhas do motor (o solo os troca por glifos em `app.js`; a Torre ainda não).
