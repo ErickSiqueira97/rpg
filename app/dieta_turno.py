@@ -127,4 +127,5 @@ def podar_memoria(bloco: str, mundo: str) -> str:
         saida.append(linha)
     if cabecalho is not None and tinha and not ficou:
         del saida[cabecalho]
-    return "\n".join(saida)
+    # Uma parte inteira que saiu (o Diário só com pistas) não deixa linha em branco dobrada.
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(saida)).strip("\n")
