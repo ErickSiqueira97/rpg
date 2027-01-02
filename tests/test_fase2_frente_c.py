@@ -76,3 +76,17 @@ def test_item21_rotina_sem_pagamento_nao_anima_runas_nem_diamantes():
     mundo = _mundo(diamantesGanhos={"valor": 5, "origem": "conclusão de missão", "saldo": 25})
     r = montar(mundo, {"xp": 260}, {"xp": 260}, {"runas": 30}, inventario_antes=["um broquel"], pago=False)
     assert r["runas"]["ganho"] == 0 and r["diamantes"] is None
+
+
+def test_cartao452_sem_pagamento_avisa_na_conclusao_e_pago_nao():
+    from app.rotina import AVISO_SEM_PAGAMENTO
+
+    premio = {"runas": 25, "xp": 0, "rank": "E", "tipo": "rotina", "motivo": "limite de 3 contratos de rotina pagos por dia"}
+    cortada = montar(_mundo(), {"xp": 260}, {"xp": 260}, premio, inventario_antes=["um broquel"], pago=False)
+    assert cortada["aviso"] == AVISO_SEM_PAGAMENTO and "limite" not in AVISO_SEM_PAGAMENTO.lower()
+    assert cortada["xp"]["motivo"] is None and "escala" not in cortada["xp"]  # o aviso diz o porquê, uma vez
+    paga = montar(_mundo(), {"xp": 260}, {"xp": 350}, {**premio, "xp": 90, "motivo": ""}, inventario_antes=["um broquel"])
+    assert "aviso" not in paga
+    rec = Path("static/recompensa.js").read_text(encoding="utf-8")
+    assert 'if (r.aviso) host.append(el("p", "rec-aviso", r.aviso));' in rec
+    assert ".rec-aviso {" in Path("static/recompensa.css").read_text(encoding="utf-8")

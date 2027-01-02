@@ -90,7 +90,10 @@
     }
     const titulo = el("h3", "rec-titulo", "Recompensas");
     const nums = el("div", "rec-numeros");
-    host.append(titulo, nums);
+    host.append(titulo);
+    // Cartão 452: conclusão sem pagamento (limite de rotinas do dia); o porquê vem antes dos números.
+    if (r.aviso) host.append(el("p", "rec-aviso", r.aviso));
+    host.append(nums);
     // XP com o motivo do corte quando houve (teto do dia, repetição...): "+0" sem motivo parece erro. Com a escala
     // (cartão 164), o motivo vai na frase dela, abaixo dos números, junto do valor da missão.
     const escala = r.xp && r.xp.escala ? r.xp.escala : null;
