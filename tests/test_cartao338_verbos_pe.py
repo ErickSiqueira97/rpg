@@ -33,12 +33,14 @@ def _d20_que_acerta(monkeypatch):
 
 
 def _devota_sem_deck():
-    """Árvore com a Lança de Luz acesa, deck vazio: a frase sem nome cai na técnica genérica da Via."""
+    """Via Fé com Árvore, deck vazio e nenhum nó aceso: a frase sem nome cai na técnica genérica da Via.
+
+    Cartão 449: desde o 440 (#880) a genérica é só da ficha sem técnica do catálogo; com um nó aceso o motor usa o nó."""
     sheet = blank_sheet("devoto", ATTRS)
     sheet.update({"viaId": "fe", "deck": []})
     sheet = migrar(sheet)["sheet"]
     sheet["deck"] = []
-    sheet["arvore"]["nos"] = {"fe_lanca_luz": {"origem": ORIGEM_PONTO, "em": 0}}
+    sheet["arvore"]["nos"] = {}
     return Character("c", "u", "Luna", "Porto", "Devoto", "", dict(ATTRS), sheet)
 
 
