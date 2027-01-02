@@ -630,10 +630,16 @@ def marco_da_acao(world: dict, texto: str, candidatos: list[str]) -> str | None:
     citados = [c for c in candidatos if c in por_id and raizes_do_marco(world, por_id[c]) & palavras]
     if citados:
         return citados[0]
+    from app.engine.objetos import cenas_dos_herois
     from app.mapas import ponto_atual
 
-    aqui = (ponto_atual(str(world.get("roteiroId") or ""), world) or {}).get("id")
-    return next((c for c in candidatos if aqui == "obj-" + c or _no_local_do_marco(world, por_id.get(c))), None)
+    # Na mesa o mundo comum não tem `local`: vale o lugar de cada herói (cartão 450).
+    for vista in [{**world, "local": lugar} for lugar in cenas_dos_herois(world)] or [world]:
+        aqui = (ponto_atual(str(world.get("roteiroId") or ""), vista) or {}).get("id")
+        achado = next((c for c in candidatos if aqui == "obj-" + c or _no_local_do_marco(vista, por_id.get(c))), None)
+        if achado:
+            return achado
+    return None
 
 
 def _no_local_do_marco(world: dict, marco: dict | None) -> bool:

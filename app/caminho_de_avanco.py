@@ -124,6 +124,30 @@ def _desfecho_fecha(world: dict) -> list[str]:
     return defeitos
 
 
+def chegada_na_mesa(script) -> list[str]:
+    """Cartão 450: o passo de crédito ``local_alcancado`` fecha também na mesa. A rodada reconcilia sobre o mundo comum,
+    que não tem ``local`` (é de cada herói): aqui o herói está no ponto do marco e o juiz do turno precisa vê-lo."""
+    from app import dados_missoes, mesa_missoes
+    from app.engine.passo_da_cena import LOCAL_ALCANCADO
+    from app.mapas import pontos_da_missao
+    from app.story import validate_narrator_patch
+
+    if not mesa_missoes.aceita_mesa(script.id):
+        return []
+    pontos = {str(p["id"]): (p.get("nomes") or [p["nome"]])[0] for p in pontos_da_missao(script.id)}
+    defeitos = []
+    for mid, molde in dados_missoes.marcos_do_molde(script.id).items():
+        if molde.get("credito") != LOCAL_ALCANCADO or "obj-" + mid not in pontos:
+            continue  # sem ponto no mapa é defeito do portão (P2), não desta checagem
+        world = _mundo(script)
+        world.pop("local", None)
+        world["grupo"] = {"herois": {"h": {"local": pontos["obj-" + mid], "vida": 10}}, "ordem": ["h"]}
+        _, updates = validate_narrator_patch(world, {}, "Olho ao redor.", progresso={"testes": [], "inimigoCaiu": False})
+        if not (updates.get("marcos") or {}).get(mid):
+            defeitos.append(f"{mid}: o herói da mesa no ponto do marco não o cumpre (local_alcancado fica 0/1)")
+    return defeitos
+
+
 def conferir(script) -> list[str]:
     """Os defeitos de caminho de avanço de um roteiro (vazio: a missão sempre tem saída honesta). Prova da Guilda e
     roteiro sem marcos têm motor próprio e ficam fora."""
@@ -131,7 +155,7 @@ def conferir(script) -> list[str]:
 
     if getattr(script, "id", "") == PROVA.id or not getattr(script, "markers", ()):
         return []
-    defeitos = pistas_que_fecham(script)
+    defeitos = pistas_que_fecham(script) + chegada_na_mesa(script)
     world = _mundo(script)
     if not isinstance(world.get("progressoConclusao"), dict):
         return defeitos + ["o mundo inicial não tem progressoConclusao"]
