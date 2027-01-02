@@ -8,7 +8,7 @@
   function talvezMontar() {
     if (!aba || !painel || aba.getAttribute("aria-selected") !== "true" || montando) return;
     montando = true;
-    modulo = modulo || import("/static/torre.js?v=4");
+    modulo = modulo || import("/static/torre.js?v=5");
     modulo.then(function (m) { return m.montar(painel); }).catch(function (erro) {
       modulo = null;
       if (typeof say === "function") say(erro && erro.message ? erro.message : "Não deu para abrir a Torre agora.");

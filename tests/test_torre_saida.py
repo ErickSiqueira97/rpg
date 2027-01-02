@@ -428,3 +428,16 @@ def test_leitura_da_subida_preserva_os_pv_da_mesma_revisao(banco, store, monkeyp
     assert depois == resultados[0]
     assert depois["revisao"] == antes["revisao"] + 1
     assert depois["participantes"][0]["pv"] == 1
+
+
+@pytest.mark.parametrize("andar, premio", [(13, 50), (17, 75), (20, 75)])
+def test_455_queda_credita_na_carteira_uma_vez(store, andar, premio):
+    uid, pid = heroi(store, "ze", attrs=FRACO, nivel=1)
+    sid = subir(store, uid, pid, andar_atual=andar, andar_maximo=andar - 1)
+    store.torre_atualizar_participante(sid, pid, pv=1, now=NOW)
+    abrir_andar(store, sid, now=NOW)
+    assert lutar(store, sid, pid)["estado"] == "derrota"
+    saldo = runas(store, pid)
+    for instante in (500, 501):
+        r = torre_saida.cair(store, sid, now=NOW + instante)
+        assert runas(store, pid) - saldo == r["runas"] == premio
