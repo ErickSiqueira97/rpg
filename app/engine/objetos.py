@@ -95,6 +95,15 @@ def cena_atual(world: dict) -> str:
     return str(world.get("local") or world.get("lugar") or "")
 
 
+def cenas_dos_herois(world: dict) -> list[str]:
+    """Onde quem joga está: o `local` do herói no solo; no mundo comum da mesa, que não guarda `local` (é de cada
+    herói, VITAIS), o de cada herói sentado (cartão 450: o passo que fecha pelo lugar ficava 0/1 na mesa)."""
+    if world.get("local"):
+        return [str(world["local"])]
+    herois = (world.get("grupo") or {}).get("herois") or {}
+    return list(dict.fromkeys(str(h["local"]) for h in herois.values() if isinstance(h, dict) and h.get("local")))
+
+
 def npc_na_cena(npc: dict, world: dict) -> bool:
     from app.engine.identidade import pessoa_caiu
 
