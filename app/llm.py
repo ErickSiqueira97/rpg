@@ -115,6 +115,10 @@ def carregar_litellm():
 
         litellm.telemetry = False
         litellm.drop_params = True
+        # Cartão 439: para modelo "llama"/"cohere" o LiteLLM baixava do Hugging Face um tokenizador só para calcular
+        # custo, numa chamada síncrona dentro do acompletion (travava o laço do servidor até o download acabar;
+        # sem rede, até o timeout). O narrador usa o usage do provedor; a estimativa local fica com o tiktoken.
+        litellm.disable_hf_tokenizer_download = True
         _LITELLM = litellm
     return _LITELLM
 

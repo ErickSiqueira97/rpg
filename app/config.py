@@ -169,6 +169,12 @@ class Settings:
     # Z.ai (GLM grátis), API compatível com OpenAI.
     zai_api_key: str = ""
     zai_model: str = "glm-4.7-flash"
+    # Cartão 439, item 2: provedores compatíveis com a OpenAI do catálogo app/dados/provedores_compativeis.json,
+    # por nome (mistral, vercel...). Chave: a env da linha (MISTRAL_API_KEY...); base e modelo: LLM_<NOME>_BASE e
+    # LLM_<NOME>_MODEL, quando definidos (vazio = o do catálogo).
+    compativeis_chaves: dict = field(default_factory=dict, hash=False)
+    compativeis_bases: dict = field(default_factory=dict, hash=False)
+    compativeis_modelos: dict = field(default_factory=dict, hash=False)
     paid_api_key: str = ""
     paid_model: str = "groq/openai/gpt-oss-20b"
     paid_api_base: str = ""
@@ -280,6 +286,7 @@ class Settings:
                 self.cloudflare_api_key,
                 self.cloudflare_account_id,
                 self.zai_api_key,
+                *self.compativeis_chaves.values(),
                 self.paid_api_key,
                 self.mp_access_token,
                 self.mp_webhook_secret,
@@ -305,6 +312,14 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
     if moderation not in {"off", "basic", "webhook"}:
         raise ConfigError("MODERATION deve ser off, basic ou webhook.")
     terms = tuple(part.strip() for part in get("MODERATION_TERMS").split(",") if part.strip())
+    from app.provedores_compativeis import CatalogoInvalido, catalogo, ler_do_ambiente
+
+    try:
+        catalogo()
+    except CatalogoInvalido as exc:
+        raise ConfigError(f"app/dados/provedores_compativeis.json: {exc}") from None
+    c_chaves, c_bases, c_modelos = ler_do_ambiente(get)
+    c_chaves = {nome: one_secret(catalogo()[nome].chave_env, chave) for nome, chave in c_chaves.items()}
     return Settings(
         database_path=get("DATABASE_PATH", "data/rpg.sqlite"),
         database_url=get("DATABASE_URL", "") or None,
@@ -355,6 +370,9 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         or "@cf/meta/llama-3.1-8b-instruct-fast",
         zai_api_key=one_secret("ZAI_API_KEY", get("ZAI_API_KEY")),
         zai_model=get("LLM_ZAI_MODEL", "glm-4.7-flash").strip() or "glm-4.7-flash",
+        compativeis_chaves=c_chaves,
+        compativeis_bases=c_bases,
+        compativeis_modelos=c_modelos,
         paid_api_key=one_secret("LLM_PAID_API_KEY", get("LLM_PAID_API_KEY")),
         narrador_modelo_simples=get("NARRADOR_MODELO_SIMPLES", "openai/gpt-oss-20b").strip(),
         paid_model=get("LLM_PAID_MODEL", "groq/openai/gpt-oss-20b").strip() or "groq/openai/gpt-oss-20b",
