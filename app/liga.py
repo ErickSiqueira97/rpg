@@ -132,6 +132,15 @@ class LigaService:
         tid = f"temporada-{numero}"
         with self.store._lock:
             row = self.db.execute("SELECT * FROM liga_temporadas WHERE id = ? AND estado = 'ativa'", (tid,)).fetchone()
+            # 454: um ajuste da âncora pode manter o mesmo número de temporada.
+            # Preserve os pontos e a transação externa, corrigindo só o calendário ativo.
+            if row is not None and (row["inicio"] != comeca or row["fim"] != comeca + TEMPORADA_SEGUNDOS):
+                de_fora = self.db.in_transaction
+                self.db.execute("UPDATE liga_temporadas SET inicio = ?, fim = ? WHERE id = ? AND estado = 'ativa'",
+                                (comeca, comeca + TEMPORADA_SEGUNDOS, tid))
+                if not de_fora:
+                    self.db.commit()
+                row = self.db.execute("SELECT * FROM liga_temporadas WHERE id = ?", (tid,)).fetchone()
             if row is None:
                 # Pode ser chamado dentro da transação da mesa: só faz commit se ninguém abriu uma antes.
                 de_fora = self.db.in_transaction

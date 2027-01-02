@@ -220,3 +220,20 @@ def test_partidas_antigas_contam_como_vistas(tmp_path):
     liga = LigaService(store, S(database_path=str(caminho), fake=True, moderation="off", liga_inicio=INICIO), lambda: INICIO + 10)
     assert liga.pendentes("u") == [] and not liga.tem_pendente("u")
     store.close()
+
+
+@pytest.mark.asyncio
+async def test_454_reancorar_temporada_ativa_preserva_id_e_recalcula_fim(tmp_path):
+    from app.liga import LigaService, TEMPORADA_SEGUNDOS
+
+    app, client, _, clock = await _app(tmp_path)
+    try:
+        liga = LigaService(app.state.store, Settings(liga_inicio=INICIO - 19 * 86400), clock)
+        antiga = liga.temporada()
+        assert antiga["diasRestantes"] == 37
+        atual = LigaService(app.state.store, Settings(liga_inicio=INICIO), clock).temporada()
+        assert atual["id"] == antiga["id"] and atual["diasRestantes"] == 56
+        assert atual["fim"] == INICIO + TEMPORADA_SEGUNDOS
+    finally:
+        await client.aclose()
+        app.state.store.close()
