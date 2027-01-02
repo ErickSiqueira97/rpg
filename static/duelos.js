@@ -487,6 +487,15 @@
     ]);
     return window.rpgDueloTela.abrirTreino(sessao);
   }
+  // Cartão 440: a Arena abre a mesma luta turno a turno (você joga cada vez), com o nível, o oponente e a
+  // dificuldade escolhidos. Antes ela devolvia a luta inteira já simulada, sem nenhuma jogada sua.
+  async function abrirArena(personagemId, opcoes) {
+    const [sessao] = await Promise.all([
+      api("/api/arena", { method: "POST", body: JSON.stringify({ personagemId, ...opcoes }) }),
+      carregarTela(),
+    ]);
+    return window.rpgDueloTela.abrirTreino(sessao);
+  }
   // O botão diz "Retomar treino" quando há um aberto; o Caderno lista as sessões (privado, só do jogador).
   async function carregarTreino() {
     const { atual, caderno } = await api("/api/treino");
@@ -524,7 +533,7 @@
 
   $("#abrir-perfil").addEventListener("click", () => perfil());
 
-  window.rpgDuelos = { carregar, personagens, abrir, abrirTreino, perfil, perfilPersonagem, heroiDaMesa, aventuras };
+  window.rpgDuelos = { carregar, personagens, abrir, abrirTreino, abrirArena, perfil, perfilPersonagem, heroiDaMesa, aventuras };
   // Se as fichas já chegaram antes deste script, preenche as escolhas agora.
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);
 })();

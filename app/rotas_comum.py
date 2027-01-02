@@ -25,7 +25,6 @@ from app.narrator import GameEvent
 from app.plans import (
     day_key,
     days_left,
-    dormant_message,
     effective_plan,
     next_reset_at,
 )
@@ -38,7 +37,6 @@ from app.catalog import (
     origin_by_id,
     public_catalog,
 )
-from app.engine.duel import archetype_profile, aviso_de_nivelamento, fight, profile_from_character
 from app.engine.effects import atributos_e_origem
 from app.engine.equipment import descrever_proficiencias, equipment_details
 from app.engine.sheet import (
@@ -160,54 +158,6 @@ def _public_prefs(prefs: dict) -> dict:
             "ritmoMesaEscolhido": prefs.get("ritmoMesa") in RITMOS_MESA or pular,
             "volumeMesa": volume, "somMudo": prefs.get("somMudo") is True,
             "voz": validar_voz(prefs.get("voz")) or dict(VOZ_PADRAO)}
-
-
-async def _treino(request: Request, store: Store, clock, settings: Settings, *, kind: str):
-    user = _user(request, store)
-    if isinstance(user, JSONResponse):
-        return user
-    body = await _body(request)
-    character = store.get_character(user.id, str(body.get("personagemId") or ""))
-    if character is None:
-        return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-    if store.character_dormant(user.id, character.id, clock()):
-        return _erro(403, "personagem_adormecido", dormant_message())
-    level = int(body.get("nivel") or (character.sheet or {}).get("nivel") or 1)
-    if kind == "arena" and level not in {5, 11, 17}:
-        return _erro(400, "arena", "A arena usa fichas no nível 5, 11 ou 17.")
-    difficulty = str(body.get("dificuldade") or "padrao")
-    if difficulty not in {"aprendiz", "padrao", "mestre"}:
-        difficulty = "padrao"
-    opponent = str(body.get("oponente") or "espelho")
-    left = profile_from_character(character, level)
-    if opponent == "espelho":
-        right = profile_from_character(character, level)
-        right["nome"] = "Espelho"
-    elif opponent in {"tanque", "dano", "controle", "conjurador", "transformador"}:
-        right = archetype_profile(opponent, level)
-    else:
-        return _erro(400, "oponente", "Oponente desconhecido.")
-    result = fight(left, right, f"{user.id}|{clock()}|{kind}|{opponent}|{level}", difficulty)
-    # A Arena só simula a luta para medir a ficha (balanceamento) e não dá XP (pedido do Erick, 15/12). O Treino
-    # jogável (Pátio, app/treino_patio.py) é turno a turno e também não dá nada permanente.
-    sheet = dict(character.sheet or {})
-    gained = 0
-    store.record_fight(user.id, character.sheet or sheet, opponent, result["vencedor"], kind, clock())
-    lines = list(result["linhas"])
-    return {
-        "vencedor": result["vencedor"],
-        "rodadas": result["rodadas"],
-        "resultado": result["resultado"],
-        "linhas": lines,
-        "xp": gained,
-        "nivel": level,
-        "dificuldade": difficulty,
-        "oponente": opponent,
-        "nivelOponente": right["nivel"],
-        # Fase 2, item 5: ficha equipada real; nivelada, com o aviso explícito na tela.
-        "nivelReal": int((character.sheet or {}).get("nivel") or 1),
-        "avisoNivel": aviso_de_nivelamento(left),
-    }
 
 
 IDADE_MINIMA, IDADE_MAXIMA = 1, 999
