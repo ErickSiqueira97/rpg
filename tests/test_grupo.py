@@ -244,3 +244,40 @@ async def test_acao_longa_preserva_o_fim_e_recusa_excesso_sem_cortar(mesa):
     excesso = await client.post(rota + "/acao", headers=headers, json={"texto": texto + "!", "pronto": True})
     assert excesso.status_code == 400
     assert (await client.get(rota, headers=headers)).json()["minhaAcao"]["texto"] == texto
+
+
+@pytest.mark.asyncio
+@pytest.mark.guilda
+async def test_457_leilao_confere_rank_de_cada_heroi_ao_iniciar(mesa):
+    client, p, _, app = mesa
+    store = app.state.store
+
+    def rank(nome, valor):
+        def mudar(sheet, satchel):
+            sheet["guilda"] = {"rank": valor}
+            return {"ok": True}
+
+        store.mutate_character(store.user_by_username(nome).id, p[nome]["c"], mudar)
+
+    rank("rizzo", "D")
+    for script in CATALOG.values():
+        if script.rank_minimo != "C":
+            continue
+        r = await client.post("/api/sagas", headers=p["rizzo"]["h"],
+                              json={"personagemId": p["rizzo"]["c"], "roteiroId": script.id})
+        assert r.status_code == 409 and r.json()["codigo"] == "rank_insuficiente", (script.id, r.text)
+    rank("rizzo", "C")
+    rank("sasa", "C")
+    criada = await client.post("/api/grupos", headers=p["rizzo"]["h"],
+                               json={"historiaId": "grupo-leilao-ponteiro", "personagemId": p["rizzo"]["c"], "convidados": ["sasa"]})
+    assert criada.status_code == 200, criada.text
+    url = "/api/grupos/" + criada.json()["id"]
+    for nome in ("rizzo", "sasa"):
+        r = await client.post(url + "/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
+        assert r.status_code == 200, r.text
+    rank("sasa", "D")
+    inicio = await client.post(url + "/iniciar", headers=p["rizzo"]["h"])
+    assert inicio.status_code == 409 and inicio.json()["codigo"] == "rank_insuficiente"
+    assert (await client.get(url, headers=p["rizzo"]["h"])).json()["estado"] == "lobby"
+    rank("sasa", "C")
+    assert (await client.post(url + "/iniciar", headers=p["rizzo"]["h"])).status_code == 200
