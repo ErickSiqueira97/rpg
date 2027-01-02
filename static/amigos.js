@@ -241,7 +241,19 @@
       tokenPendente = "";
       limparUrl();
       // Link vencido, sala que começou ou fechou: o aviso diz o porquê, sem entrar.
-      entrarPorLink(token).catch((erro) => (window.rpgAviso ? rpgAviso.mostrar(erro.message, "erro") : say(erro.message)));
+      entrarPorLink(token).catch(async (erro) => {
+        if (!["link", "link_vencido", "link_fechou", "link_comecou"].includes(erro.data?.codigo)) {
+          if (window.rpgAviso) rpgAviso.mostrar(erro.message, "erro");
+          else say(erro.message);
+          return;
+        }
+        const ver = await rpgConfirmar({
+          titulo: "Não foi possível entrar pelo link",
+          texto: erro.message + " Se você já recebeu um convite pelo nome, abra Em andamento. Senão, peça ao anfitrião para convidar de novo.",
+          confirmar: "Ver meus convites", cancelar: "Voltar ao jogo",
+        });
+        if (ver) $("#amigos-ver-convites").click();
+      });
     }
   }
   new MutationObserver(aoAbrirLobby).observe($("#lobby"), { attributes: true, attributeFilter: ["hidden"] });

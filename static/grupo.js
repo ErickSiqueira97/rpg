@@ -705,7 +705,7 @@
     copiar.lastElementChild.textContent = cheia ? "Sala cheia" : "Copiar link";
     copiar.setAttribute("aria-label", cheia ? "Sala cheia" : "Copiar o link da sala");
     $("#saguao-whatsapp").hidden = !link || cheia;
-    $("#saguao-novo-link").hidden = !(d.anfitriao && link);
+    $("#saguao-novo-link").hidden = !d.anfitriao;
     copiar.dataset.link = link;
     if (!link) return;
     $("#saguao-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(link);

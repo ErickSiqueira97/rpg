@@ -103,3 +103,22 @@ test("cartão 325: a resposta de um pedido de avisos mais antigo não reacende o
   await s.responder(1, { ...semNada, campanha: { id: "g1", titulo: "As Provas dos Novatos" } });
   assert.equal(s.banner.hidden, true);
 });
+
+test("453: o link inválido sai da URL e permite abrir convites pelo nome", async () => {
+  let destino, limpa, recado;
+  const botao = { addEventListener(tipo, fn) { this.click = fn; } };
+  const elementos = { "#lobby": { hidden: false }, "#amigos-ver-convites": botao };
+  runInNewContext(ler("amigos.js"), {
+    document: { querySelector: sel => elementos[sel] || { addEventListener() {} }, addEventListener() {} },
+    window: {}, MutationObserver: class { observe() {} }, setInterval() {}, URL, URLSearchParams,
+    location: { search: "?sala=antigo", href: "https://exemplo.test/?sala=antigo&aba=1" },
+    history: { replaceState(a, b, url) { limpa = url; } },
+    async api() { throw Object.assign(new Error("Link inválido"), { data: { codigo: "link" } }); },
+    async rpgConfirmar(o) { recado = o.texto; return true; },
+    irParaAventuras(_, vista) { destino = vista; },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(limpa, "/?aba=1");
+  assert.match(recado, /convidar de novo/);
+  assert.equal(destino, "andamento");
+});

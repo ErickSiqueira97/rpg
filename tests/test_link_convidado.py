@@ -324,6 +324,19 @@ def test_tela_link_de_qualquer_pronto_sala_cheia_e_gerar_novo_link():
     # Sala cheia: "Sala cheia", desligado, sem WhatsApp; o "Gerar novo link" é só do anfitrião.
     assert 'copiar.textContent' not in grupo and 'cheia ? "Sala cheia" : "Copiar link"' in grupo
     assert "copiar.disabled = cheia;" in grupo and '$("#saguao-whatsapp").hidden = !link || cheia;' in grupo
-    assert '$("#saguao-novo-link").hidden = !(d.anfitriao && link);' in grupo
+    assert '$("#saguao-novo-link").hidden = !d.anfitriao;' in grupo
     assert 'titulo: "Gerar um link novo?"' in grupo and 'post("/novo-link")' in grupo
     assert 'say("Link novo gerado. O antigo não vale mais.")' in grupo
+
+
+@pytest.mark.asyncio
+async def test_453_link_revogado_nao_impede_reconvite_pelo_nome(mesa):
+    client, p, clock, _ = mesa
+    d = await _abrir(client, p, ["sasa"])
+    url = "/api/grupos/" + d["id"]
+    assert (await _post(client, p, "rizzo", url + "/novo-link")).status_code == 200
+    assert _neutro(await _entrar(client, p, "sasa", d["link"]))
+    clock.t += 61
+    assert (await _post(client, p, "rizzo", url + "/convidar", {"usuario": "sasa"})).status_code == 200
+    r = await _post(client, p, "sasa", url + "/aceitar", {"personagemId": p["sasa"]["c"]})
+    assert r.status_code == 200 and r.json()["meuEstado"] == "aceito"
