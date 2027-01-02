@@ -29,8 +29,19 @@ Documento vivo da frente. Ele é a fonte da verdade do andamento. Branch `caju/c
 
 ## Passos
 
-- [ ] 1. Catálogo JSON + carregador/validador
-- [ ] 2. Ligar o catálogo à cadeia, ao painel, à impressão da chave, aos segredos e à fila (peso e teto)
-- [ ] 3. Testes: servidor falso no formato OpenAI, validação do catálogo, slot desligado nunca chamado
-- [ ] 4. README/.env.example, gates (ruff + catraca + testes focados)
+- [x] 1. Catálogo JSON + carregador/validador (`app/provedores_compativeis.py`)
+- [x] 2. O catálogo ligado à cadeia, ao painel, à impressão da chave, aos segredos e à fila (peso, teto diário, RPM; um
+  402 de crédito pausa o slot até 00h UTC)
+- [x] 3. Testes (`tests/test_cartao439_provedores.py`, 23): servidor falso no formato OpenAI pelo LiteLLM real, validação
+  do catálogo, e um slot desligado nunca chamado
+- [x] 4. README e `.env.example`. ruff ok; catraca ok (as duas funções novas abaixo de 12)
+- [ ] 4b. Testes da vizinhança do narrador e do gateway
+
+## Divergências (nomear no PR)
+
+- `app/llm.py`: `litellm.disable_hf_tokenizer_download = True`. Com um modelo "llama" (SambaNova, Novita, Hyperbolic,
+  Nebius, Fireworks e o Cloudflare llama de hoje), o cálculo de custo do LiteLLM baixava do HF um tokenizador de forma
+  síncrona dentro do `acompletion`. Isso travava o laço do servidor. Achei o problema no teste do servidor falso,
+  que ficou preso no handshake TLS do download.
+- O Mistral não estava no código (nem na main, nem no #873). Ele entra como a linha 1 do catálogo.
 - [ ] 5. Relatório em `comentarios/439-sasa-provedores-20270102.md`

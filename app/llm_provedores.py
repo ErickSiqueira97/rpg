@@ -352,6 +352,14 @@ def _attempts_compativeis(settings: Settings, p: ProvedorCompativel, modelo: str
     return [Attempt(p.rotulo, "openai/" + bare, chave, base, provedor=p.nome, modelo_id=bare)]
 
 
+def _attempts_do_catalogo(settings: Settings, nome: str, modelo: str) -> list[Attempt]:
+    """Nome fora dos adaptadores próprios: procura no catálogo compatível; se não estiver lá, ConfigError."""
+    if nome in catalogo():
+        return _attempts_compativeis(settings, catalogo()[nome], modelo)
+    raise ConfigError(f"NARRADOR_PROVEDORES: provedor desconhecido \"{nome}\" (use gemini, groq, huggingface, "
+                      "openrouter, cloudflare, zai ou um do catálogo app/dados/provedores_compativeis.json).")
+
+
 def _attempts_da_entrada(settings: Settings, entrada: str) -> list[Attempt]:
     """Um item de NARRADOR_PROVEDORES ("groq", "groq:openai/gpt-oss-120b" ou o antigo "groq/openai/...")
     vira os slots dele. Provedor sem chave: nenhum (é pulado sem quebrar)."""
@@ -393,10 +401,7 @@ def _attempts_da_entrada(settings: Settings, entrada: str) -> list[Attempt]:
         bare = _sem_prefixo(modelo or settings.zai_model, "openai/")
         # Z.ai (GLM): API compatível com OpenAI; via LiteLLM "openai/" com api_base.
         return [Attempt("Z.ai", "openai/" + bare, settings.zai_api_key, ZAI_BASE, provedor="zai", modelo_id=bare)]
-    if nome in catalogo():
-        return _attempts_compativeis(settings, catalogo()[nome], modelo)
-    raise ConfigError(f"NARRADOR_PROVEDORES: provedor desconhecido \"{nome}\" (use gemini, groq, huggingface, "
-                      "openrouter, cloudflare, zai ou um do catálogo app/dados/provedores_compativeis.json).")
+    return _attempts_do_catalogo(settings, nome, modelo)
 
 
 def slots_do_painel(settings: Settings) -> list[dict]:

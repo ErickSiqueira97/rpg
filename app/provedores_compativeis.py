@@ -79,18 +79,11 @@ def _linha(bruta: dict, indice: int) -> ProvedorCompativel:
         if not motivo:
             raise CatalogoInvalido(f"{onde}: provedor fora precisa de motivo")
         return ProvedorCompativel(nome=nome, rotulo=rotulo, estado=estado, motivo=motivo)
-    base = str(bruta.get("base") or "").strip().rstrip("/")
-    if not base.startswith("https://"):
-        raise CatalogoInvalido(f"{onde}: base precisa ser https://")
-    chave_env = str(bruta.get("chave_env") or "").strip()
-    if not _ENV.match(chave_env):
-        raise CatalogoInvalido(f"{onde}: chave_env precisa ser o nome de uma variável de ambiente")
-    modelo = str(bruta.get("modelo") or "").strip()
-    if not modelo:
-        raise CatalogoInvalido(f"{onde}: falta o modelo")
-    tipo = str(bruta.get("tipo") or "")
-    if tipo not in TIPOS:
-        raise CatalogoInvalido(f"{onde}: tipo precisa ser um de {TIPOS}")
+    return _linha_pronta(bruta, onde, nome, rotulo)
+
+
+def _numeros(bruta: dict, onde: str) -> tuple[float, int, int]:
+    """(peso, teto_dia, rpm) validados: peso conservador, teto obrigatório, rpm não negativo."""
     try:
         peso = float(bruta.get("peso"))
         teto = int(bruta.get("teto_dia"))
@@ -104,7 +97,24 @@ def _linha(bruta: dict, indice: int) -> ProvedorCompativel:
         raise CatalogoInvalido(f"{onde}: todo slot novo precisa de teto diário (teto_dia > 0)")
     if rpm < 0:
         raise CatalogoInvalido(f"{onde}: rpm não pode ser negativo")
-    return ProvedorCompativel(nome=nome, rotulo=rotulo, estado=estado, tipo=tipo, base=base, chave_env=chave_env,
+    return peso, teto, rpm
+
+
+def _linha_pronta(bruta: dict, onde: str, nome: str, rotulo: str) -> ProvedorCompativel:
+    base = str(bruta.get("base") or "").strip().rstrip("/")
+    if not base.startswith("https://"):
+        raise CatalogoInvalido(f"{onde}: base precisa ser https://")
+    chave_env = str(bruta.get("chave_env") or "").strip()
+    if not _ENV.match(chave_env):
+        raise CatalogoInvalido(f"{onde}: chave_env precisa ser o nome de uma variável de ambiente")
+    modelo = str(bruta.get("modelo") or "").strip()
+    if not modelo:
+        raise CatalogoInvalido(f"{onde}: falta o modelo")
+    tipo = str(bruta.get("tipo") or "")
+    if tipo not in TIPOS:
+        raise CatalogoInvalido(f"{onde}: tipo precisa ser um de {TIPOS}")
+    peso, teto, rpm = _numeros(bruta, onde)
+    return ProvedorCompativel(nome=nome, rotulo=rotulo, estado="pronto", tipo=tipo, base=base, chave_env=chave_env,
                               modelo=modelo, peso=peso, teto_dia=teto, rpm=rpm,
                               conferir=bool(bruta.get("conferir")), nota=str(bruta.get("nota") or ""))
 
