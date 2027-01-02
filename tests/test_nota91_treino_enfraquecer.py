@@ -15,6 +15,7 @@ from app.pvp import _sincronizar_vidas
 from app.treino_patio import TreinoService
 
 NOW = 1_800_000_000
+SESSAO_DO_TESTE = "00000000-0000-0000-0000-000000000001"
 FORTE = {"forca": 18, "agilidade": 14, "vigor": 16, "percepcao": 12, "intelecto": 10, "essencia": 10}
 
 
@@ -46,11 +47,17 @@ def _sentinela(store):
     return user, character.id
 
 
-def test_enfraquecer_do_heroi_da_desvantagem_ao_instrutor_no_ataque_seguinte(store):
+def test_enfraquecer_do_heroi_da_desvantagem_ao_instrutor_no_ataque_seguinte(store, monkeypatch):
     relogio = Relogio()
     servico = TreinoService(store, relogio)
     user, cid = _sentinela(store)
+    # Cartão 444: toda rolagem da sessão nasce de semente com o id dela, e o id era um uuid solto — a
+    # luta inteira virava loteria a cada execução e, em ~1 de 60, o herói caía antes de acertar um
+    # Enfraquecer (e PR inocente avermelhava). Com o id fixo é a MESMA luta de verdade, com os dados
+    # do motor, rodando igual sempre: o Enfraquecer acerta no 3º lance e a vez seguinte é a provada.
+    monkeypatch.setattr(uuid, "uuid4", lambda: uuid.UUID(SESSAO_DO_TESTE))
     sessao = servico.abrir(user, cid)
+    monkeypatch.undo()
     visto = False
     for _ in range(120):
         if sessao["estado"] != "ativa":
