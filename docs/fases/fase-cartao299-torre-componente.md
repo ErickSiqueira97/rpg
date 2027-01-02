@@ -43,8 +43,9 @@ andar raro de adestrar o guardião.
       testes acompanham (mesmo contrato, um prefixo a mais). Peso da 1ª tela medido.
 - [x] Dados + `app/torre_provas.py` + motor (abrir_andar/agir) + testes do motor (11 em `test_torre_provas_299.py`).
 - [x] Recompensa por andar no motor + teste (vitória paga; recuo segue; não paga duas vezes na temporada).
-      Falta: o caminho andar a andar pela API (serviço), junto do item seguinte.
-- [ ] Serviço/vista + narração com a etapa + testes da API.
+      Pela API: `tests/test_torre_provas_api_299.py` (andar a andar 3/4/5 Runas; marco do 5º + recuo = +25).
+- [x] Serviço/vista + narração com a etapa + testes da API (`subir` liga as provas, `seguir` herda; chegada
+      gravada como narração do andar; vista com `prova`, `premios`, guardião `espera`; `agir` devolve `premio`).
 - [ ] Tela: torre.js monta o componente; JS test; checador nas 3 telas.
 - [ ] Gates: ruff, catraca, pytest focado + vizinhança, JS.
 - [ ] Push + relatório `comentarios/299-conta3-20270101.md`.
