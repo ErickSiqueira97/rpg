@@ -38,7 +38,8 @@ def test_vitrine_do_personagem_sabe_o_que_a_classe_usa_e_compara():
     assert por_id["placas"]["permitido"] is False and "proficiência" in por_id["placas"]["motivo"]
     assert por_id["chapeu_giz"]["permitido"] is True
     dano = por_id["bordao"]["comparacao"]["linhas"][0]
-    assert (dano["antes"], dano["depois"], dano["delta"]) == ("d4", "d6", 1)
+    # Cartão 443: o bordão é versátil e, sem escudo, o golpe rola d8 (a comparação dizia d6).
+    assert (dano["antes"], dano["depois"], dano["delta"]) == ("1d4 + 2 perfurante", "1d8 + 2 contundente", 1)
     assert "comparacao" not in por_id["pocao_cura"]  # poção não se compara com equipamento
     sem = {o["id"]: o for o in _ofertas(vitrine())}
     assert "permitido" not in sem["placas"]  # sem personagem, nada de suposição
