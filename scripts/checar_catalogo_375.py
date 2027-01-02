@@ -83,7 +83,19 @@ ATOS_DE_GRUPO = {ato.script.id: ato for campanha in HISTORIAS.values() for ato i
 def frentes(s):
     """Cartão 442: o chefe do marco inimigo nasce em final_frente, e é por ela que os heróis começam."""
     ato = ATOS_DE_GRUPO.get(s.id)
-    if ato and ato.frentes and any(t == "inimigo" for _, _, t in s.markers) and ato.final_frente not in dict(ato.frentes):
+    if not ato:
+        return
+    locais = dict(ato.frentes)
+    for chave, nome in ato.frentes:
+        if not chave.strip() or not nome.strip():
+            yield "Frentes", f"frente sem id ou nome: {(chave, nome)!r}"
+    for chave, n in Counter(k for k, _ in ato.frentes).items():
+        if n > 1:
+            yield "Frentes", f"frente repetida: {chave!r}"
+    for inimigo in ato.inimigos_frente:
+        if inimigo.get("frente") not in locais:
+            yield "Frentes", f"inimigo {inimigo.get('id')} fora das frentes do ato: {inimigo.get('frente')!r}"
+    if ato.frentes and any(t == "inimigo" for _, _, t in s.markers) and ato.final_frente not in locais:
         yield "Frentes", f"final_frente {ato.final_frente!r} fora das frentes do ato: ninguém nasce onde está o chefe"
 
 

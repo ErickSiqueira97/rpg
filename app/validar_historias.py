@@ -88,6 +88,9 @@ def validar_roteiro(script) -> list[str]:
             erros.append(f"{rid}: sem {campo}")
     if not getattr(script, "beats", ()):
         erros.append(f"{rid}: sem cenas")
+    for i, cena in enumerate(script.beats or (), start=1):
+        if not isinstance(cena, str) or not cena.strip():
+            erros.append(f"{rid}: cena {i} vazia ou sem texto")
     nivel = int(getattr(script, "recommended_level", 0) or 0)
     if not 1 <= nivel <= NIVEL_MAX:
         erros.append(f"{rid}: nível recomendado fora de 1 a {NIVEL_MAX}")
